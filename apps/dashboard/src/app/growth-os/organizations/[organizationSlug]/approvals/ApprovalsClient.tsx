@@ -1,5 +1,7 @@
 "use client";
 
+import { PostPreview } from '@/components/social/PostPreview';
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -161,53 +163,19 @@ export default function ApprovalsClient({
               <p className="mt-2 text-sm text-white">{approval.why}</p>
 
               {approval.posts && approval.posts.length > 0 && (
-                <div className="mt-3 space-y-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {approval.posts.map((post, index) => (
-                    <div key={index} className="rounded-lg border border-white/10 bg-black/30 p-3">
+                    <div key={index} className="space-y-1">
                       <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-                        #{index + 1} · {post.platform ? `${post.platform} · ` : ''}
-                        {String(post.channel).replace(/^#/, '')}
+                        Pieza #{index + 1}
                       </p>
-                      {Array.isArray(post.imageUrls) && post.imageUrls.length > 0 && (
-                        <div className="mt-2 grid grid-cols-4 gap-1">
-                          {post.imageUrls.slice(0, 8).map((url, slide) => (
-                            <a
-                              key={url}
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="relative overflow-hidden rounded border border-white/10"
-                              title={`Slide ${slide + 1}`}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={url} alt={`Slide ${slide + 1}`} className="h-20 w-full object-cover" loading="lazy" />
-                              <span className="absolute bottom-0 right-0 bg-black/70 px-1 text-[9px] font-mono text-white">
-                                {slide + 1}
-                              </span>
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                      {post.imageUrl && (
-                        // Previsualización real: lo que se va a publicar, no una descripción.
-                        <a
-                          href={post.imageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 block overflow-hidden rounded-md border border-white/10"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={post.imageUrl}
-                            alt={`Pieza ${index + 1} de la propuesta`}
-                            className="h-48 w-full object-cover sm:h-56"
-                            loading="lazy"
-                          />
-                        </a>
-                      )}
-                      <p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-zinc-300">
-                        {post.text}
-                      </p>
+                      <PostPreview
+                        platform={post.platform}
+                        channel={post.channel}
+                        text={post.text}
+                        imageUrl={post.imageUrl}
+                        imageUrls={post.imageUrls}
+                      />
                     </div>
                   ))}
                 </div>
