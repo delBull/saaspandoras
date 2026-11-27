@@ -13,12 +13,17 @@ export type TemplateId = 'cover' | 'statement' | 'levels' | 'cta';
 export const TEMPLATE_IDS: TemplateId[] = ['cover', 'statement', 'levels', 'cta'];
 
 export interface BrandKit {
+  /** Nombre del tenant. La pieza NUNCA debe escribir una marca fija en código. */
+  name?: string;
+  /** Línea secundaria del pie (p. ej. "Riviera Nayarit"). Opcional. */
+  tagline?: string | null;
+  /** false = piezas sin marca (algunos tenants sólo quieren la media). */
+  showWordmark?: boolean;
   background: string;
   gold: string;
   text: string;
   muted: string;
   logoUrl: string | null;
-  name: string;
 }
 
 export interface TemplateProps {
@@ -34,6 +39,12 @@ export interface TemplateProps {
   /** Cuatro imágenes para las tarjetas de `levels` (una por nivel). */
   cardImages?: string[] | null;
   phone?: string | null;
+  /**
+   * Pie de marca dentro de la composición. El portal (next/og) lo pinta en el
+   * árbol; el renderizador local lo estampa aparte con sharp y pasa `false` para
+   * no duplicarlo.
+   */
+  showFooter?: boolean;
   width: number;
   height: number;
 }
@@ -74,14 +85,14 @@ function LogoRow({ brand }: { brand: BrandKit }) {
                 type: 'span',
                 props: {
                   style: { fontSize: 26, letterSpacing: 10, color: brand.text, fontFamily: FONT_BODY },
-                  children: 'S’NARAI',
+                  children: String(brand.name || '').toUpperCase(),
                 },
               },
               {
                 type: 'span',
                 props: {
                   style: { fontSize: 13, letterSpacing: 6, color: brand.muted, fontFamily: FONT_BODY },
-                  children: 'RIVIERA NAYARIT',
+                  children: String(brand.tagline || '').toUpperCase() || ' ',
                 },
               },
             ],
@@ -102,7 +113,9 @@ function Kicker({ text, brand }: { text: string; brand: BrandKit }) {
         {
           type: 'span',
           props: {
-            style: { fontSize: 20, letterSpacing: 3, color: brand.muted, fontFamily: FONT_BODY },
+            // Sobre la foto el `muted` se perdía: el kicker usa el color de texto
+            // atenuado por opacidad, que mantiene jerarquía pero se lee.
+            style: { fontSize: 20, letterSpacing: 3, color: brand.text, opacity: 0.82, fontFamily: FONT_BODY },
             children: text,
           },
         },
@@ -111,8 +124,22 @@ function Kicker({ text, brand }: { text: string; brand: BrandKit }) {
   };
 }
 
+/**
+ * Ajuste del titular al ancho real. Satori no mide texto para nosotros y una
+ * línea larga se salía del lienzo (se cortaba la última palabra). El tamaño baja
+ * hasta que la línea más larga cabe; nunca sube del tamaño base de la plantilla.
+ */
+function fitTitleSize(lines: string[], maxWidth: number, base: number) {
+  const longest = lines.reduce((max, line) => Math.max(max, String(line).length), 1);
+  // 0.53em por carácter: ancho medio de Playfair Bold en mayúsculas y minúsculas.
+  const estimated = maxWidth / (longest * 0.53);
+  return Math.max(44, Math.min(base, Math.floor(estimated)));
+}
+
 function TitleLines({ props }: { props: TemplateProps }) {
-  const size = props.template === 'cta' ? 84 : props.template === 'levels' ? 88 : 96;
+  const base = props.template === 'cta' ? 84 : props.template === 'levels' ? 88 : 96;
+  // El titular vive dentro del padding de la pieza (76 px por lado).
+  const size = fitTitleSize(props.lines, props.width - 152, base);
   return {
     type: 'div',
     props: {
@@ -134,11 +161,68 @@ function TitleLines({ props }: { props: TemplateProps }) {
   };
 }
 
-function LevelsRow({ brand, images }: { brand: BrandKit; images?: string[] | null }) {
+function LevelsRow({
+  brand,
+  images,
+  maxWidth,
+}: {
+  brand: BrandKit;
+  images?: string[] | null;
+  /** Ancho útil de la pieza (lienzo menos padding). `100%` no sirve: yoga lo
+   *  resuelve contra el lienzo y la fila se sale por la derecha. */
+  maxWidth: number;
+}) {
+  const hasImages = Array.isArray(images) && images.some(Boolean);
+
+  // Sin material por nivel, tarjetas altas y vacías no aportan: se muestran como
+  // fichas compactas con el nombre. El contenido de cada nivel se cuenta en llamada.
+  if (!hasImages) {
+    return {
+      type: 'div',
+      props: {
+        style: { display: 'flex', gap: 14, marginTop: 28, width: maxWidth },
+        children: LEVELS.map((level, index) => ({
+          type: 'div',
+          props: {
+            style: {
+              display: 'flex',
+              flexDirection: 'column' as const,
+              flexGrow: 1,
+              flexShrink: 1,
+              flexBasis: 0,
+              minWidth: 0,
+              gap: 10,
+              border: `1px solid ${brand.gold}88`,
+              borderRadius: 14,
+              padding: '20px 16px',
+              background: 'rgba(12,26,38,0.72)',
+            },
+            children: [
+              {
+                type: 'span',
+                props: {
+                  style: { fontSize: 15, letterSpacing: 2, color: brand.gold, fontFamily: FONT_BODY },
+                  children: String(index + 1).padStart(2, '0'),
+                },
+              },
+              {
+                type: 'span',
+                props: {
+                  style: { fontSize: 21, color: brand.text, fontFamily: FONT_BODY, fontWeight: 600 },
+                  children: level,
+                },
+              },
+            ],
+          },
+        })),
+      },
+    };
+  }
+
   return {
     type: 'div',
     props: {
-      style: { display: 'flex', gap: 14, marginTop: 8 },
+      style: { display: 'flex', gap: 14, marginTop: 20, width: maxWidth },
       children: LEVELS.map((level, index) => {
         const image = images?.[index];
         return {
@@ -148,11 +232,14 @@ function LevelsRow({ brand, images }: { brand: BrandKit; images?: string[] | nul
               display: 'flex',
               flexDirection: 'column' as const,
               justifyContent: 'flex-end',
-              flex: 1,
-              height: 420,
+              flexGrow: 1,
+              flexShrink: 1,
+              flexBasis: 0,
+              minWidth: 0,
+              height: 340,
               border: `1px solid ${brand.gold}88`,
               borderRadius: 18,
-              padding: 18,
+              padding: 16,
               overflow: 'hidden' as const,
               position: 'relative' as const,
               background: '#0C1A26',
@@ -164,14 +251,14 @@ function LevelsRow({ brand, images }: { brand: BrandKit; images?: string[] | nul
                       type: 'img',
                       props: {
                         src: image,
-                        width: 222,
-                        height: 420,
+                        width: '100%',
+                        height: '100%',
                         style: {
                           position: 'absolute' as const,
                           top: 0,
                           left: 0,
-                          width: 222,
-                          height: 420,
+                          width: '100%',
+                          height: '100%',
                           objectFit: 'cover' as const,
                         },
                       },
@@ -183,8 +270,8 @@ function LevelsRow({ brand, images }: { brand: BrandKit; images?: string[] | nul
                           position: 'absolute' as const,
                           top: 0,
                           left: 0,
-                          width: 222,
-                          height: 420,
+                          width: '100%',
+                          height: '100%',
                           background:
                             'linear-gradient(180deg, rgba(10,21,31,0.15) 0%, rgba(10,21,31,0.55) 55%, rgba(10,21,31,0.95) 100%)',
                         },
@@ -402,12 +489,47 @@ export function buildTemplateElement(props: TemplateProps) {
                     },
                   ]
                 : []),
-              ...(template === 'levels' ? [LevelsRow({ brand, images: props.cardImages })] : []),
+              ...(template === 'levels'
+                ? [LevelsRow({ brand, images: props.cardImages, maxWidth: props.width - 152 })]
+                : []),
               ...(template === 'cta' ? [CtaPill({ brand, phone: props.phone || '+1 833 652-9213' })] : []),
             ],
           },
         },
+        ...(props.showFooter === false || brand.showWordmark === false
+          ? []
+          : [
+              {
+                type: 'div',
+                props: {
+                  style: { display: 'flex', alignItems: 'center', position: 'relative' as const },
+                  children: [LogoRow({ brand })],
+                },
+              },
+            ]),
       ],
+    },
+  };
+}
+
+/**
+ * Marca del tenant como pieza independiente.
+ *
+ * Se renderiza en su propio lienzo transparente y se **estampa** sobre la pieza
+ * final: dentro de la composición principal, satori no pintaba la capa del pie y
+ * el logo se perdía. Sin fondo propio: la marca va directo sobre la foto, como en
+ * el arte de referencia (un plato oscuro se veía como una caja pegada).
+ *
+ * `showWordmark === false` → no hay marca (tenants que sólo quieren la media).
+ */
+export function buildBrandPlate(props: { brand: BrandKit }) {
+  if (props.brand.showWordmark === false) return null;
+
+  return {
+    type: 'div',
+    props: {
+      style: { display: 'flex', alignItems: 'center', fontFamily: FONT_BODY },
+      children: [LogoRow({ brand: props.brand })],
     },
   };
 }

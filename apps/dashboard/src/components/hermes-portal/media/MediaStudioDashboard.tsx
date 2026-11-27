@@ -139,10 +139,15 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
   const [artifacts, setArtifacts] = useState<ArtifactItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCap, setSelectedCap] = useState<string>('media.image.create');
+  /**
+   * Motor de cómputo. `auto` intenta primero a Sofía y cae a RunPod; `runpod`
+   * ejecuta directo en GPU (más rápido y sin depender del puente A2A).
+   */
+  const [provider, setProvider] = useState<'auto' | 'runpod'>('auto');
   const [prompt, setPrompt] = useState<string>('');
   const [aspectRatio, setAspectRatio] = useState<string>('16:9');
   const [dispatching, setDispatching] = useState(false);
-  const [dispatchStatus, setDispatchStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [dispatchStatus, setDispatchStatus] = useState<{ ok: boolean; message: string; url?: string | null } | null>(null);
 
   // Activation Request State
   const [activationStatus, setActivationStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -300,6 +305,11 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
           capability: selectedCap,
           prompt,
           isSandbox: isSandboxMode,
+          provider,
+          // `wait: true` = ejecución síncrona: la respuesta ya trae el artefacto.
+          // Con `false` el trabajo seguía después de responder y en serverless se
+          // quedaba sin terminar (el tenant veía "enviado" y nunca llegaba nada).
+          wait: true,
           options: {
             aspectRatio,
             requestedAt: new Date().toISOString(),
@@ -309,13 +319,33 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
 
       const data = await res.json();
       if (res.ok && data.ok) {
+        const libraryUrl = data?.artifact?.libraryUrl || null;
+        const charged = data?.financialBreakdown?.totalChargedUsd;
         setDispatchStatus({
           ok: true,
-          message: `✅ Solicitud enviada a Sofía (Media Co). Tracking ID: ${data.requestId}`,
+          message: libraryUrl
+            ? `✅ Pieza generada con ${data.provider}. Cargo: $${Number(charged ?? 0).toFixed(4)} USD. Guardada en tu biblioteca.`
+            : `✅ Generación completada con ${data.provider}, pero el archivo no se pudo archivar en la biblioteca. Revisa el proveedor.`,
+          url: libraryUrl,
         });
         setPrompt('');
-        // Refresh artifacts after a brief moment
-        setTimeout(loadData, 2000);
+        loadData();
+      } else if (data?.error === 'CAPABILITY_NOT_GRANTED' || data?.code === 'CAPABILITY_NOT_GRANTED') {
+        setDispatchStatus({
+          ok: false,
+          message: 'Esta capacidad no está habilitada para tu organización. Solicítala con el botón de activación.',
+        });
+      } else if (data?.failureCode === 'RUNPOD_ENDPOINT_REQUIRED') {
+        setDispatchStatus({
+          ok: false,
+          message:
+            'No hay motor de GPU configurado para tu organización. El crédito reservado se devolvió: no se cobró nada.',
+        });
+      } else if (data?.failureCode === 'INSUFFICIENT_CREDITS') {
+        setDispatchStatus({
+          ok: false,
+          message: 'Saldo insuficiente. Recarga créditos para generar piezas.',
+        });
       } else {
         setDispatchStatus({
           ok: false,
@@ -598,6 +628,31 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
                 </div>
               )}
 
+              {/* Motor de cómputo */}
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
+                  Motor
+                </label>
+                <div className="flex gap-2">
+                  {([
+                    { id: 'auto', label: 'Auto (Sofía → RunPod)' },
+                    { id: 'runpod', label: 'RunPod (GPU)' },
+                  ] as const).map(option => (
+                    <button
+                      key={option.id}
+                      onClick={() => setProvider(option.id)}
+                      className={`flex-1 py-2 text-xs font-medium rounded-lg border transition-all ${
+                        provider === option.id
+                          ? 'border-purple-500 bg-purple-500/10 text-white'
+                          : 'border-zinc-800 bg-zinc-950/40 text-zinc-400 hover:border-zinc-700'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Dispatch Action */}
               <Button
                 disabled={!isCurrentCapEnabled || dispatching || !prompt.trim()}
@@ -607,12 +662,12 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
                 {dispatching ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    Despachando a Sofía (A2A)...
+                    Generando...
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    Generar vía Media Co (Sofía)
+                    Generar pieza
                   </>
                 )}
               </Button>
@@ -631,7 +686,22 @@ export function MediaStudioDashboard({ organizationSlug }: { organizationSlug: s
                   ) : (
                     <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                   )}
-                  <span>{dispatchStatus.message}</span>
+                  <span>
+                    {dispatchStatus.message}
+                    {dispatchStatus.url ? (
+                      <>
+                        {' '}
+                        <a
+                          href={dispatchStatus.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline text-emerald-300 hover:text-emerald-200"
+                        >
+                          Ver pieza
+                        </a>
+                      </>
+                    ) : null}
+                  </span>
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { CapabilityGrantService } from '@saasfly/hermes-core';
 import { TenantAuthorityService } from '@saasfly/hermes-core';
 import { checkTenantRateLimit, buildRateLimitHeaders } from '@saasfly/hermes-core';
@@ -8,7 +8,11 @@ import { enforceA2AEnvironment } from '@/lib/integrations/a2a-env';
 import {
   HermesMediaOrchestratorService,
   type MediaProviderOption,
+  type MediaExecutionHooks,
 } from '@saasfly/hermes-core';
+import { uploadTenantAsset } from '@/lib/media/tenant-assets';
+import { resolveArtifactBytes } from '@/lib/media/generated-artifact';
+import { resolveTenantMediaConfig } from '@/lib/media/tenant-media-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -183,6 +187,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    /**
+     * Endpoint de cómputo: SIEMPRE del servidor.
+     *
+     * - `tenantRuntimeConfig.media.runpodEndpointId` del proyecto del tenant.
+     * - Si no hay, el orquestador usa `RUNPOD_DEFAULT_ENDPOINT` del entorno.
+     * El body NUNCA puede fijarlo: sería ejecutar GPU a nombre del tenant en un
+     * endpoint ajeno (costo y destino fuera de su scope).
+     */
+    const mediaConfig = await resolveTenantMediaConfig(canonical.projectSlug);
+
+    /**
+     * El archivo generado se guarda en la **biblioteca del tenant** para que sea
+     * reusable (publicar, previsualizar, descargar). Si el guardado falla, la
+     * generación no se pierde: el artefacto queda registrado sin archivo.
+     */
+    const hooks: MediaExecutionHooks = {
+      storeArtifact: async ({ requestId, prompt, provider, mimeType, bytes, sourceUrl }) => {
+        const resolved = await resolveArtifactBytes({ bytes, sourceUrl });
+        if (!resolved) {
+          console.warn(
+            `[MediaGenerateAPI] ${requestId}: el proveedor '${provider}' no entregó una imagen verificable (${mimeType}).`
+          );
+          return null;
+        }
+
+        const asset = await uploadTenantAsset({
+          canonicalOrgId: canonical.canonicalOrgId,
+          bytes: resolved.bytes,
+          filename: `hermes-${requestId}.${resolved.ext}`,
+          mimeType: resolved.mime,
+          title: prompt.slice(0, 120),
+          source: 'generated',
+          createdBy: actorId ?? 'hermes:media-generate',
+        });
+
+        return { url: asset.url, assetId: asset.id };
+      },
+    };
+
     // Sanitize options
     const safeOptions = Object.fromEntries(
       Object.entries((options || {}) as Record<string, any>).filter(
@@ -199,25 +242,33 @@ export async function POST(req: NextRequest) {
       idempotencyKey,
       isSandbox,
       actorId,
+      endpointId: mediaConfig.runpodEndpointId ?? undefined,
     });
 
     // 2. F5-5: Shared execution engine across wait=true and wait=false
     if (wait) {
-      const result = await HermesMediaOrchestratorService.executeGeneration(normalizedTenant, request.id, {
-        capability,
-        prompt,
-        options: safeOptions,
-        provider: provider as MediaProviderOption,
-        idempotencyKey,
-        isSandbox,
-        actorId,
-      });
+      const result = await HermesMediaOrchestratorService.executeGeneration(
+        normalizedTenant,
+        request.id,
+        {
+          capability,
+          prompt,
+          options: safeOptions,
+          provider: provider as MediaProviderOption,
+          idempotencyKey,
+          isSandbox,
+          actorId,
+          endpointId: mediaConfig.runpodEndpointId ?? undefined,
+        },
+        hooks
+      );
 
       return NextResponse.json(
         {
           ok: result.ok,
           requestId: request.id,
           status: result.status,
+          failureCode: result.failureCode,
           provider: result.provider,
           attemptCount: result.attemptCount,
           artifactId: result.artifactId,
@@ -230,17 +281,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Background asynchronous execution (wait=false)
-    HermesMediaOrchestratorService.executeGeneration(normalizedTenant, request.id, {
-      capability,
-      prompt,
-      options: safeOptions,
-      provider: provider as MediaProviderOption,
-      idempotencyKey,
-      isSandbox,
-      actorId,
-    }).catch((err) => {
-      console.error(`[MediaGenerateAPI] Async execution error for request ${request.id}:`, err);
+    /**
+     * Ejecución en segundo plano (`wait=false`).
+     *
+     * `after()` mantiene vivo el trabajo **después** de responder en Vercel.
+     * Antes se lanzaba una promesa suelta: la función terminaba, el trabajo moría
+     * y la reserva de crédito quedaba congelada sin artefacto.
+     */
+    after(async () => {
+      await HermesMediaOrchestratorService.executeGeneration(
+        normalizedTenant,
+        request.id,
+        {
+          capability,
+          prompt,
+          options: safeOptions,
+          provider: provider as MediaProviderOption,
+          idempotencyKey,
+          isSandbox,
+          actorId,
+          endpointId: mediaConfig.runpodEndpointId ?? undefined,
+        },
+        hooks
+      ).catch((err) => {
+        console.error(`[MediaGenerateAPI] Async execution error for request ${request.id}:`, err);
+      });
     });
 
     return NextResponse.json(

@@ -306,7 +306,16 @@ async function main() {
   }
 
   if (command === 'propose') {
-    let posts: Array<{ channel: string; text: string; imageUrl?: string; platform?: string }> = [];
+    let posts: Array<{
+      channel: string;
+      text: string;
+      imageUrl?: string;
+      /** Carrusel: 2–10 URLs https (Instagram). */
+      imageUrls?: string[];
+      /** Reel: pieza de video. */
+      video?: boolean;
+      platform?: string;
+    }> = [];
     const file = arg('file');
     if (file) {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));

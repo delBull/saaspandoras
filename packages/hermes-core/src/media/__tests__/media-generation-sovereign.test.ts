@@ -823,4 +823,120 @@ describe('⚡ HERMES SOVEREIGN MEDIA GENERATION (FASE 5)', () => {
       })
     );
   });
+  // ── TC-12: ARTEFACTO PERSISTIDO EN LA BIBLIOTECA DEL TENANT ────────────────
+  /**
+   * Sin este paso el archivo generado se perdía: el artefacto quedaba como hash
+   * (`bytesDiscarded: true`) y el tenant veía "generado" sin nada descargable.
+   * La prueba falla si el hook deja de invocarse o si los bytes se descartan.
+   */
+  it('TC-12: persiste el archivo generado en la biblioteca del tenant y expone su URL', async () => {
+    const mockRequest: any = {
+      id: 'req_library_012',
+      tenantId: TENANT_A,
+      capability: 'media.image.create',
+      prompt: 'Boutique residencial al atardecer',
+      status: 'PENDING',
+      provider: 'runpod',
+      endpointId: 'ep_test_flux',
+      correlationId: 'corr_012',
+    };
+
+    vi.spyOn(db, 'select').mockImplementation((() => ({
+      from: vi.fn().mockImplementation(() => ({
+        where: vi.fn().mockImplementation(() => ({
+          limit: vi.fn().mockResolvedValue([mockRequest]),
+          orderBy: vi.fn().mockResolvedValue([]),
+        })),
+      })),
+    })) as any);
+
+    const insertedArtifacts: any[] = [];
+    vi.spyOn(db, 'insert').mockImplementation((() => ({
+      values: vi.fn().mockImplementation((val: any) => {
+        if ('artifactId' in val && 'sha256' in val) insertedArtifacts.push(val);
+        return {
+          returning: vi.fn().mockResolvedValue([{ id: val.id || 'art_012', ...val }]),
+          onConflictDoNothing: vi.fn().mockResolvedValue([]),
+        };
+      }),
+    })) as any);
+
+    vi.spyOn(db, 'update').mockImplementation((() => ({
+      set: vi.fn().mockImplementation((fields: any) => {
+        Object.assign(mockRequest, fields);
+        return {
+          where: vi.fn().mockImplementation(() => ({
+            returning: vi.fn().mockResolvedValue([mockRequest]),
+          })),
+        };
+      }),
+    })) as any);
+
+    vi.spyOn(TenantCreditLedgerService, 'reserveCredits').mockResolvedValue({
+      ok: true,
+      reservationId: 'res_012',
+      reservedAmountUsd: 0.05,
+      isSandbox: true,
+      availableBalanceUsd: 1.0,
+    });
+
+    vi.spyOn(TenantCreditLedgerService, 'settleReservation').mockResolvedValue({
+      ok: true,
+      success: true,
+      tenantId: TENANT_A,
+      reservationId: 'res_012',
+      rawCostUsd: 0.02,
+      markupCostUsd: 0.007,
+      totalChargedUsd: 0.027,
+      remainingBalanceUsd: 0.973,
+    } as any);
+
+    // PNG mínimo con firma real: el hook recibe bytes, no una cadena.
+    const pngBytes = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ]);
+
+    vi.spyOn(RunPodServerlessService, 'executeSync').mockResolvedValue({
+      success: true,
+      jobId: 'runpod_lib_012',
+      executionTimeMs: 2100,
+      rawCostUsd: 0.02,
+      output: { data: [{ b64_json: pngBytes.toString('base64') }] },
+    });
+
+    const storeArtifact = vi.fn().mockResolvedValue({
+      url: 'https://blob.example/tenants/tenant_media_alpha/2026/11/pieza.png',
+      assetId: 'ast_012',
+    });
+
+    const result = await HermesMediaOrchestratorService.executeGeneration(
+      TENANT_A,
+      mockRequest.id,
+      {
+        capability: 'media.image.create',
+        prompt: mockRequest.prompt,
+        options: {},
+        provider: 'runpod',
+        endpointId: 'ep_test_flux',
+        isSandbox: true,
+      },
+      { storeArtifact }
+    );
+
+    expect(result.ok).toBe(true);
+    expect(storeArtifact).toHaveBeenCalledTimes(1);
+
+    const hookInput = storeArtifact.mock.calls[0]![0] as any;
+    expect(hookInput.tenantId).toBe(TENANT_A);
+    expect(Buffer.from(hookInput.bytes)).toEqual(pngBytes);
+
+    // La URL pública viaja al llamador y queda en los metadatos del artefacto.
+    expect(result.artifact?.libraryUrl).toBe(
+      'https://blob.example/tenants/tenant_media_alpha/2026/11/pieza.png'
+    );
+    const stored = insertedArtifacts.find((row) => row.artifactId === 'art_req_library_012');
+    expect(stored?.metadataJson?.storage).toBe('TENANT_LIBRARY');
+    expect(stored?.metadataJson?.bytesDiscarded).toBe(false);
+    expect(stored?.metadataJson?.libraryUrl).toContain('pieza.png');
+  });
 });

@@ -20,10 +20,12 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
+import sharp from 'sharp';
 import { db } from '@saasfly/db-core';
 import { eq } from '@saasfly/db-core';
 import { projects } from '@saasfly/db-core/schema';
 import {
+  buildBrandPlate,
   buildTemplateElement,
   TEMPLATE_IDS,
   type BrandKit,
@@ -71,6 +73,8 @@ async function main() {
   const file = (arg('file') || '').trim();
   const outDir = (arg('out') || '').trim();
   const dry = process.argv.includes('--dry');
+  // `--local`: sólo escribe en disco, sin tocar la biblioteca del tenant.
+  const localOnly = process.argv.includes('--local');
 
   if (!slug || !file) {
     console.error('Uso: --slug=<tenant> --file=<piezas.json> [--out=<dir>] [--dry]');
@@ -101,6 +105,9 @@ async function main() {
     muted: '#9FB0C0',
     logoUrl: typeof kit.logoUrl === 'string' && /^https:\/\//.test(kit.logoUrl) ? kit.logoUrl : null,
     name: typeof kit.name === 'string' ? kit.name : typeof kit.companyName === 'string' ? kit.companyName : project.title,
+    tagline: typeof kit.tagline === 'string' ? kit.tagline : null,
+    // Piezas sin marca: el tenant lo decide en su brand kit. Por defecto sí.
+    showWordmark: kit.showWordmark === false ? false : true,
   };
 
   const payload = JSON.parse(readFileSync(file, 'utf8'));
@@ -123,7 +130,7 @@ async function main() {
       continue;
     }
 
-    const size = SIZES[piece.size ?? '4:5'] ?? SIZES['4:5'];
+    const size = SIZES[piece.size ?? '4:5'] ?? SIZES['4:5']!;
     const element = buildTemplateElement({
       template: piece.template,
       brand,
@@ -135,13 +142,40 @@ async function main() {
       backgroundImage: piece.backgroundImage ?? null,
       cardImages: piece.cardImages ?? null,
       phone: piece.phone ?? null,
+      // El pie se estampa con sharp después: aquí no se pinta en el árbol.
+      showFooter: false,
       width: size.width,
       height: size.height,
     });
 
     const svg = await satori(element as any, { width: size.width, height: size.height, fonts });
-    const png = new Resvg(svg, { fitTo: { mode: 'width', value: size.width } }).render().asPng();
-    const bytes = Buffer.from(png);
+    const rendered = new Resvg(svg, { fitTo: { mode: 'width', value: size.width } }).render().asPng();
+
+    /**
+     * El pie se estampa aparte: satori no pintaba esa capa dentro de la
+     * composición principal. Se renderiza su propia placa y se superpone con
+     * sharp, con el mismo resultado para cualquier tenant. Si el tenant no
+     * quiere marca (`showWordmark === false`), no se estampa nada.
+     */
+    let bytes = Buffer.from(rendered);
+    const plate = buildBrandPlate({ brand });
+    if (plate && !process.argv.includes('--no-stamp')) {
+      // Lienzo amplio y transparente: se recorta al contenido real de la marca,
+      // así el pie no arrastra una caja vacía a la derecha.
+      const canvas = { width: 640, height: 180 };
+      const plateSvg = await satori(plate as any, { width: canvas.width, height: canvas.height, fonts });
+      const rawPlate = Buffer.from(
+        new Resvg(plateSvg, { fitTo: { mode: 'width', value: canvas.width } }).render().asPng(),
+      );
+      const platePng = await sharp(rawPlate).trim({ threshold: 1 }).png().toBuffer();
+      const plateMeta = await sharp(platePng).metadata();
+      const plateH = plateMeta.height ?? canvas.height;
+
+      bytes = await sharp(bytes)
+        .composite([{ input: platePng, left: 76, top: size.height - 64 - plateH }])
+        .png()
+        .toBuffer();
+    }
 
     if (dry) {
       console.log(`  [dry] ${piece.name} · ${(bytes.length / 1024).toFixed(0)} KB · ${size.width}×${size.height}`);
@@ -153,6 +187,11 @@ async function main() {
       writeFileSync(outFile, bytes);
       console.log(`  ✓ ${piece.name} → ${outFile} (${(bytes.length / 1024).toFixed(0)} KB)`);
       result.push({ name: piece.name, template: piece.template, file: outFile, bytes: bytes.length });
+    }
+
+    if (localOnly) {
+      result.push({ name: piece.name, template: piece.template, bytes: bytes.length });
+      continue;
     }
 
     const asset = await uploadTenantAsset({
