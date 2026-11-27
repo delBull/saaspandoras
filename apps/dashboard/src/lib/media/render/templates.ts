@@ -335,6 +335,25 @@ export function buildTemplateElement(props: TemplateProps) {
     });
   }
 
+  // Pie de marca como capa propia: dentro del flujo se perdía al cambiar formato.
+  stack.push({
+    type: 'div',
+    props: {
+      style: {
+        position: 'absolute' as const,
+        left: 76,
+        bottom: 64,
+        display: 'flex',
+        alignItems: 'center',
+        backgroundColor: 'rgba(8,16,24,0.55)',
+        borderRadius: 10,
+        padding: '16px 22px',
+        zIndex: 30,
+      },
+      children: [LogoRow({ brand })],
+    },
+  });
+
   return {
     type: 'div',
     props: {
@@ -386,18 +405,6 @@ export function buildTemplateElement(props: TemplateProps) {
               ...(template === 'levels' ? [LevelsRow({ brand, images: props.cardImages })] : []),
               ...(template === 'cta' ? [CtaPill({ brand, phone: props.phone || '+1 833 652-9213' })] : []),
             ],
-          },
-        },
-        {
-          type: 'div',
-          props: {
-            style: {
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              position: 'relative' as const,
-            },
-            children: [LogoRow({ brand })],
           },
         },
       ],
