@@ -10,6 +10,7 @@ import {
   findCollaboratorById,
 } from '@/lib/nexus/a2a-provisioning';
 import { a2aLimitsForRole } from '@saasfly/shared';
+import { notifyA2AAgentRequest } from '@/lib/nexus/provisioning';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -140,6 +141,15 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   }
+
+  // Aviso al equipo sin bloquear la respuesta: si Discord cae, la solicitud ya está.
+  void notifyA2AAgentRequest({
+    agentId: created.request.agentId,
+    name: created.request.name,
+    requestedBy: created.request.requestedBy,
+    walletAddress: created.request.walletAddress,
+    capabilities: created.request.capabilities as string[],
+  });
 
   return NextResponse.json(
     {

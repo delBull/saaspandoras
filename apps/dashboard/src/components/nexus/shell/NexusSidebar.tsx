@@ -48,6 +48,8 @@ interface NavigationItem {
   show?: boolean;
   external?: boolean;
   action?: string;
+  /** Contador de trabajo pendiente (se limpia al atenderlo). */
+  badge?: number;
 }
 
 interface NavigationSection {
@@ -59,6 +61,37 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [tabSlug, setTabSlug] = useState<string | null>(null);
+  /**
+   * Pendientes de la bandeja (gobernanza + altas A2A). Sólo para admins: es un
+   * indicador de UI, la autorización real vive en cada API. Se refresca al
+   * navegar y cuando una bandeja resuelve algo (`nexus:pending-changed`), así el
+   * número desaparece sin recargar.
+   */
+  const [pending, setPending] = useState(0);
+
+  useEffect(() => {
+    const role = String(auth.role ?? '').toUpperCase();
+    if (role !== 'SUPER_ADMIN' && role !== 'ADMIN') return;
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/nexus/pending-counts', { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && data.ok) setPending(Number(data.total ?? 0));
+      } catch {
+        // Silencioso a propósito: un badge que falla no debe romper la navegación.
+      }
+    };
+
+    void load();
+    const onChange = () => void load();
+    window.addEventListener('nexus:pending-changed', onChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('nexus:pending-changed', onChange);
+    };
+  }, [auth.role, pathname]);
 
   useEffect(() => {
     const read = () => {
@@ -81,7 +114,7 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
         { name: "Command Center", href: "/nexus", icon: Command, exact: true },
         { name: "Unified Index", href: "#", action: "UNIFIED_INDEX", icon: LayoutDashboard },
         { name: "My Work", href: "/nexus/ops?tab=work", icon: CheckSquare },
-        { name: "Approvals", href: "/nexus/ops?tab=approvals", icon: ShieldCheck },
+        { name: "Approvals", href: "/nexus/ops?tab=approvals", icon: ShieldCheck, badge: pending },
         { name: "Activity & Incidents", href: "/nexus/ops?tab=activity", icon: AlertOctagon },
       ]
     },
@@ -187,7 +220,7 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
                       key={item.name}
                       {...linkProps}
                       title={collapsed ? item.name : undefined}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group ${
+                      className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all group ${
                         isActive 
                           ? "bg-amber-500/10 text-amber-400" 
                           : "text-zinc-400 hover:bg-white/5 hover:text-white"
@@ -195,6 +228,14 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
                     >
                       <item.icon className={`w-4 h-4 shrink-0 ${isActive ? "text-amber-400" : "text-zinc-500 group-hover:text-zinc-300"}`} />
                       {!collapsed && <span>{item.name}</span>}
+                      {collapsed && item.badge ? (
+                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      ) : null}
+                      {!collapsed && item.badge ? (
+                        <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-mono flex items-center justify-center">
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
+                      ) : null}
                       {!collapsed && item.external && (
                         <span className="ml-auto text-[9px] uppercase tracking-wider bg-white/10 px-1.5 py-0.5 rounded text-zinc-400">Ext</span>
                       )}
