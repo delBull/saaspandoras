@@ -435,7 +435,8 @@ export class A2AMessageHandler {
       messageId: message.messageId,
       correlationId: message.correlationId,
       type: message.type,
-      data: {
+      // Se responde en `payload` como el resto del protocolo (status.response, etc.).
+      payload: {
         meetingId: created.id,
         tenantId,
         title: title || null,
@@ -448,7 +449,7 @@ export class A2AMessageHandler {
           joinPath: `/meet/${created.id}?p=${participant.joinToken}`,
         })),
       },
-    } as A2AProcessingResult;
+    };
   }
 
   // ─── HANDLER IMPLEMENTATIONS ───────────────────────────────────────────────

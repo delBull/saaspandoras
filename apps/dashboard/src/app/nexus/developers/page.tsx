@@ -150,7 +150,7 @@ const client = new A2AClient({
   }
 }`}</code></pre>
           <p className="text-[12px] text-zinc-400 mt-2">
-            Respuesta: <code>meetingId</code>, <code>startsAt</code>, <code>endsAt</code> y
+            Respuesta en <code>payload</code>: <code>meetingId</code>, <code>startsAt</code>, <code>endsAt</code> y
             <code> joinPath</code> por participante (enlace personal que registra asistencia).
             El anfitrión es la persona dueña del agente; el tenant sale del agente, no del payload.
           </p>
