@@ -1,4 +1,5 @@
 {
   "buildCommand": "turbo run build --filter=nexus-tma...",
-  "installCommand": "bun install --no-frozen-lockfile --registry https://registry.npmjs.org/"
+  "installCommand": "bun install --no-frozen-lockfile --registry https://registry.npmjs.org/",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- :/apps/nexus-tma :/packages :/bun.lock :/turbo.json :/tsconfig.json || exit 0; exit 1"
 }

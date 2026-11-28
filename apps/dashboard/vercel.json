@@ -8,5 +8,6 @@
       "path": "/api/v1/internal/cron/reconcile",
       "schedule": "0 8 * * *"
     }
-  ]
+  ],
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- :/apps/dashboard :/packages :/bun.lock :/turbo.json :/tsconfig.json || exit 0; exit 1"
 }

@@ -397,7 +397,22 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
+  /**
+   * ⚠️ COSTO: el middleware corre en Edge y **cada invocación se factura**. Antes
+   * corría para toda ruta HTML, incluidos los escaneos automáticos a rutas que no
+   * existen (`/wp-login.php`, `/.env`, `/phpmyadmin`, `/cgi-bin/…`). Eso consumía
+   * cuota de Edge todos los días sin servir a nadie.
+   *
+   * La lista negativa excluye SOLO rutas que esta app no implementa: en ellas no
+   * hay rewrite, ni gate de admin, ni CORS que aplicar (la respuesta es 404).
+   * Ninguna ruta real del producto queda fuera.
+   */
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|ico|json|txt|mp4|webm|pdf)).*)"
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt" +
+      "|wp-admin|wp-login|wp-content|wp-includes|wordpress|xmlrpc" +
+      "|phpmyadmin|pma|mysql|admin\\.php|cgi-bin|cgi|vendor/|actuator" +
+      "|\\.env|\\.git|\\.svn|\\.aws|\\.well-known/security" +
+      "|backup|bkup|db\\.php|config\\.|server-status|server-info" +
+      "|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|woff|woff2|ttf|otf|ico|json|txt|xml|mp4|webm|mp3|pdf|zip|gz)).*)"
   ],
 };

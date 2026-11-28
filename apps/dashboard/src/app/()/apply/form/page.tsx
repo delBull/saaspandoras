@@ -105,8 +105,15 @@ export default function ApplyFormPage() {
       lastStep = currentStep;
     };
 
-    // Verificar cada 500ms para mejor detección
-    const interval = setInterval(checkFormEvents, 500);
+    /**
+     * Antes cada 500 ms (7.200 ejecuciones/hora por pestaña abierta). Nadie
+     * percibe 5 s de latencia en una notificación de borrador, y si la pestaña
+     * está oculta no se ejecuta: mismo comportamiento, sin gastar CPU.
+     */
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      checkFormEvents();
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);

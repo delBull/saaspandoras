@@ -48,7 +48,11 @@ export function OnboardingClient({ organizationSlug, organizationName }: { organ
 
     // 2. Poll state occasionally to perform automatic handoff if state changes
     if (!isResetRequested) {
-      const interval = setInterval(checkState, 10000);
+      // 30 s y sin ejecutar con la pestaña oculta (antes 10 s fijos).
+      const interval = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        checkState();
+      }, 30000);
       return () => clearInterval(interval);
     }
   }, [organizationSlug, router, isResetRequested]);
