@@ -56,6 +56,8 @@ export interface ResolvedInterlocutor {
   walletAddress?: string;
   email?: string;
   isCollaborator?: boolean;
+  /** Id en `nexus_collaborators`: lo necesita el dossier de contexto del chat. */
+  collaboratorId?: number;
   isLead?: boolean;
   isNewLead?: boolean;
   isVerified?: boolean;
@@ -493,6 +495,7 @@ export class InterlocutorResolver {
             phone: rawPhone,
             email: collab.email,
             isCollaborator: true,
+            collaboratorId: collab.id,
             executivePrivilege: Boolean(isBossCollab),
             permissions: effectivePerms,
             tenantSlug: query.tenantSlug,

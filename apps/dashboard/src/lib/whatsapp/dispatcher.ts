@@ -19,6 +19,7 @@ import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskP
 import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
+import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
 export interface WhatsAppIncomingMessage {
   from: string;
@@ -481,13 +482,26 @@ export class WhatsAppDispatcher {
           throw bindErr;
         }
 
+        /**
+         * Si quien escribe es un colaborador, Hermes recibe su contexto operativo
+         * (pendientes, agentes, agenda, actividad) en el mismo bloque de sistema que
+         * usa Nexus in-app. Sin esto tenía que preguntarle quién era.
+         */
+        const dossierTenant = resolvedInterlocutor?.collaboratorId
+          ? await buildCollaboratorDossier({
+              collaboratorId: resolvedInterlocutor.collaboratorId,
+              email: resolvedInterlocutor.email ?? null,
+              canonicalOrgId: tenant.slug,
+            })
+          : null;
+
         const runtimeResponse = await runtime.respond({
           organizationId: tenant.slug,
           conversationId,
           message: {
             id: messageId,
             role: 'USER',
-            content: messageText,
+            content: dossierTenant ? withDossier(messageText, dossierTenant) : messageText,
             createdAt: new Date(),
           },
           controlPlaneContext: {
@@ -623,7 +637,20 @@ export class WhatsAppDispatcher {
       //  · contacto de pod → su propia ficha
       const directorio = isBoss ? await buildPodContactsDirectory('pandoras') : '';
       const ficha = podContact ? buildContactContextBlock(podContact) : '';
-      const messageForRuntime = [directorio, ficha, messageText].filter(Boolean).join('\n\n');
+      const dossierPlatform = resolvedInterlocutor?.collaboratorId
+        ? await buildCollaboratorDossier({
+            collaboratorId: resolvedInterlocutor.collaboratorId,
+            email: resolvedInterlocutor.email ?? null,
+            canonicalOrgId: 'pandoras',
+          })
+        : null;
+
+      const messageForRuntime = [
+        directorio,
+        ficha,
+        dossierPlatform?.text ? `[CONTEXTO DEL OPERADOR — Nexus]\n${dossierPlatform.text}` : '',
+        messageText,
+      ].filter(Boolean).join('\n\n');
 
       const runtimeResponse = await runtime.respond({
         organizationId: 'pandoras',
