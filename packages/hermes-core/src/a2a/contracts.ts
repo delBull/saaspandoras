@@ -71,6 +71,8 @@ export type A2AMessageType =
   | 'media.publish.channel:telegram'
   | 'media.publish.channel:newsletter'
   | 'media.publish.channel:instagram'
+  // Agenda (ADR-021 fase 4): reuniones creadas por un agente externo.
+  | 'agenda.meeting.create'
   // Backwards compatibility aliases
   | 'event.tenant.updated'
   | 'event.document.received'
@@ -182,6 +184,11 @@ export interface AgentRegistryEntry {
   displayName: string;
   organizationId: string;
   role: 'CHIEF_OF_STAFF' | 'COGNITIVE_OS' | 'EXTERNAL_DELEGATE';
+  /**
+   * Tenant del agente externo. Si está presente, un mensaje sólo se acepta para
+   * ESE tenant: sin esto, una capability de un agente valía en todos.
+   */
+  canonicalOrgId?: string | null;
   walletAddress: string;
   publicKey?: string;
   endpoint?: string;

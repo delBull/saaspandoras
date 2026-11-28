@@ -5,6 +5,7 @@ import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { Terminal, Code, BookOpen, Blocks, BrainCircuit, Database, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { RequestDeveloperDocsButton } from "./RequestDeveloperDocsButton";
 import { AgentAccessPanel } from "@/components/nexus/AgentAccessPanel";
+import { A2AConnectionPanel } from "@/components/nexus/A2AConnectionPanel";
 
 export default async function NexusDevelopersPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const resolvedSearchParams = await searchParams;
@@ -55,6 +56,9 @@ export default async function NexusDevelopersPage({ searchParams }: { searchPara
       {/* ADR-021: identidad de agente del colaborador (sólo con acceso al hub) */}
       <AgentAccessPanel isAdmin={auth.role === 'SUPER_ADMIN' || auth.role === 'ADMIN'} />
 
+      {/* ADR-021 fase 4: identidad A2A del agente externo (la que usa lionfish y cía.) */}
+      <A2AConnectionPanel />
+
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl md:text-4xl font-black tracking-tighter text-white">
           Developer Hub & A2A SDK
@@ -95,6 +99,61 @@ const client = new A2AClient({
             <ShieldCheck className="w-5 h-5 shrink-0 text-red-400" />
             <p><strong>Seguridad Crítica:</strong> Nunca expongas tu <code>AGENT_SECRET</code> o <code>PRIVATE_KEY</code> en el frontend. Toda interacción debe ser server-side.</p>
           </div>
+        </div>
+      </section>
+
+      {/* Contrato real del ingress A2A: lo que el servidor valida, en orden. */}
+      <section className="p-6 md:p-8 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-transparent">
+        <div className="flex items-center gap-3 mb-4">
+          <ShieldCheck className="w-6 h-6 text-emerald-400" />
+          <h2 className="text-xl font-bold text-white">Contrato del mensaje (lo que Hermes valida)</h2>
+        </div>
+        <p className="text-sm text-zinc-400 mb-4">
+          Endpoint exacto: <code className="text-emerald-300">POST https://dash.pandoras.finance/api/v1/a2a/messages</code>.
+          Si tu cliente usa una base y añade <code>/messages</code>, la base es
+          <code className="text-emerald-300"> https://dash.pandoras.finance/api/v1/a2a</code> (no dupliques el segmento).
+        </p>
+        <div className="grid gap-3 md:grid-cols-2 text-sm">
+          <div className="p-4 rounded-xl border border-white/10 bg-black/40">
+            <p className="font-semibold text-white mb-2">Capas de seguridad</p>
+            <ul className="space-y-1.5 text-zinc-300 text-[13px]">
+              <li>· <strong>L1 (headers)</strong> opcional: si <code>x-hermes-timestamp</code> y <code>x-hermes-signature</code> vienen juntos se validan; si no, se omite. Un agente externo <strong>no</strong> necesita el secreto compartido de la plataforma.</li>
+              <li>· <strong>L2 (envelope)</strong> obligatorio: <code>security.hmac</code> = HMAC-SHA256 de tu secreto sobre el hash canónico.</li>
+              <li>· <strong>Firma EIP-191</strong> obligatoria en producción, con la wallet registrada del agente.</li>
+              <li>· <code>nonce</code> único (15 min) y <code>createdAt</code> dentro de ±5 min.</li>
+            </ul>
+          </div>
+          <div className="p-4 rounded-xl border border-white/10 bg-black/40">
+            <p className="font-semibold text-white mb-2">Hash canónico</p>
+            <pre className="text-[11px] text-emerald-300 overflow-x-auto"><code>{`sha256(JSON.stringify({
+  protocol, version, messageId, correlationId,
+  from, to, tenantId, type,
+  createdAt, expiresAt, nonce, payload
+}))`}</code></pre>
+            <p className="text-[12px] text-zinc-400 mt-2">
+              Orden y contenido exactos: si serializas distinto, la firma no cuadra.
+              Usa <code>crypto.randomUUID()</code> para <code>nonce</code> y <code>messageId</code>.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 p-4 rounded-xl border border-white/10 bg-black/40">
+          <p className="font-semibold text-white mb-2">Agendar una reunión · <code className="text-emerald-300">agenda.meeting.create</code></p>
+          <pre className="text-[11px] text-zinc-300 overflow-x-auto"><code>{`{
+  "type": "agenda.meeting.create",
+  "tenantId": "<el tenant de tu agente>",
+  "payload": {
+    "title": "Kickoff",
+    "inMinutes": 30,            // o "startsAt": "2026-12-01T15:00:00Z"
+    "durationMinutes": 30,      // 15–240
+    "participants": [{ "email": "persona@dominio.com" }],  // máx. 20
+    "presentationId": null
+  }
+}`}</code></pre>
+          <p className="text-[12px] text-zinc-400 mt-2">
+            Respuesta: <code>meetingId</code>, <code>startsAt</code>, <code>endsAt</code> y
+            <code> joinPath</code> por participante (enlace personal que registra asistencia).
+            El anfitrión es la persona dueña del agente; el tenant sale del agente, no del payload.
+          </p>
         </div>
       </section>
 

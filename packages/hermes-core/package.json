@@ -11,7 +11,8 @@
   "dependencies": {
     "@saasfly/db-core": "workspace:*",
     "@saasfly/shared": "workspace:*",
-    "ethers": "^5.7.2"
+    "ethers": "^5.7.2",
+    "@saasfly/agenda-sdk": "workspace:*"
   },
   "devDependencies": {
     "@saasfly/eslint-config": "workspace:*",

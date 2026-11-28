@@ -15,6 +15,8 @@ import {
 } from './contracts';
 import { A2ASecurityValidator } from './a2a-security-validator';
 import { AgentRegistry } from './agent-registry';
+import { consumeA2AAgentQuota } from './a2a-agent-limits';
+import { AgendaCore } from '@saasfly/agenda-sdk';
 import { ClaimContractEngine } from '../knowledge/claim-contract-engine';
 import { TenantAuthorityService } from '../tenants/tenant-authority';
 import { SecurityAuditLogger } from '../runtime/security-audit-logger';
@@ -22,7 +24,8 @@ import { COMMUNITY_CAPABILITIES } from '../community/community-capabilities';
 import { buildCommunityDigest, createCommunityProposal } from '../community/community-gateway';
 import { db } from "@saasfly/db-core";
 import { hermesAgentSkills } from "@saasfly/db-core";
-import { eq } from "@saasfly/db-core";
+import { agentA2aRequests } from "@saasfly/db-core";
+import { eq, and, desc } from "@saasfly/db-core";
 
 export class A2AMessageHandler {
   public static async processIncomingMessage(message: A2AMessage): Promise<A2AProcessingResult> {
@@ -41,12 +44,62 @@ export class A2AMessageHandler {
       };
     }
 
-    // 2. Capability Check based on Message Type & Tenant Scope
-    const payload = (message.payload || {}) as Record<string, any>;
-    const requiredCapability = this.getRequiredCapability(message.type, payload.capability);
-    const tenantId = payload.tenantId || payload.scope?.tenantIds?.[0];
+    // 2. Tenant AUTORITATIVO + cuota del agente externo
+    //
+    // El `tenantId` del payload lo escribe el cliente: es una propuesta. Para un
+    // agente registrado con tenant propio, la autoridad es ESE tenant; si el
+    // mensaje declara otro, se rechaza (antes una capability valía en todos los
+    // tenants porque el chequeo de agentes dinámicos ignoraba el tenant).
+    const payload = { ...((message.payload || {}) as Record<string, any>) };
+    const sender = await AgentRegistry.getAgentAsync(message.from);
+    const declaredTenant = payload.tenantId || payload.scope?.tenantIds?.[0] || null;
+    const agentTenant = sender?.canonicalOrgId ?? null;
 
-    const hasCap = await AgentRegistry.hasCapabilityAsync(message.from, requiredCapability, tenantId);
+    if (agentTenant && declaredTenant && String(declaredTenant) !== String(agentTenant)) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: {
+          code: 'TENANT_SCOPE_VIOLATION',
+          message: `Agent '${message.from}' belongs to '${agentTenant}' and cannot operate on '${declaredTenant}'.`,
+        },
+      };
+    }
+
+    const tenantId = agentTenant || declaredTenant;
+    if (tenantId && payload.tenantId !== tenantId) {
+      // Los handlers leen `payload.tenantId`; se fija el valor ya autorizado.
+      payload.tenantId = tenantId;
+      message = { ...message, payload };
+    }
+
+    const requiredCapability = this.getRequiredCapability(message.type, payload.capability);
+
+    // 2.1 Cuota por agente (una sola escritura atómica). Los agentes fijos
+    //     (sofia/hermes/community) no pasan por cuota: son internos.
+    const isInternalAgent = message.from === 'sofia' || message.from === 'hermes' || message.from === 'community';
+    if (!isInternalAgent) {
+      const quota = await consumeA2AAgentQuota(message.from);
+      if (!quota.ok) {
+        return {
+          success: false,
+          messageId: message.messageId,
+          correlationId: message.correlationId,
+          type: message.type,
+          error: {
+            code: quota.reason === 'SUSPENDED' ? 'AGENT_SUSPENDED' : 'RATE_LIMIT_EXCEEDED',
+            message:
+              quota.reason === 'SUSPENDED'
+                ? `Agent '${message.from}' is suspended.`
+                : `Agent '${message.from}' exceeded its ${quota.reason === 'HOUR_LIMIT' ? 'hourly' : 'daily'} quota.`,
+          },
+        };
+      }
+    }
+
+    const hasCap = await AgentRegistry.hasCapabilityAsync(message.from, requiredCapability, tenantId ?? undefined);
     if (!hasCap) {
       return {
         success: false,
@@ -116,6 +169,10 @@ export class A2AMessageHandler {
         case 'event.contact':
           return await this.handleContactEvent(message);
 
+        // ─── AGENDA ───────────────────────────────────────────────────────────
+        case 'agenda.meeting.create':
+          return await this.handleAgendaMeetingCreate(message);
+
         // ─── 5. SYSTEM FAMILY ─────────────────────────────────────────────────
         case 'system.heartbeat':
         case 'status.query':
@@ -180,9 +237,218 @@ export class A2AMessageHandler {
       case 'capability.discover':
       case 'system.capabilities':
         return 'hermes.status.read';
+      case 'agenda.meeting.create':
+        return 'agenda.meeting.create';
       default:
         return `hermes.${type}`;
     }
+  }
+
+  /**
+   * 🗓️ `agenda.meeting.create` — un agente agenda una reunión del tenant.
+   *
+   * Contrato (v1):
+   *   { tenantId?, title?, startsAt? ISO | inMinutes?, durationMinutes?, participants?[], presentationId? }
+   *
+   * Reglas:
+   *   - el tenant NUNCA sale del payload: se inyecta arriba desde
+   *     `hermes_agents.canonical_org_id` (ver paso 2);
+   *   - `inMinutes` permite "agéndala en 30 min" sin calcular fechas en el cliente;
+   *   - participantes por email (máx. 20) y duración 15–240 min, igual que la API
+   *     del panel, para que el agente no tenga un camino más laxo que una persona;
+   *   - no se envían correos desde aquí: la invitación se manda desde la agenda,
+   *     con la identidad del tenant (un agente no debe poder spamear).
+   */
+  private static async handleAgendaMeetingCreate(
+    message: A2AMessage<any>
+  ): Promise<A2AProcessingResult> {
+    const payload = (message.payload || {}) as Record<string, any>;
+    const tenantId = typeof payload.tenantId === 'string' ? payload.tenantId.trim() : '';
+
+    if (!tenantId) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: { code: 'TENANT_REQUIRED', message: 'Meeting requires a tenant-bound agent.' },
+      };
+    }
+
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const MAX_PARTICIPANTS = 20;
+    const MIN_DURATION = 15;
+    const MAX_DURATION = 240;
+    const HORIZON_DAYS = 365;
+
+    const title = typeof payload.title === 'string' ? payload.title.trim().slice(0, 160) : '';
+    const durationRaw = Number(payload.durationMinutes ?? 30);
+    if (!Number.isFinite(durationRaw) || durationRaw < MIN_DURATION || durationRaw > MAX_DURATION) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: {
+          code: 'INVALID_DURATION',
+          message: `durationMinutes must be between ${MIN_DURATION} and ${MAX_DURATION}.`,
+        },
+      };
+    }
+    const durationMinutes = Math.round(durationRaw);
+
+    const now = Date.now();
+    let startsAtMs: number;
+    if (payload.inMinutes !== undefined) {
+      const inMinutes = Number(payload.inMinutes);
+      if (!Number.isFinite(inMinutes) || inMinutes < 0 || inMinutes > 60 * 24 * HORIZON_DAYS) {
+        return {
+          success: false,
+          messageId: message.messageId,
+          correlationId: message.correlationId,
+          type: message.type,
+          error: { code: 'INVALID_START', message: 'inMinutes must be between 0 and the booking horizon.' },
+        };
+      }
+      startsAtMs = now + Math.round(inMinutes) * 60_000;
+    } else if (typeof payload.startsAt === 'string') {
+      startsAtMs = new Date(payload.startsAt).getTime();
+      if (Number.isNaN(startsAtMs)) {
+        return {
+          success: false,
+          messageId: message.messageId,
+          correlationId: message.correlationId,
+          type: message.type,
+          error: { code: 'INVALID_START', message: 'startsAt must be a valid ISO date.' },
+        };
+      }
+    } else {
+      startsAtMs = now;
+    }
+
+    if (startsAtMs < now - 5 * 60_000 || startsAtMs > now + HORIZON_DAYS * 24 * 60 * 60_000) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: { code: 'INVALID_START', message: 'Meeting start is outside the allowed window.' },
+      };
+    }
+
+    const rawParticipants = Array.isArray(payload.participants) ? payload.participants : [];
+    if (rawParticipants.length > MAX_PARTICIPANTS) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: { code: 'TOO_MANY_PARTICIPANTS', message: `At most ${MAX_PARTICIPANTS} participants.` },
+      };
+    }
+
+    const participants = rawParticipants
+      .map((entry: any) => {
+        const email = String(entry?.email ?? entry ?? '').trim().toLowerCase();
+        const name = typeof entry?.name === 'string' ? entry.name.trim().slice(0, 120) : null;
+        return { email, name };
+      })
+      .filter((entry: { email: string }) => entry.email);
+
+    const invalid = participants.find((entry: { email: string }) => !EMAIL_PATTERN.test(entry.email));
+    if (invalid) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: { code: 'INVALID_PARTICIPANT', message: `Invalid participant email: ${invalid.email}` },
+      };
+    }
+
+    const presentationId =
+      typeof payload.presentationId === 'string' && payload.presentationId.trim()
+        ? payload.presentationId.trim().slice(0, 80)
+        : null;
+
+    /**
+     * Anfitrión humano: `meetings.host_collaborator_id` es NOT NULL y la reunión
+     * debe tener un responsable. El dueño del agente (quien lo registró) es el
+     * anfitrión natural; si no se puede resolver, se falla cerrado en vez de
+     * inventar un host.
+     */
+    const [owner] = await db
+      .select({ collaboratorId: agentA2aRequests.collaboratorId })
+      .from(agentA2aRequests)
+      .where(and(eq(agentA2aRequests.agentId, message.from), eq(agentA2aRequests.status, 'APPROVED')))
+      .orderBy(desc(agentA2aRequests.decidedAt))
+      .limit(1);
+
+    if (!owner?.collaboratorId) {
+      return {
+        success: false,
+        messageId: message.messageId,
+        correlationId: message.correlationId,
+        type: message.type,
+        error: {
+          code: 'AGENT_OWNER_UNRESOLVED',
+          message: `Agent '${message.from}' has no approved owner to host the meeting.`,
+        },
+      };
+    }
+
+    const created = await AgendaCore.createMeeting({
+      canonicalOrgId: tenantId,
+      hostCollaboratorId: owner.collaboratorId,
+      presentationId,
+      title: title || null,
+      scheduledFor: new Date(startsAtMs),
+      durationMinutes,
+      participants: participants.map((participant: { email: string; name: string | null }) => ({
+        email: participant.email,
+        name: participant.name,
+      })),
+    });
+
+    try {
+      await SecurityAuditLogger.logEvent({
+        organizationId: tenantId,
+        actorId: `agent:${message.from}`,
+        eventType: 'AGENDA_MEETING_CREATED_VIA_A2A',
+        severity: 'INFO',
+        policyDecision: 'ALLOW',
+        correlationId: message.correlationId || `corr_meeting_${created.id}`,
+        metadata: {
+          meetingId: created.id,
+          startsAt: created.scheduledFor,
+          durationMinutes,
+          participants: participants.length,
+          capability: 'agenda.meeting.create',
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[A2AMessageHandler] Audit notice (meeting):', auditErr);
+    }
+
+    return {
+      success: true,
+      messageId: message.messageId,
+      correlationId: message.correlationId,
+      type: message.type,
+      data: {
+        meetingId: created.id,
+        tenantId,
+        title: title || null,
+        startsAt: created.scheduledFor,
+        endsAt: created.endsAt,
+        presentationId: created.presentationId ?? null,
+        participants: created.participants.map((participant) => ({
+          email: participant.email,
+          // Enlace personal: registra asistencia sin exponer identidad en la URL.
+          joinPath: `/meet/${created.id}?p=${participant.joinToken}`,
+        })),
+      },
+    } as A2AProcessingResult;
   }
 
   // ─── HANDLER IMPLEMENTATIONS ───────────────────────────────────────────────

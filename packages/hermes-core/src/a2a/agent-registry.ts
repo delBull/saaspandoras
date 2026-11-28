@@ -149,7 +149,8 @@ export class AgentRegistry {
           endpoint: '', // Optional for dynamic clients that only call in
           protocolVersion: '1.1',
           status: 'ACTIVE',
-          allowedCapabilities: dbAgent.capabilities as string[],
+          allowedCapabilities: (dbAgent.capabilities as string[] | null) ?? [],
+          canonicalOrgId: dbAgent.canonicalOrgId ?? null,
         };
       }
     } catch (err) {

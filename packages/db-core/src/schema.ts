@@ -5038,6 +5038,58 @@ export type AgentDelegation = typeof agentDelegations.$inferSelect;
 export type AgentLimits = typeof agentLimits.$inferSelect;
 
 /**
+ * Solicitud de identidad A2A (ADR-021 fase 4).
+ *
+ * El colaborador propone `agentId`, wallet y las capacidades que necesita; el
+ * owner/admin aprueba sobre ESTA fila. Al aprobar se materializa `hermes_agents`
+ * (con `capabilities` y `canonical_org_id`) y se emite el secreto **una vez**.
+ *
+ * Por qué una tabla propia y no `nexus_access_requests`: aquélla otorga módulos
+ * del panel a personas; ésta crea credenciales de máquina con capacidades de
+ * protocolo. Mezclarlas permitiría solicitar "developer" y recibir un agente.
+ */
+export const agentA2aRequests = pgTable("agent_a2a_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  collaboratorId: integer("collaborator_id").notNull(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 256 }).notNull(),
+  agentId: varchar("agent_id", { length: 255 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  walletAddress: varchar("wallet_address", { length: 255 }).notNull(),
+  capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
+  /** PENDING | APPROVED | REJECTED */
+  status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  requestedBy: varchar("requested_by", { length: 255 }).notNull(),
+  decidedBy: varchar("decided_by", { length: 255 }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  collabIdx: index("agent_a2a_requests_collab_idx").on(t.collaboratorId, t.createdAt),
+  statusIdx: index("agent_a2a_requests_status_idx").on(t.status, t.createdAt),
+}));
+
+/**
+ * Límites y contadores por agente A2A (no por `nxk_`): son credenciales distintas.
+ * Ventanas fijas con reinicio perezoso: una escritura por mensaje, sin cron.
+ */
+export const a2aAgentLimits = pgTable("a2a_agent_limits", {
+  agentId: varchar("agent_id", { length: 255 }).primaryKey(),
+  maxMessagesPerHour: integer("max_messages_per_hour").notNull().default(120),
+  maxMessagesPerDay: integer("max_messages_per_day").notNull().default(1000),
+  usedThisHour: integer("used_this_hour").notNull().default(0),
+  usedToday: integer("used_today").notNull().default(0),
+  hourWindowStart: timestamp("hour_window_start", { withTimezone: true }),
+  dayWindowStart: timestamp("day_window_start", { withTimezone: true }),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  suspendReason: text("suspend_reason"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type AgentA2aRequest = typeof agentA2aRequests.$inferSelect;
+export type A2aAgentLimit = typeof a2aAgentLimits.$inferSelect;
+
+/**
  * Recurso compartido con un colaborador, aprobado por **el dueño del recurso**
  * (ADR-021 fase 3, migración 0128).
  *
@@ -5490,6 +5542,12 @@ export const hermesAgents = pgTable("hermes_agents", {
   hmacSecretEncrypted: text("hmac_secret_encrypted"), // AES-256-GCM encrypted — used for bilateral HMAC verification
   walletAddress: varchar("wallet_address", { length: 255 }), // for EIP-191 signature validation
   capabilities: jsonb("capabilities").default([]).notNull(), // array of capability strings
+  /**
+   * Tenant del agente (ADR-021). Sin esto, un agente externo con una capability
+   * la tenía en TODOS los tenants: `hasCapabilityAsync` para agentes dinámicos no
+   * mira el tenant. Nullable por compatibilidad con agentes históricos.
+   */
+  canonicalOrgId: varchar("canonical_org_id", { length: 256 }),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

@@ -627,6 +627,7 @@
       "name": "@saasfly/hermes-core",
       "version": "1.0.0",
       "dependencies": {
+        "@saasfly/agenda-sdk": "workspace:*",
         "@saasfly/db-core": "workspace:*",
         "@saasfly/shared": "workspace:*",
         "ethers": "^5.7.2",

@@ -44,6 +44,14 @@ export interface AgentCreationData {
   agentId: string;
   name: string;
   walletAddress?: string;
+  /**
+   * Capacidades del agente (las que evalúa `A2AMessageHandler`). Antes no se
+   * podían fijar al crear: la fila nacía con `[]` y TODOS los mensajes caían en
+   * CAPABILITY_DENIED, así que un agente recién dado de alta nunca conectaba.
+   */
+  capabilities?: string[];
+  /** Tenant al que pertenece el agente (aislamiento multi-tenant). */
+  canonicalOrgId?: string | null;
 }
 
 export async function listAgents() {
@@ -75,6 +83,8 @@ export async function createAgent(data: AgentCreationData) {
     hmacSecretEncrypted: encrypted,
     name: data.name,
     walletAddress: data.walletAddress || null,
+    capabilities: (data.capabilities ?? []).slice(0, 50),
+    canonicalOrgId: data.canonicalOrgId ?? null,
     isActive: true,
   }).returning();
 
