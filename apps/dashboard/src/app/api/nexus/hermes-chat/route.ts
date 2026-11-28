@@ -7,6 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 import { getDefaultRuntime, isHermesEnabled } from '@saasfly/hermes-core';
 import type { ControlPlaneContext } from '@saasfly/hermes-core';
 import type { RuntimeMessage } from '@saasfly/hermes-core';
@@ -132,10 +133,21 @@ export async function POST(req: NextRequest) {
       tenantContext: interlocutor.tenantContext,
     };
 
+    /**
+     * Contexto operativo del colaborador: qué tiene pendiente, qué agentes usa,
+     * su agenda y su rastro reciente. Sin esto Hermes sabía QUIÉN le habla pero no
+     * QUÉ está haciendo (tenía que preguntárselo).
+     */
+    const dossier = await buildCollaboratorDossier({
+      collaboratorId: auth.collaboratorId ?? null,
+      email: auth.email ?? null,
+      canonicalOrgId: orgId,
+    });
+
     const runtimeMessage: RuntimeMessage = {
       id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       role: 'USER',
-      content: rawMessage,
+      content: withDossier(rawMessage, dossier),
       createdAt: new Date(),
     };
 
