@@ -7,12 +7,7 @@ import { generatePortalToken, normalizeProductKey } from '@saasfly/shared';
 import { normalizeReturnPath, slugFromReturnPath } from '@/lib/portal/safe-return';
 import { sendEmail } from '@/lib/email/client';
 
-const MAGIC_LINK_EMAIL_DAILY_LIMIT = 3;
-const MAGIC_LINK_IP_DAILY_LIMIT = 10;
-
-// Simple in-memory rate-limit buckets (per UTC day). Reset on redeploy.
-const magicLinkEmailBuckets = new Map<string, { date: string; count: number }>();
-const magicLinkIpBuckets = new Map<string, { date: string; count: number }>();
+import { consumeMagicLinkQuota } from '@/lib/portal/magic-link-limiter';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,26 +22,25 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Rate limiting: anti-spam / anti-enumeration (email + IP buckets, per UTC day)
-    const today = new Date().toISOString().slice(0, 10);
+    /**
+     * Rate limiting: anti-spam y anti-enumeración.
+     *
+     * La cuota vive en Postgres (`portal_magic_link_limits`), no en memoria: en
+     * serverless cada instancia tenía su propio contador, así que el límite real
+     * era `3 × instancias` y se reiniciaba en cada deploy.
+     */
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
+    const quota = await consumeMagicLinkQuota({ email: cleanEmail, ip });
 
-    const emailHit = magicLinkEmailBuckets.get(cleanEmail);
-    if (!emailHit || emailHit.date !== today) {
-      magicLinkEmailBuckets.set(cleanEmail, { date: today, count: 1 });
-    } else if (emailHit.count >= MAGIC_LINK_EMAIL_DAILY_LIMIT) {
-      return NextResponse.json({ error: 'Demasiados intentos para este correo hoy. Intenta de nuevo mañana.' }, { status: 429 });
-    } else {
-      emailHit.count += 1;
-    }
-
-    const ipHit = magicLinkIpBuckets.get(ip);
-    if (!ipHit || ipHit.date !== today) {
-      magicLinkIpBuckets.set(ip, { date: today, count: 1 });
-    } else if (ipHit.count >= MAGIC_LINK_IP_DAILY_LIMIT) {
-      return NextResponse.json({ error: 'Demasiados intentos desde esta conexión hoy. Intenta de nuevo mañana.' }, { status: 429 });
-    } else {
-      ipHit.count += 1;
+    if (!quota.ok) {
+      if (quota.reason === 'EMAIL_LIMIT') {
+        return NextResponse.json({ error: 'Demasiados intentos para este correo hoy. Intenta de nuevo mañana.' }, { status: 429 });
+      }
+      if (quota.reason === 'IP_LIMIT') {
+        return NextResponse.json({ error: 'Demasiados intentos desde esta conexión hoy. Intenta de nuevo mañana.' }, { status: 429 });
+      }
+      // Sin base de datos no se puede garantizar el límite: no se envía el correo.
+      return NextResponse.json({ error: 'No pudimos procesar la solicitud. Intenta de nuevo en unos minutos.' }, { status: 503 });
     }
 
     // Protected Project IDs and Slugs (S'Narai and flagship public tokenization projects)
