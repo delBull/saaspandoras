@@ -13,7 +13,13 @@ export default async function NexusDevelopersPage({ searchParams }: { searchPara
   const auth = await getNexusAuthContext(null, token);
 
   if (!auth.isAuthenticated) {
-    redirect("/portal/login?return=/nexus/developers");
+    /**
+     * El login del Portal es OTRA identidad (cookie `pandoras_portal_session`,
+     * además host-only). Mandar aquí al operador de Nexus producía un bucle:
+     * magic link → sesión de portal → vuelve → Nexus sigue sin reconocerlo →
+     * magic link otra vez. Se vuelve al entry de Nexus, que es su propia puerta.
+     */
+    redirect(token ? `/nexus?token=${encodeURIComponent(token)}` : "/nexus");
   }
 
   /**

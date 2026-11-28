@@ -3,6 +3,7 @@ import { NexusCommandCenter } from "./NexusCommandCenter";
 import { NexusLoginGate } from "./NexusLoginGate";
 import { NexusProvisioningPending } from "./NexusProvisioningPending";
 import { generateAcademyToken } from "@saasfly/nexus-deals-sdk";
+import { hasPortalSessionOnThisHost } from "@/lib/portal/portal-session-presence";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,19 @@ export default async function NexusRootPage({
     }
     
     const iframeToken = await generateAcademyToken(auth.email || "admin@pandoras.finance", auth.role === "SUPER_ADMIN" ? "admin" : "manager");
-    return <NexusCommandCenter auth={auth} initialTour={tour} initialRole={role} iframeToken={iframeToken} token={token} />;
+    // Hermes conversacional depende del portal: sólo se ofrece si la cookie de
+    // portal existe en ESTE host (es host-only entre subdominios).
+    const hasPortalSession = await hasPortalSessionOnThisHost();
+    return (
+      <NexusCommandCenter
+        auth={auth}
+        initialTour={tour}
+        initialRole={role}
+        iframeToken={iframeToken}
+        token={token}
+        hasPortalSession={hasPortalSession}
+      />
+    );
   }
 
   return <NexusLoginGate requireCompletion={false} initialAuth={null} />;

@@ -12,7 +12,8 @@ export default async function MediaCoApiReferencePage({ searchParams }: { search
   const auth = await getNexusAuthContext(null, token);
 
   if (!auth.isAuthenticated) {
-    redirect("/portal/login?return=/nexus/developers/media-co");
+    // Mismo criterio que el hub: la puerta es la de Nexus, no el Portal de tenants.
+    redirect(token ? `/nexus?token=${encodeURIComponent(token)}` : "/nexus");
   }
 
   return (

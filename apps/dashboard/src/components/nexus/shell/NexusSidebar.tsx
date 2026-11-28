@@ -30,6 +30,13 @@ import type { NexusAuthContext } from "@saasfly/shared";
 
 interface NexusSidebarProps {
   auth: NexusAuthContext;
+  /**
+   * Hermes conversacional sólo funciona con sesión de Portal en ESTE host
+   * (cookie host-only). Sin ella, el panel llamaba a una API que respondía
+   * NO_SESSION: se oculta el acceso en vez de ofrecer algo que falla.
+   * Server-derived, no una preferencia del cliente.
+   */
+  hermesEnabled?: boolean;
   onAction?: (action: string) => void;
 }
 
@@ -48,7 +55,7 @@ interface NavigationSection {
   items: NavigationItem[];
 }
 
-export function NexusSidebar({ auth, onAction }: NexusSidebarProps) {
+export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [tabSlug, setTabSlug] = useState<string | null>(null);
@@ -102,7 +109,7 @@ export function NexusSidebar({ auth, onAction }: NexusSidebarProps) {
     {
       label: "HERMES",
       items: [
-        { name: "Hermes OS", href: "#", icon: BrainCircuit, action: "hermes" },
+        { name: "Hermes OS", href: "#", icon: BrainCircuit, action: "hermes", show: hermesEnabled },
       ]
     },
     {

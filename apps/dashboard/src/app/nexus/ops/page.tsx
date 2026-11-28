@@ -5,6 +5,7 @@ import { NexusCommandCenter } from "../NexusCommandCenter";
 import { NexusLoginGate } from "../NexusLoginGate";
 import { NexusProvisioningPending } from "../NexusProvisioningPending";
 import { OPS_SLUG_TABS, type Tab } from "@/components/nexus/OperationsHubModal";
+import { hasPortalSessionOnThisHost } from "@/lib/portal/portal-session-presence";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +74,12 @@ export default async function NexusOpsPage({
     auth.role === "SUPER_ADMIN" ? "admin" : "manager"
   );
 
+  const hasPortalSession = await hasPortalSessionOnThisHost();
+
   return (
     <NexusCommandCenter
       auth={auth}
+      hasPortalSession={hasPortalSession}
       initialTour={tour}
       initialRole={role}
       iframeToken={iframeToken}
