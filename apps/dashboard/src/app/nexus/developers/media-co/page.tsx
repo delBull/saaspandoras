@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getNexusAuthContext } from "@saasfly/shared";
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { Terminal, Code, BookOpen, ShieldCheck, Video, LayoutList } from "lucide-react";
 import Link from "next/link";
 
@@ -9,7 +10,7 @@ export default async function MediaCoApiReferencePage({ searchParams }: { search
   const token = typeof resolvedSearchParams.token === 'string' ? resolvedSearchParams.token : undefined;
   
   // 1. Authenticate with Nexus Engine
-  const auth = await getNexusAuthContext(null, token);
+  const auth = await getNexusAuth('NEXUS', token);
 
   if (!auth.isAuthenticated) {
     // Mismo criterio que el hub: la puerta es la de Nexus, no el Portal de tenants.

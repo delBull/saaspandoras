@@ -1,6 +1,7 @@
 'use server';
 
 import { getNexusAuthContext } from '@saasfly/shared';
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { db } from '@saasfly/db-core';
 import { nexusAccessRequests, nexusCollaborators } from '@saasfly/db-core/schema';
 import { eq } from '@saasfly/db-core';
@@ -17,7 +18,7 @@ import { eq } from '@saasfly/db-core';
  * así nadie puede pedir acceso a nombre de otra persona.
  */
 export async function requestDeveloperAccessAction(_userName?: string, _userRole?: string) {
-  const auth = await getNexusAuthContext(null);
+  const auth = await getNexusAuth('NEXUS');
   if (!auth.isAuthenticated || !auth.email) {
     return { success: false, error: 'Sesión no válida.' };
   }

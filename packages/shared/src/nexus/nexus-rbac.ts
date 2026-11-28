@@ -12,25 +12,44 @@ import { eq, and, gt, asc, sql } from "@saasfly/db-core";
 import { getAuth, isSuperAdmin } from '@saasfly/auth-sdk';
 import crypto from 'crypto';
 
-// Dynamic require for next/headers without triggering direct-eval bundler warning
 type HeadersFn = () => Promise<Headers>;
 type CookiesFn = () => Promise<{ get: (name: string) => { value: string } | undefined }>;
 
 let nextHeaders: HeadersFn | undefined;
 let nextCookies: CookiesFn | undefined;
-if (typeof process !== "undefined" && typeof window === "undefined") {
+
+/**
+ * `next/headers` dentro de una librería compartida.
+ *
+ * ⚠️ Este módulo también entra en bundles de CLIENTE (barrel de `@saasfly/shared`),
+ * así que aquí NO se puede importar `next/headers` ni estática ni dinámicamente:
+ * Next lo rechaza en el build. Se resuelve por `require` en runtime, que el
+ * bundler no analiza.
+ *
+ * En el bundle de servidor de webpack ese `require` **no** resuelve el módulo
+ * (es un alias de webpack, no un path real): `headers()`/`cookies()` quedan
+ * vacíos y todo llamador que no pase los headers explícitamente se resuelve como
+ * NO autenticado, sólo en producción. Por eso:
+ *   1. cada página/ruta del dashboard pasa `await headers()` explícitamente, y
+ *   2. aquí se avisa fuerte si falta, en lugar de fallar en silencio.
+ */
+function probeNextHeadersModule(): void {
+    if (typeof window !== "undefined") return;
+    if (nextHeaders && nextCookies) return;
     try {
         const globalScope = globalThis as unknown as { __non_webpack_require__?: (id: string) => unknown };
         const req = globalScope.__non_webpack_require__ ?? (typeof require !== "undefined" ? require : null);
         if (req) {
             const mod = req("next/headers") as { headers?: HeadersFn; cookies?: CookiesFn };
-            nextHeaders = mod.headers;
-            nextCookies = mod.cookies;
+            if (typeof mod?.headers === "function") nextHeaders = mod.headers;
+            if (typeof mod?.cookies === "function") nextCookies = mod.cookies;
         }
     } catch {
         // Ignore
     }
 }
+
+probeNextHeadersModule();
 
 export type NexusRole = 
   | 'SUPER_ADMIN' 
@@ -325,6 +344,14 @@ export async function getNexusAuthContext(
     if (customHeaders) {
       reqHeaders = customHeaders;
     } else {
+      probeNextHeadersModule();
+      if (!nextHeaders) {
+        // Ruidoso a propósito: sin esto, "sin sesión" era indistinguible de
+        // "la librería no pudo leer la request" y se depuraba a ciegas.
+        console.error(
+          "[NexusRBAC] Sin headers de request: el llamador debe pasar `await headers()` (next/headers no resuelve en el bundle de servidor)."
+        );
+      }
       try {
         reqHeaders = nextHeaders ? await nextHeaders() : new Headers();
       } catch {
@@ -568,6 +595,7 @@ export async function getNexusAuthContext(
           // PERO si tienen un token, dejamos que pase al paso 2 (Magic Link).
           let cookieToken: string | null = null;
           try {
+            probeNextHeadersModule();
             const cookieStore = nextCookies ? await nextCookies() : null;
             cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
           } catch {
@@ -598,6 +626,7 @@ export async function getNexusAuthContext(
         // Los dejamos pasar como PENDING para el auto-registro, a menos que tengan token.
         let cookieToken: string | null = null;
         try {
+          probeNextHeadersModule();
           const cookieStore = nextCookies ? await nextCookies() : null;
           cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
         } catch {
@@ -628,6 +657,7 @@ export async function getNexusAuthContext(
     // 2. Check Magic Link / Collaborator Token (from query param, cookie, or header)
     let cookieToken: string | null = null;
     try {
+      probeNextHeadersModule();
       const cookieStore = nextCookies ? await nextCookies() : null;
       cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
     } catch {

@@ -17,9 +17,9 @@ const CONFIDENTIALITY = new Set(["OFF_MARKET", "CONFIDENTIAL", "PUBLIC"]);
  * Solo el creador del pod o un SUPER_ADMIN. No hay tenant: el pod vive en la org
  * existente y se aísla por `pod_id`.
  */
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const auth = await getNexusAuthContext();
+    const auth = await getNexusAuthContext(req.headers);
     if (!auth.isAuthenticated) {
       return NextResponse.json({ error: "Sesión de Nexus requerida." }, { status: 401 });
     }

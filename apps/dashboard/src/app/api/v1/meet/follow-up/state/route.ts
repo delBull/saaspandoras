@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!meeting) return fail(404, "MEETING_NOT_FOUND", "Reunión no encontrada.");
     if (meeting.status !== "ended") return fail(409, "MEETING_NOT_ENDED", "La reunión aún no termina.");
 
-    const sessionAuth = await getNexusAuthContext();
+    const sessionAuth = await getNexusAuthContext(req.headers);
     const isAdmin = sessionAuth.isAuthenticated && ADMIN_ROLES.has(String(sessionAuth.role ?? ""));
     if (!isMeetingHost(meeting, actor.actorCollaboratorId) && !isAdmin) {
       return fail(403, "HOST_ONLY", "Solo el anfitrión puede mover el seguimiento.");

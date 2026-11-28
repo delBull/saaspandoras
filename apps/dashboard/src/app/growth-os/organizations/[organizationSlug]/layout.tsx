@@ -16,6 +16,7 @@ import { SimulationAlert } from '@/components/hermes-portal/SimulationAlert';
 import { TrialReadinessBanner } from '@/components/ecosystem/TrialReadinessBanner';
 import { DashboardProvider } from '@pandoras/display-engine';
 import '@pandoras/display-engine/styles.css';
+import { headers } from 'next/headers';
 
 export default async function ControlPlaneLayout({ 
   children, 
@@ -29,7 +30,8 @@ export default async function ControlPlaneLayout({
   const orgId = `org_${slugId}`;
 
   // 1. Secure Layout with Dual Gate: Platform Admin OR Authorized Tenant Context
-  const nexusAuth = await getNexusAuthContext().catch(() => null);
+  const requestHeaders = await headers();
+  const nexusAuth = await getNexusAuthContext(requestHeaders).catch(() => null);
   const isPlatformAdmin = nexusAuth?.isAuthenticated && (nexusAuth.role === 'SUPER_ADMIN' || nexusAuth.role === 'ADMIN');
 
   let portalContext = null;

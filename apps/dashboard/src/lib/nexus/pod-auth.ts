@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getNexusAuthContext } from "@saasfly/shared";
+import { headers } from 'next/headers';
 
 /**
  * Autoridad de los Deal Pods.
@@ -21,7 +22,8 @@ export type PodActor = {
 export async function requirePodActor(): Promise<
   { actor: PodActor; error?: undefined } | { actor?: undefined; error: NextResponse }
 > {
-  const auth = await getNexusAuthContext();
+  const requestHeaders = await headers();
+  const auth = await getNexusAuthContext(requestHeaders);
   if (!auth.isAuthenticated) {
     return { error: NextResponse.json({ error: "Sesión de Nexus requerida." }, { status: 401 }) };
   }

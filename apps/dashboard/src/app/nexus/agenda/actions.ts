@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getNexusAuthContext } from '@saasfly/shared';
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { CancelMeetingHandler } from "@/lib/nexus/meeting-domain";
 
 export async function cancelMeetingAction(meetingId: string) {
   try {
-    const authCtx = await getNexusAuthContext(null, undefined); // Note: Server actions handle auth via cookies typically. Wait, getNexusAuthContext in Server Components requires `null, token` or `headers()`.
+    const authCtx = await getNexusAuth('NEXUS'); // Note: Server actions handle auth via cookies typically. Wait, getNexusAuthContext in Server Components requires `null, token` or `headers()`.
     
     // In Server Actions, we can just pass null for headers since we don't have them easily accessible as Request headers, or we can use next/headers
     const { headers } = await import("next/headers");

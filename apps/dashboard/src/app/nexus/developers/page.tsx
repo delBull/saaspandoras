@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getNexusAuthContext } from "@saasfly/shared";
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { Terminal, Code, BookOpen, Blocks, BrainCircuit, Database, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { RequestDeveloperDocsButton } from "./RequestDeveloperDocsButton";
 import { AgentAccessPanel } from "@/components/nexus/AgentAccessPanel";
@@ -10,7 +11,7 @@ export default async function NexusDevelopersPage({ searchParams }: { searchPara
   const token = typeof resolvedSearchParams.token === 'string' ? resolvedSearchParams.token : undefined;
   
   // 1. Authenticate with Nexus Engine
-  const auth = await getNexusAuthContext(null, token);
+  const auth = await getNexusAuth('NEXUS', token);
 
   if (!auth.isAuthenticated) {
     /**

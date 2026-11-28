@@ -4,7 +4,7 @@ import { TreasuryAdapter, GrowthAdapter, HermesAdapter, NexusOperation } from '.
 
 export async function GET(req: Request) {
   try {
-    const authCtx = await getNexusAuthContext();
+    const authCtx = await getNexusAuthContext(req.headers);
     
     if (!authCtx.isAuthenticated || !authCtx.collaboratorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

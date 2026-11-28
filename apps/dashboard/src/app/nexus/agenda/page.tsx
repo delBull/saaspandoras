@@ -1,4 +1,5 @@
 import { getNexusAuthContext } from "@saasfly/shared";
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { db } from "@saasfly/db-core";
 import { eq, or, and, inArray, isNull, sql } from "@saasfly/db-core";
 import { meetings, meetingParticipants, schedulingBookings, nexusCollaborators } from "@saasfly/db-core";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function NexusAgendaPage({ searchParams }: { searchParams: Promise<{ token?: string; deck?: string; schedule?: string; meeting?: string }> }) {
   const MEET_JOIN_SECRET = process.env.MEET_JOIN_SECRET;
   const { token, deck, schedule, meeting } = await searchParams;
-  const authCtx = await getNexusAuthContext(null, token);
+  const authCtx = await getNexusAuth('NEXUS', token);
 
   if (!authCtx.isAuthenticated || !authCtx.collaboratorId) {
     return (
