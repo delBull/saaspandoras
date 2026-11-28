@@ -408,11 +408,8 @@ export const config = {
    * Ninguna ruta real del producto queda fuera.
    */
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt" +
-      "|wp-admin|wp-login|wp-content|wp-includes|wordpress|xmlrpc" +
-      "|phpmyadmin|pma|mysql|admin\\.php|cgi-bin|cgi|vendor/|actuator" +
-      "|\\.env|\\.git|\\.svn|\\.aws|\\.well-known/security" +
-      "|backup|bkup|db\\.php|config\\.|server-status|server-info" +
-      "|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|woff|woff2|ttf|otf|ico|json|txt|xml|mp4|webm|mp3|pdf|zip|gz)).*)"
+    // ⚠️ Debe ser UN literal: Next inspecciona estáticamente esta lista y rechaza
+    // expresiones concatenadas ("Unsupported node type BinaryExpression").
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|wp-admin|wp-login|wp-content|wp-includes|wordpress|xmlrpc|phpmyadmin|pma|mysql|admin\\.php|cgi-bin|cgi|vendor/|actuator|\\.env|\\.git|\\.svn|\\.aws|\\.well-known/security|backup|bkup|db\\.php|config\\.|server-status|server-info|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|woff|woff2|ttf|otf|ico|json|txt|xml|mp4|webm|mp3|pdf|zip|gz)).*)"
   ],
 };
