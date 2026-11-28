@@ -876,7 +876,7 @@ export function SovereignMeetRoom({
                                             {String(recordSeconds % 60).padStart(2, "0")}
                                         </span>
                                     ) : (
-                                        <span className="hidden">Grabar</span>
+                                        <span className="text-[9px]">Grabar</span>
                                     )}
                                 </button>
                             )}
@@ -1338,6 +1338,51 @@ export function SovereignMeetRoom({
                                 Finalizar
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/*
+              Grabación visible. Antes sólo existía un icono diminuto en la barra, así
+              que las reuniones terminaban sin audio y sin minuta. El navegador exige
+              un gesto del usuario para capturar la pestaña, así que no se puede
+              arrancar sola: este aviso la deja a un clic.
+            */}
+            {isHost && !recording && !meetingEnded && !exitState && (
+                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                    <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-lime-500/25 bg-zinc-950/85 px-3 py-2 shadow-xl backdrop-blur">
+                        <Mic className="h-4 w-4 shrink-0 text-lime-300" />
+                        <p className="min-w-0 flex-1 text-[11px] leading-snug text-zinc-300">
+                            Esta sesión no se está grabando. Graba el audio para que Hermes arme el resumen y las tareas.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void startRecording()}
+                            className="shrink-0 rounded-lg border border-lime-500/40 bg-lime-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25"
+                        >
+                            Grabar ahora
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {recording && !meetingEnded && !exitState && (
+                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-red-500/40 bg-zinc-950/90 px-3 py-1.5 shadow-xl backdrop-blur">
+                        <span className="relative flex h-2 w-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-70" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                        </span>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-red-200">
+                            Grabando {Math.floor(recordSeconds / 60)}:{String(recordSeconds % 60).padStart(2, "0")}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={stopRecording}
+                            className="rounded-md border border-white/15 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-zinc-300 hover:bg-white/10"
+                        >
+                            Detener
+                        </button>
                     </div>
                 </div>
             )}
