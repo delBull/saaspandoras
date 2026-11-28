@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": "nextjs",
-  "buildCommand": "turbo run build --filter=@saasfly/nextjs...",
+  "buildCommand": "bunx turbo run build --filter=@saasfly/nextjs...",
   "installCommand": "bun install --no-frozen-lockfile",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- :/apps/nextjs :/packages :/bun.lock :/turbo.json :/tsconfig.json || exit 0; exit 1"
 }

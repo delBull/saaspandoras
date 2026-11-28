@@ -21,7 +21,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "build": "if [ \"$SKIP_DTS\" = \"1\" ]; then tsup src/index.ts --format esm,cjs --clean; else tsup src/index.ts --format esm,cjs --dts --clean; fi",
     "clean": "rm -rf .turbo node_modules dist",
     "format": "prettier --check '**/*.{ts,tsx}' ",
     "lint": "eslint .",

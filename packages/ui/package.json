@@ -13,7 +13,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/*.ts src/*.tsx --format esm,cjs --dts --clean",
+    "build": "if [ \"$SKIP_DTS\" = \"1\" ]; then tsup src/*.ts src/*.tsx --format esm,cjs --clean; else tsup src/*.ts src/*.tsx --format esm,cjs --dts --clean; fi",
     "clean": "git clean -xdf .turbo node_modules",
     "format": "prettier --check '**/*.{ts,tsx}' ",
     "lint": "eslint .",
