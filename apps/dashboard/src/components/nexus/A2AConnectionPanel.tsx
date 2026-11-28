@@ -111,6 +111,11 @@ export function A2AConnectionPanel() {
 
   const [verifying, setVerifying] = useState<string | null>(null);
   const [verifyResult, setVerifyResult] = useState<{ agentId: string; ok: boolean; text: string } | null>(null);
+  // Wallet del bot: el navegador no puede firmar por ella, así que el desafío se
+  // firma en el servidor del agente y se pega la firma aquí.
+  const [manualFor, setManualFor] = useState<string | null>(null);
+  const [manualMessage, setManualMessage] = useState<string>('');
+  const [manualSignature, setManualSignature] = useState<string>('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -223,6 +228,51 @@ export function A2AConnectionPanel() {
       await load();
     } catch {
       setError('Error de red al revocar el agente.');
+    }
+  };
+
+  const loadChallenge = async (targetAgentId: string) => {
+    setVerifyResult(null);
+    setManualFor(targetAgentId);
+    setManualMessage('');
+    setManualSignature('');
+    try {
+      const res = await fetch(
+        `/api/nexus/agent/a2a/verify?agentId=${encodeURIComponent(targetAgentId)}`,
+        { cache: 'no-store', headers: authHeaders() },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setVerifyResult({ agentId: targetAgentId, ok: false, text: data.error ?? 'No se pudo obtener el desafío.' });
+        return;
+      }
+      setManualMessage(String(data.message ?? ''));
+    } catch {
+      setVerifyResult({ agentId: targetAgentId, ok: false, text: 'Error de red al pedir el desafío.' });
+    }
+  };
+
+  const submitManualSignature = async (targetAgentId: string) => {
+    setVerifying(targetAgentId);
+    setVerifyResult(null);
+    try {
+      const res = await fetch('/api/nexus/agent/a2a/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ agentId: targetAgentId, message: manualMessage, signature: manualSignature.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setVerifyResult({
+        agentId: targetAgentId,
+        ok: Boolean(data.ok && data.verified),
+        text: data.ok && data.verified
+          ? 'Llave correcta: el agente puede firmar ante Hermes.'
+          : data.hint ?? data.error ?? 'La verificación falló.',
+      });
+    } catch {
+      setVerifyResult({ agentId: targetAgentId, ok: false, text: 'Error de red al verificar la firma.' });
+    } finally {
+      setVerifying(null);
     }
   };
 
@@ -483,6 +533,14 @@ export function A2AConnectionPanel() {
                   </button>
                   {agent.isActive && (
                     <button
+                      onClick={() => loadChallenge(agent.agentId)}
+                      className="px-2.5 py-1.5 text-[11px] rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 flex items-center gap-1.5"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" /> Verificar con firma
+                    </button>
+                  )}
+                  {agent.isActive && (
+                    <button
                       onClick={() => revoke(agent.agentId)}
                       className="px-2.5 py-1.5 text-[11px] rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 flex items-center gap-1.5"
                     >
@@ -510,6 +568,40 @@ export function A2AConnectionPanel() {
                   </span>
                 ))}
               </div>
+
+              {manualFor === agent.agentId && (
+                <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 space-y-2">
+                  <p className="text-[11px] text-amber-200">
+                    Firma este texto con el <code>PRIVATE_KEY</code> del agente y pega la firma:
+                  </p>
+                  <code className="block text-[10px] font-mono whitespace-pre-wrap break-all bg-black/50 border border-white/10 rounded p-2 text-zinc-300">
+                    {manualMessage || 'Pidiendo desafío…'}
+                  </code>
+                  <textarea
+                    value={manualSignature}
+                    onChange={(e) => setManualSignature(e.target.value)}
+                    rows={3}
+                    placeholder="0x… (firma personal_sign)"
+                    className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-2 py-1.5 text-[11px] font-mono text-white"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => submitManualSignature(agent.agentId)}
+                      disabled={!manualSignature.trim() || !manualMessage || verifying === agent.agentId}
+                      className="px-2.5 py-1.5 text-[11px] rounded-lg border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-40 flex items-center gap-1.5"
+                    >
+                      {verifying === agent.agentId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                      Verificar firma
+                    </button>
+                    <button
+                      onClick={() => navigator.clipboard?.writeText(manualMessage)}
+                      className="px-2.5 py-1.5 text-[11px] rounded-lg border border-white/10 text-zinc-300 hover:bg-white/5 flex items-center gap-1.5"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Copiar texto
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {verifyResult?.agentId === agent.agentId && (
                 <p className={`text-[11px] ${verifyResult.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
