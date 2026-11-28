@@ -262,6 +262,15 @@ export function resolveEffectivePermissions(
     // 🛡️ SECURITY GUARD: Institutional books NEVER grants via collaborator overrides
     institutionalBooks: role === 'SUPER_ADMIN' && surface === 'ADMIN',
     // Granular Module Overrides
+    /**
+     * `developer` faltaba aquí: la bandeja de aprobaciones lo escribía en
+     * `nexus_collaborators.permissions`, pero al resolver los permisos efectivos
+     * se descartaba, así que quedaba `undefined` para siempre. Consecuencia: quien
+     * aprobabas seguía viendo "solicita acceso" en /nexus/developers y el módulo
+     * no aparecía ni en el sidebar ni en el header (sólo lo veían ADMIN/SUPER_ADMIN).
+     * El override explícito manda; el default sigue siendo ADMIN/SUPER_ADMIN.
+     */
+    developer: overrides?.developer !== undefined ? Boolean(overrides.developer) : (role === 'SUPER_ADMIN' || role === 'ADMIN'),
     academyAdmin: overrides?.academyAdmin !== undefined ? Boolean(overrides.academyAdmin) : (role === 'SUPER_ADMIN' || role === 'ADMIN' || (role as string) === 'MANAGER'),
     dealRoom: overrides?.dealRoom !== undefined ? Boolean(overrides.dealRoom) : (role === 'SUPER_ADMIN' || role === 'ADMIN'),
     settings: overrides?.settings !== undefined ? Boolean(overrides.settings) : (role === 'SUPER_ADMIN' && (surface === 'ADMIN' || surface === 'NEXUS')),
