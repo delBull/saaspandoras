@@ -2,6 +2,7 @@ import React from 'react';
 import { MediaStudioDashboard } from '@/components/hermes-portal/media/MediaStudioDashboard';
 import { MediaLibrary } from './MediaLibrary';
 import { MediaComposer } from './MediaComposer';
+import { MediaTabs } from './MediaTabs';
 import { listTenantAssets } from '@/lib/media/tenant-assets';
 
 export const dynamic = 'force-dynamic';
@@ -27,13 +28,17 @@ export default async function MediaStudioPage({
   const assets = await listTenantAssets(organizationSlug, 24).catch(() => []);
 
   return (
-    <div className="space-y-6">
-      {/* Estudio: compone la pieza y la deja en la biblioteca. */}
-      <MediaComposer organizationSlug={organizationSlug} assets={assets} />
-
-      {/* Biblioteca: de donde salen las URLs que usan las redes. */}
-      <MediaLibrary organizationSlug={organizationSlug} />
-      <MediaStudioDashboard organizationSlug={organizationSlug} />
+    <div className="space-y-4">
+      {/*
+        Una vista a la vez. Antes se apilaban compositor + biblioteca + estudio GPU
+        + recarga, y la sección se sentía cargada. Cada vista conserva sus permisos
+        y sus llamadas: esto es sólo presentación.
+      */}
+      <MediaTabs
+        composer={<MediaComposer organizationSlug={organizationSlug} assets={assets} />}
+        library={<MediaLibrary organizationSlug={organizationSlug} />}
+        account={<MediaStudioDashboard organizationSlug={organizationSlug} />}
+      />
     </div>
   );
 }
