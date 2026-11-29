@@ -73,12 +73,21 @@ export default async function MediaUsagePage() {
   // Ventana de medición: 30 días. Se puede ampliar cuando haya histórico.
   const windowDays = 30;
 
+  let tenantSlugs = new Set<string>();
   let tenants: TenantRow[] = [];
   let providers: ProviderRow[] = [];
   let credits: CreditRow[] = [];
   let unavailable: string | null = null;
 
   try {
+    /**
+     * Ámbito del gasto: `tenant` si el consumo está atribuido a un proyecto real
+     * (S'Narai incluido: somos nosotros, pero se mide como tenant), `interno` si
+     * es uso administrativo nuestro (pruebas, validaciones, demos).
+     */
+    const slugResult: any = await db.execute(sql`select slug from projects`);
+    tenantSlugs = new Set(((slugResult?.rows ?? slugResult ?? []) as Array<{ slug: string }>).map((r) => r.slug));
+
     const tenantResult: any = await db.execute(sql`
       select a.tenant_id,
              count(*) filter (where a.status = 'COMPLETED')::int as completed,
@@ -123,6 +132,16 @@ export default async function MediaUsagePage() {
     unavailable = err?.message || 'consulta fallida';
   }
 
+  const scopeOf = (tenantId: string) => (tenantSlugs.has(tenantId) ? 'tenant' : 'interno');
+  const chargedByScope = tenants.reduce(
+    (acc, row) => {
+      const scope = scopeOf(row.tenant_id);
+      acc[scope] += Number(row.charged || 0);
+      return acc;
+    },
+    { tenant: 0, interno: 0 } as Record<'tenant' | 'interno', number>,
+  );
+
   const totalCharged = tenants.reduce((sum, row) => sum + Number(row.charged || 0), 0);
   const totalRaw = tenants.reduce((sum, row) => sum + Number(row.raw || 0), 0);
   const totalMarkup = tenants.reduce((sum, row) => sum + Number(row.markup || 0), 0);
@@ -145,9 +164,10 @@ export default async function MediaUsagePage() {
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-4">
         {[
-          { label: 'Cobrado a tenants', value: money(totalCharged) },
+          { label: 'Cobrado · tenants', value: money(chargedByScope.tenant) },
+          { label: 'Cobrado · uso interno', value: money(chargedByScope.interno) },
           { label: 'Costo real de cómputo', value: money(totalRaw) },
           { label: 'Margen de plataforma', value: money(totalMarkup) },
         ].map((card) => (
@@ -170,6 +190,7 @@ export default async function MediaUsagePage() {
               <thead className="bg-white/[0.03] text-[10px] font-mono uppercase tracking-widest text-zinc-500">
                 <tr>
                   <th className="px-4 py-2">Tenant</th>
+                  <th className="px-4 py-2">Ámbito</th>
                   <th className="px-4 py-2">OK / fallidos</th>
                   <th className="px-4 py-2">Cómputo</th>
                   <th className="px-4 py-2">Costo real</th>
@@ -185,6 +206,17 @@ export default async function MediaUsagePage() {
                   return (
                     <tr key={row.tenant_id} className="hover:bg-white/[0.02]">
                       <td className="px-4 py-2 font-mono text-xs text-zinc-200">{row.tenant_id}</td>
+                      <td className="px-4 py-2">
+                        <span
+                          className={
+                            scopeOf(row.tenant_id) === 'tenant'
+                              ? 'rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-mono uppercase text-sky-300'
+                              : 'rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-mono uppercase text-amber-300'
+                          }
+                        >
+                          {scopeOf(row.tenant_id)}
+                        </span>
+                      </td>
                       <td className="px-4 py-2 text-zinc-300">
                         {row.completed} / <span className={row.failed > 0 ? 'text-amber-300' : 'text-zinc-500'}>{row.failed}</span>
                       </td>
