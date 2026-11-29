@@ -157,6 +157,91 @@ const client = new A2AClient({
         </div>
       </section>
 
+      {/* Conexión en 5 minutos: lo que un colaborador necesita para arrancar solo. */}
+      <section className="p-6 md:p-8 rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-500/[0.07] to-transparent">
+        <div className="flex items-center gap-3 mb-3">
+          <Terminal className="w-6 h-6 text-sky-400" />
+          <h2 className="text-xl font-bold text-white">Conectar tu agente en 5 minutos</h2>
+        </div>
+        <p className="text-sm text-zinc-300 leading-relaxed mb-4">
+          Cinco pasos, sin soporte: pides el agente, un admin lo aprueba, copias el secreto
+          <strong> una vez</strong>, lo pones en tu <code>.env</code> y verificas la llave.
+          Si pierdes el secreto no revoques nada: usa <strong>Rotar secreto</strong>.
+        </p>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="p-4 rounded-xl border border-white/10 bg-black/50">
+            <p className="text-sm font-semibold text-white mb-2">1 · .env del agente</p>
+            <pre className="text-[11px] text-emerald-300 overflow-x-auto"><code>{`AGENT_ID=lionfish              # el que registraste en el panel
+AGENT_SECRET=<se muestra UNA vez al aprobar>
+PRIVATE_KEY=<la del wallet que registraste>
+A2A_TENANT=pandoras            # el tenant del agente
+A2A_HUB=https://dash.pandoras.finance/api/v1/a2a/messages`}</code></pre>
+            <p className="text-[11px] text-zinc-500 mt-2">
+              Nada de esto va al frontend ni al repo. Si el secreto se filtró: <strong>Rotar secreto</strong>
+              (el anterior deja de funcionar al instante).
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-white/10 bg-black/50">
+            <p className="text-sm font-semibold text-white mb-2">2 · Cliente mínimo (Node 20+)</p>
+            <pre className="text-[10px] text-zinc-300 overflow-x-auto"><code>{`import { Wallet } from 'ethers';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+
+const wallet = new Wallet(process.env.PRIVATE_KEY);
+
+export async function sendA2A(type, payload) {
+  const now = Date.now();
+  const env = {
+    protocol: 'pandoras-a2a', version: '1.1',
+    messageId: randomUUID(), correlationId: randomUUID(),
+    from: process.env.AGENT_ID, to: 'hermes',
+    tenantId: process.env.A2A_TENANT, type,
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 5 * 60_000).toISOString(),
+    nonce: randomUUID(), payload,
+  };
+  const canonical = createHash('sha256')
+    .update(JSON.stringify(env)).digest('hex');
+  const hmac = createHmac('sha256', process.env.AGENT_SECRET)
+    .update(canonical).digest('hex');
+  const signature = await wallet.signMessage(canonical);
+
+  const res = await fetch(process.env.A2A_HUB, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...env,
+      security: { signature, signatureScheme: 'EIP191', hmac } }),
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+// probar:  await sendA2A('status.query', {});`}</code></pre>
+          </div>
+        </div>
+
+        <div className="mt-4 p-4 rounded-xl border border-white/10 bg-black/40">
+          <p className="text-sm font-semibold text-white mb-2">3 · Si algo falla, el código lo dice</p>
+          <div className="grid gap-1.5 md:grid-cols-2 text-[11px]">
+            {[
+              ['UNAUTHORIZED_SENDER', 'El agente está revocado o el agentId no existe.'],
+              ['TENANT_SCOPE_VIOLATION', 'Mandaste un tenantId distinto al del agente.'],
+              ['CAPABILITY_DENIED', 'Esa capacidad no se otorgó al agente.'],
+              ['INVALID_HMAC', 'El AGENT_SECRET no es el vigente (¿rotaste?).'],
+              ['REQUIRED_WALLET_SIGNATURE', 'Falta security.signature (obligatoria en producción).'],
+              ['INVALID_WALLET_SIGNATURE', 'Firmaste con otra wallet. Usa "Probar llave".'],
+              ['NONCE_REPLAY', 'Repetiste un nonce; usa crypto.randomUUID() por mensaje.'],
+              ['RATE_LIMIT_EXCEEDED', 'Pasaste la cuota del rol. Respeta el tiempo de espera.'],
+            ].map(([code, why]) => (
+              <div key={code} className="flex gap-2">
+                <code className="text-rose-300 shrink-0">{code}</code>
+                <span className="text-zinc-400">{why}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Wallet dedicada: la decisión que evita el peor incidente posible. */}
       <section className="p-6 md:p-8 rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.07] to-transparent">
         <div className="flex items-center gap-3 mb-4">
