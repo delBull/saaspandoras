@@ -26,7 +26,7 @@ import {
   type HermesGenerationAttempt,
 } from '@saasfly/db-core/schema';
 import { eq, and, desc } from "@saasfly/db-core";
-import { RunPodServerlessService } from '../compute/runpod-serverless.service';
+import { RunPodServerlessService, extractRunPodArtifact } from '../compute/runpod-serverless.service';
 import { IpfsPinningService } from './ipfs-pinning.service';
 import { resolveTenantPinningConfig } from './tenant-pinning';
 import { TenantCreditLedgerService } from '../compute/tenant-credit-ledger.service';
@@ -574,10 +574,24 @@ export class HermesMediaOrchestratorService {
     // Execute RunPod Serverless GPU Inference
     const runpodRes = await RunPodServerlessService.executeSync({
       endpointId,
-      input: {
-        prompt: params.prompt,
-        ...(params.options || {}),
-      },
+      /**
+       * Dos contratos de worker:
+       *  - ComfyUI (`worker-comfyui`): `{ workflow, images[] }`. El workflow es el
+       *    export de API y las imágenes van en base64 con `name`.
+       *  - Legacy: `{ prompt, ...options }` (SDXL, vLLM, etc.).
+       * Se elige por la presencia de `workflow`: nada de banderas nuevas.
+       */
+      input: params.options?.workflow
+        ? {
+            workflow: params.options.workflow,
+            ...(Array.isArray(params.options.images) && params.options.images.length > 0
+              ? { images: params.options.images }
+              : {}),
+          }
+        : {
+            prompt: params.prompt,
+            ...(params.options || {}),
+          },
       // Presupuesto configurable: cubre generación (~20 s) y cold start.
       timeoutMs: Number(process.env.RUNPOD_JOB_BUDGET_MS || 120000),
     });
@@ -666,16 +680,11 @@ export class HermesMediaOrchestratorService {
     const output = params.output ?? {};
     const providedCidRaw = typeof output.cid === 'string' ? output.cid.trim() : '';
     const providedCid = /^(bafy|Qm)[a-zA-Z0-9]+$/.test(providedCidRaw) ? providedCidRaw : null;
-    const sourceUrl =
-      output.images?.[0] || output.image || output.imageUrl || output.url || null;
-
-    // Algunos workers (p. ej. vLLM-Omni) devuelven la imagen inline en base64:
-    // { data: [{ b64_json }] }. Se decodifica para tener bytes reales.
-    const inlineB64Raw =
-      (Array.isArray(output.data) && typeof output.data[0]?.b64_json === 'string'
-        ? output.data[0].b64_json
-        : null) ??
-      (typeof output.b64_json === 'string' ? output.b64_json : null);
+    // Normalizado: sirve para `output.images[]` legado, `output.videos[]` y el
+    // formato v5 de worker-comfyui ({ type, data, media_type }).
+    const artifact = extractRunPodArtifact(output);
+    const sourceUrl = artifact.sourceUrl;
+    const inlineB64Raw = artifact.inlineBase64;
 
     let inlineBytes: Uint8Array | null = null;
     if (inlineB64Raw) {
@@ -763,12 +772,12 @@ export class HermesMediaOrchestratorService {
       tenantId: params.tenantId,
       sourceAgent: params.provider,
       producer: params.provider === 'runpod' ? 'runpod_serverless' : 'sofia_media_co',
-      artifactType: 'image',
+      artifactType: artifact.mimeType.startsWith('video') ? 'video' : 'image',
       title: (params.options?.title as string) || `Media Asset for ${params.tenantId}`,
       cid,
       ipfsUri: cid ? `ipfs://${cid}` : null,
       sha256,
-      mimeType: 'image/png',
+      mimeType: artifact.mimeType,
       sizeBytes,
       metadataJson: {
         prompt: params.prompt,

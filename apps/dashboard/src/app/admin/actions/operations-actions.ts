@@ -29,7 +29,8 @@ export async function runAdminOperation(taskName: string) {
       // Production Truth: ERROR ANTERIOR simulaba respuesta con setTimeout y afirmaba "100%".
       // Real call to RunPod /health; without config the response is honest FAILOUT.
       const apiKey = process.env.RUNPOD_API_KEY;
-      const endpointId = process.env.RUNPOD_ENDPOINT_ID;
+      // Un solo nombre canónico en todo el repo (el orquestador usa el mismo).
+      const endpointId = process.env.RUNPOD_DEFAULT_ENDPOINT || process.env.RUNPOD_ENDPOINT_ID;
       if (!apiKey || !endpointId) {
         return { success: false, error: 'RUNPOD not configured (RUNPOD_API_KEY / POSTENDPOINT_ID missing)' };
       }
