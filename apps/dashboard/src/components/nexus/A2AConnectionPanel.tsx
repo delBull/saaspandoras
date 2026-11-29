@@ -54,6 +54,7 @@ interface AgentRow {
   capabilities: string[];
   isActive: boolean;
   createdAt: string;
+  expiresAt: string | null;
   limits: {
     perHour: number;
     perDay: number;
@@ -78,6 +79,8 @@ interface State {
   requests: RequestRow[];
   agents: AgentRow[];
   pending: RequestRow[];
+  wallet: { verifiedAddress: string | null; verifiedAt: string | null };
+  quota: number;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -116,6 +119,16 @@ export function A2AConnectionPanel() {
   const [manualFor, setManualFor] = useState<string | null>(null);
   const [manualMessage, setManualMessage] = useState<string>('');
   const [manualSignature, setManualSignature] = useState<string>('');
+  // Verificación de wallet (requisito para que el primer agente entre solo).
+  const [walletChallenge, setWalletChallenge] = useState<string | null>(null);
+  const [walletProof, setWalletProof] = useState<string>('');
+  const [walletBusy, setWalletBusy] = useState(false);
+  // Ampliación (más agentes / más días) — siempre la aprueba una persona.
+  const [escalationOpen, setEscalationOpen] = useState(false);
+  const [extraAgents, setExtraAgents] = useState(1);
+  const [extraDays, setExtraDays] = useState(90);
+  const [escalationReason, setEscalationReason] = useState('');
+  const [escalationMsg, setEscalationMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -150,6 +163,80 @@ export function A2AConnectionPanel() {
     return map;
   }, [state]);
 
+  const startWalletVerification = async () => {
+    if (!walletAddress) return;
+    setWalletBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/nexus/agent/a2a/wallet?address=${encodeURIComponent(walletAddress)}`,
+        { cache: 'no-store', headers: authHeaders() },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? 'No se pudo iniciar la verificación de wallet.');
+        return;
+      }
+      setWalletChallenge(String(data.message));
+      // Si la wallet conectada es la misma, se firma aquí mismo.
+      if (account && account.address.toLowerCase() === walletAddress.toLowerCase()) {
+        const signature = await account.signMessage({ message: data.message });
+        await submitWalletProof(String(data.message), signature);
+      }
+    } catch {
+      setError('Error de red al verificar la wallet.');
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
+  const submitWalletProof = async (message: string, signature: string) => {
+    setWalletBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/nexus/agent/a2a/wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ address: walletAddress, message, signature }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error === 'ADDRESS_MISMATCH' ? 'La firma no corresponde a esa wallet.' : data.error ?? 'No se pudo verificar.');
+        return;
+      }
+      setWalletChallenge(null);
+      setWalletProof('');
+      setNotice('Wallet verificada. Ya puedes crear tu primer agente sin aprobación manual.');
+      await load();
+    } catch {
+      setError('Error de red al enviar la firma.');
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
+  const requestEscalation = async () => {
+    setError(null);
+    setEscalationMsg(null);
+    try {
+      const res = await fetch('/api/nexus/agent/a2a/escalation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ moreAgents: extraAgents, extraDays, reason: escalationReason }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? 'No se pudo registrar la ampliación.');
+        return;
+      }
+      setEscalationMsg(data.message ?? 'Ampliación registrada.');
+      setEscalationOpen(false);
+      await load();
+    } catch {
+      setError('Error de red al pedir la ampliación.');
+    }
+  };
+
   const create = async () => {
     setSubmitting(true);
     setError(null);
@@ -179,7 +266,11 @@ export function A2AConnectionPanel() {
       if (data.secret) {
         setSecret({ agentId: data.agent.agentId, value: data.secret });
       } else {
-        setNotice('Solicitud enviada. Un administrador debe aprobarla.');
+        setNotice(
+          data.policy?.reason
+            ? `Solicitud enviada. ${data.policy.reason}`
+            : 'Solicitud enviada. Un administrador debe aprobarla.',
+        );
       }
       setAgentId('');
       setName('');
@@ -468,6 +559,54 @@ export function A2AConnectionPanel() {
               ? `Detectada en tu sesión: ${state.detectedWallet.slice(0, 6)}…${state.detectedWallet.slice(-4)}`
               : 'No hay wallet conectada en esta sesión: pega la address del agente.'}
           </span>
+
+        {/* Verificación de la wallet: requisito para que el primer agente entre solo. */}
+        <div className="rounded-lg border border-white/10 bg-zinc-950/40 p-3 space-y-2">
+          {state.wallet.verifiedAddress && state.wallet.verifiedAddress.toLowerCase() === walletAddress.toLowerCase() ? (
+            <p className="text-[11px] text-emerald-300">
+              ✓ Wallet verificada{state.wallet.verifiedAt ? ` el ${new Date(state.wallet.verifiedAt).toLocaleDateString()}` : ''}.
+              Tu primer agente se aprueba automáticamente.
+            </p>
+          ) : (
+            <>
+              <p className="text-[11px] text-zinc-400">
+                Verifica la wallet con una firma. Sin esto, tu agente lo aprueba una persona
+                (la verificación vale 30 días).
+              </p>
+              <button
+                type="button"
+                onClick={startWalletVerification}
+                disabled={walletBusy || !/^0x[a-fA-F0-9]{40}$/.test(walletAddress)}
+                className="px-2.5 py-1.5 text-[11px] rounded-lg border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-40 flex items-center gap-1.5"
+              >
+                {walletBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                Verificar wallet
+              </button>
+              {walletChallenge && (
+                <div className="space-y-1.5">
+                  <code className="block text-[10px] font-mono whitespace-pre-wrap break-all bg-black/50 border border-white/10 rounded p-2 text-zinc-300">
+                    {walletChallenge}
+                  </code>
+                  <textarea
+                    value={walletProof}
+                    onChange={(e) => setWalletProof(e.target.value)}
+                    rows={2}
+                    placeholder="0x… firma del desafío (si la wallet no está conectada aquí)"
+                    className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-2 py-1.5 text-[11px] font-mono text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => submitWalletProof(walletChallenge, walletProof.trim())}
+                    disabled={!walletProof.trim() || walletBusy}
+                    className="px-2.5 py-1.5 text-[11px] rounded-lg border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-40"
+                  >
+                    Enviar firma
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
         </label>
 
         <div className="space-y-2">
@@ -584,6 +723,7 @@ export function A2AConnectionPanel() {
                 {agent.limits
                   ? ` · ${agent.limits.usedThisHour}/${agent.limits.perHour} por hora · ${agent.limits.usedToday}/${agent.limits.perDay} hoy`
                   : ''}
+                {agent.expiresAt ? ` · caduca ${new Date(agent.expiresAt).toLocaleDateString('es-MX')}` : ' · sin caducidad'}
               </p>
 
               <div className="flex flex-wrap gap-1.5">
@@ -641,6 +781,80 @@ export function A2AConnectionPanel() {
           ))}
         </div>
       )}
+
+      {/* Ampliación: más agentes o más días — siempre la decide una persona. */}
+      <div className="p-5 rounded-2xl border border-white/10 bg-black/40 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <p className="text-sm font-semibold text-white">Ampliación</p>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 text-zinc-400">
+            cupo {state.agents.filter((a) => a.isActive).length}/{state.quota} agentes
+          </span>
+        </div>
+        <p className="text-[11px] leading-relaxed text-zinc-500">
+          El primer agente se aprueba solo (90 días). Si necesitas más agentes o más tiempo,
+          pide una ampliación: la revisa un administrador. Las capacidades elevadas siempre
+          pasan por una persona.
+        </p>
+        {escalationMsg ? (
+          <p className="text-[11px] text-emerald-300">{escalationMsg}</p>
+        ) : escalationOpen ? (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-[10px] text-zinc-400 space-y-1">
+                Agentes extra
+                <input
+                  type="number"
+                  min={0}
+                  max={3}
+                  value={extraAgents}
+                  onChange={(e) => setExtraAgents(Number(e.target.value))}
+                  className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-2 py-1.5 text-sm text-white"
+                />
+              </label>
+              <label className="text-[10px] text-zinc-400 space-y-1">
+                Días extra
+                <input
+                  type="number"
+                  min={0}
+                  max={180}
+                  step={30}
+                  value={extraDays}
+                  onChange={(e) => setExtraDays(Number(e.target.value))}
+                  className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-2 py-1.5 text-sm text-white"
+                />
+              </label>
+            </div>
+            <textarea
+              value={escalationReason}
+              onChange={(e) => setEscalationReason(e.target.value)}
+              rows={2}
+              placeholder="¿Para qué lo necesitas? (ayuda a que lo aprueben rápido)"
+              className="w-full bg-zinc-950/60 border border-zinc-800 rounded-lg px-2 py-1.5 text-[11px] text-white"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={requestEscalation}
+                className="px-2.5 py-1.5 text-[11px] rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10"
+              >
+                Enviar ampliación
+              </button>
+              <button
+                onClick={() => setEscalationOpen(false)}
+                className="px-2.5 py-1.5 text-[11px] rounded-lg border border-white/10 text-zinc-400 hover:bg-white/5"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setEscalationOpen(true)}
+            className="px-2.5 py-1.5 text-[11px] rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10"
+          >
+            Pedir ampliación
+          </button>
+        )}
+      </div>
 
       {/* Mis solicitudes */}
       {state.requests.length > 0 && (

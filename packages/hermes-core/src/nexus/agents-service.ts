@@ -52,6 +52,8 @@ export interface AgentCreationData {
   capabilities?: string[];
   /** Tenant al que pertenece el agente (aislamiento multi-tenant). */
   canonicalOrgId?: string | null;
+  /** Caducidad del agente. NULL/omitido = sin caducidad. */
+  expiresAt?: Date | null;
 }
 
 export async function listAgents() {
@@ -85,6 +87,7 @@ export async function createAgent(data: AgentCreationData) {
     walletAddress: data.walletAddress || null,
     capabilities: (data.capabilities ?? []).slice(0, 50),
     canonicalOrgId: data.canonicalOrgId ?? null,
+    expiresAt: data.expiresAt ?? null,
     isActive: true,
   }).returning();
 

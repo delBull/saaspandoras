@@ -8,6 +8,7 @@ import {
   listA2AState,
   listPendingA2ARequests,
   findCollaboratorById,
+  maybeAutoApprove,
 } from '@/lib/nexus/a2a-provisioning';
 import { a2aLimitsForRole } from '@saasfly/shared';
 import { notifyA2AAgentRequest } from '@/lib/nexus/provisioning';
@@ -70,6 +71,8 @@ export async function GET(req: Request) {
     limits: a2aLimitsForRole(ctx.collaborator.role),
     requests: state.requests,
     agents: state.agents,
+    wallet: state.wallet,
+    quota: state.quota,
     pending,
   });
 }
@@ -142,6 +145,37 @@ export async function POST(req: Request) {
     );
   }
 
+  /**
+   * Política de auto-aprobación (variante A). Devuelve la decisión SIEMPRE para
+   * poder decirle al usuario por qué entró o por qué espera, y sólo aprueba si
+   * cumple todas las condiciones. Un humano ya lo vetó (permiso `developer`), la
+   * wallet está verificada por firma y nunca es su segundo agente.
+   */
+  const policy = await maybeAutoApprove({
+    requestId: created.request.id,
+    collaboratorId: ctx.collaborator.id,
+    role: ctx.collaborator.role,
+    walletAddress: wallet,
+    capabilities: created.request.capabilities as string[],
+  });
+
+  if (policy?.allow && (policy as any).approved?.ok) {
+    const approved = (policy as any).approved;
+    return NextResponse.json(
+      {
+        ok: true,
+        autoApproved: true,
+        policyVersion: policy.policyVersion,
+        agent: approved.agent,
+        limits: approved.limits,
+        secret: approved.secret,
+        warning: 'Guarda el secreto ahora: no se vuelve a mostrar.',
+        message: `Aprobado automáticamente por la política ${policy.policyVersion}: ${policy.reason}`,
+      },
+      { status: 201 },
+    );
+  }
+
   // Aviso al equipo sin bloquear la respuesta: si Discord cae, la solicitud ya está.
   void notifyA2AAgentRequest({
     agentId: created.request.agentId,
@@ -162,6 +196,7 @@ export async function POST(req: Request) {
         status: created.request.status,
       },
       message: 'Solicitud enviada. Un administrador debe aprobarla.',
+      policy: policy ? { code: policy.code, reason: policy.reason, version: policy.policyVersion } : null,
     },
     { status: 201 },
   );

@@ -4930,6 +4930,15 @@ export const nexusCollaborators = pgTable("nexus_collaborators", {
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   lastAccessAt: timestamp("last_access_at", { withTimezone: true }),
+  /**
+   * Wallet cuya LLAVE PRIVADA demostró control (firma del desafío). Es requisito
+   * para que la política auto-apruebe un agente: registrar una address no prueba
+   * nada.
+   */
+  verifiedWalletAddress: varchar("verified_wallet_address", { length: 64 }),
+  walletVerifiedAt: timestamp("wallet_verified_at", { withTimezone: true }),
+  /** Cupo de agentes A2A activos. Base 2; una ampliación aprobada lo sube. */
+  agentQuota: integer("agent_quota").notNull().default(2),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   emailIdx: uniqueIndex("nexus_collaborators_email_unique").on(t.email),
@@ -5056,8 +5065,14 @@ export const agentA2aRequests = pgTable("agent_a2a_requests", {
   name: varchar("name", { length: 255 }).notNull(),
   walletAddress: varchar("wallet_address", { length: 255 }).notNull(),
   capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
-  /** PENDING | APPROVED | REJECTED */
+  /** AGENT (alta) | EXPANSION (más agentes o más días) */
+  kind: varchar("kind", { length: 16 }).notNull().default("AGENT"),
+  /** Para EXPANSION: qué se pide (más agentes, más días…). */
+  escalation: jsonb("escalation").$type<Record<string, unknown> | null>(),
+  /** PENDING | APPROVING | APPROVED | REJECTED */
   status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  /** Versión de la política que aprobó sola (p. ej. 'a2a-v1'); NULL si fue humana. */
+  policyVersion: varchar("policy_version", { length: 32 }),
   requestedBy: varchar("requested_by", { length: 255 }).notNull(),
   decidedBy: varchar("decided_by", { length: 255 }),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
@@ -5548,6 +5563,8 @@ export const hermesAgents = pgTable("hermes_agents", {
    * mira el tenant. Nullable por compatibilidad con agentes históricos.
    */
   canonicalOrgId: varchar("canonical_org_id", { length: 256 }),
+  /** Caducidad del agente (90 días por defecto). NULL = sin caducidad (legacy). */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

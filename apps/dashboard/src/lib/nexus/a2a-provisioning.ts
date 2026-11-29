@@ -17,7 +17,7 @@
  *   - el tenant sale del colaborador, no del body;
  *   - un agente revocado no vuelve a entrar (is_active = false + límites suspendidos).
  */
-import { db, eq, and, desc, inArray } from '@saasfly/db-core';
+import { db, eq, and, desc, gte, inArray, sql } from '@saasfly/db-core';
 import {
   agentA2aRequests,
   a2aAgentLimits,
@@ -31,7 +31,15 @@ import {
   isValidAgentId,
   A2A_CAPABILITIES,
 } from '@saasfly/shared';
-import { createAgent, decryptSecret, encryptSecret } from '@saasfly/hermes-core';
+import {
+  createAgent,
+  decryptSecret,
+  encryptSecret,
+  evaluateA2AAutoApproval,
+  A2A_AUTO_EXPIRY_DAYS,
+  A2A_REVOCATION_COOLDOWN_DAYS,
+  type A2APolicyResult,
+} from '@saasfly/hermes-core';
 import { createHash, randomBytes } from 'node:crypto';
 
 export interface A2ARequestRow {
@@ -56,6 +64,8 @@ export interface A2AAgentRow {
   capabilities: string[];
   isActive: boolean;
   createdAt: Date;
+  /** Caducidad del agente (90 días desde su alta). */
+  expiresAt: Date | null;
   canonicalOrgId: string | null;
   lastUsedAt: Date | null;
   limits: {
@@ -92,6 +102,16 @@ export async function findCollaboratorById(id: number) {
 
 /** Estado completo para la pestaña A2A del Developer Hub. */
 export async function listA2AState(collaboratorId: number) {
+  const [collaborator] = await db
+    .select({
+      verifiedWalletAddress: nexusCollaborators.verifiedWalletAddress,
+      walletVerifiedAt: nexusCollaborators.walletVerifiedAt,
+      agentQuota: nexusCollaborators.agentQuota,
+    })
+    .from(nexusCollaborators)
+    .where(eq(nexusCollaborators.id, collaboratorId))
+    .limit(1);
+
   const requests = await db
     .select()
     .from(agentA2aRequests)
@@ -111,6 +131,7 @@ export async function listA2AState(collaboratorId: number) {
         capabilities: hermesAgents.capabilities,
         isActive: hermesAgents.isActive,
         createdAt: hermesAgents.createdAt,
+        expiresAt: hermesAgents.expiresAt,
         canonicalOrgId: hermesAgents.canonicalOrgId,
       })
       .from(hermesAgents)
@@ -132,6 +153,7 @@ export async function listA2AState(collaboratorId: number) {
         capabilities: (agent.capabilities as string[] | null) ?? [],
         isActive: agent.isActive,
         createdAt: agent.createdAt,
+        expiresAt: agent.expiresAt,
         canonicalOrgId: agent.canonicalOrgId,
         lastUsedAt: null,
         limits: limit
@@ -147,7 +169,15 @@ export async function listA2AState(collaboratorId: number) {
     });
   }
 
-  return { requests, agents };
+  return {
+    requests,
+    agents,
+    wallet: {
+      verifiedAddress: collaborator?.verifiedWalletAddress ?? null,
+      verifiedAt: collaborator?.walletVerifiedAt ?? null,
+    },
+    quota: Number(collaborator?.agentQuota ?? 2),
+  };
 }
 
 export interface CreateA2ARequestInput {
@@ -156,6 +186,9 @@ export interface CreateA2ARequestInput {
   name: unknown;
   walletAddress: unknown;
   capabilities: unknown;
+  /** EXPANSION = pide más agentes o más días (siempre pasa por un humano). */
+  kind?: 'AGENT' | 'EXPANSION';
+  escalation?: Record<string, unknown> | null;
 }
 
 /**
@@ -187,6 +220,20 @@ export async function createA2ARequest(input: CreateA2ARequestInput) {
   const tenant = input.collaborator.canonicalOrgId;
   if (!tenant) return { ok: false as const, error: 'TENANT_UNRESOLVED' };
 
+  // Cupo de agentes activos (base 2). Las ampliaciones aprobadas lo suben.
+  if ((input.kind ?? 'AGENT') === 'AGENT') {
+    const context = await getAutoApprovalContext(input.collaborator.id);
+    const [quotaRow] = await db
+      .select({ quota: nexusCollaborators.agentQuota })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.id, input.collaborator.id))
+      .limit(1);
+    const quota = Number(quotaRow?.quota ?? 2);
+    if (context.activeAgents >= quota) {
+      return { ok: false as const, error: 'AGENT_QUOTA_REACHED', quota, activeAgents: context.activeAgents };
+    }
+  }
+
   // Un agentId no puede reutilizarse ni pisar un agente vivo.
   const [existingAgent] = await db
     .select({ agentId: hermesAgents.agentId, isActive: hermesAgents.isActive, canonicalOrgId: hermesAgents.canonicalOrgId })
@@ -202,6 +249,8 @@ export async function createA2ARequest(input: CreateA2ARequestInput) {
   const [created] = await db
     .insert(agentA2aRequests)
     .values({
+      kind: input.kind ?? 'AGENT',
+      escalation: (input.escalation ?? null) as any,
       collaboratorId: input.collaborator.id,
       canonicalOrgId: tenant,
       agentId,
@@ -274,6 +323,8 @@ export async function approveA2ARequest(input: {
       walletAddress: request.walletAddress,
       capabilities: request.capabilities,
       canonicalOrgId: request.canonicalOrgId,
+      // Todo agente nace con caducidad: una credencial de máquina no es eterna.
+      expiresAt: new Date(Date.now() + A2A_AUTO_EXPIRY_DAYS * 24 * 60 * 60 * 1000),
     });
     const agent = created?.agent;
     if (!agent) throw new Error('AGENT_INSERT_FAILED');
@@ -356,6 +407,13 @@ export async function revokeA2AAgent(input: { agentId: string; reason?: string |
     .set({ suspendedAt: new Date(), suspendReason: input.reason?.slice(0, 300) ?? null, updatedAt: new Date() })
     .where(eq(a2aAgentLimits.agentId, input.agentId));
 
+  // Marca la solicitud: es la señal que usa la política para el enfriamiento
+  // (la fila del agente ya está renombrada, así que no sirve para buscar).
+  await db
+    .update(agentA2aRequests)
+    .set({ status: 'REVOKED', updatedAt: new Date() })
+    .where(and(eq(agentA2aRequests.agentId, input.agentId), eq(agentA2aRequests.status, 'APPROVED')));
+
   return { ok: true as const };
 }
 
@@ -409,4 +467,223 @@ export async function listPendingA2ARequests(limit = 50) {
     .where(eq(agentA2aRequests.status, 'PENDING'))
     .orderBy(desc(agentA2aRequests.createdAt))
     .limit(limit);
+}
+
+/**
+ * 🧮 Contexto que necesita la política de auto-aprobación.
+ *
+ * Tres consultas acotadas: agentes activos, revocaciones recientes y
+ * auto-aprobaciones de hoy. Todo por colaborador; nada global.
+ */
+export async function getAutoApprovalContext(collaboratorId: number) {
+  const since = new Date(Date.now() - A2A_REVOCATION_COOLDOWN_DAYS * 24 * 60 * 60 * 1000);
+  const startOfDay = new Date();
+  startOfDay.setUTCHours(0, 0, 0, 0);
+
+  const approved = await db
+    .select({ agentId: agentA2aRequests.agentId })
+    .from(agentA2aRequests)
+    .where(and(eq(agentA2aRequests.collaboratorId, collaboratorId), eq(agentA2aRequests.status, 'APPROVED')));
+
+  const agentIds = approved.map((row) => row.agentId);
+  let activeAgents = 0;
+  if (agentIds.length > 0) {
+    const rows = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(hermesAgents)
+      .where(and(inArray(hermesAgents.agentId, agentIds), eq(hermesAgents.isActive, true)));
+    activeAgents = Number(rows[0]?.n ?? 0);
+  }
+
+  const [revoked] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(agentA2aRequests)
+    .where(
+      and(
+        eq(agentA2aRequests.collaboratorId, collaboratorId),
+        inArray(agentA2aRequests.status, ['REJECTED', 'REVOKED']),
+        gte(agentA2aRequests.updatedAt, since),
+      ),
+    );
+
+  const [auto] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(agentA2aRequests)
+    .where(
+      and(
+        eq(agentA2aRequests.collaboratorId, collaboratorId),
+        eq(agentA2aRequests.status, 'APPROVED'),
+        gte(agentA2aRequests.decidedAt, startOfDay),
+        sql`${agentA2aRequests.policyVersion} IS NOT NULL`,
+      ),
+    );
+
+  return {
+    activeAgents,
+    revokedRecently: Number(revoked?.n ?? 0) > 0,
+    autoApprovalsToday: Number(auto?.n ?? 0),
+  };
+}
+
+/**
+ * Evalúa la política y, si concede, aprueba por el MISMO camino que un humano
+ * (mismos efectos, mismos límites), dejando `decidedBy = 'policy:a2a-v1'`.
+ */
+export async function maybeAutoApprove(input: {
+  requestId: string;
+  collaboratorId: number;
+  role: string | null;
+  walletAddress: string;
+  capabilities: string[];
+}): Promise<A2APolicyResult | null> {
+  const [collaborator] = await db
+    .select({
+      status: nexusCollaborators.status,
+      role: nexusCollaborators.role,
+      permissions: nexusCollaborators.permissions,
+      verifiedWalletAddress: nexusCollaborators.verifiedWalletAddress,
+      walletVerifiedAt: nexusCollaborators.walletVerifiedAt,
+    })
+    .from(nexusCollaborators)
+    .where(eq(nexusCollaborators.id, input.collaboratorId))
+    .limit(1);
+
+  if (!collaborator) return null;
+
+  const role = String(collaborator.role ?? '').toUpperCase();
+  const perms = (collaborator.permissions ?? {}) as Record<string, boolean>;
+  const context = await getAutoApprovalContext(input.collaboratorId);
+
+  const decision = evaluateA2AAutoApproval({
+    collaborator: {
+      status: collaborator.status,
+      role: collaborator.role,
+      canDevelop: role === 'ADMIN' || role === 'SUPER_ADMIN' || perms.developer === true,
+      verifiedWalletAddress: collaborator.verifiedWalletAddress,
+      walletVerifiedAt: collaborator.walletVerifiedAt,
+    },
+    request: { kind: 'AGENT', walletAddress: input.walletAddress, capabilities: input.capabilities },
+    context,
+  });
+
+  if (!decision.allow) return decision;
+
+  const approved = await approveA2ARequest({
+    requestId: input.requestId,
+    decidedBy: `policy:${decision.policyVersion}`,
+    limitsRole: input.role,
+  });
+
+  if (!approved.ok) return { ...decision, allow: false, code: 'NOT_AN_AGENT_REQUEST', reason: approved.error };
+
+  // Se marca la solicitud con la versión de la política que la aprobó.
+  await db
+    .update(agentA2aRequests)
+    .set({ policyVersion: decision.policyVersion })
+    .where(eq(agentA2aRequests.id, input.requestId));
+
+  return { ...decision, approved: approved as any } as any;
+}
+
+/** Guarda la prueba de control de la wallet (firma del desafío). */
+export async function recordWalletVerification(input: {
+  collaboratorId: number;
+  walletAddress: string;
+}) {
+  const [row] = await db
+    .update(nexusCollaborators)
+    .set({
+      verifiedWalletAddress: input.walletAddress.toLowerCase(),
+      walletVerifiedAt: new Date(),
+    })
+    .where(eq(nexusCollaborators.id, input.collaboratorId))
+    .returning({ id: nexusCollaborators.id, walletAddress: nexusCollaborators.verifiedWalletAddress });
+
+  return row ?? null;
+}
+
+/**
+ * ⬆️ Ampliación: más agentes o más días. Siempre la decide una persona.
+ *
+ * No reutiliza `createA2ARequest` porque una ampliación no crea un agente (no
+ * tiene capacidades ni wallet nueva): sólo pide subir el cupo o extender la
+ * caducidad. Se guarda con `kind = 'EXPANSION'` y `escalation` describiendo qué se
+ * pidió, para que el aprobador sepa exactamente qué aplica.
+ */
+export async function createEscalation(input: {
+  collaborator: { id: number; email: string | null; name: string | null; role: string | null; canonicalOrgId: string | null };
+  moreAgents: number;
+  extraDays: number;
+  reason: string;
+  agentId: string | null;
+}) {
+  const tenant = input.collaborator.canonicalOrgId;
+  if (!tenant) return { ok: false as const, error: 'TENANT_UNRESOLVED' };
+
+  const [created] = await db
+    .insert(agentA2aRequests)
+    .values({
+      kind: 'EXPANSION',
+      collaboratorId: input.collaborator.id,
+      canonicalOrgId: tenant,
+      // El agentId es NOT NULL: se guarda el agente afectado o un marcador.
+      agentId: (input.agentId ?? `expansion-${input.collaborator.id}`).slice(0, 255),
+      name: `Ampliación · ${input.collaborator.name ?? input.collaborator.email ?? 'colaborador'}`.slice(0, 255),
+      walletAddress: '0x0000000000000000000000000000000000000000',
+      capabilities: [],
+      escalation: {
+        moreAgents: input.moreAgents,
+        extraDays: input.extraDays,
+        reason: input.reason,
+        agentId: input.agentId,
+      },
+      status: 'PENDING',
+      requestedBy: input.collaborator.email ?? `collaborator:${input.collaborator.id}`,
+    })
+    .onConflictDoNothing()
+    .returning();
+
+  if (!created) return { ok: false as const, error: 'REQUEST_ALREADY_PENDING' };
+  return { ok: true as const, request: created };
+}
+
+/**
+ * Aplica una ampliación aprobada: sube el cupo de agentes y/o extiende la
+ * caducidad del agente indicado. Nunca toca capacidades.
+ */
+export async function applyEscalation(requestId: string) {
+  const [request] = await db
+    .select({
+      collaboratorId: agentA2aRequests.collaboratorId,
+      escalation: agentA2aRequests.escalation,
+    })
+    .from(agentA2aRequests)
+    .where(eq(agentA2aRequests.id, requestId))
+    .limit(1);
+
+  if (!request) return { ok: false as const, error: 'NOT_FOUND' };
+
+  const escalation = (request.escalation ?? {}) as { moreAgents?: number; extraDays?: number; agentId?: string | null };
+  const applied: string[] = [];
+
+  if (Number(escalation.moreAgents) > 0) {
+    await db
+      .update(nexusCollaborators)
+      .set({ agentQuota: sql`${nexusCollaborators.agentQuota} + ${Number(escalation.moreAgents)}` })
+      .where(eq(nexusCollaborators.id, request.collaboratorId));
+    applied.push(`+${Number(escalation.moreAgents)} agentes`);
+  }
+
+  if (Number(escalation.extraDays) > 0 && escalation.agentId) {
+    await db
+      .update(hermesAgents)
+      .set({
+        expiresAt: sql`COALESCE(${hermesAgents.expiresAt}, now()) + (${Number(escalation.extraDays)} * interval '1 day')`,
+        updatedAt: new Date(),
+      })
+      .where(eq(hermesAgents.agentId, String(escalation.agentId)));
+    applied.push(`+${Number(escalation.extraDays)} días a ${escalation.agentId}`);
+  }
+
+  return { ok: true as const, applied };
 }

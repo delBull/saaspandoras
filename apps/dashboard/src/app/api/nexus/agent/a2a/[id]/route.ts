@@ -5,6 +5,7 @@ import { db, and, eq } from '@saasfly/db-core';
 import { agentA2aRequests } from '@saasfly/db/schema';
 import {
   approveA2ARequest,
+  applyEscalation,
   rejectA2ARequest,
   revokeA2AAgent,
   rotateA2AAgentSecret,
@@ -120,10 +121,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (action === 'approve') {
     // Los límites se toman del rol del SOLICITANTE, no del admin que aprueba.
     const [request] = await db
-      .select({ collaboratorId: agentA2aRequests.collaboratorId })
+      .select({ collaboratorId: agentA2aRequests.collaboratorId, kind: agentA2aRequests.kind })
       .from(agentA2aRequests)
       .where(eq(agentA2aRequests.id, id))
       .limit(1);
+
+    // Una ampliación no crea agente: sube el cupo o extiende la caducidad.
+    if (request?.kind === 'EXPANSION') {
+      const applied = await applyEscalation(id);
+      if (!applied.ok) return NextResponse.json({ ok: false, error: applied.error }, { status: 409 });
+
+      await db
+        .update(agentA2aRequests)
+        .set({ status: 'APPROVED', decidedBy: auth.email, decidedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(agentA2aRequests.id, id), eq(agentA2aRequests.status, 'PENDING')));
+
+      return NextResponse.json({ ok: true, escalation: true, applied: applied.applied });
+    }
 
     const requester = request ? await findCollaboratorById(request.collaboratorId) : null;
 

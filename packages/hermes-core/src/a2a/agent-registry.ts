@@ -139,7 +139,9 @@ export class AgentRegistry {
 
       const [dbAgent] = await db.select().from(hermesAgents).where(eq(hermesAgents.agentId, agentId)).limit(1);
       
-      if (dbAgent && dbAgent.isActive) {
+      // Caducidad: un agente vencido es tan inválido como uno revocado.
+      const notExpired = !dbAgent?.expiresAt || new Date(dbAgent.expiresAt).getTime() > Date.now();
+      if (dbAgent && dbAgent.isActive && notExpired) {
         return {
           agentId: dbAgent.agentId as AgentId,
           displayName: dbAgent.name,
