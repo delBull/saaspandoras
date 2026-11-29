@@ -7,6 +7,7 @@ import {
   approveA2ARequest,
   rejectA2ARequest,
   revokeA2AAgent,
+  rotateA2AAgentSecret,
   findCollaboratorById,
 } from '@/lib/nexus/a2a-provisioning';
 
@@ -41,6 +42,39 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const action = String(body.action ?? '');
   const isAdmin = await requireNexusAdmin(req);
   const { id } = await params;
+
+  if (action === 'rotate') {
+    const agentId = String(body.agentId ?? '').trim().toLowerCase();
+    if (!agentId) return NextResponse.json({ ok: false, error: 'AGENT_ID_REQUIRED' }, { status: 400 });
+
+    // Igual que revocar: el dueño rota su agente; un admin, cualquiera.
+    const [owned] = await db
+      .select({ id: agentA2aRequests.id })
+      .from(agentA2aRequests)
+      .where(
+        and(
+          eq(agentA2aRequests.agentId, agentId),
+          eq(agentA2aRequests.collaboratorId, auth.collaboratorId),
+          eq(agentA2aRequests.status, 'APPROVED'),
+        ),
+      )
+      .limit(1);
+
+    if (!isAdmin && !owned) {
+      return NextResponse.json({ ok: false, error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    const rotated = await rotateA2AAgentSecret({ agentId });
+    if (!rotated.ok) {
+      return NextResponse.json({ ok: false, error: rotated.error }, { status: 409 });
+    }
+    return NextResponse.json({
+      ok: true,
+      agentId: rotated.agentId,
+      secret: rotated.secret,
+      warning: 'Guarda el secreto ahora: no se vuelve a mostrar. El anterior deja de funcionar.',
+    });
+  }
 
   if (action === 'revoke') {
     const agentId = String(body.agentId ?? '').trim().toLowerCase();

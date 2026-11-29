@@ -212,6 +212,27 @@ export function A2AConnectionPanel() {
     }
   };
 
+  const rotate = async (targetAgentId: string) => {
+    setError(null);
+    setSecret(null);
+    try {
+      const res = await fetch(`/api/nexus/agent/a2a/${targetAgentId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ action: 'rotate', agentId: targetAgentId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? 'No se pudo rotar el secreto.');
+        return;
+      }
+      setSecret({ agentId: data.agentId, value: data.secret });
+      setNotice('Secreto rotado. El anterior ya no funciona.');
+    } catch {
+      setError('Error de red al rotar el secreto.');
+    }
+  };
+
   const revoke = async (targetAgentId: string) => {
     setError(null);
     try {
@@ -537,6 +558,14 @@ export function A2AConnectionPanel() {
                       className="px-2.5 py-1.5 text-[11px] rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 flex items-center gap-1.5"
                     >
                       <KeyRound className="w-3.5 h-3.5" /> Verificar con firma
+                    </button>
+                  )}
+                  {agent.isActive && (
+                    <button
+                      onClick={() => rotate(agent.agentId)}
+                      className="px-2.5 py-1.5 text-[11px] rounded-lg border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10 flex items-center gap-1.5"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" /> Rotar secreto
                     </button>
                   )}
                   {agent.isActive && (

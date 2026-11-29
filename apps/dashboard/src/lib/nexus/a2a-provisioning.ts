@@ -31,7 +31,8 @@ import {
   isValidAgentId,
   A2A_CAPABILITIES,
 } from '@saasfly/shared';
-import { createAgent, decryptSecret } from '@saasfly/hermes-core';
+import { createAgent, decryptSecret, encryptSecret } from '@saasfly/hermes-core';
+import { createHash, randomBytes } from 'node:crypto';
 
 export interface A2ARequestRow {
   id: string;
@@ -193,7 +194,8 @@ export async function createA2ARequest(input: CreateA2ARequestInput) {
     .where(eq(hermesAgents.agentId, agentId))
     .limit(1);
 
-  if (existingAgent) {
+  // Sólo un agente ACTIVO ocupa el nombre: un agente revocado lo libera.
+  if (existingAgent?.isActive) {
     return { ok: false as const, error: 'AGENT_ID_TAKEN' };
   }
 
@@ -248,6 +250,24 @@ export async function approveA2ARequest(input: {
   if (!claimed) return { ok: false as const, error: 'ALREADY_DECIDED' };
 
   try {
+    /**
+     * Si quedó una fila INACTIVA con ese `agentId` (revocada antes de este
+     * cambio), se renombra para liberar el índice único. Sin esto, aprobar la
+     * nueva solicitud del mismo nombre fallaría en la base.
+     */
+    const [stale] = await db
+      .select({ agentId: hermesAgents.agentId, isActive: hermesAgents.isActive })
+      .from(hermesAgents)
+      .where(eq(hermesAgents.agentId, request.agentId))
+      .limit(1);
+
+    if (stale && !stale.isActive) {
+      await db
+        .update(hermesAgents)
+        .set({ agentId: `${stale.agentId}__revoked_${Date.now().toString(36)}`.slice(0, 255) })
+        .where(and(eq(hermesAgents.agentId, stale.agentId), eq(hermesAgents.isActive, false)));
+    }
+
     const created = await createAgent({
       agentId: request.agentId,
       name: request.name,
@@ -315,10 +335,18 @@ export async function rejectA2ARequest(input: { requestId: string; decidedBy: st
 
 /** Revoca un agente aprobado: corta el ingress y suspende su cuota. */
 export async function revokeA2AAgent(input: { agentId: string; reason?: string | null }) {
+  /**
+   * Al revocar, el `agentId` se libera: la fila se renombra con un sufijo y queda
+   * inactiva. Antes el nombre quedaba tomado para siempre (el índice único de
+   * `hermes_agents.agent_id`), así que quien revocaba por error no podía volver a
+   * crear el mismo agente: "Ese agentId ya existe".
+   */
+  const freedId = `${input.agentId}__revoked_${Date.now().toString(36)}`.slice(0, 255);
+
   const [updated] = await db
     .update(hermesAgents)
-    .set({ isActive: false, updatedAt: new Date() })
-    .where(eq(hermesAgents.agentId, input.agentId))
+    .set({ isActive: false, agentId: freedId, updatedAt: new Date() })
+    .where(and(eq(hermesAgents.agentId, input.agentId), eq(hermesAgents.isActive, true)))
     .returning({ agentId: hermesAgents.agentId });
 
   if (!updated) return { ok: false as const, error: 'NOT_FOUND' };
@@ -346,6 +374,31 @@ export async function readAgentSecret(agentId: string): Promise<string | null> {
     console.error('[A2AProvisioning] No se pudo descifrar el secreto:', err?.message || err);
     return null;
   }
+}
+
+/**
+ * Rota el secreto HMAC de un agente ACTIVO y lo devuelve UNA vez.
+ *
+ * Existe porque el secreto se muestra una sola vez al aprobar: si el admin no lo
+ * copió (o se perdió), la única salida era revocar y rehacer todo — perdiendo el
+ * historial y bloqueando el `agentId`. Esto lo resuelve sin destruir nada.
+ */
+export async function rotateA2AAgentSecret(input: { agentId: string }) {
+  const plainSecret = randomBytes(32).toString('hex');
+  const hash = createHash('sha256').update(plainSecret).digest('hex');
+
+  const [updated] = await db
+    .update(hermesAgents)
+    .set({
+      hmacSecretHash: hash,
+      hmacSecretEncrypted: encryptSecret(plainSecret),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(hermesAgents.agentId, input.agentId), eq(hermesAgents.isActive, true)))
+    .returning({ agentId: hermesAgents.agentId });
+
+  if (!updated) return { ok: false as const, error: 'AGENT_NOT_FOUND_OR_REVOKED' };
+  return { ok: true as const, agentId: updated.agentId, secret: plainSecret };
 }
 
 /** Solicitudes pendientes para la bandeja (sólo admin). */
