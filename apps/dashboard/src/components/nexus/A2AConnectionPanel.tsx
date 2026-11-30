@@ -486,29 +486,6 @@ export function A2AConnectionPanel() {
         </div>
       )}
 
-      {secret && (
-        <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 space-y-2">
-          <p className="text-sm text-emerald-200 font-medium">
-            Secreto de <span className="font-mono">{secret.agentId}</span> (se muestra una sola vez)
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 text-xs font-mono break-all bg-black/50 border border-emerald-500/20 rounded-lg p-2 text-emerald-200">
-              {secret.value}
-            </code>
-            <button
-              onClick={copySecret}
-              className="p-2 rounded-lg border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/10"
-              aria-label="Copiar secreto"
-            >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            </button>
-          </div>
-          <p className="text-[11px] text-emerald-300/80">
-            Guárdalo como <code>AGENT_SECRET</code>. No se puede recuperar: si lo pierdes, revoca el agente y crea otro.
-          </p>
-        </div>
-      )}
-
       {/* Alta */}
       <div className="p-5 rounded-2xl border border-white/10 bg-black/40 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -738,30 +715,6 @@ export function A2AConnectionPanel() {
                 ))}
               </div>
 
-              {/* El secreto se mostraba sólo arriba de todo: quien rotaba desde la tarjeta no lo veía. */}
-              {secret?.agentId === agent.agentId && (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-1.5">
-                  <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
-                    Secreto de {agent.agentId} — se muestra UNA vez
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 text-[10px] font-mono break-all bg-black/50 border border-emerald-500/20 rounded p-1.5 text-emerald-200">
-                      {secret.value}
-                    </code>
-                    <button
-                      onClick={copySecret}
-                      className="p-1.5 rounded border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/10"
-                      aria-label="Copiar secreto"
-                    >
-                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-emerald-300/80">
-                    Cópialo ahora y ponlo en <code>AGENT_SECRET</code>. Si se pierde: Rotar secreto otra vez.
-                  </p>
-                </div>
-              )}
-
               {manualFor === agent.agentId && (
                 <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 space-y-2">
                   <p className="text-[11px] text-amber-200">
@@ -939,6 +892,49 @@ export function A2AConnectionPanel() {
               </span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Modal bloqueante: el secreto sólo se muestra una vez. */}
+      {secret && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-lg space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0B0B10] p-5 shadow-2xl">
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-emerald-400">
+                Secreto de agente
+              </p>
+              <h3 className="mt-1 text-lg font-semibold text-white">{secret.agentId}</h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-amber-300">
+                Se muestra una sola vez y no se puede recuperar. Cópialo ahora.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <code className="flex-1 break-all rounded-lg border border-emerald-500/20 bg-black/60 p-2.5 text-[11px] font-mono text-emerald-200">
+                {secret.value}
+              </code>
+              <button
+                onClick={copySecret}
+                className="shrink-0 rounded-lg border border-emerald-500/30 p-2 text-emerald-200 hover:bg-emerald-500/10"
+                aria-label="Copiar secreto"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5 text-[11px] leading-relaxed text-zinc-400">
+              Ponlo en el <code className="text-zinc-200">.env</code> del agente como
+              <code className="mx-1 text-zinc-200">AGENT_SECRET</code>. Si lo pierdes, no revoques:
+              usa <strong className="text-zinc-200">Rotar secreto</strong> y el anterior dejará de funcionar.
+            </div>
+
+            <button
+              onClick={() => setSecret(null)}
+              className="w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-[11px] font-mono uppercase tracking-widest text-emerald-200 hover:bg-emerald-500/25"
+            >
+              Ya lo guardé
+            </button>
+          </div>
         </div>
       )}
     </section>
