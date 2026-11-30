@@ -210,13 +210,17 @@ Capacidad: `hermes.deals.create`.
   "summary": "Opcional, máx. 2000",
   "company": "Pandora's",
   "ndaEnabled": true,
+  "signatureRequired": true,
   "pofEnabled": false,
   "signers": [{ "email": "inversionista@fondo.com" }]
 }
 ```
 
 - `kind`: `PROPOSAL | AGREEMENT | CONTRACT | AMENDMENT | CHARTER`.
+- `signatureRequired`: `false` sólo para `PROPOSAL` (documento de lectura: se abre
+  con NDA y no se firma). Un contrato siempre se firma.
 - Sólo tenant `pandoras`; cualquier otro devuelve `DEALS_SCOPE_PANDORAS_ONLY`.
+- La sala nace en `DRAFT`; un pitch pasa a `PUBLISHED` al aprobar el primer acceso.
 - **Siempre `DRAFT`**. `ndaEnabled` por defecto `true`: el contenido no se sirve
   sin firma (`403` en el PDF, contenido vacío en el payload).
 - Es **capacidad elevada**: aunque un agente nuevo cumpla la política de
@@ -291,7 +295,8 @@ Capacidad: `hermes.dealPods.create`.
 
 - `code`: 3–64 caracteres `A–Z 0–9 -`, único (`POD_CODE_TAKEN` si existe).
 - `confidentiality`: `PUBLIC | PRIVATE | OFF_MARKET`.
-- Crea con `status = DRAFT`, sin contactos y sin accesos.
+- Crea con `status = PAUSED`, sin contactos y sin accesos. (El vocabulario del pod
+  es `ACTIVE | PAUSED | CLOSED_WON | CLOSED_LOST | ARCHIVED`; activarlo es humano.)
 - Capacidad **elevada**: nunca se auto-aprueba.
 - Sólo tenant `pandoras`.
 

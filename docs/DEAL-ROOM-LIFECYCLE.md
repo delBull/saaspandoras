@@ -91,7 +91,27 @@ Se añadió `nexus_deal_rooms.signature_required` (default `true`). En `false`:
 5. Lee, descarga el PDF y se va. **La sala no cambia de estado.**
 6. Si avanza, la relación se mueve en tareas/deal pod, no en el estado de la sala.
 
-## 6. Reglas de creación (para que no se mezclen)
+## 6. Cómo se crea desde la consola
+
+El formulario de "Nueva Transaction Room" (Nexus → Rooms) ahora pide:
+
+| Campo | Efecto |
+|---|---|
+| Tipo (`PROPOSAL`, `AGREEMENT`, `CONTRACT`, …) | define el flujo; un contrato no puede ser de lectura |
+| **Documento de lectura · sin firma** | sólo con `PROPOSAL`; oculta el panel de firma y bloquea `SIGNED` |
+| **Exigir NDA antes de leer** | activo por defecto |
+| **Versión del NDA** | `v2.2` (institucional), `v1.0`, `v1.0-eld-hybrid` (bilateral) |
+| Firma online (`openSign`) | incompatible con documento de lectura |
+
+Si el tipo deja de ser `PROPOSAL`, la casilla de lectura se apaga y se fuerza
+firma. Lo mismo si se activa la firma abierta.
+
+El *stepper* de la sala muestra sólo `Borrador → Publicada` en documentos de
+lectura; no finge etapas de firma. Y "Convertir en acuerdo" devuelve la sala al
+flujo firmable (`signatureRequired: true`), para que no quede un contrato sin
+panel de firma.
+
+## 7. Reglas de creación (para que no se mezclen)
 
 | Regla | Dónde se aplica |
 |---|---|
@@ -101,7 +121,7 @@ Se añadió `nexus_deal_rooms.signature_required` (default `true`). En `false`:
 | Un pitch no pasa a `SIGNED` | `syncRoomSignStatus` (guarda) |
 | Al aprobar el primer acceso de un pitch, pasa a `PUBLISHED` | `decideAccessRequest` |
 
-## 7. Lo que ya está resuelto
+## 8. Lo que ya está resuelto
 
 - **Nombre en el panel.** Para un documento de lectura la pestaña dice **ACCESOS**,
   no "firmantes"; la lista muestra "N accesos" y una etiqueta `LECTURA`.
@@ -111,7 +131,7 @@ Se añadió `nexus_deal_rooms.signature_required` (default `true`). En `false`:
 - **Revocación avisada.** Quitar un acceso no borra el NDA; la consola lo dice.
 - **Estado `PUBLISHED`** en lugar de un `DRAFT` que mentía.
 
-## 8. Lo que todavía se podría mejorar
+## 9. Lo que todavía se podría mejorar
 
 - **Auditoría por prospecto.** Falta la vista "quién entró, cuándo y qué sección
   abrió" por persona (hoy se ve el estado del acceso, no el recorrido).

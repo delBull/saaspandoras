@@ -135,6 +135,12 @@ export async function POST(request: Request) {
       // POF es por deal: sólo se activa cuando el tratO lo requiere.
       pofEnabled: body.pofEnabled === true,
       signatureRequired,
+      // Confidencialidad por defecto: si el cliente no dice nada, se exige NDA.
+      ndaEnabled: body.ndaEnabled !== false,
+      ndaVersion:
+        typeof body.ndaVersion === "string" && body.ndaVersion.trim()
+          ? body.ndaVersion.trim()
+          : "v2.2",
       signers: Array.isArray(body.signers)
         ? body.signers.map((s: any) => ({ email: String(s.email ?? "") }))
         : undefined,

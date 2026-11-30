@@ -591,8 +591,9 @@ export async function handleDealPodCreate(message: A2AMessage<any>): Promise<A2A
       .values({
         code,
         displayName,
-        // DRAFT: sin contactos ni accesos hasta que una persona lo active.
-        status: 'DRAFT',
+        // PAUSED: existe en el vocabulario del pod y no está operando. `DRAFT`
+        // no es un estado válido para pods (la consola no lo conoce).
+        status: 'PAUSED',
         confidentiality,
         canonicalOrgId: tenantId,
         createdBy: `agent:${message.from}`,
@@ -625,7 +626,7 @@ export async function handleDealPodCreate(message: A2AMessage<any>): Promise<A2A
         status: 'DEAL_POD_DRAFT_CREATED',
         tenantId,
         pod,
-        note: 'El pod queda en DRAFT: activar, cargar contactos o abrir accesos es acto humano.',
+        note: 'El pod queda en PAUSA: activar, cargar contactos o abrir accesos es acto humano.',
       },
     };
   } catch (err: any) {

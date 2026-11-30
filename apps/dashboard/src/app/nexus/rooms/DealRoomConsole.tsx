@@ -254,6 +254,10 @@ export default function DealRoomConsole() {
 
   const [nrTitle, setNrTitle] = useState("");
   const [nrKind, setNrKind] = useState<Room["kind"]>("PROPOSAL");
+  /** Documento de lectura: se abre con NDA pero no se firma (pitch, memorándum). */
+  const [nrSignatureRequired, setNrSignatureRequired] = useState(true);
+  const [nrNdaEnabled, setNrNdaEnabled] = useState(true);
+  const [nrNdaVersion, setNrNdaVersion] = useState("v2.2");
   const [nrCounterparty, setNrCounterparty] = useState("");
   const [nrRelation, setNrRelation] = useState("");
   const [nrCompany, setNrCompany] = useState("");
@@ -481,6 +485,9 @@ export default function DealRoomConsole() {
           taskRef: nrTaskRef,
           openSign: nrOpenSign,
           pofEnabled: nrPofEnabled,
+          signatureRequired: nrSignatureRequired,
+          ndaEnabled: nrNdaEnabled,
+          ndaVersion: nrNdaEnabled ? nrNdaVersion : undefined,
           signers: signers.map((email) => ({ email })),
         }),
       });
@@ -498,6 +505,9 @@ export default function DealRoomConsole() {
       setNrCompany("");
       setNrSummary("");
       setNrNote("");
+      setNrSignatureRequired(true);
+      setNrNdaEnabled(true);
+      setNrNdaVersion("v2.2");
       setNrSigners("");
       setNrTaskRef("");
       setNrOpenSign(false);
@@ -836,7 +846,12 @@ export default function DealRoomConsole() {
               <p className="text-[9px] font-mono uppercase tracking-wider text-amber-300">Nueva Transaction Room</p>
               <select
                 value={nrKind}
-                onChange={(e) => setNrKind(e.target.value as Room["kind"])}
+                onChange={(e) => {
+                  const next = e.target.value as Room["kind"];
+                  setNrKind(next);
+                  // Un contrato se firma: no puede quedar como lectura.
+                  if (next !== "PROPOSAL") setNrSignatureRequired(true);
+                }}
                 className="w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-amber-500/40"
               >
                 {KINDS.map((k) => (
@@ -912,10 +927,58 @@ export default function DealRoomConsole() {
                 <input
                   type="checkbox"
                   checked={nrOpenSign}
-                  onChange={(e) => setNrOpenSign(e.target.checked)}
+                  onChange={(e) => {
+                    setNrOpenSign(e.target.checked);
+                    if (e.target.checked) setNrSignatureRequired(true);
+                  }}
                   className="accent-amber-500"
                 />
               </label>
+              <label
+                className={`flex items-start justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-white/10 bg-black/40 ${
+                  nrKind === "PROPOSAL" && !nrOpenSign ? "cursor-pointer" : "opacity-50"
+                }`}
+                title={nrKind !== "PROPOSAL" ? "Sólo una Propuesta puede ser documento de lectura" : undefined}
+              >
+                <span className="text-[10px] text-zinc-400">
+                  Documento de lectura · sin firma
+                  <span className="block text-[9px] text-zinc-600">
+                    Para pitch o memorándum: se abre con NDA, no se firma y la sala no pasa a SIGNED.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={nrSignatureRequired === false}
+                  disabled={nrKind !== "PROPOSAL" || nrOpenSign}
+                  onChange={(e) => setNrSignatureRequired(!e.target.checked)}
+                  className="mt-0.5 accent-sky-500"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-white/10 bg-black/40 cursor-pointer">
+                <span className="text-[10px] text-zinc-400">Exigir NDA antes de leer</span>
+                <input
+                  type="checkbox"
+                  checked={nrNdaEnabled}
+                  onChange={(e) => setNrNdaEnabled(e.target.checked)}
+                  className="accent-purple-500"
+                />
+              </label>
+              {nrNdaEnabled && (
+                <label className="block">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">Versión del NDA</span>
+                  <select
+                    value={nrNdaVersion}
+                    onChange={(e) => setNrNdaVersion(e.target.value)}
+                    className="mt-1 w-full bg-black/40 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-purple-500/40"
+                  >
+                    <option value="v2.2">v2.2 · Master institucional (unilateral)</option>
+                    <option value="v1.0">v1.0 · Estándar (unilateral)</option>
+                    <option value="v1.0-eld-hybrid">v1.0-eld-hybrid · Bilateral (2 firmas)</option>
+                  </select>
+                </label>
+              )}
+
               <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-white/10 bg-black/40 cursor-pointer">
                 <span className="text-[10px] text-zinc-400">Pedir prueba de fondos (POF)</span>
                 <input
@@ -1206,13 +1269,21 @@ export default function DealRoomConsole() {
                 {/* Stepper */}
                 <div className="flex items-center gap-1 mt-3 overflow-x-auto pb-0.5">
                   {(() => {
-                    const steps = selected.nextRoomId 
-                      ? [...STATUS_ORDER.slice(0, STATUS_ORDER.indexOf("SIGNED") + 1), "CONTINUADO_EN_ACUERDO"]
-                      : STATUS_ORDER;
+                    // Un documento de lectura no recorre el ciclo de un contrato:
+                    // mostrarlo con las etapas de firma confunde y sugiere que
+                    // "falta firmar" cuando no hay nada que firmar.
+                    const steps =
+                      selected.signatureRequired === false
+                        ? (["DRAFT", "PUBLISHED"] as Room["status"][])
+                        : selected.nextRoomId
+                          ? [...STATUS_ORDER.slice(0, STATUS_ORDER.indexOf("SIGNED") + 1), "CONTINUADO_EN_ACUERDO"]
+                          : STATUS_ORDER;
+
+                    const activeIndex = steps.indexOf(selected.status);
 
                     return steps.map((s, i) => {
                       const isSpecial = s === "CONTINUADO_EN_ACUERDO";
-                      const done = isSpecial ? true : i <= progressIndex;
+                      const done = isSpecial ? true : i <= activeIndex;
                       const label = isSpecial ? "CONTINUADO" : STATUS_LABEL[s as Room["status"]];
                       
                       return (
@@ -1222,13 +1293,13 @@ export default function DealRoomConsole() {
                               done
                                 ? isSpecial
                                   ? "border-violet-500/40 bg-violet-500/10 text-violet-300"
-                                  : i === progressIndex
+                                  : i === activeIndex
                                     ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
                                     : "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                                 : "border-white/10 bg-black/40 text-zinc-600"
                             }`}
                           >
-                            {done && i < progressIndex && !isSpecial && <Check className="w-2.5 h-2.5" />}
+                            {done && i < activeIndex && !isSpecial && <Check className="w-2.5 h-2.5" />}
                             {isSpecial && <Scale className="w-2.5 h-2.5" />}
                             {label}
                           </div>

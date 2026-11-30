@@ -33,6 +33,8 @@ export interface CreateRoomInput {
   openSign?: boolean;
   /** NDA obligatorio antes de ver el contenido. Default: false (comportamiento previo). */
   ndaEnabled?: boolean;
+  /** Versión del NDA. Default: la de la base (v1.0). La ronda usa v2.2. */
+  ndaVersion?: string;
   /** `false` para documentos de lectura (pitch, memorándum). Default: true. */
   signatureRequired?: boolean;
   actor?: string;
@@ -173,6 +175,7 @@ export async function createRoom(input: CreateRoomInput) {
       company: input.company ?? "MXHUB ECOSISTEMA BLOCKCHAIN S.A. DE C.V.",
       status: "DRAFT",
       ndaEnabled: input.ndaEnabled ?? false,
+      ...(input.ndaVersion ? { ndaVersion: input.ndaVersion } : {}),
       signatureRequired,
       summary: input.summary ?? null,
       autoShare: true,
@@ -749,7 +752,9 @@ export async function convertToAgreement(roomId: string, actor: string) {
   const now = new Date();
   await db
     .update(nexusDealRooms)
-    .set({ kind: "AGREEMENT", status: "REVIEW", updatedAt: now })
+    // Convertir un documento de lectura en acuerdo lo vuelve firmable: si no,
+    // quedaría un contrato sin panel de firma.
+    .set({ kind: "AGREEMENT", status: "REVIEW", signatureRequired: true, updatedAt: now })
     .where(eq(nexusDealRooms.id, roomId));
   await appendAudit(
     roomId,

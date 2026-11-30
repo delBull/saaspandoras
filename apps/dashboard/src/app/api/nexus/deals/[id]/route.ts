@@ -71,6 +71,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // Estado del cliente del CRM derivado del deal.
     const CLIENT_STATUS_BY_DEAL: Record<string, "lead" | "negotiating" | "closed_won"> = {
       DRAFT: "lead",
+      PUBLISHED: "lead",
       PROPOSAL_SENT: "negotiating",
       REVIEW: "negotiating",
       ACCEPTED: "negotiating",
