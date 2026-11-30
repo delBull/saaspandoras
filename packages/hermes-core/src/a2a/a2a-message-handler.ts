@@ -33,7 +33,7 @@ import { buildCommunityDigest, createCommunityProposal } from '../community/comm
 import { db } from "@saasfly/db-core";
 import { hermesAgentSkills } from "@saasfly/db-core";
 import { agentA2aRequests } from "@saasfly/db-core";
-import { eq, and, desc } from "@saasfly/db-core";
+import { eq, and, desc, isNull, gt, or } from "@saasfly/db-core";
 
 export class A2AMessageHandler {
   public static async processIncomingMessage(message: A2AMessage): Promise<A2AProcessingResult> {
@@ -708,59 +708,125 @@ export class A2AMessageHandler {
       .from(nexusDealRooms)
       .limit(200);
 
-    /**
-     * "Asignados a mí": una sala no tiene columna `assignee` (el dueño del
-     * trabajo es la tarea). Lo que sí existe es quién la abrió y con quién se
-     * compartió, así que el filtro se resuelve sobre eso, en memoria y sobre las
-     * 200 salas ya acotadas por scope.
-     */
-    const assignedTo =
-      typeof payload.assignedTo === 'string' ? payload.assignedTo.trim().toLowerCase() : '';
-    let ownerEmail: string | null = null;
-    if (assignedTo === 'me' || assignedTo) {
-      const ownerId = await resolveAgentOwner(message.from);
-      if (ownerId) {
-        const [owner] = await db
-          .select({ email: nexusCollaborators.email })
-          .from(nexusCollaborators)
-          .where(eq(nexusCollaborators.id, ownerId))
-          .limit(1);
-        ownerEmail = owner?.email ? String(owner.email).toLowerCase() : null;
-      }
-    }
-    const wantedEmail = assignedTo === 'me' ? ownerEmail : assignedTo || null;
-
-    const statusFilter =
-      typeof payload.status === 'string' && payload.status.trim()
-        ? String(payload.status).trim().toUpperCase()
-        : null;
-
-    const rooms = wantedEmail
-      ? allRooms.filter((room) => {
-          const shared = Array.isArray(room.sharedWith)
-            ? (room.sharedWith as unknown[]).map((entry) => String(entry).toLowerCase())
-            : [];
-          return (
-            String(room.createdBy ?? '').toLowerCase() === wantedEmail ||
-            shared.includes(wantedEmail)
-          );
-        })
-      : allRooms;
-
-    const filtered = statusFilter
-      ? rooms.filter((room) => String(room.status).toUpperCase() === statusFilter)
-      : rooms;
-
-    const pods = await db
+    const allPods = await db
       .select({
         code: nexusDealPods.code,
         displayName: nexusDealPods.displayName,
         status: nexusDealPods.status,
         confidentiality: nexusDealPods.confidentiality,
         currency: nexusDealPods.currency,
+        createdBy: nexusDealPods.createdBy,
       })
       .from(nexusDealPods)
       .limit(50);
+
+    /**
+     * "Asignados a mí" usa la MISMA fuente que la consola de Nexus y la API de
+     * agente: `resource_shares` (una sala/pod compartido con una persona, con
+     * caducidad y revocación). Antes se miraba `shared_with`, que es otra cosa
+     * (acceso por email) y habría dado una lista distinta a la del panel.
+     */
+    const assignedTo = typeof payload.assignedTo === 'string' ? payload.assignedTo.trim() : '';
+
+    let targetCollaboratorId: number | null = null;
+    if (assignedTo) {
+      if (assignedTo.toLowerCase() === 'me') {
+        targetCollaboratorId = await resolveAgentOwner(message.from);
+      } else if (/^\d+$/.test(assignedTo)) {
+        targetCollaboratorId = Number(assignedTo);
+      } else {
+        const [collab] = await db
+          .select({ id: nexusCollaborators.id })
+          .from(nexusCollaborators)
+          .where(
+            and(
+              eq(nexusCollaborators.email, assignedTo.toLowerCase()),
+              eq(nexusCollaborators.canonicalOrgId, 'pandoras'),
+            ),
+          )
+          .limit(1);
+        targetCollaboratorId = collab?.id ?? null;
+      }
+
+      if (!targetCollaboratorId) {
+        return {
+          success: false,
+          messageId: message.messageId,
+          correlationId: message.correlationId,
+          type: message.type,
+          error: {
+            code: 'ASSIGNEE_NOT_IN_TENANT',
+            message: `No collaborator matches '${assignedTo}' in tenant 'pandoras'.`,
+          },
+        };
+      }
+    }
+
+    const roomShareIds = new Set<string>();
+    const podShareIds = new Set<string>();
+    let ownerEmail: string | null = null;
+
+    if (targetCollaboratorId) {
+      const { resourceShares } = await import('@saasfly/db-core');
+      const now = new Date();
+      const shares = await db
+        .select({ resourceType: resourceShares.resourceType, resourceId: resourceShares.resourceId })
+        .from(resourceShares)
+        .where(
+          and(
+            eq(resourceShares.sharedWithCollabId, targetCollaboratorId),
+            eq(resourceShares.status, 'ACTIVE'),
+            or(isNull(resourceShares.expiresAt), gt(resourceShares.expiresAt, now)),
+          ),
+        )
+        .limit(400);
+
+      for (const share of shares) {
+        if (share.resourceType === 'room') roomShareIds.add(String(share.resourceId));
+        if (share.resourceType === 'pod') podShareIds.add(String(share.resourceId));
+      }
+
+      const [owner] = await db
+        .select({ email: nexusCollaborators.email })
+        .from(nexusCollaborators)
+        .where(eq(nexusCollaborators.id, targetCollaboratorId))
+        .limit(1);
+      ownerEmail = owner?.email ? String(owner.email).toLowerCase() : null;
+    }
+
+    const statusFilter =
+      typeof payload.status === 'string' && payload.status.trim()
+        ? String(payload.status).trim().toUpperCase()
+        : null;
+
+    const rooms = (targetCollaboratorId
+      ? allRooms.filter((room) => {
+          if (roomShareIds.has(String(room.publicId))) return true;
+          if (ownerEmail && String(room.createdBy ?? '').toLowerCase() === ownerEmail) return true;
+          // `shared_with` es el acceso por email que ya usa la consola de salas:
+          // sin esto, asignar desde la UI no aparecería como "mío".
+          const shared = Array.isArray(room.sharedWith) ? (room.sharedWith as unknown[]) : [];
+          return Boolean(
+            ownerEmail &&
+              shared.some((entry) =>
+                String(
+                  typeof entry === 'string' ? entry : (entry as { email?: string })?.email ?? '',
+                )
+                  .toLowerCase()
+                  .includes(ownerEmail as string),
+              ),
+          );
+        })
+      : allRooms
+    ).filter((room) => (statusFilter ? String(room.status).toUpperCase() === statusFilter : true));
+
+    const pods = targetCollaboratorId
+      ? allPods.filter(
+          (pod) =>
+            podShareIds.has(String(pod.code)) ||
+            (ownerEmail && String(pod.createdBy ?? '').toLowerCase() === ownerEmail),
+        )
+      : allPods;
 
     await SecurityAuditLogger.logEvent({
       organizationId: canonicalOrgId,
@@ -771,9 +837,9 @@ export class A2AMessageHandler {
       correlationId: message.messageId,
       metadata: {
         scope: 'deals',
-        rooms: filtered.length,
+        rooms: rooms.length,
         pods: pods.length,
-        assignedTo: wantedEmail,
+        assignedTo: targetCollaboratorId,
         status: statusFilter,
       },
     });
@@ -787,10 +853,10 @@ export class A2AMessageHandler {
         status: 'DEALS_SHARED',
         tenantId: requestedOrg,
         canonicalOrgId,
-        filters: { assignedTo: wantedEmail, status: statusFilter },
-        rooms: filtered,
+        filters: { assignedTo: targetCollaboratorId, status: statusFilter },
+        rooms,
         pods,
-        counts: { rooms: filtered.length, pods: pods.length },
+        counts: { rooms: rooms.length, pods: pods.length },
       },
     };
   }
@@ -1095,6 +1161,11 @@ export class A2AMessageHandler {
           'hermes.artifact.share',
           'hermes.artifact.request',
           'hermes.escalation.create',
+          'hermes.tasks.read',
+          'hermes.tasks.write',
+          'hermes.deals.create',
+          'hermes.dealPods.create',
+          'community.publish_post',
         ],
         mediaCoProvidedCapabilities: [
           'media.image.create',
@@ -1121,8 +1192,35 @@ export class A2AMessageHandler {
   private static async handleCapabilityRequest(message: A2AMessage<any>): Promise<A2AProcessingResult> {
     const payload = message.payload || {};
     const capability = String(payload.capability || '');
-    const canonicalOrgId = String(payload.canonicalOrgId || payload.tenantId || 'snarai');
-    const projectId = Number(payload.projectId ?? 17);
+    // El tenant ya fue validado arriba y se inyectó en `payload.tenantId`: aquí
+    // manda ése. Antes `canonicalOrgId` del body iba primero, así que un agente de
+    // un tenant podía proponer contenido a nombre de otro.
+    const canonicalOrgId = String(payload.tenantId || payload.canonicalOrgId || 'snarai');
+
+    // El proyecto NO puede venir de un default: `17` es S'Narai, no Pandora's.
+    // Se resuelve por el slug del tenant cuando el cliente no lo manda.
+    let projectId = Number(payload.projectId);
+    if (!Number.isFinite(projectId) || projectId <= 0) {
+      const { projects } = await import('@saasfly/db-core');
+      const [proj] = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.slug, canonicalOrgId))
+        .limit(1);
+      projectId = proj?.id ?? 0;
+    }
+    if (!projectId) {
+      return {
+        success: false,
+        messageId: `resp_${crypto.randomUUID()}`,
+        correlationId: message.messageId,
+        type: 'error',
+        error: {
+          code: 'PROJECT_REQUIRED',
+          message: `No project found for tenant '${canonicalOrgId}'. Send projectId explicitly.`,
+        },
+      };
+    }
 
     if (capability === COMMUNITY_CAPABILITIES.REPORT) {
       const digest = await buildCommunityDigest({

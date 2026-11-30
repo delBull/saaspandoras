@@ -27,6 +27,7 @@ export const A2A_ELEVATED_CAPABILITIES = new Set<string>([
   'hermes.knowledge.grant',
   'hermes.deals.create',
   'hermes.dealPods.create',
+  'community.publish_post',
 ]);
 
 /** Tope de agentes ACTIVOS por persona (más allá se pide ampliación). */

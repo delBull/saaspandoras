@@ -70,6 +70,11 @@ export const A2A_CAPABILITIES: A2ACapabilitySpec[] = [
     detail: 'Crear, asignar, editar, cerrar, reabrir y cancelar tareas del tenant.',
   },
   {
+    id: 'community.publish_post',
+    label: 'Proponer publicaciones',
+    detail: 'Preparar publicaciones para aprobación humana. Nunca publica por sí solo.',
+  },
+  {
     id: 'hermes.deals.create',
     label: 'Crear deals (borrador)',
     detail: 'Abrir salas de deal en DRAFT. Compartir, invitar y firmar sigue siendo humano.',
@@ -110,6 +115,7 @@ const BY_ROLE: Record<NexusRole, string[]> = {
     'hermes.tasks.write',
     'hermes.deals.create',
     'hermes.dealPods.create',
+    'community.publish_post',
   ],
   ADMIN_COMPLIANCE: [
     'hermes.status.read',
@@ -122,6 +128,9 @@ const BY_ROLE: Record<NexusRole, string[]> = {
     'hermes.knowledge.query',
     'hermes.artifact.share',
     'hermes.artifact.request',
+    'hermes.tasks.read',
+    'hermes.tasks.write',
+    'community.publish_post',
   ],
   TENANT_ADMIN: [
     'hermes.status.read',

@@ -192,8 +192,11 @@ Una tarea de otro tenant responde `TASK_NOT_FOUND` (no se distingue de inexisten
 { "assignedTo": "me", "status": "DRAFT" }
 ```
 
-`assignedTo: "me"` filtra las salas donde Pablo es `created_by` o está en
-`shared_with`. Devuelve `rooms[]` y `pods[]` del tenant `pandoras` (único scope).
+`assignedTo: "me"` usa la **misma fuente que la consola de Nexus**:
+`resource_shares` (recurso compartido con la persona, con caducidad y
+revocación). Además incluye lo que abrió (`created_by`) y lo que la UI de salas
+compartió con su email (`shared_with`), para que "asignado a mí" coincida con lo
+que se ve en el panel. Devuelve `rooms[]` y `pods[]` del tenant `pandoras`.
 
 ### 4.2 `deals.create` — abrir sala **en borrador**
 
@@ -240,7 +243,43 @@ Respuesta:
 
 ---
 
-## 5. Deal Pods
+## 5. Marketing
+
+Capacidad: `community.publish_post` (elevada: nunca se auto-aprueba).
+
+El agente **propone**, no publica. Se usa `capability.request`:
+
+```json
+{
+  "type": "capability.request",
+  "payload": {
+    "capability": "community.publish_post",
+    "projectId": 148,
+    "intent": "Lanzamiento de temporada",
+    "proposalKey": "2026-12-lanzamiento-v1",
+    "posts": [
+      {
+        "platform": "instagram",
+        "channel": "@cuenta",
+        "text": "Texto exacto que se publicaría",
+        "imageUrl": "https://…"
+      }
+    ]
+  }
+}
+```
+
+- `projectId`: si se omite, se resuelve por el slug del tenant (`pandoras` = 148).
+  **Nunca** se asume 17 (ese proyecto es S'Narai).
+- `proposalKey` da idempotencia: el mismo valor devuelve la aprobación pendiente
+  en lugar de duplicar la bandeja.
+- `posts`: 1–10; cada uno pasa la política del tenant antes de crear la propuesta.
+- Respuesta: `payload.status = "PENDING_APPROVAL"` con `approvalId`. **Nada se
+  publica** hasta que una persona aprueba en Nexus.
+
+---
+
+## 6. Deal Pods
 
 ### 5.1 `dealPods.create` — crear pod **en borrador**
 
@@ -260,13 +299,13 @@ Respuesta: `payload.status = "DEAL_POD_DRAFT_CREATED"` con `payload.pod`.
 
 ---
 
-## 6. Qué sigue siendo humano (a propósito)
+## 7. Qué sigue siendo humano (a propósito)
 
 | Acción | Quién |
 |---|---|
 | Compartir una sala, invitar firmantes | Persona en Nexus |
 | Firmar NDA / acuerdo | Firmante |
-| Aprobar contenido o publicación | Persona (gobernanza) |
+| Aprobar contenido o publicación | Persona (gobernanza) — la propuesta del agente queda PENDING |
 | Acreditar saldo / finanzas | Persona con `finance.manage` |
 | Activar un pod, cargar contactos | Persona en Nexus |
 | Cambiar rol o permisos | Persona con `users.manage` + candado anti-escalada |
@@ -276,7 +315,7 @@ propio poder.
 
 ---
 
-## 7. Límites del agente
+## 8. Límites del agente
 
 | Límite | Valor |
 |---|---|
@@ -288,7 +327,7 @@ propio poder.
 
 ---
 
-## 8. Códigos de error
+## 9. Códigos de error
 
 | Código | HTTP | Significado |
 |---|---|---|
@@ -312,11 +351,12 @@ propio poder.
 | `INVALID_DEAL_KIND` / `INVALID_COUNTERPARTY` | 400 | payload de deal incompleto |
 | `DEALS_SCOPE_PANDORAS_ONLY` | 400 | deal fuera de `pandoras` |
 | `INVALID_POD_CODE` / `INVALID_POD_NAME` / `POD_CODE_TAKEN` | 400 | pod inválido o repetido |
+| `PROJECT_REQUIRED` | 400 | no hay proyecto para el tenant y no se envió `projectId` |
 | `PODS_SCOPE_PANDORAS_ONLY` | 400 | pod fuera de `pandoras` |
 
 ---
 
-## 9. Verificación
+## 10. Verificación
 
 ```
 packages/hermes-core  bun x vitest run src/a2a   → 38 passed, 12 skipped
