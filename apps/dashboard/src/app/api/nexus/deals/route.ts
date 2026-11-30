@@ -4,7 +4,7 @@ import { listRoomsForUser, createRoom } from "@saasfly/nexus-deals-sdk";
 import { DealKind } from "@saasfly/nexus-deals-sdk";
 import { sendDealRoomAlert } from "@saasfly/nexus-deals-sdk";
 import { db } from "@saasfly/db";
-import { clients } from "@saasfly/db/schema";
+import { clients, nexusNdaAcceptances } from "@saasfly/db/schema";
 import { inArray } from "@saasfly/db-core";
 
 export const runtime = "nodejs";
@@ -53,6 +53,27 @@ export async function GET(request: Request) {
       }));
     }
 
+    // NDA por acceso: el NDA es global (correo + versión). Para un pitch, esta es
+    // la diferencia entre "le mandé el enlace" y "ya puede leer".
+    const versions = Array.from(
+      new Set(rooms.map((room: any) => room?.ndaVersion).filter((v: any) => typeof v === "string")),
+    ) as string[];
+    let ndaKeys = new Set<string>();
+    if (versions.length > 0) {
+      const acceptances = await db
+        .select({ email: nexusNdaAcceptances.email, ndaVersion: nexusNdaAcceptances.ndaVersion })
+        .from(nexusNdaAcceptances)
+        .where(inArray(nexusNdaAcceptances.ndaVersion, versions));
+      ndaKeys = new Set(acceptances.map((row) => `${row.ndaVersion}:${String(row.email).toLowerCase()}`));
+    }
+    roomsWithClient = roomsWithClient.map((room: any) => ({
+      ...room,
+      signers: (room.signers ?? []).map((signer: any) => ({
+        ...signer,
+        ndaSigned: ndaKeys.has(`${room.ndaVersion}:${String(signer.email).toLowerCase()}`),
+      })),
+    }));
+
     return NextResponse.json({
       rooms: roomsWithClient,
       meta: {
@@ -82,6 +103,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "counterparty es requerida" }, { status: 400 });
     }
 
+    /**
+     * Dos flujos, una sola regla: un contrato se firma; un pitch se lee.
+     * `signatureRequired: false` (documento de lectura) sólo se admite en
+     * PROPOSAL, y nunca con firma abierta. Se rechaza aquí, con mensaje claro,
+     * en vez de crear una sala incoherente y descubrirlo al compartirla.
+     */
+    const signatureRequired = body.signatureRequired !== false;
+    if (!signatureRequired && kind !== "PROPOSAL") {
+      return NextResponse.json(
+        { error: "SIGNATURE_REQUIRED_KIND", message: "Sólo una PROPOSAL puede ser documento de lectura." },
+        { status: 400 },
+      );
+    }
+    if (!signatureRequired && body.openSign === true) {
+      return NextResponse.json(
+        { error: "OPEN_SIGN_NEEDS_SIGNATURE", message: "La firma abierta exige un documento firmable." },
+        { status: 400 },
+      );
+    }
+
     const room = await createRoom({
       title: String(body.title ?? "").trim() || undefined,
       kind,
@@ -93,6 +134,7 @@ export async function POST(request: Request) {
       taskRef: String(body.taskRef ?? "").trim() || undefined,
       // POF es por deal: sólo se activa cuando el tratO lo requiere.
       pofEnabled: body.pofEnabled === true,
+      signatureRequired,
       signers: Array.isArray(body.signers)
         ? body.signers.map((s: any) => ({ email: String(s.email ?? "") }))
         : undefined,

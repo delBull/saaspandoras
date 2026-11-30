@@ -22,15 +22,16 @@ El error era tratar el estado de la sala como si fuera el estado de la relación
 | Estado | Qué significa | Aplica a |
 |---|---|---|
 | `DRAFT` | Borrador. No se ha compartido como propuesta formal. | contrato y pitch |
+| `PUBLISHED` | Documento de lectura abierto a prospectos. No se firma y no avanza. | pitch |
 | `PROPOSAL_SENT` | Se envió como propuesta a una contraparte. | contrato |
 | `REVIEW` | La contraparte la está revisando. | contrato |
 | `ACCEPTED` | Aceptada, pendiente de firma. | contrato |
 | `SIGNED` | Todos los firmantes firmaron. **Se estampa entrada en vigor.** | contrato |
 | `EXECUTING` / `EXECUTED` | Ejecución y cierre. | contrato |
 
-Para un **pitch** (memorándum, deck, oferta informativa) el estado se queda en
-`DRAFT` o, si se quiere marcar que ya circula, `PROPOSAL_SENT`. **Nunca debe llegar
-a `SIGNED`**: eso significaría que alguien "aceptó" un documento que no es un
+Para un **pitch** (memorándum, deck, oferta informativa) el estado es `DRAFT`
+mientras se prepara y **`PUBLISHED`** cuando se abre al primer prospecto. **Nunca
+llega a `SIGNED`**: eso significaría que alguien "aceptó" un documento que no es un
 contrato.
 
 ### Firmante (`nexus_deal_signers.status`) — **por persona**
@@ -90,13 +91,29 @@ Se añadió `nexus_deal_rooms.signature_required` (default `true`). En `false`:
 5. Lee, descarga el PDF y se va. **La sala no cambia de estado.**
 6. Si avanza, la relación se mueve en tareas/deal pod, no en el estado de la sala.
 
-## 6. Lo que todavía se podría mejorar
+## 6. Reglas de creación (para que no se mezclen)
 
-- **Nombrar distinto.** En el panel, para un pitch, "firmantes" debería decir
-  "accesos". Es cosmético pero evita la confusión que originó esta revisión.
-- **Estado `PUBLISHED`.** Hoy se usa `DRAFT` para una sala que ya circula. Un
-  estado propio diría la verdad sin tocar los contratos.
-- **Auditoría por prospecto.** La sala registra eventos; falta una vista "quién
-  entró, cuándo y qué sección abrió" por persona.
-- **Revocación de acceso.** Quitar a un firmante no borra su NDA: es un registro
-  legal. Debe seguir siendo así, pero conviene que la UI lo diga.
+| Regla | Dónde se aplica |
+|---|---|
+| `signatureRequired: false` sólo se admite en `PROPOSAL` | `createRoom`, `POST /api/nexus/deals`, A2A `deals.create` |
+| Un contrato nunca es "de lectura" | idem |
+| La firma abierta (`openSign`) exige documento firmable | `createRoom` y API |
+| Un pitch no pasa a `SIGNED` | `syncRoomSignStatus` (guarda) |
+| Al aprobar el primer acceso de un pitch, pasa a `PUBLISHED` | `decideAccessRequest` |
+
+## 7. Lo que ya está resuelto
+
+- **Nombre en el panel.** Para un documento de lectura la pestaña dice **ACCESOS**,
+  no "firmantes"; la lista muestra "N accesos" y una etiqueta `LECTURA`.
+- **NDA por acceso.** La consola muestra `NDA ✓` o `NDA —` por persona, leyendo el
+  registro global por correo + versión. Se distingue "le mandé el enlace" de "ya
+  puede leer".
+- **Revocación avisada.** Quitar un acceso no borra el NDA; la consola lo dice.
+- **Estado `PUBLISHED`** en lugar de un `DRAFT` que mentía.
+
+## 8. Lo que todavía se podría mejorar
+
+- **Auditoría por prospecto.** Falta la vista "quién entró, cuándo y qué sección
+  abrió" por persona (hoy se ve el estado del acceso, no el recorrido).
+- **Reenvío selectivo.** Reenviar el enlace a quien ya tiene NDA no debería contar
+  como nuevo acceso; hoy se puede, pero no se distingue en la lista.

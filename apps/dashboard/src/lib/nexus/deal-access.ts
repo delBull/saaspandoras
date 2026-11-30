@@ -394,6 +394,16 @@ export async function decideAccessRequest(params: {
     console.error("[deal-access] no se pudo enviar el magic link:", error);
   }
 
+  // Un pitch deja de ser borrador cuando se abre al primer prospecto. Los
+  // contratos conservan su ciclo (PROPOSAL_SENT → … → SIGNED).
+  if (room.signatureRequired === false && room.status === "DRAFT") {
+    await db
+      .update(nexusDealRooms)
+      .set({ status: "PUBLISHED", updatedAt: new Date() })
+      .where(eq(nexusDealRooms.id, room.id));
+    await appendAudit(room.id, params.actor, "Room published", "Documento de lectura abierto al primer prospecto");
+  }
+
   await db
     .update(nexusDealAccessRequests)
     .set({

@@ -22,6 +22,7 @@ export const KIND_BADGE: Record<DealKind, string> = {
 
 export const STATUS_LABEL: Record<DealStatus, string> = {
   DRAFT: "Borrador",
+  PUBLISHED: "Publicada",
   PROPOSAL_SENT: "Propuesta Enviada",
   REVIEW: "En Revisión",
   ACCEPTED: "Aceptada",

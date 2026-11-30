@@ -3590,6 +3590,8 @@ export const nexusDealKindEnum = pgEnum("nexus_deal_kind", [
 
 export const nexusDealStatusEnum = pgEnum("nexus_deal_status", [
   "DRAFT",
+  /** Documento de lectura ya abierto a prospectos (pitch). No es un contrato. */
+  "PUBLISHED",
   "PROPOSAL_SENT",
   "REVIEW",
   "ACCEPTED",

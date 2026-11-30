@@ -96,6 +96,16 @@ check(
   `magicSent=${decided.ok ? decided.magicSent : 'n/a'}`,
 );
 
+// Un pitch deja de ser borrador al abrirse al primer prospecto.
+const [afterApproval]: any = await db.execute(
+  sql`select status, signature_required from nexus_deal_rooms where id = ${room.id}`,
+);
+check(
+  'sala de lectura queda PUBLISHED',
+  afterApproval?.status === 'PUBLISHED' && afterApproval?.signature_required === false,
+  `${afterApproval?.status} · signature_required=${afterApproval?.signature_required}`,
+);
+
 const token = generateDealToken(room.id, PUBLIC_ID, EMAIL);
 
 // ── 4. la sala antes del NDA: título sí, contenido no ────────────────────────

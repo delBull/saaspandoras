@@ -489,6 +489,16 @@ export async function handleDealCreate(message: A2AMessage<any>): Promise<A2APro
     return fail(message, 'INVALID_COUNTERPARTY', 'counterparty is required.');
   }
 
+  // Documento de lectura sólo si es una propuesta; un contrato siempre se firma.
+  const signatureRequired = payload.signatureRequired !== false;
+  if (!signatureRequired && kind !== 'PROPOSAL') {
+    return fail(
+      message,
+      'SIGNATURE_REQUIRED_KIND',
+      'Only a PROPOSAL can be a read-only document.',
+    );
+  }
+
   const title = typeof payload.title === 'string' ? payload.title.trim().slice(0, 200) : '';
   const summary = typeof payload.summary === 'string' ? payload.summary.trim().slice(0, 2000) : '';
   const company = typeof payload.company === 'string' && payload.company.trim() ? payload.company.trim() : "Pandora's";
@@ -510,6 +520,7 @@ export async function handleDealCreate(message: A2AMessage<any>): Promise<A2APro
     company,
     // NDA activo por defecto: el contenido no se sirve sin firma.
     ndaEnabled: payload.ndaEnabled !== false,
+    signatureRequired,
     pofEnabled: payload.pofEnabled === true,
     signers,
     // El agente firma sus actos: quién abrió la sala queda en `created_by`.

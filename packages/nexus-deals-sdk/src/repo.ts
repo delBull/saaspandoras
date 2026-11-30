@@ -144,6 +144,18 @@ export async function getRoomByPublicId(publicId: string) {
 }
 
 export async function createRoom(input: CreateRoomInput) {
+  /**
+   * Un contrato se firma; un pitch se lee. Mezclar ambos produce salas que
+   * nadie firma o documentos que alguien "acepta" sin ser un acuerdo.
+   */
+  const signatureRequired = input.signatureRequired !== false;
+  if (!signatureRequired && input.kind !== "PROPOSAL") {
+    throw new Error("SIGNATURE_REQUIRED_KIND: sólo una PROPOSAL puede ser documento de lectura.");
+  }
+  if (!signatureRequired && input.openSign) {
+    throw new Error("OPEN_SIGN_NEEDS_SIGNATURE: la firma abierta exige un documento firmable.");
+  }
+
   const id = newRoomId();
   const publicId = generatePublicId();
   const actor = input.actor ?? "Nexus Ops";
@@ -161,7 +173,7 @@ export async function createRoom(input: CreateRoomInput) {
       company: input.company ?? "MXHUB ECOSISTEMA BLOCKCHAIN S.A. DE C.V.",
       status: "DRAFT",
       ndaEnabled: input.ndaEnabled ?? false,
-      signatureRequired: input.signatureRequired ?? true,
+      signatureRequired,
       summary: input.summary ?? null,
       autoShare: true,
       openSign: input.openSign ?? false,
