@@ -133,6 +133,8 @@ check('NDA firmado y aceptado', ndaRes.status === 200, `HTTP ${ndaRes.status} ${
 const after = await fetch(`${BASE}/deal/${PUBLIC_ID}?token=${encodeURIComponent(token)}`);
 const afterHtml = await after.text();
 check('contenido visible tras firmar', afterHtml.includes('209 MDP en inmuebles propios'));
+// La sala es documento de lectura: el payload debe decir que no se firma.
+check('sala marcada como lectura (sin firma)', afterHtml.includes('signatureRequired') && /signatureRequired\\?":false/.test(afterHtml));
 
 // ── 7. PDF: cerrado sin token, abierto con token ─────────────────────────────
 const pdfClosed = await fetch(`${BASE}/api/public/deals/${PUBLIC_ID}/pdf`);

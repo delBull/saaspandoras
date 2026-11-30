@@ -3686,6 +3686,12 @@ export const nexusDealRooms = pgTable("nexus_deal_rooms", {
   enteredIntoForceAt: timestamp("entered_into_force_at", { withTimezone: true }),
   // NDA Engine (v1.0)
   ndaEnabled: boolean("nda_enabled").notNull().default(false),
+  /**
+   * `false` = documento de lectura (memorándum, deck, propuesta informativa): se
+   * abre con NDA pero no se firma. Evita que un inversionista "acepte" un pitch y
+   * que la sala pase a SIGNED por ello.
+   */
+  signatureRequired: boolean("signature_required").notNull().default(true),
   ndaPhase: varchar("nda_phase", { length: 32 }).notNull().default("after_proposal"), // 'before_proposal' | 'after_proposal'
   ndaVersion: varchar("nda_version", { length: 32 }).notNull().default("v1.0"),
   /**

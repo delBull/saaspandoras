@@ -38,6 +38,8 @@ interface PublicRoom {
   ndaEnabled?: boolean;
   ndaPhase?: string;
   ndaVersion?: string;
+  /** `false` = documento de lectura (memorándum, deck): no se firma. */
+  signatureRequired?: boolean;
   /** El deal activó prueba de fondos (se decide al crear la sala). */
   pofEnabled?: boolean;
   sections: PublicSection[];
@@ -1288,8 +1290,31 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                   </div>
                 )}
 
+                {/* ── DOCUMENTO DE LECTURA (sin firma) ─────────────────── */}
+                {room.signatureRequired === false &&
+                  (!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
+                      <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+                        Documento de lectura
+                      </p>
+                      <p className="text-[12px] leading-relaxed text-zinc-400">
+                        Este memorándum es informativo y no requiere firma. El acuerdo que ya firmaste es de
+                        confidencialidad: cubre lo que leas aquí y lo que conversemos después.
+                      </p>
+                      <a
+                        href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
+                        download
+                        className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-[12px] font-mono text-zinc-200 transition-colors hover:bg-white/10"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        DESCARGAR MEMORÁNDUM (PDF)
+                      </a>
+                    </div>
+                  )}
+
                 {/* ── PASO 2: AGREEMENT SIGNING FORM ───────────────────── */}
-                {(!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
+                {room.signatureRequired !== false &&
+                  (!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
                   <>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <h3 className="text-[15px] font-semibold text-white">

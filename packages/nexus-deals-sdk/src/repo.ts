@@ -33,6 +33,8 @@ export interface CreateRoomInput {
   openSign?: boolean;
   /** NDA obligatorio antes de ver el contenido. Default: false (comportamiento previo). */
   ndaEnabled?: boolean;
+  /** `false` para documentos de lectura (pitch, memorándum). Default: true. */
+  signatureRequired?: boolean;
   actor?: string;
 }
 
@@ -159,6 +161,7 @@ export async function createRoom(input: CreateRoomInput) {
       company: input.company ?? "MXHUB ECOSISTEMA BLOCKCHAIN S.A. DE C.V.",
       status: "DRAFT",
       ndaEnabled: input.ndaEnabled ?? false,
+      signatureRequired: input.signatureRequired ?? true,
       summary: input.summary ?? null,
       autoShare: true,
       openSign: input.openSign ?? false,
@@ -336,7 +339,8 @@ async function syncRoomSignStatus(roomId: string) {
     .select({ 
       publicId: nexusDealRooms.publicId,
       counterparty: nexusDealRooms.counterparty,
-      status: nexusDealRooms.status, 
+      status: nexusDealRooms.status,
+      signatureRequired: nexusDealRooms.signatureRequired,
       enteredIntoForceAt: nexusDealRooms.enteredIntoForceAt,
       nextRoomId: nexusDealRooms.nextRoomId
     })
@@ -344,6 +348,9 @@ async function syncRoomSignStatus(roomId: string) {
     .where(eq(nexusDealRooms.id, roomId))
     .limit(1);
   if (!room) return;
+
+  // Un documento de lectura no se "firma": su ciclo no termina en SIGNED.
+  if (room.signatureRequired === false) return;
 
   const allSigned = signers.length > 0 && signers.every((s) => s.status === "SIGNED");
   const now = new Date();
@@ -608,6 +615,7 @@ export function publicRoomView(room: NonNullable<Awaited<ReturnType<typeof getRo
     ndaEnabled: room.ndaEnabled,
     ndaPhase: room.ndaPhase,
     ndaVersion: room.ndaVersion,
+    signatureRequired: room.signatureRequired,
     pofEnabled: room.pofEnabled,
     sections: room.sections,
     // Room chaining

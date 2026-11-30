@@ -38,6 +38,8 @@ type PodConfig = {
     ndaEnabled: boolean;
     ndaVersion: string | null;
     pofEnabled: boolean;
+    /** `false` para documentos de lectura (pitch): se abren con NDA pero no se firman. */
+    signatureRequired?: boolean;
     /** Secciones explícitas o, si se omite, se leen del documento markdown. */
     sections?: Array<{ code: string; title: string; subtitle: string; content: string }>;
     sectionsFile?: string;
@@ -153,6 +155,7 @@ No se cobra por acceder a la información. La remuneración de AZTECAZ correspon
       ndaEnabled: true,
       ndaVersion: "v2.2",
       pofEnabled: false,
+      signatureRequired: false,
       sections: [
         {
           code: "01",
@@ -388,8 +391,8 @@ async function main() {
     const podId = pod.rows[0].id as string;
 
     const room = await client.query(
-      `insert into nexus_deal_rooms (public_id, title, kind, counterparty, relation, company, status, summary, pod_id, created_by, nda_enabled, nda_phase, nda_version, open_sign, auto_share, pof_enabled)
-       values ($1,$2,$3,$4,$5,$6,'DRAFT',$7,$8,$9,$10,'before_proposal',$11,false,false,$12)
+      `insert into nexus_deal_rooms (public_id, title, kind, counterparty, relation, company, status, summary, pod_id, created_by, nda_enabled, nda_phase, nda_version, open_sign, auto_share, pof_enabled, signature_required)
+       values ($1,$2,$3,$4,$5,$6,'DRAFT',$7,$8,$9,$10,'before_proposal',$11,false,false,$12,$13)
        on conflict (public_id) do update set
          title = excluded.title,
          kind = excluded.kind,
@@ -402,6 +405,7 @@ async function main() {
          nda_phase = excluded.nda_phase,
          nda_version = excluded.nda_version,
          pof_enabled = excluded.pof_enabled,
+         signature_required = excluded.signature_required,
          updated_at = now()
        returning id`,
       [
@@ -417,6 +421,7 @@ async function main() {
         config.room.ndaEnabled,
         config.room.ndaVersion ?? "v1.0",
         config.room.pofEnabled,
+        config.room.signatureRequired ?? true,
       ]
     );
     const roomId = room.rows[0].id as string;
