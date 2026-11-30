@@ -738,6 +738,30 @@ export function A2AConnectionPanel() {
                 ))}
               </div>
 
+              {/* El secreto se mostraba sólo arriba de todo: quien rotaba desde la tarjeta no lo veía. */}
+              {secret?.agentId === agent.agentId && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 space-y-1.5">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300">
+                    Secreto de {agent.agentId} — se muestra UNA vez
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 text-[10px] font-mono break-all bg-black/50 border border-emerald-500/20 rounded p-1.5 text-emerald-200">
+                      {secret.value}
+                    </code>
+                    <button
+                      onClick={copySecret}
+                      className="p-1.5 rounded border border-emerald-500/30 text-emerald-200 hover:bg-emerald-500/10"
+                      aria-label="Copiar secreto"
+                    >
+                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-emerald-300/80">
+                    Cópialo ahora y ponlo en <code>AGENT_SECRET</code>. Si se pierde: Rotar secreto otra vez.
+                  </p>
+                </div>
+              )}
+
               {manualFor === agent.agentId && (
                 <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 space-y-2">
                   <p className="text-[11px] text-amber-200">
