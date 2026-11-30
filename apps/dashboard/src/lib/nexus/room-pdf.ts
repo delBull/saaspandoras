@@ -28,7 +28,7 @@ export async function buildRoomPdf(input: {
   counterparty: string;
   /** Parte que presta/emite (AZTECAZ, Marco, Pandora's…). Nunca se asume. */
   provider: string;
-  sections: Array<{ title: string; content: string }>;
+  sections: Array<{ code?: string; title: string; content: string }>;
   signature?: RoomPdfSignature | null;
 }): Promise<Uint8Array> {
   const signature = input.signature ?? null;
@@ -49,7 +49,9 @@ export async function buildRoomPdf(input: {
   const parts = input.sections.map((section) => {
     const title = substitute(section.title);
     const content = substitute(section.content);
-    return `## ${title}\n\n${content}`;
+    // Numerar ayuda a seguir el documento en una sesión ("vuelve a la 05").
+    const numbered = section.code ? `${section.code}. ${title}` : title;
+    return `## ${numbered}\n\n${content}`;
   });
 
   if (signature) {
@@ -84,5 +86,7 @@ export async function buildRoomPdf(input: {
     // La cabecera es quien emite: AZTECAZ en Village, Marco en el contrato de
     // medios. Evita presentar como Pandora's un contrato de otra parte.
     brand: provider,
+    // Una sección por página: esto es un deck, no un contrato.
+    sectionPageBreak: true,
   });
 }

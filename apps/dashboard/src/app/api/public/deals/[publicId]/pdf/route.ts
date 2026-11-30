@@ -84,7 +84,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ publicId
       dealId: room.publicId,
       counterparty: room.counterparty,
       provider: room.company || "Pandora's",
-      sections: room.sections.map((section) => ({ title: section.title, content: section.content })),
+      sections: room.sections.map((section) => ({ code: section.code, title: section.title, content: section.content })),
       signature,
     });
 

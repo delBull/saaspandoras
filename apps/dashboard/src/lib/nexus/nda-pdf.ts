@@ -64,11 +64,54 @@ const WIN_ANSI: Record<string, number> = {
   "…": 0x85, "•": 0x95, "€": 0x80,
 };
 
+/**
+ * Símbolos que la fuente estándar no puede representar. Sin esto, una flecha o
+ * un carácter de caja salía como "?" y el documento parecía roto justo donde
+ * explica la estructura del grupo.
+ */
+const TRANSLITERATE: Record<string, string> = {
+  "→": "->",
+  "←": "<-",
+  "↑": "^",
+  "↓": "v",
+  "↔": "<->",
+  "⇒": "=>",
+  "≈": "~",
+  "≤": "<=",
+  "≥": ">=",
+  "≠": "!=",
+  "±": "+/-",
+  "×": "x",
+  "÷": "/",
+  "√": "raiz",
+  "∞": "infinito",
+  "✓": "[ok]",
+  "✔": "[ok]",
+  "✗": "[x]",
+  "├": "|-",
+  "└": "`-",
+  "┌": "+-",
+  "┐": "-+",
+  "└": "`-",
+  "│": "|",
+  "─": "-",
+  "┬": "-",
+  "┴": "-",
+  "┼": "+",
+  "■": "-",
+  "●": "-",
+  "◦": "-",
+  "▪": "-",
+  "▸": ">",
+  "★": "*",
+};
+
 function encodeWinAnsi(text: string): string {
   let out = "";
   for (const char of Array.from(text)) {
     const mapped = WIN_ANSI[char];
     if (mapped !== undefined) out += String.fromCharCode(mapped);
+    else if (TRANSLITERATE[char] !== undefined) out += TRANSLITERATE[char];
     else if (char.charCodeAt(0) < 256) out += char;
     else out += "?";
   }
@@ -188,6 +231,8 @@ const MUTED: [number, number, number] = [0.42, 0.44, 0.5];
 const RULE: [number, number, number] = [0.8, 0.81, 0.84];
 
 function stripMarkdown(value: string): string {
+  // Las vallas de bloque (```) son sintaxis: en el PDF no deben imprimirse.
+  if (/^\s*```/.test(value)) return "";
   return value
     .replace(/^#{1,6}\s*/gm, "")
     .replace(/\*\*(.+?)\*\*/g, "$1")
@@ -211,6 +256,11 @@ export interface BuildNdaPdfInput {
   fullText: string;
   /** Cabecera del documento. Por defecto, la marca del grupo. */
   brand?: string;
+  /**
+   * Cada `##` empieza en página nueva. Para contratos no; para un deck sí: una
+   * sección partida a la mitad se lee como un documento roto.
+   */
+  sectionPageBreak?: boolean;
 }
 
 function serialize(pages: Page[]): Uint8Array {
@@ -299,6 +349,11 @@ export async function buildNdaPdf(input: BuildNdaPdfInput): Promise<Uint8Array> 
     if (!text) {
       y -= 6;
       continue;
+    }
+
+    // Cada sección del deck en su propia página (si se pidió).
+    if (input.sectionPageBreak && /^##\s/.test(raw) && y < PAGE_HEIGHT - MARGIN - 60) {
+      newPage();
     }
 
     // Título declarado en markdown (`## Sección` o `**Título**`).
