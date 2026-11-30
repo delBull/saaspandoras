@@ -49,3 +49,18 @@ export async function resolveTenantMediaConfig(projectSlug: string): Promise<Ten
     return empty;
   }
 }
+
+
+/**
+ * Endpoint de plataforma según el tipo de pieza.
+ *
+ * Hermes tiene dos endpoints propios (imagen y video). El tipo se deriva de la
+ * capability, no del cliente: `media.video.*` → video, el resto → imagen. El
+ * endpoint del tenant, si existe, sigue teniendo prioridad en la ruta.
+ */
+export function platformEndpointFor(kind: 'image' | 'video'): string | null {
+  const raw = kind === 'video' ? process.env.RUNPOD_VIDEO_ENDPOINT : process.env.RUNPOD_DEFAULT_ENDPOINT;
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  // Id de endpoint de Runpod: alfanumérico corto. Si no encaja, no se usa.
+  return /^[a-z0-9]{8,40}$/i.test(value) ? value : null;
+}

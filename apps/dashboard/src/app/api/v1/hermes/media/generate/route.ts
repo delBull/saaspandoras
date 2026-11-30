@@ -12,7 +12,7 @@ import {
 } from '@saasfly/hermes-core';
 import { uploadTenantAsset } from '@/lib/media/tenant-assets';
 import { resolveArtifactBytes } from '@/lib/media/generated-artifact';
-import { resolveTenantMediaConfig } from '@/lib/media/tenant-media-config';
+import { resolveTenantMediaConfig, platformEndpointFor } from '@/lib/media/tenant-media-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -196,6 +196,12 @@ export async function POST(req: NextRequest) {
      * endpoint ajeno (costo y destino fuera de su scope).
      */
     const mediaConfig = await resolveTenantMediaConfig(canonical.projectSlug);
+    /**
+     * Endpoint de cómputo: primero el del tenant; si no tiene, el de plataforma
+     * según el tipo de pieza (imagen o video). El tipo sale de la capability.
+     */
+    const mediaKind: 'image' | 'video' = String(capability).toLowerCase().includes('video') ? 'video' : 'image';
+    const endpointId = mediaConfig.runpodEndpointId ?? platformEndpointFor(mediaKind);
 
     /**
      * El archivo generado se guarda en la **biblioteca del tenant** para que sea
@@ -242,7 +248,7 @@ export async function POST(req: NextRequest) {
       idempotencyKey,
       isSandbox,
       actorId,
-      endpointId: mediaConfig.runpodEndpointId ?? undefined,
+      endpointId: endpointId ?? undefined,
     });
 
     // 2. F5-5: Shared execution engine across wait=true and wait=false
@@ -258,7 +264,7 @@ export async function POST(req: NextRequest) {
           idempotencyKey,
           isSandbox,
           actorId,
-          endpointId: mediaConfig.runpodEndpointId ?? undefined,
+          endpointId: endpointId ?? undefined,
         },
         hooks
       );
@@ -300,7 +306,7 @@ export async function POST(req: NextRequest) {
           idempotencyKey,
           isSandbox,
           actorId,
-          endpointId: mediaConfig.runpodEndpointId ?? undefined,
+          endpointId: endpointId ?? undefined,
         },
         hooks
       ).catch((err) => {
