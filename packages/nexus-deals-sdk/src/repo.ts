@@ -237,6 +237,38 @@ export async function updateRoom(input: {
   actor?: string;
 }) {
   const { id, actor = "Nexus Ops", ...fields } = input;
+
+  /**
+   * Invariantes del ciclo de vida. Un documento de lectura no se firma y no se
+   * convierte en contrato por PATCH; para eso está "convertir en acuerdo", que
+   * devuelve la sala al flujo firmable.
+   */
+  const ROOM_STATUSES = new Set([
+    "DRAFT", "PUBLISHED", "PROPOSAL_SENT", "REVIEW", "ACCEPTED",
+    "SIGNED", "EXECUTING", "EXECUTED", "CANCELLED",
+  ]);
+  if (fields.status !== undefined && !ROOM_STATUSES.has(String(fields.status))) {
+    throw new Error(`INVALID_STATUS: '${fields.status}' no es un estado de sala.`);
+  }
+
+  const [current] = await db
+    .select({ signatureRequired: nexusDealRooms.signatureRequired })
+    .from(nexusDealRooms)
+    .where(eq(nexusDealRooms.id, id))
+    .limit(1);
+  if (!current) return null;
+  if (current.signatureRequired === false) {
+    if (["SIGNED", "EXECUTING", "EXECUTED"].includes(String(fields.status ?? ""))) {
+      throw new Error("READ_ONLY_CANNOT_SIGN: un documento de lectura no se firma.");
+    }
+    if (fields.kind !== undefined && fields.kind !== "PROPOSAL") {
+      throw new Error("READ_ONLY_KIND: conviértelo en acuerdo para cambiar el tipo.");
+    }
+    if (fields.openSign === true) {
+      throw new Error("READ_ONLY_OPEN_SIGN: un documento de lectura no admite firma abierta.");
+    }
+  }
+
   const patch: Record<string, unknown> = { updatedAt: new Date() };
   if (fields.title !== undefined) patch.title = fields.title;
   if (fields.kind !== undefined) patch.kind = fields.kind;

@@ -95,6 +95,37 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await enableNdaForRoom((await params).id, body.ndaEnabled, phase, actor);
       updated = (await getRoom((await params).id))!;
     } else {
+      const ROOM_STATUSES = new Set([
+        "DRAFT", "PUBLISHED", "PROPOSAL_SENT", "REVIEW", "ACCEPTED",
+        "SIGNED", "EXECUTING", "EXECUTED", "CANCELLED",
+      ]);
+      if (typeof body.status === "string" && !ROOM_STATUSES.has(body.status)) {
+        return NextResponse.json(
+          { error: "INVALID_STATUS", message: `'${body.status}' no es un estado de sala.` },
+          { status: 400 },
+        );
+      }
+      if (room.signatureRequired === false) {
+        if (["SIGNED", "EXECUTING", "EXECUTED"].includes(String(body.status ?? ""))) {
+          return NextResponse.json(
+            { error: "READ_ONLY_CANNOT_SIGN", message: "Un documento de lectura no se firma." },
+            { status: 400 },
+          );
+        }
+        if (KINDS.includes(body.kind) && body.kind !== "PROPOSAL") {
+          return NextResponse.json(
+            { error: "READ_ONLY_KIND", message: "Conviértelo en acuerdo para cambiar el tipo." },
+            { status: 400 },
+          );
+        }
+        if (body.openSign === true) {
+          return NextResponse.json(
+            { error: "READ_ONLY_OPEN_SIGN", message: "Un documento de lectura no admite firma abierta." },
+            { status: 400 },
+          );
+        }
+      }
+
       const patch: Record<string, unknown> = { id: (await params).id, actor };
       if (KINDS.includes(body.kind)) patch.kind = body.kind;
       if (typeof body.counterparty === "string") patch.counterparty = body.counterparty.trim();

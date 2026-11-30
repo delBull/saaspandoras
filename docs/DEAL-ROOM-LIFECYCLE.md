@@ -120,6 +120,8 @@ panel de firma.
 | La firma abierta (`openSign`) exige documento firmable | `createRoom` y API |
 | Un pitch no pasa a `SIGNED` | `syncRoomSignStatus` (guarda) |
 | Al aprobar el primer acceso de un pitch, pasa a `PUBLISHED` | `decideAccessRequest` |
+| Un pitch no puede pasar a `SIGNED`/`EXECUTING`/`EXECUTED`, ni a contrato, ni activar firma abierta por PATCH | `updateRoom` y `PATCH /api/nexus/deals/[id]` |
+| Un estado inventado se rechaza (`INVALID_STATUS`) | idem |
 
 ## 8. Lo que ya está resuelto
 
