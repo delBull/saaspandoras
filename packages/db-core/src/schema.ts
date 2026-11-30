@@ -5711,6 +5711,8 @@ export const nexusTasks = pgTable('nexus_tasks', {
   status: varchar('status', { length: 50 }).notNull().default('OPEN'),
   priority: varchar('priority', { length: 20 }).notNull().default('NORMAL'),
   visibility: varchar('visibility', { length: 20 }).notNull().default('TEAM_VISIBLE'),
+  /** Área de trabajo: GENERAL | MARKETING | SALES | PRODUCT | OPS | FINANCE. */
+  category: varchar('category', { length: 32 }).notNull().default('GENERAL'),
   assigneeCollaboratorId: integer('assignee_collaborator_id').references(() => nexusCollaborators.id, { onDelete: 'set null' }),
   createdBy: integer('created_by').notNull().references(() => nexusCollaborators.id),
   dueDate: timestamp('due_date', { withTimezone: true }),
@@ -5724,6 +5726,7 @@ export const nexusTasks = pgTable('nexus_tasks', {
   return {
     orgStatusIdx: index('idx_nexus_tasks_org_status').on(t.canonicalOrgId, t.status),
     assigneeIdx: index('idx_nexus_tasks_assignee').on(t.assigneeCollaboratorId, t.status),
+    orgCategoryIdx: index('idx_nexus_tasks_org_category').on(t.canonicalOrgId, t.category, t.status),
     sourceRefIdx: index('idx_nexus_tasks_source_ref').on(t.sourceRef),
   };
 });

@@ -19,6 +19,7 @@ interface TaskRequestBody {
   priority?: string;
   dueDate?: string;
   assigneeCollaboratorId?: number | string;
+  category?: string;
   action?: 'COMPLETE' | 'CLAIM' | 'CANCEL' | 'REOPEN';
 }
 
@@ -34,7 +35,14 @@ export async function GET(request: Request) {
     const assigneeParam = url.searchParams.get('assigneeCollaboratorId');
     const assigneeId = assigneeParam ? parseInt(assigneeParam, 10) : undefined;
 
-    const tasks = await getTasks(orgId, typeof assigneeId === 'number' && !isNaN(assigneeId) ? assigneeId : undefined);
+    const categoryParam = url.searchParams.get('category');
+    const category = categoryParam ? categoryParam.trim().slice(0, 32) : undefined;
+
+    const tasks = await getTasks(
+      orgId,
+      typeof assigneeId === 'number' && !isNaN(assigneeId) ? assigneeId : undefined,
+      category,
+    );
     return NextResponse.json({ tasks });
   } catch (err: unknown) {
     const error = err as Error;
