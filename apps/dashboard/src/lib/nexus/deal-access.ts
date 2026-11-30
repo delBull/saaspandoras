@@ -3,6 +3,7 @@ import { db } from "@saasfly/db";
 import { nexusDealAccessRequests, nexusDealPods, nexusDealRooms, nexusOutreachLinks } from "@saasfly/db/schema";
 import { and, desc, eq } from "@saasfly/db-core";
 import { sendEmail } from "@saasfly/shared";
+import { appBaseUrl } from "@/lib/nexus/app-url";
 import {
   KIND_LABEL,
   addSigners,
@@ -27,7 +28,6 @@ import {
 
 const OPS_EMAIL = process.env.DEAL_OPS_EMAIL ?? "aztecaz@pandoras.finance";
 const FROM = process.env.RESEND_FROM_EMAIL ?? "Pandora's Group <hello@pandoras.finance>";
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://nexus.pandoras.finance";
 
 export function hashIp(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -371,7 +371,7 @@ export async function decideAccessRequest(params: {
 
   // 2. Enlace personal
   const token = generateDealToken(room.id, room.publicId, request.email);
-  const magicUrl = `${BASE_URL}/deal/${room.publicId}?token=${encodeURIComponent(token)}&src=${encodeURIComponent(request.srcCode ?? "")}`;
+  const magicUrl = `${appBaseUrl()}/deal/${room.publicId}?token=${encodeURIComponent(token)}&src=${encodeURIComponent(request.srcCode ?? "")}`;
 
   let magicSent = false;
   try {

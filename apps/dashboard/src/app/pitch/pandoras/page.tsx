@@ -119,6 +119,12 @@ export default async function PandorasPitchPage({
               {t.contact}
               <ArrowRight className="h-4 w-4" />
             </a>
+            <Link
+              href="/pitch/pandoras/resumen"
+              className="inline-flex items-center gap-1.5 text-[12px] text-zinc-500 transition-colors hover:text-zinc-300"
+            >
+              Ver resumen de una página
+            </Link>
           </div>
           <p className="mt-3 text-[11px] text-zinc-600">{t.note}</p>
         </section>

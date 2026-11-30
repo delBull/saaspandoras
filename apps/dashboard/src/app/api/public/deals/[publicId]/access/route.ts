@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appBaseUrl } from "@/lib/nexus/app-url";
 import { db } from "@saasfly/db";
 import { nexusDealPods } from "@saasfly/db/schema";
 import { eq } from "@saasfly/db-core";
@@ -21,7 +22,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://nexus.pandoras.finance";
+
 
 // Rate limit en memoria (mismo criterio que /magic): mitiga abuso básico.
 const recent = new Map<string, number>();
@@ -98,7 +99,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
   const signer = room.signers.find((s) => s.email.toLowerCase() === email);
   if (signer) {
     const token = generateDealToken(room.id, room.publicId, email);
-    const magicUrl = `${BASE_URL}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
+    const magicUrl = `${appBaseUrl()}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
     try {
       await sendDealMagicLink({
         to: email,
