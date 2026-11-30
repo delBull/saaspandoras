@@ -4,6 +4,7 @@ import { getTasks } from "@/lib/nexus/operations-repo";
 import { db } from '@saasfly/db';
 import { nexusTasks, nexusCollaborators } from '@saasfly/db/schema';
 import { eq, and } from "@saasfly/db-core";
+import { notifyTaskAssignment } from '@/lib/nexus/task-notifications';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ interface TaskRequestBody {
   dueDate?: string;
   assigneeCollaboratorId?: number | string;
   category?: string;
-  action?: 'COMPLETE' | 'CLAIM' | 'CANCEL' | 'REOPEN';
+  action?: 'COMPLETE' | 'CLAIM' | 'CANCEL' | 'REOPEN' | 'ASSIGN';
 }
 
 export async function GET(request: Request) {
@@ -121,13 +122,30 @@ export async function POST(request: Request) {
         priority: ['URGENT', 'HIGH', 'NORMAL', 'LOW'].includes(priority) ? priority : 'NORMAL',
         visibility: 'TEAM_VISIBLE',
         status: 'OPEN',
+        // Área real de la tarea (MARKETING, DEVELOPER, …). Antes se descartaba.
+        category: typeof body.category === 'string' && body.category.trim() ? body.category.trim().toUpperCase().slice(0, 32) : 'GENERAL',
         createdBy: creatorId,
         assigneeCollaboratorId: assigneeCollaboratorId && !isNaN(assigneeCollaboratorId) ? assigneeCollaboratorId : null,
         dueDate,
       })
       .returning();
 
-    return NextResponse.json({ success: true, task: created }, { status: 201 });
+    /**
+     * Aviso al asignado (in-app + email). Si no se notifica, delegar una tarea no
+     * sirve de nada: la persona no se entera.
+     */
+    let notified = { inApp: false, email: false };
+    if (created?.assigneeCollaboratorId) {
+      notified = await notifyTaskAssignment({
+        tenantId: orgId,
+        taskId: created.id,
+        title: created.title,
+        assigneeCollaboratorId: created.assigneeCollaboratorId,
+        assignedByName: auth.name ?? null,
+      });
+    }
+
+    return NextResponse.json({ success: true, task: created, notified }, { status: 201 });
   } catch (err: unknown) {
     const error = err as Error;
     console.error("[Tasks] POST Error:", error);
@@ -160,6 +178,8 @@ export async function PATCH(request: Request) {
       assigneeCollaboratorId?: number;
     } = { updatedAt: now };
 
+    let reassignedTo: number | null = null;
+
     if (action === 'COMPLETE') {
       updatePayload.status = 'DONE';
       updatePayload.completedAt = now;
@@ -171,6 +191,15 @@ export async function PATCH(request: Request) {
       updatePayload.status = 'IN_PROGRESS';
       updatePayload.claimedAt = now;
       if (auth.collaboratorId) updatePayload.assigneeCollaboratorId = auth.collaboratorId;
+    } else if (action === 'ASSIGN') {
+      // Reasignar a otra persona: se avisa al nuevo responsable.
+      const target = body.assigneeCollaboratorId ? Number(body.assigneeCollaboratorId) : NaN;
+      if (!Number.isInteger(target) || target <= 0) {
+        return NextResponse.json({ error: 'assigneeCollaboratorId is required for ASSIGN' }, { status: 400 });
+      }
+      updatePayload.assigneeCollaboratorId = target;
+      if (!updatePayload.status) updatePayload.status = 'OPEN';
+      reassignedTo = target;
     } else if (action === 'CANCEL') {
       updatePayload.status = 'CANCELLED';
       updatePayload.cancelledAt = now;
@@ -185,7 +214,18 @@ export async function PATCH(request: Request) {
       .where(and(eq(nexusTasks.id, id), eq(nexusTasks.canonicalOrgId, orgId)))
       .returning();
 
-    return NextResponse.json({ success: true, task: updated });
+    let notified = { inApp: false, email: false };
+    if (updated && reassignedTo) {
+      notified = await notifyTaskAssignment({
+        tenantId: orgId,
+        taskId: updated.id,
+        title: updated.title,
+        assigneeCollaboratorId: reassignedTo,
+        assignedByName: auth.name ?? null,
+      });
+    }
+
+    return NextResponse.json({ success: true, task: updated, notified });
   } catch (err: unknown) {
     const error = err as Error;
     console.error("[Tasks] PATCH Error:", error);

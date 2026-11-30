@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calendar,
   Check,
@@ -50,6 +50,33 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
   const [newWeek, setNewWeek] = useState<string>('Semana 1');
 
   const [tipoFilter, setTipoFilter] = useState('');
+  // Área de la tarea (MARKETING, DEVELOPER, …) — la que filtra el panel.
+  const [newArea, setNewArea] = useState<string>('GENERAL');
+  // Responsable: sin esto, asignar no se podía hacer desde la UI.
+  const [newAssignee, setNewAssignee] = useState<string>('');
+  const [collaborators, setCollaborators] = useState<Array<{ id: number; name: string | null; email: string | null }>>([]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/nexus/collaborators/list', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        const rows = (data?.collaborators ?? data?.data ?? []) as Array<{ id: number; name?: string | null; email?: string | null; status?: string }>;
+        if (alive) {
+          setCollaborators(
+            rows
+              .filter((r) => !r.status || String(r.status).toUpperCase() === 'ACTIVE')
+              .map((r) => ({ id: Number(r.id), name: r.name ?? null, email: r.email ?? null })),
+          );
+        }
+      } catch {
+        // Sin lista el formulario sigue usable sin responsable.
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
 
   const [areaFilter, setAreaFilter] = useState<string>('');
 
@@ -177,6 +204,7 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
     setTasks((prev) => [newTask, ...prev]);
     setNewTitle('');
     setNewDetail('');
+    setNewAssignee('');
     setShowAddForm(false);
     setFlash(`✓ ${newTask.id} · Hito registrado en el plan 30D`);
     setTimeout(() => setFlash(null), 4000);
@@ -191,9 +219,11 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
           task: newTask.title,
           details: newTask.detail,
           priority: newTask.priority,
-          category: newTask.category,
+          // `category` es el ÁREA (lo que filtra el panel); la taxonomía del hito va en `tipo`.
+          category: newArea,
           tipo: newTask.tipo,
           dueDate: newTask.dueDate,
+          ...(newAssignee ? { assigneeCollaboratorId: Number(newAssignee) } : {}),
         }),
       });
       if (!res.ok) {
@@ -404,6 +434,36 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
             className="p-3 border border-purple-500/20 rounded-xl bg-[#0C0C10] space-y-2 overflow-hidden"
           >
             <p className="text-[9px] text-purple-300 uppercase font-mono">Nuevo Hito del Plan 30 Días</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-[9px] uppercase tracking-wider text-zinc-500 space-y-1">
+                Área
+                <select
+                  value={newArea}
+                  onChange={(e) => setNewArea(e.target.value)}
+                  className="w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-[11px] text-zinc-200"
+                >
+                  {['GENERAL', 'MARKETING', 'DEVELOPER', 'SALES', 'PRODUCT', 'OPS', 'FINANCE'].map((area) => (
+                    <option key={area} value={area}>{AREA_LABEL[area] ?? area}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[9px] uppercase tracking-wider text-zinc-500 space-y-1">
+                Responsable
+                <select
+                  value={newAssignee}
+                  onChange={(e) => setNewAssignee(e.target.value)}
+                  className="w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-[11px] text-zinc-200"
+                >
+                  <option value="">Sin asignar</option>
+                  {collaborators.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name ?? c.email ?? `#${c.id}`}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="text-[9px] text-zinc-600">
+              Al asignar, la persona recibe aviso en Nexus y por correo.
+            </p>
             <p className="text-[10px] text-zinc-500 leading-relaxed">
               Un <span className="text-purple-300 font-mono">HITO 30D</span> es un objetivo de ejecución de la hoja de ruta institucional:
               se agenda en una semana (1-4) o en Pendientes, y al guardarlo se notifica a #pandoras-security.
