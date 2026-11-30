@@ -119,6 +119,35 @@ export async function POST(req: NextRequest) {
     // --- L2: Payload Envelope Validation + Dispatch ---
     const result = await A2AMessageHandler.processIncomingMessage(message);
 
+    // Aviso de asignación: el handler A2A escribe la tarea en hermes-core y no
+    // puede usar el notificador del dashboard (vive aquí). Si el agente asignó a
+    // una persona, se le avisa por los dos canales existentes (in-app + correo).
+    // Fail-soft: la tarea ya está creada; un proveedor caído no la deshace.
+    if (result.success) {
+      const payload = (result.payload ?? {}) as Record<string, any>;
+      const task = payload.task as
+        | { id?: string; title?: string; assigneeCollaboratorId?: number | null }
+        | undefined;
+      const isAssign =
+        message.type === 'tasks.create' ||
+        (message.type === 'tasks.update' && String((message.payload as any)?.action ?? '').toUpperCase() === 'ASSIGN');
+
+      if (isAssign && task?.id && task.title && task.assigneeCollaboratorId) {
+        try {
+          const { notifyTaskAssignment } = await import('@/lib/nexus/task-notifications');
+          await notifyTaskAssignment({
+            tenantId: String(payload.tenantId ?? message.tenantId ?? 'pandoras'),
+            taskId: task.id,
+            title: task.title,
+            assigneeCollaboratorId: task.assigneeCollaboratorId,
+            assignedByName: `Agente ${message.from}`,
+          });
+        } catch (notifyErr) {
+          console.warn('[A2A Ingress] No se pudo avisar la asignación:', notifyErr);
+        }
+      }
+    }
+
     if (!result.success) {
       const statusCode =
         result.error?.code === 'SECURITY_VALIDATION_FAILED' ||

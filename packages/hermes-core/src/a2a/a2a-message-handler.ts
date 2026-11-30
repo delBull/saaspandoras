@@ -15,6 +15,14 @@ import {
 } from './contracts';
 import { A2ASecurityValidator } from './a2a-security-validator';
 import { AgentRegistry } from './agent-registry';
+import {
+  handleTasksQuery,
+  handleTaskCreate,
+  handleTaskUpdate,
+  handleDealCreate,
+  handleDealPodCreate,
+  resolveAgentOwner,
+} from './agent-operations';
 import { consumeA2AAgentQuota } from './a2a-agent-limits';
 import { AgendaCore } from '@saasfly/agenda-sdk';
 import { ClaimContractEngine } from '../knowledge/claim-contract-engine';
@@ -173,6 +181,18 @@ export class A2AMessageHandler {
         case 'agenda.meeting.create':
           return await this.handleAgendaMeetingCreate(message);
 
+        // ─── OPERACIONES DE AGENTE (ADR-021 fase 5) ───────────────────────────
+        case 'tasks.query':
+          return await handleTasksQuery(message);
+        case 'tasks.create':
+          return await handleTaskCreate(message);
+        case 'tasks.update':
+          return await handleTaskUpdate(message);
+        case 'deals.create':
+          return await handleDealCreate(message);
+        case 'dealPods.create':
+          return await handleDealPodCreate(message);
+
         // ─── 5. SYSTEM FAMILY ─────────────────────────────────────────────────
         case 'system.heartbeat':
         case 'status.query':
@@ -239,6 +259,15 @@ export class A2AMessageHandler {
         return 'hermes.status.read';
       case 'agenda.meeting.create':
         return 'agenda.meeting.create';
+      case 'tasks.query':
+        return 'hermes.tasks.read';
+      case 'tasks.create':
+      case 'tasks.update':
+        return 'hermes.tasks.write';
+      case 'deals.create':
+        return 'hermes.deals.create';
+      case 'dealPods.create':
+        return 'hermes.dealPods.create';
       default:
         return `hermes.${type}`;
     }
@@ -377,14 +406,9 @@ export class A2AMessageHandler {
      * anfitrión natural; si no se puede resolver, se falla cerrado en vez de
      * inventar un host.
      */
-    const [owner] = await db
-      .select({ collaboratorId: agentA2aRequests.collaboratorId })
-      .from(agentA2aRequests)
-      .where(and(eq(agentA2aRequests.agentId, message.from), eq(agentA2aRequests.status, 'APPROVED')))
-      .orderBy(desc(agentA2aRequests.decidedAt))
-      .limit(1);
+    const ownerCollaboratorId = await resolveAgentOwner(message.from);
 
-    if (!owner?.collaboratorId) {
+    if (!ownerCollaboratorId) {
       return {
         success: false,
         messageId: message.messageId,
@@ -399,7 +423,7 @@ export class A2AMessageHandler {
 
     const created = await AgendaCore.createMeeting({
       canonicalOrgId: tenantId,
-      hostCollaboratorId: owner.collaboratorId,
+      hostCollaboratorId: ownerCollaboratorId,
       presentationId,
       title: title || null,
       scheduledFor: new Date(startsAtMs),
@@ -663,9 +687,9 @@ export class A2AMessageHandler {
       };
     }
 
-    const { nexusDealRooms, nexusDealPods } = await import('@saasfly/db-core');
+    const { nexusDealRooms, nexusDealPods, nexusCollaborators } = await import('@saasfly/db-core');
 
-    const rooms = await db
+    const allRooms = await db
       .select({
         publicId: nexusDealRooms.publicId,
         kind: nexusDealRooms.kind,
@@ -676,11 +700,56 @@ export class A2AMessageHandler {
         summary: nexusDealRooms.summary,
         ndaEnabled: nexusDealRooms.ndaEnabled,
         pofEnabled: nexusDealRooms.pofEnabled,
+        createdBy: nexusDealRooms.createdBy,
+        sharedWith: nexusDealRooms.sharedWith,
         createdAt: nexusDealRooms.createdAt,
         updatedAt: nexusDealRooms.updatedAt,
       })
       .from(nexusDealRooms)
       .limit(200);
+
+    /**
+     * "Asignados a mí": una sala no tiene columna `assignee` (el dueño del
+     * trabajo es la tarea). Lo que sí existe es quién la abrió y con quién se
+     * compartió, así que el filtro se resuelve sobre eso, en memoria y sobre las
+     * 200 salas ya acotadas por scope.
+     */
+    const assignedTo =
+      typeof payload.assignedTo === 'string' ? payload.assignedTo.trim().toLowerCase() : '';
+    let ownerEmail: string | null = null;
+    if (assignedTo === 'me' || assignedTo) {
+      const ownerId = await resolveAgentOwner(message.from);
+      if (ownerId) {
+        const [owner] = await db
+          .select({ email: nexusCollaborators.email })
+          .from(nexusCollaborators)
+          .where(eq(nexusCollaborators.id, ownerId))
+          .limit(1);
+        ownerEmail = owner?.email ? String(owner.email).toLowerCase() : null;
+      }
+    }
+    const wantedEmail = assignedTo === 'me' ? ownerEmail : assignedTo || null;
+
+    const statusFilter =
+      typeof payload.status === 'string' && payload.status.trim()
+        ? String(payload.status).trim().toUpperCase()
+        : null;
+
+    const rooms = wantedEmail
+      ? allRooms.filter((room) => {
+          const shared = Array.isArray(room.sharedWith)
+            ? (room.sharedWith as unknown[]).map((entry) => String(entry).toLowerCase())
+            : [];
+          return (
+            String(room.createdBy ?? '').toLowerCase() === wantedEmail ||
+            shared.includes(wantedEmail)
+          );
+        })
+      : allRooms;
+
+    const filtered = statusFilter
+      ? rooms.filter((room) => String(room.status).toUpperCase() === statusFilter)
+      : rooms;
 
     const pods = await db
       .select({
@@ -700,7 +769,13 @@ export class A2AMessageHandler {
       severity: 'INFO',
       policyDecision: 'ALLOW',
       correlationId: message.messageId,
-      metadata: { scope: 'deals', rooms: rooms.length, pods: pods.length },
+      metadata: {
+        scope: 'deals',
+        rooms: filtered.length,
+        pods: pods.length,
+        assignedTo: wantedEmail,
+        status: statusFilter,
+      },
     });
 
     return {
@@ -712,9 +787,10 @@ export class A2AMessageHandler {
         status: 'DEALS_SHARED',
         tenantId: requestedOrg,
         canonicalOrgId,
-        rooms,
+        filters: { assignedTo: wantedEmail, status: statusFilter },
+        rooms: filtered,
         pods,
-        counts: { rooms: rooms.length, pods: pods.length },
+        counts: { rooms: filtered.length, pods: pods.length },
       },
     };
   }

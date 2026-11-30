@@ -62,7 +62,11 @@ export type SecurityEventType =
   | 'IDENTITY_MERGED'
   | 'IDENTITY_COLLISION_BLOCKED'
   | 'IDENTITY_UNLINK_REQUESTED'
-  | 'AGENDA_MEETING_CREATED_VIA_A2A';
+  | 'AGENDA_MEETING_CREATED_VIA_A2A'
+  | 'TASK_CREATED_VIA_A2A'
+  | 'TASK_UPDATED_VIA_A2A'
+  | 'DEAL_ROOM_CREATED_VIA_A2A'
+  | 'DEAL_POD_CREATED_VIA_A2A';
 
 export type SecuritySeverity = 'INFO' | 'WARN' | 'CRITICAL';
 export type SecurityPolicyDecision = 'ALLOW' | 'DENY' | 'ESCALATE';

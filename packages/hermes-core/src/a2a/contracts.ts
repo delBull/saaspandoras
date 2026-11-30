@@ -73,6 +73,14 @@ export type A2AMessageType =
   | 'media.publish.channel:instagram'
   // Agenda (ADR-021 fase 4): reuniones creadas por un agente externo.
   | 'agenda.meeting.create'
+  // Operaciones de agente (ADR-021 fase 5): escritura acotada.
+  | 'tasks.query'
+  | 'tasks.create'
+  | 'tasks.update'
+  | 'deals.create'
+  | 'dealPods.create'
+  | 'tasks.response'
+  | 'deals.response'
   // Backwards compatibility aliases
   | 'event.tenant.updated'
   | 'event.document.received'

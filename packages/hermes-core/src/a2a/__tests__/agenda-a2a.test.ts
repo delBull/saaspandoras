@@ -33,6 +33,11 @@ vi.mock('@saasfly/db-core', () => {
   return {
     db: { select: () => chain, insert: () => chain, update: () => chain, execute: async () => ({ rows: [] }) },
     agentA2aRequests: { agentId: 'agent_id', status: 'status', decidedAt: 'decided_at', collaboratorId: 'collaborator_id' },
+    // Operaciones de agente: el handler las importa aunque este test no las use.
+    nexusTasks: { __t: 'nexusTasks' },
+    nexusCollaborators: { __t: 'nexusCollaborators' },
+    nexusDealPods: { __t: 'nexusDealPods' },
+    inArray: (a: any, b: any) => ({ inArray: [a, b] }),
     hermesAgentSkills: {},
     eq: (...args: any[]) => ({ eq: args }),
     and: (...args: any[]) => ({ and: args }),

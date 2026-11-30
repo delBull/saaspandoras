@@ -60,6 +60,26 @@ export const A2A_CAPABILITIES: A2ACapabilitySpec[] = [
     detail: 'Crear reuniones en la agenda del tenant (con o sin invitados).',
   },
   {
+    id: 'hermes.tasks.read',
+    label: 'Consultar tareas',
+    detail: 'Leer tareas del tenant por responsable, estado, prioridad, área, deal o pod.',
+  },
+  {
+    id: 'hermes.tasks.write',
+    label: 'Operar tareas',
+    detail: 'Crear, asignar, editar, cerrar, reabrir y cancelar tareas del tenant.',
+  },
+  {
+    id: 'hermes.deals.create',
+    label: 'Crear deals (borrador)',
+    detail: 'Abrir salas de deal en DRAFT. Compartir, invitar y firmar sigue siendo humano.',
+  },
+  {
+    id: 'hermes.dealPods.create',
+    label: 'Crear pods (borrador)',
+    detail: 'Crear deal pods en DRAFT, sin contactos ni accesos.',
+  },
+  {
     id: 'hermes.knowledge.grant',
     label: 'Otorgar conocimiento',
     detail: 'Compartir conocimiento con otros agentes. Elevado: no para operaciones.',
@@ -85,6 +105,11 @@ const BY_ROLE: Record<NexusRole, string[]> = {
     'hermes.artifact.request',
     'hermes.escalation.create',
     'agenda.meeting.create',
+    // Operación real: tareas completas y borradores de deal/pod. Publicar no entra aquí.
+    'hermes.tasks.read',
+    'hermes.tasks.write',
+    'hermes.deals.create',
+    'hermes.dealPods.create',
   ],
   ADMIN_COMPLIANCE: [
     'hermes.status.read',
@@ -103,6 +128,8 @@ const BY_ROLE: Record<NexusRole, string[]> = {
     'hermes.knowledge.query',
     'hermes.deals.read',
     'agenda.meeting.create',
+    'hermes.tasks.read',
+    'hermes.tasks.write',
   ],
   COMMUNITY_MANAGER: ['hermes.status.read', 'hermes.knowledge.query'],
   OPERATOR: [
@@ -111,6 +138,8 @@ const BY_ROLE: Record<NexusRole, string[]> = {
     'hermes.contacts.read',
     'hermes.deals.read',
     'agenda.meeting.create',
+    'hermes.tasks.read',
+    'hermes.tasks.write',
   ],
   MARKETING: ['hermes.status.read', 'hermes.knowledge.query', 'hermes.artifact.share'],
   VIEWER: ['hermes.status.read'],

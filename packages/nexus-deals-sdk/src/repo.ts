@@ -31,6 +31,8 @@ export interface CreateRoomInput {
   signers?: SignerInput[];
   taskRef?: string;
   openSign?: boolean;
+  /** NDA obligatorio antes de ver el contenido. Default: false (comportamiento previo). */
+  ndaEnabled?: boolean;
   actor?: string;
 }
 
@@ -156,6 +158,7 @@ export async function createRoom(input: CreateRoomInput) {
       relation: input.relation ?? "Strategic Partner",
       company: input.company ?? "MXHUB ECOSISTEMA BLOCKCHAIN S.A. DE C.V.",
       status: "DRAFT",
+      ndaEnabled: input.ndaEnabled ?? false,
       summary: input.summary ?? null,
       autoShare: true,
       openSign: input.openSign ?? false,

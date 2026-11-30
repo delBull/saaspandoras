@@ -53,6 +53,22 @@ describe('evaluateA2AAutoApproval', () => {
     expect(result.code).toBe('ELEVATED_CAPABILITY');
   });
 
+  it('crear deals o pods tampoco se auto-aprueba: abre un acto comercial', () => {
+    for (const capability of ['hermes.deals.create', 'hermes.dealPods.create']) {
+      const result = evaluateA2AAutoApproval(
+        input({
+          request: {
+            kind: 'AGENT',
+            walletAddress: '0xabc0000000000000000000000000000000000001',
+            capabilities: ['hermes.knowledge.query', capability],
+          },
+        }),
+      );
+      expect(result.allow).toBe(false);
+      expect(result.code).toBe('ELEVATED_CAPABILITY');
+    }
+  });
+
   it('nunca aprueba el segundo agente aunque haya cupo', () => {
     const result = evaluateA2AAutoApproval(input({ context: { activeAgents: 1, revokedRecently: false, autoApprovalsToday: 0 } }));
     expect(result.allow).toBe(false);

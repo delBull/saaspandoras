@@ -17,8 +17,17 @@ import { A2A_CAPABILITIES } from '@saasfly/shared';
 
 export const A2A_POLICY_VERSION = 'a2a-v1';
 
-/** Capacidades que un humano debe aprobar siempre (nivel T2). */
-export const A2A_ELEVATED_CAPABILITIES = new Set<string>(['hermes.knowledge.grant']);
+/**
+ * Capacidades que un humano debe aprobar siempre (nivel T2).
+ *
+ * Crear deals o pods entra aquí a propósito: el agente los deja en DRAFT, pero
+ * abrir una sala comercial no es una decisión que deba tomarse sola.
+ */
+export const A2A_ELEVATED_CAPABILITIES = new Set<string>([
+  'hermes.knowledge.grant',
+  'hermes.deals.create',
+  'hermes.dealPods.create',
+]);
 
 /** Tope de agentes ACTIVOS por persona (más allá se pide ampliación). */
 export const A2A_MAX_ACTIVE_AGENTS = 2;
