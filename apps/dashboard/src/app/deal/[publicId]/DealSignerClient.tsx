@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Handshake, Lock, Mail, Check, FileSignature, Loader2, Wallet, ShieldCheck, ChevronDown, ChevronUp, AlertTriangle, Download, XCircle, ChevronRight, Activity } from "lucide-react";
 import { useActiveAccount, useActiveWallet, ConnectButton, darkTheme, useDisconnect } from "thirdweb/react";
@@ -146,6 +147,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
   const [signing, setSigning] = useState(false);
   const [signingNda, setSigningNda] = useState(false);
   const [signed, setSigned] = useState(false);
+  const router = useRouter();
   const [signError, setSignError] = useState<string | null>(null);
 
   // ── NDA STATE ──────────────────────────────────────────────────────────────
@@ -414,6 +416,10 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
 
       setNdaSignatureHash(signature);
       setNdaStep("signed");
+      // El contenido de las secciones se omite en el servidor mientras el NDA no
+      // esté firmado. Al firmar hay que pedirlo de nuevo: sin esto, la sala se
+      // desbloquea con las secciones vacías.
+      router.refresh();
 
       // POF integrada en la firma: si el deal la pide y el firmante adjuntó su
       // carta, se envía en el mismo gesto. Nunca bloquea la firma.
@@ -515,6 +521,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Error al firmar");
       setSigned(true);
+      router.refresh();
     } catch (err: any) {
       setSignError(err.message ?? "Error al firmar. Intenta de nuevo.");
     } finally {
@@ -776,7 +783,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                 
                 {["SIGNED", "EXECUTING", "EXECUTED"].includes(room.status) && (
                   <a
-                    href={`/api/public/deals/${publicId}/pdf`}
+                    href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
                     download
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-white/20 bg-white/5 hover:bg-white/10 text-[12px] font-mono text-zinc-300 transition-colors print:hidden"
                   >
@@ -1214,7 +1221,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                   Tu aceptación quedó registrada en el audit trail del Deal Room. Gracias por tu confianza.
                 </p>
                 <a
-                  href={`/api/public/deals/${publicId}/pdf`}
+                  href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
                   download
                   className="mt-4 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 text-[12px] font-mono hover:bg-emerald-500/30 transition-colors"
                 >

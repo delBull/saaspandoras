@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getRoomByPublicId } from "@saasfly/nexus-deals-sdk";
+import { getRoomByPublicId, verifyDealPreviewToken, verifyDealToken } from "@saasfly/nexus-deals-sdk";
+import { getNexusAuthContext } from "@saasfly/shared";
 import { buildRoomPdf } from "@/lib/nexus/room-pdf";
 
 export const runtime = "nodejs";
@@ -11,12 +12,51 @@ export const dynamic = "force-dynamic";
  * Sirve para contratos y acuerdos: mismo compositor que el NDA (carta, márgenes
  * de 2 cm, paginación), con el texto de las secciones de la sala. No usa el
  * diálogo de impresión, que recortaba el documento en layouts con overflow.
+ *
+ * Confidencialidad: si la sala tiene NDA, el PDF no se entrega sólo con conocer
+ * el `publicId` (que además suele ser adivinable). Se exige el token del enlace
+ * de acceso —el mismo que ya abrió la sala—, un token de vista de operador o una
+ * sesión de Nexus con rol autorizado. Antes bastaba la URL: era una puerta
+ * trasera a todo el documento.
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ publicId: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ publicId: string }> }) {
   const { publicId } = await params;
   const room = await getRoomByPublicId(publicId);
   if (!room) {
     return NextResponse.json({ error: "Deal no encontrado." }, { status: 404 });
+  }
+
+  if (room.ndaEnabled) {
+    const url = new URL(req.url);
+    let authorized = false;
+
+    const token = url.searchParams.get("token");
+    if (token) {
+      const payload = verifyDealToken(token);
+      if (payload && payload.sub === publicId && payload.type === "deal_access") {
+        authorized = true;
+      }
+    }
+
+    if (!authorized) {
+      const previewPayload = verifyDealPreviewToken(url.searchParams.get("pv") ?? "");
+      if (previewPayload && previewPayload.sub === publicId) authorized = true;
+    }
+
+    if (!authorized) {
+      const auth = await getNexusAuthContext(req.headers);
+      const roleOk = ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS", "MARKETING", "MANAGER", "OPERATOR"].includes(
+        auth.role || ""
+      );
+      if (auth.isAuthenticated && (roleOk || auth.email === room.createdBy)) authorized = true;
+    }
+
+    if (!authorized) {
+      return NextResponse.json(
+        { error: "Documento confidencial: firma el acuerdo de confidencialidad para descargarlo." },
+        { status: 403 }
+      );
+    }
   }
 
   try {
