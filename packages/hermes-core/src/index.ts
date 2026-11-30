@@ -297,6 +297,7 @@ export * from './mission-planner';
 export * from './nexus/agents-service';
 export * from './nexus/attention-item';
 export * from './nexus/collaborators-service';
+export * from './nexus/collaborator-authority';
 export * from './nexus/nexus-authorization';
 export * from './onboarding/onboarding-intelligence';
 export * from './onboarding/orchestrator';

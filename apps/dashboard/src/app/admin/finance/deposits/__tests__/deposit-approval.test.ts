@@ -132,7 +132,13 @@ vi.mock('@saasfly/hermes-core', () => ({
   TenantBillingService: { processDeposit: (...args: any[]) => processDeposit(...(args as [any])) },
 }));
 
+// Mapa mínimo y fiel a `nexus-rbac`: lo único que importa aquí es si el rol
+// lleva `finance.manage`. ADMIN_OPERATIONS NO lo lleva (y antes podía acreditar).
 vi.mock('@saasfly/shared', () => ({
+  resolveEffectivePermissions: (role: string, overrides: Record<string, boolean> = {}) => ({
+    'finance.manage': role === 'SUPER_ADMIN' || role === 'ADMIN',
+    ...overrides,
+  }),
   getNexusAuthContext: vi.fn(async () => authContext),
 }));
 
@@ -209,6 +215,17 @@ describe('Aprobación de depósitos (money path)', () => {
     expect(result.success).toBe(false);
     expect(deposits[0]!.status).toBe('approved'); // reintentable, no "credited"
     expect(credits.forge).toBe(0);
+  });
+
+  it('DEP-05b: ADMIN_OPERATIONS no puede acreditar saldo (finance.manage=false)', async () => {
+    seedDeposit();
+    authContext = { isAuthenticated: true, role: 'ADMIN_OPERATIONS', email: 'pablosegali@gmail.com' };
+
+    const result = await approveDeposit('dep_1');
+
+    expect(result.success).toBe(false);
+    expect(processDeposit).not.toHaveBeenCalled();
+    expect(deposits[0]!.status).toBe('pending');
   });
 
   it('DEP-05: rol sin permiso no puede autorizar', async () => {

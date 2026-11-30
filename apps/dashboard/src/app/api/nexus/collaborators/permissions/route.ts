@@ -7,7 +7,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   updateCollaboratorPermissions,
   requireNexusAdmin,
+  assertCanManageCollaborator,
+  assertCanGrantRole,
+  assertCanGrantPermissions,
 } from '@saasfly/hermes-core';
+import { db } from '@saasfly/db';
+import { nexusCollaborators } from '@saasfly/db/schema';
+import { and, eq } from '@saasfly/db-core';
 import type { NexusPermissionsOverride } from '@saasfly/db/schema';
 
 function getCorsHeaders(req: NextRequest) {
@@ -52,6 +58,39 @@ export async function PATCH(req: NextRequest) {
     const { getNexusAuthContext } = await import('@saasfly/shared');
     const auth = await getNexusAuthContext(req.headers);
     const orgId = auth.canonicalOrgId || 'pandoras';
+
+    // Anti-escalada: `requireNexusAdmin` dice "puede administrar", no "a quién".
+    // Sin esto, quien tiene users.manage podía editar su propia fila y ponerse
+    // SUPER_ADMIN o concederse finance.manage.
+    const cleanEmail = email.trim().toLowerCase();
+    const [target] = await db
+      .select({ email: nexusCollaborators.email, role: nexusCollaborators.role })
+      .from(nexusCollaborators)
+      .where(and(eq(nexusCollaborators.email, cleanEmail), eq(nexusCollaborators.canonicalOrgId, orgId)))
+      .limit(1);
+
+    if (!target) {
+      return NextResponse.json({ error: 'Collaborator not found' }, { status: 404, headers: cors });
+    }
+
+    const actor = {
+      email: auth.email ?? null,
+      role: auth.role ?? null,
+      permissions: (auth.permissions ?? {}) as unknown as Record<string, boolean | undefined>,
+    };
+
+    const guards = [
+      assertCanManageCollaborator(actor, target),
+      assertCanGrantRole(actor, String(role).toUpperCase()),
+      assertCanGrantPermissions(actor, (permissions ?? {}) as Record<string, unknown>),
+    ];
+    const denied = guards.find((g) => !g.ok);
+    if (denied && !denied.ok) {
+      return NextResponse.json(
+        { error: denied.code, message: denied.message },
+        { status: 403, headers: cors }
+      );
+    }
 
     const result = await updateCollaboratorPermissions(
       email.trim().toLowerCase(),
