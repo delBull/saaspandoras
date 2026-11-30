@@ -19,7 +19,9 @@ import { authRateLimiter, getTrustedClientIp } from '@saasfly/shared';
  * Respuestas: 200 `{ ok: true }` (cookie establecida) · 400 sin token ·
  * 401 token no canjeable (inválido, expirado, ya usado, revocado) · 429 límite.
  */
-const SESSION_TTL_HOURS = 24;
+// 7 días: el enlace del correo sigue muriendo en 24 h, pero la sesión ya canjeada
+// no obliga a pedir un magic link cada día.
+const SESSION_TTL_HOURS = 168;
 const SESSION_COOKIE = 'pandoras_nexus_token';
 
 export async function POST(req: NextRequest) {
