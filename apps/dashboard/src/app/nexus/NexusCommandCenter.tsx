@@ -163,7 +163,7 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
           credentials: 'include',
         });
         if (res.ok) {
-          const data = (await res.json()) as { tasks?: { id: string; title: string; priority?: string; status?: string; dueDate?: string; description?: string; assigneeName?: string; assigneeEmail?: string }[] };
+          const data = (await res.json()) as { tasks?: { id: string; title: string; priority?: string; status?: string; dueDate?: string; description?: string; assigneeName?: string; assigneeEmail?: string; category?: string }[] };
           if (Array.isArray(data.tasks)) {
             const serverTasks: TaskItem[] = data.tasks.map((t) => ({
               id: t.id,
@@ -172,6 +172,8 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
                 : "Sin fecha",
               title: t.title,
               category: "Operaciones",
+              // Área REAL de la tarea (nexus_tasks.category): es lo que filtra el panel.
+              area: t.category ?? 'GENERAL',
               priority: (t.priority === 'CRITICAL' || t.priority === 'HIGH') ? 'HIGH' : t.priority === 'LOW' ? 'LOW' : 'MEDIUM',
               tipo: 'Operación',
               completed: t.status === 'DONE',

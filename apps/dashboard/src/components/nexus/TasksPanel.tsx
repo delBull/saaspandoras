@@ -51,10 +51,26 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
 
   const [tipoFilter, setTipoFilter] = useState('');
 
+  const [areaFilter, setAreaFilter] = useState<string>('');
+
   const visibleTasks = tasks.filter((t) => {
     if (t.isPrivate && role !== 'SUPER_ADMIN') return false;
+    if (areaFilter && (t.area ?? 'GENERAL') !== areaFilter) return false;
     return true;
   });
+
+  // Áreas presentes en la lista: no se inventan filtros vacíos.
+  const areas = Array.from(new Set(tasks.map((t) => t.area ?? 'GENERAL'))).sort();
+
+  const AREA_LABEL: Record<string, string> = {
+    MARKETING: 'Marketing',
+    DEVELOPER: 'Developer Hub',
+    SALES: 'Ventas',
+    PRODUCT: 'Producto',
+    OPS: 'Operación',
+    FINANCE: 'Finanzas',
+    GENERAL: 'General',
+  };
 
   const pending = visibleTasks.filter((t) => !t.completed).length;
   const sorted = [...visibleTasks].sort((a, b) => Number(a.completed) - Number(b.completed));
@@ -348,6 +364,36 @@ export default function TasksPanel({ tasks, setTasks, role = 'VIEWER', forceOpen
 
   const renderList = () => (
     <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      {/* Filtro por área: marketing, developer hub, ventas… Una tarea a la vez por disciplina. */}
+      {areas.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 pb-1">
+          <button
+            type="button"
+            onClick={() => setAreaFilter('')}
+            className={
+              areaFilter === ''
+                ? 'rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-white'
+                : 'rounded-md border border-white/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300'
+            }
+          >
+            Todas
+          </button>
+          {areas.map((area) => (
+            <button
+              key={area}
+              type="button"
+              onClick={() => setAreaFilter(area)}
+              className={
+                areaFilter === area
+                  ? 'rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-white'
+                  : 'rounded-md border border-white/10 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300'
+              }
+            >
+              {AREA_LABEL[area] ?? area}
+            </button>
+          ))}
+        </div>
+      )}
       <AnimatePresence>
         {showAddForm && (
           <motion.form
