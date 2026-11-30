@@ -126,6 +126,57 @@ No se cobra por acceder a la información. La remuneración de AZTECAZ correspon
   },
 
   /**
+   * Pod de inversión en Pandora's (capital propio).
+   *
+   * No es un activo en venta ni un mandato: es la captación de capital de la
+   * casa. Se modela como pod porque reutiliza el mismo flujo ya probado (sala,
+   * NDA, acceso aprobado, seguimiento) sin inventar otro sistema.
+   * Sin entidad de comisión: no hay intermediación.
+   */
+  pandoras: {
+    code: "pandoras",
+    displayName: "Pandora's · Inversión",
+    confidentiality: "CONFIDENTIAL",
+    feeEntity: null,
+    feePct: null,
+    createdBy: "marco.munoz9@gmail.com",
+    relation: "Inversión en la plataforma",
+    landing: "/pitch/pandoras",
+    room: {
+      publicId: "PDR-PANDORAS-CAPITAL",
+      title: "Pandora's — Ronda de inversión",
+      kind: "PROPOSAL",
+      counterparty: "Pandora's Growth OS (plataforma multi-tenant de agentes)",
+      company: "Pandora's",
+      summary:
+        "Acceso ordenado a la documentación de la ronda: producto, tracción verificable, uso de capital y riesgos declarados. Información sujeta a confidencialidad y a la firma del acuerdo correspondiente. No constituye oferta pública.",
+      ndaEnabled: true,
+      ndaVersion: "v2.2",
+      pofEnabled: false,
+      sections: [
+        {
+          code: "01",
+          title: "Qué es Pandora's",
+          subtitle: "Infraestructura, no una demo",
+          content: `Pandora's Growth OS es una plataforma multi-tenant donde agentes de IA operan con autoridad acotada: proponen, la gobernanza autoriza y la operación ejecuta.\n\nCada tenant tiene su propio contexto, sus créditos, sus límites y su auditoría. El sistema que estás usando para evaluar esta ronda es el mismo que se vende.`,
+        },
+        {
+          code: "02",
+          title: "Por qué ahora",
+          subtitle: "El ciclo cerrado ya funciona",
+          content: `El producto ya cubre el ciclo completo de una operación real: identidad canónica, capability, policy y resource scope; agentes A2A con credenciales rotables y cuotas; generación de contenido con costo medido por pieza; distribución y atribución de origen.\n\nLo verificable está en la sala: métricas de uso, decisiones aprobadas, costos por tenant y agentes activos.`,
+        },
+        {
+          code: "03",
+          title: "Riesgos declarados",
+          subtitle: "Lo que puede salir mal",
+          content: `Dependencia de proveedores de cómputo y de correo; costos variables de GPU; competencia de plataformas de agentes; riesgo de ejecución comercial.\n\nNo se prometen rendimientos ni retornos. Las cifras de la sala salen de la base real; lo no disponible se declara como no disponible.`,
+        },
+      ],
+    },
+  },
+
+  /**
    * Sala institucional de S'Narai.
    *
    * No es un mandato de venta ni una intermediación: es el acceso ordenado a la
