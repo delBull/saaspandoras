@@ -375,13 +375,19 @@ export async function decideAccessRequest(params: {
 
   let magicSent = false;
   try {
-    await sendDealMagicLink({
+    // El proveedor devuelve `{ success, error }`. Antes se ignoraba y se marcaba
+    // "enlace enviado" aunque Resend respondiera 401: el operador creía que el
+    // inversionista tenía el acceso y no lo tenía. Ahora se exige un envío real.
+    const sent = await sendDealMagicLink({
       to: request.email,
       firstName: request.name?.split(" ")[0] ?? request.email.split("@")[0],
       dealKindLabel: KIND_LABEL[room.kind] ?? room.kind,
       counterparty: room.counterparty,
       publicUrl: magicUrl,
     });
+    if (!sent || sent.success !== true) {
+      throw new Error(sent?.error ?? "el proveedor de correo no confirmó el envío");
+    }
     await markMagicSent(room.id, request.email);
     magicSent = true;
   } catch (error) {
