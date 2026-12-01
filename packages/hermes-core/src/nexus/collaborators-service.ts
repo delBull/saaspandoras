@@ -317,6 +317,38 @@ export async function revokeCollaboratorSessionToken(rawToken: string): Promise<
  *
  * Devuelve null si el token no es canjeable (inválido, expirado, ya usado o revocado).
  */
+/**
+ * Emite una sesión nueva para un colaborador **sin** pedirle el token anterior.
+ *
+ * Caso de uso: el TMA autentica por Telegram (identidad ya probada por el bot),
+ * así que no hay token que canjear. Antes se guardaba en la cookie el `token`
+ * *hasheado* de la base, que `getNexusAuthContext` volvía a hashear: todas las
+ * llamadas del TMA respondían 401 aunque el login "funcionara".
+ *
+ * Efecto colateral: invalida la sesión web previa de esa persona (una sola
+ * sesión activa por colaborador). Se acepta hasta que exista tabla de sesiones.
+ */
+export async function issueCollaboratorSessionToken(
+  collaboratorId: number,
+  options: { ttlHours?: number } = {}
+): Promise<{ sessionToken: string; expiresAt: Date } | null> {
+  if (!Number.isInteger(collaboratorId) || collaboratorId <= 0) return null;
+
+  const ttlHours = options.ttlHours ?? SESSION_EXPIRY_HOURS;
+  const sessionToken = generateToken();
+  const sessionHash = crypto.createHash('sha256').update(sessionToken).digest('hex');
+  const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+
+  const [updated] = await db
+    .update(nexusCollaborators)
+    .set({ token: sessionHash, expiresAt, lastAccessAt: new Date() })
+    .where(eq(nexusCollaborators.id, collaboratorId))
+    .returning({ id: nexusCollaborators.id });
+
+  if (!updated) return null;
+  return { sessionToken, expiresAt };
+}
+
 export async function rotateCollaboratorSessionToken(
   rawToken: string,
   options: { ttlHours?: number } = {}
