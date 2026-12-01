@@ -119,58 +119,44 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
 /**
  * ¿Puede este actor operar el tenant `slug`?
  *
- * - SUPER_ADMIN/ADMIN: sí (operación de la casa).
- * - Cualquiera con membresía explícita en `project_collaborators` para ese slug.
- * - Si su tenant resuelto es el mismo.
+ * Modelo del sistema: los **tenants viven en dash** (su portal, su instalación) y
+ * los **colaboradores son de Pandora's** (Nexus). No son lo mismo y no se anidan.
+ *
+ *  - Equipo de Pandora's con `growth.manage`: opera el CRM de cualquier tenant.
+ *  - Usuario del portal del tenant: sólo el suyo (eso lo valida la sesión de portal
+ *    antes de llamar aquí).
+ *  - Cualquiera cuyo tenant resuelto coincida con el slug.
  */
 export async function canAccessTenant(auth: NexusAuthContext, slug: string): Promise<boolean> {
   if (!auth.isAuthenticated) return false;
-  if (auth.role === 'SUPER_ADMIN' || auth.role === 'ADMIN') return true;
 
   const cleanSlug = String(slug || '').replace(/^org_/, '').trim();
   if (!cleanSlug) return false;
+
   if (auth.canonicalOrgId === cleanSlug) return true;
 
-  if (!auth.collaboratorId) return false;
-  const [membership] = await db
-    .select({ projectId: projectCollaborators.projectId })
-    .from(projectCollaborators)
-    .where(
-      and(
-        eq(projectCollaborators.collaboratorId, auth.collaboratorId),
-        eq(projectCollaborators.projectId, cleanSlug),
-      ),
-    )
-    .limit(1);
+  const houseRoles = ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING', 'MARKETING', 'OPERATOR'];
+  if (auth.role && houseRoles.includes(auth.role) && auth.permissions?.['growth.manage']) {
+    return true;
+  }
 
-  return Boolean(membership);
+  return false;
 }
 
-/** Colaboradores que pueden ser responsables en este tenant. */
+/**
+ * Responsables posibles: el equipo de Pandora's que opera el CRM.
+ *
+ * Los colaboradores pertenecen a Pandora's, no a cada tenant; por eso no se
+ * filtran por organización del lead. Un tenant no necesita colaboradores propios
+ * para tener CRM.
+ */
 export async function tenantOwnerOptions(
-  slug: string,
+  _slug?: string,
 ): Promise<Array<{ id: number; name: string }>> {
-  const cleanSlug = String(slug || '').replace(/^org_/, '').trim();
-  if (!cleanSlug) return [];
-
-  const roster = await db
-    .select({ id: projectCollaborators.collaboratorId })
-    .from(projectCollaborators)
-    .where(eq(projectCollaborators.projectId, cleanSlug))
-    .catch(() => [] as Array<{ id: number }>);
-  const rosterIds = roster.map((r) => r.id);
-
   return db
     .select({ id: nexusCollaborators.id, name: nexusCollaborators.name })
     .from(nexusCollaborators)
-    .where(
-      and(
-        eq(nexusCollaborators.status, 'ACTIVE'),
-        rosterIds.length
-          ? or(eq(nexusCollaborators.canonicalOrgId, cleanSlug), inArray(nexusCollaborators.id, rosterIds))
-          : eq(nexusCollaborators.canonicalOrgId, cleanSlug),
-      ),
-    )
+    .where(and(eq(nexusCollaborators.status, 'ACTIVE'), eq(nexusCollaborators.canonicalOrgId, 'pandoras')))
     .limit(50);
 }
 

@@ -86,27 +86,12 @@ async function resolveTenant(req: NextRequest, requestedOrg?: string | null): Pr
    */
   const nexusAuth = await getNexusAuthContext(req.headers);
   if (nexusAuth.isAuthenticated) {
+    // El equipo de Pandora's opera el CRM de los tenants; no necesita membresía
+    // por tenant (los colaboradores son de Pandora's, no del tenant).
     const isHouse = nexusAuth.role === 'SUPER_ADMIN' || nexusAuth.role === 'ADMIN';
-    if (isHouse) {
+    const canOperate = isHouse || nexusAuth.permissions?.['growth.manage'] === true;
+    if (canOperate || nexusAuth.canonicalOrgId === cleanSlug) {
       return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
-    }
-    if (nexusAuth.canonicalOrgId === cleanSlug) {
-      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
-    }
-    if (nexusAuth.collaboratorId) {
-      const [membership] = await db
-        .select({ projectId: projectCollaborators.projectId })
-        .from(projectCollaborators)
-        .where(
-          and(
-            eq(projectCollaborators.collaboratorId, nexusAuth.collaboratorId),
-            eq(projectCollaborators.projectId, cleanSlug),
-          ),
-        )
-        .limit(1);
-      if (membership) {
-        return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
-      }
     }
   }
 
@@ -346,30 +331,15 @@ export async function PATCH(req: NextRequest) {
         if (!Number.isInteger(ownerId) || ownerId <= 0) {
           return NextResponse.json({ code: 'INVALID_OWNER' }, { status: 400 });
         }
-        // El responsable debe pertenecer a ESTE tenant: o es de su organización
-        // o está adjunto al proyecto. Nunca se asigna personal de otro tenant.
+        // El responsable es del equipo de Pandora's (Nexus), no del tenant.
+        // Los tenants no tienen colaboradores propios en este modelo.
         const [owner] = await db
           .select({ id: nexusCollaborators.id })
           .from(nexusCollaborators)
-          .where(
-            and(
-              eq(nexusCollaborators.id, ownerId),
-              eq(nexusCollaborators.status, 'ACTIVE'),
-              or(
-                eq(nexusCollaborators.canonicalOrgId, cleanSlug),
-                inArray(
-                  nexusCollaborators.id,
-                  db
-                    .select({ id: projectCollaborators.collaboratorId })
-                    .from(projectCollaborators)
-                    .where(eq(projectCollaborators.projectId, cleanSlug)),
-                ),
-              ),
-            ),
-          )
+          .where(and(eq(nexusCollaborators.id, ownerId), eq(nexusCollaborators.status, 'ACTIVE')))
           .limit(1);
         if (!owner) {
-          return NextResponse.json({ code: 'OWNER_NOT_IN_TENANT' }, { status: 400 });
+          return NextResponse.json({ code: 'OWNER_NOT_ACTIVE' }, { status: 400 });
         }
         patch.ownerCollaboratorId = ownerId;
       }

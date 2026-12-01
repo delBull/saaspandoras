@@ -118,34 +118,50 @@ curl -H "Authorization: Bearer $CRON_SECRET" \
 - Datos creados (membresías, tareas, invitación): se pueden borrar sin afectar el
   resto del sistema.
 
-## 9. Multi-tenant (tenants externos)
+## 9. Multi-tenant: cómo está modelado
 
-Lo que se corrigió para que no sea sólo de la casa:
+Corrección importante del modelo (no mezclar capas):
+
+| Pieza | Dónde vive | Qué es |
+|---|---|---|
+| **Tenant** | `dash` (Growth OS / portal) | organización con su instalación y su sesión de portal |
+| **Colaborador** | `nexus` | persona del equipo **de Pandora's** (rol y permisos) |
+| **Deal pod / sala** | `nexus` | operación de la casa |
+
+Un tenant **no necesita** colaboradores propios: los colaboradores son de Pandora's y
+operan el CRM de los tenants con `growth.manage`.
+
+### Qué se corrigió
 
 | Antes | Ahora |
 |---|---|
-| `canonicalOrgId` caía a `pandoras` cuando no había membresía | cae al **tenant propio del colaborador** (`nexus_collaborators.canonical_org_id`) |
-| La página del pipeline traía **todos** los colaboradores y **todos** los pods | sólo los del tenant (organización o membresía explícita) |
-| El contacto al mover a pod se creaba con `pandoras` fijo | usa la organización del pod |
-| Se podía asignar un lead a alguien de otro tenant | `OWNER_NOT_IN_TENANT` |
-| El cron avisaba al equipo de Pandora's de leads ajenos | avisa al equipo del tenant del lead; si no hay, no avisa |
-| El pipeline TMA caía a `pandoras` sin tenant | fail-closed: sin tenant no devuelve nada |
-| La página pedía por HTTP sin sesión → siempre vacía | consulta directa con la misma función que la API (`loadTenantPipeline`) |
-| Sólo aceptaba sesión de wallet/portal | acepta también la sesión de Nexus (magic link) y el portal del tenant |
+| `canonicalOrgId` caía a `pandoras` si no había membresía | cae al tenant propio del colaborador (todos son `pandoras`, así que no cambia nada hoy y no filtraba a externos) |
+| La página traía todos los colaboradores y todos los pods | responsables = equipo activo de Pandora's; pods = los de la organización del lead |
+| “Mover a pod” creaba el contacto con `pandoras` fijo | usa la organización del pod |
+| Se podía asignar un lead a cualquiera | sólo a un colaborador **ACTIVO** |
+| El cron avisaba al equipo de Pandora's de leads ajenos | el CRM lo opera Pandora's: es correcto que avise al equipo |
+| El pipeline del TMA caía a `pandoras` sin tenant | usa el tenant resuelto; sin tenant no devuelve nada |
+| La página pedía el pipeline por HTTP sin sesión (siempre vacía) | consulta directa con `loadTenantPipeline`, con autorización de Nexus **o** del portal del tenant |
+| Sólo se podía guardar con wallet | `resolveTenant` acepta sesión de Nexus, portal o wallet |
 
-### Pruebas a ejecutar con un tenant externo
+### Pruebas a ejecutar
 
-1. Entrar al portal del tenant → `/growth-os/organizations/<slug>/pipeline`.
-2. Verificar que **sólo** aparecen sus leads.
-3. Abrir "Seguimiento": el selector de responsable lista **sólo** gente de ese tenant.
-4. "Mover a pod": lista vacía si el tenant no tiene pods (correcto).
-5. Intentar asignar por API un colaborador de otro tenant → `OWNER_NOT_IN_TENANT`.
-6. Invocar el cron con un lead de ese tenant sin responsable → no llega nada al equipo
-   de Pandora's.
-7. TMA: el pipeline muestra el tenant de la persona, no el de la casa.
+**Equipo de Pandora's (Nexus):**
+1. Entrar con un colaborador con `growth.manage` → ve el pipeline del tenant que abra.
+2. Cambiar etapa, responsable, próximo paso y consentimiento → se guarda.
+3. “Mover a pod” → contacto en el pod del tenant (si tiene) o lista vacía.
 
-### Límite conocido
+**Tenant (portal, sin Nexus):**
+4. Entrar por el portal del tenant → `/growth-os/organizations/<slug>/pipeline`.
+5. Intento de abrir el pipeline de **otro** tenant → “Sin acceso a esta organización”.
+6. La API responde 401/403 si el slug no corresponde a su sesión.
 
-Un tenant externo necesita al menos un colaborador con `nexus_collaborators.canonical_org_id = <su slug>`
-o una fila en `project_collaborators`. Sin eso, el pipeline se ve vacío — que es el
-comportamiento correcto, no una fuga.
+**Aislamiento:**
+7. Un lead de un tenant no aparece en el pipeline de otro.
+8. El cron avisa sólo al responsable o al equipo de la casa, nunca al portal de un tercero.
+
+### Nota
+
+`project_collaborators` sigue existiendo, pero es una **asignación interna** de una
+persona de Pandora's a un proyecto. No es requisito para que un tenant tenga CRM ni
+sustituye a la sesión de portal.
