@@ -1,7 +1,12 @@
-import { DashApi } from '@/lib/dash-api';
-import { db } from '@saasfly/db';
-import { nexusCollaborators, nexusDealPods } from '@saasfly/db/schema';
-import { eq } from '@saasfly/db-core';
+import { cookies, headers } from 'next/headers';
+import { getNexusAuthContext, OrganizationSDK, validatePortalSession } from '@saasfly/shared';
+import {
+  canAccessTenant,
+  loadTenantPipeline,
+  tenantOwnerOptions,
+  tenantPodOptions,
+  type TenantPipeline,
+} from '@/lib/growth/pipeline-data';
 import { LeadControls } from './LeadControls';
 import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
@@ -9,31 +14,47 @@ import { NewLeadModal } from './NewLeadModal';
 export default async function PipelinePage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
-  const orgId = `org_${slugId}`;
 
-  let pipelineData = {
-    leads: [] as any[],
-    stages: [] as any[],
-  };
+  // Autorización por tenant: o eres de la casa, o tienes membresía explícita.
+  const requestHeaders = await headers();
+  const auth = await getNexusAuthContext(requestHeaders);
 
-  // Datos para operar el lead: quién puede ser responsable y a qué pod se mueve.
-  const [collaborators, pods] = await Promise.all([
-    db
-      .select({ id: nexusCollaborators.id, name: nexusCollaborators.name })
-      .from(nexusCollaborators)
-      .where(eq(nexusCollaborators.status, 'ACTIVE'))
-      .limit(50),
-    db
-      .select({ code: nexusDealPods.code, displayName: nexusDealPods.displayName })
-      .from(nexusDealPods)
-      .where(eq(nexusDealPods.status, 'ACTIVE'))
-      .limit(20),
-  ]).catch(() => [[], []]);
+  // Un colaborador de un tenant externo puede entrar por el portal (no por Nexus).
+  let portalAccess = false;
+  if (!auth.isAuthenticated) {
+    const portalCookie = (await cookies()).get('pandoras_portal_session')?.value;
+    if (portalCookie) {
+      const session = await validatePortalSession(portalCookie);
+      if (session) {
+        const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
+        portalAccess = Boolean(org && org.slug === slugId);
+      }
+    }
+  }
+
+  if (!portalAccess && !(await canAccessTenant(auth, slugId))) {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          Tu sesión no tiene membresía en <span className="font-mono">{slugId}</span>.
+        </p>
+      </div>
+    );
+  }
+
+  let pipelineData: TenantPipeline = { leads: [], stages: [] };
+  let collaborators: Array<{ id: number; name: string }> = [];
+  let pods: Array<{ code: string; displayName: string }> = [];
 
   try {
-    pipelineData = await DashApi.growth.getPipeline(orgId);
-  } catch (err) {
-    console.warn('[PipelinePage] Error fetching pipeline:', err);
+    [pipelineData, collaborators, pods] = await Promise.all([
+      loadTenantPipeline(slugId),
+      tenantOwnerOptions(slugId),
+      tenantPodOptions(slugId),
+    ]);
+  } catch (error) {
+    console.warn('[PipelinePage] No se pudo cargar el pipeline:', error);
   }
 
   return (

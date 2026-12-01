@@ -117,3 +117,35 @@ curl -H "Authorization: Bearer $CRON_SECRET" \
 - Base: las migraciones son aditivas; no hace falta revertirlas para volver atrás.
 - Datos creados (membresías, tareas, invitación): se pueden borrar sin afectar el
   resto del sistema.
+
+## 9. Multi-tenant (tenants externos)
+
+Lo que se corrigió para que no sea sólo de la casa:
+
+| Antes | Ahora |
+|---|---|
+| `canonicalOrgId` caía a `pandoras` cuando no había membresía | cae al **tenant propio del colaborador** (`nexus_collaborators.canonical_org_id`) |
+| La página del pipeline traía **todos** los colaboradores y **todos** los pods | sólo los del tenant (organización o membresía explícita) |
+| El contacto al mover a pod se creaba con `pandoras` fijo | usa la organización del pod |
+| Se podía asignar un lead a alguien de otro tenant | `OWNER_NOT_IN_TENANT` |
+| El cron avisaba al equipo de Pandora's de leads ajenos | avisa al equipo del tenant del lead; si no hay, no avisa |
+| El pipeline TMA caía a `pandoras` sin tenant | fail-closed: sin tenant no devuelve nada |
+| La página pedía por HTTP sin sesión → siempre vacía | consulta directa con la misma función que la API (`loadTenantPipeline`) |
+| Sólo aceptaba sesión de wallet/portal | acepta también la sesión de Nexus (magic link) y el portal del tenant |
+
+### Pruebas a ejecutar con un tenant externo
+
+1. Entrar al portal del tenant → `/growth-os/organizations/<slug>/pipeline`.
+2. Verificar que **sólo** aparecen sus leads.
+3. Abrir "Seguimiento": el selector de responsable lista **sólo** gente de ese tenant.
+4. "Mover a pod": lista vacía si el tenant no tiene pods (correcto).
+5. Intentar asignar por API un colaborador de otro tenant → `OWNER_NOT_IN_TENANT`.
+6. Invocar el cron con un lead de ese tenant sin responsable → no llega nada al equipo
+   de Pandora's.
+7. TMA: el pipeline muestra el tenant de la persona, no el de la casa.
+
+### Límite conocido
+
+Un tenant externo necesita al menos un colaborador con `nexus_collaborators.canonical_org_id = <su slug>`
+o una fila en `project_collaborators`. Sin eso, el pipeline se ve vacío — que es el
+comportamiento correcto, no una fuga.

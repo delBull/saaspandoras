@@ -21,7 +21,9 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const orgSlug = (auth.canonicalOrgId ?? "pandoras").replace(/^org_/, "");
+    // Fail-closed: sin tenant resuelto no se devuelve el pipeline de otro.
+    const orgSlug = (auth.canonicalOrgId ?? "").replace(/^org_/, "");
+    if (!orgSlug) return NextResponse.json({ ok: true, leads: [], dueToday: 0 });
 
     const [project] = await db
       .select({ id: projects.id, slug: projects.slug })

@@ -73,3 +73,42 @@ export async function notifyTeamTelegram(
     return 0;
   }
 }
+
+/**
+ * Aviso al equipo de UN tenant. Se filtra por `canonical_org_id` del colaborador
+ * para no filtrar información de una organización a otra.
+ */
+export async function notifyTenantTelegram(
+  orgSlug: string,
+  text: string,
+  options: { roles?: string[] } = {},
+): Promise<number> {
+  try {
+    const { db } = await import('@saasfly/db');
+    const { nexusCollaborators } = await import('@saasfly/db/schema');
+    const { and, eq, inArray, isNotNull } = await import('@saasfly/db-core');
+
+    if (!orgSlug) return 0;
+
+    const conditions = [
+      eq(nexusCollaborators.canonicalOrgId, orgSlug),
+      eq(nexusCollaborators.status, 'ACTIVE'),
+      isNotNull(nexusCollaborators.telegramUserId),
+      ...(options.roles?.length ? [inArray(nexusCollaborators.role, options.roles)] : []),
+    ];
+
+    const recipients = await db
+      .select({ chatId: nexusCollaborators.telegramUserId })
+      .from(nexusCollaborators)
+      .where(and(...conditions));
+
+    let sent = 0;
+    for (const recipient of recipients) {
+      if (await sendTelegramTeamMessage(recipient.chatId, text)) sent++;
+    }
+    return sent;
+  } catch (error) {
+    console.warn('[telegram-notify] notifyTenant falló:', (error as Error)?.message ?? error);
+    return 0;
+  }
+}

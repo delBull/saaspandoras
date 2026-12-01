@@ -5,11 +5,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
-import { marketingLeads, projects, nexusCollaborators, nexusPodContacts, nexusDealPods } from '@saasfly/db/schema';
+import { marketingLeads, projects, nexusCollaborators, nexusPodContacts, nexusDealPods, projectCollaborators } from '@saasfly/db/schema';
+import { loadTenantPipeline } from '@/lib/growth/pipeline-data';
 import { and, eq, inArray, or, sql } from "@saasfly/db-core";
 import { getAuth } from '@saasfly/auth-sdk';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
-import { validatePortalSession } from '@saasfly/shared';
+import { validatePortalSession, getNexusAuthContext } from '@saasfly/shared';
 import { OrganizationSDK } from '@saasfly/shared';
 import { SessionTokenService } from '@saasfly/hermes-core';
 import { isWalletAuthorizedForTenant } from '@saasfly/hermes-core';
@@ -78,6 +79,37 @@ async function resolveTenant(req: NextRequest, requestedOrg?: string | null): Pr
     }
   }
 
+  /**
+   * 4. Sesión de Nexus (magic link / cookie). Es como entra el equipo y los
+   * colaboradores de un tenant; sin esta rama, la UI podía leer (server) pero
+   * no guardar (PATCH) porque `resolveTenant` devolvía null.
+   */
+  const nexusAuth = await getNexusAuthContext(req.headers);
+  if (nexusAuth.isAuthenticated) {
+    const isHouse = nexusAuth.role === 'SUPER_ADMIN' || nexusAuth.role === 'ADMIN';
+    if (isHouse) {
+      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+    }
+    if (nexusAuth.canonicalOrgId === cleanSlug) {
+      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+    }
+    if (nexusAuth.collaboratorId) {
+      const [membership] = await db
+        .select({ projectId: projectCollaborators.projectId })
+        .from(projectCollaborators)
+        .where(
+          and(
+            eq(projectCollaborators.collaboratorId, nexusAuth.collaboratorId),
+            eq(projectCollaborators.projectId, cleanSlug),
+          ),
+        )
+        .limit(1);
+      if (membership) {
+        return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+      }
+    }
+  }
+
   return null;
 }
 
@@ -108,87 +140,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ code: 'CAPABILITY_DISABLED', message: err.message }, { status: 403 });
     }
 
-    const [project] = await db
-      .select()
-      .from(projects)
-      .where(or(eq(projects.slug, cleanSlug), eq(projects.slug, orgParam)))
-      .limit(1);
-
-    const projectLeads = project
-      ? await db
-          .select()
-          .from(marketingLeads)
-          .where(eq(marketingLeads.projectId, project.id))
-          .limit(100)
-      : [];
-
-    // Etapa real: `crm_stage` es la fuente. La UI usa otro vocabulario, se traduce.
-    const STAGE_FROM_DB: Record<string, LeadStage> = {
-      LEAD: 'DISCOVERY',
-      QUALIFIED: 'QUALIFIED',
-      ASSESSMENT: 'PRESENTATION',
-      PROPOSAL: 'NEGOTIATION',
-      CLOSED_WON: 'CLOSED_WON',
-      CLOSED_LOST: 'CLOSED_LOST',
-    };
-
-    const ownerIds = Array.from(
-      new Set(projectLeads.map((l) => l.ownerCollaboratorId).filter((v): v is number => typeof v === 'number')),
-    );
-    const owners = ownerIds.length
-      ? await db
-          .select({ id: nexusCollaborators.id, name: nexusCollaborators.name, email: nexusCollaborators.email })
-          .from(nexusCollaborators)
-          .where(inArray(nexusCollaborators.id, ownerIds))
-      : [];
-    const ownerById = new Map(owners.map((o) => [o.id, o.name || o.email]));
-
-    /**
-     * Nada inventado: si un campo no existe, se devuelve vacío. Antes se ponían
-     * tags "VIP/Inversor", score 70 por defecto, valor 5000 y fechas `now`, que
-     * hacían ver un pipeline que no existía.
-     */
-    const mappedLeads: TenantLeadDTO[] = projectLeads.map((l) => ({
-      id: String(l.id),
-      name: l.name || l.email || `Lead ${String(l.id).slice(0, 6)}`,
-      email: l.email || undefined,
-      phone: l.phoneNumber || undefined,
-      stage: STAGE_FROM_DB[String(l.crmStage)] ?? 'DISCOVERY',
-      source: l.source || 'sin origen',
-      score: Number(l.score ?? 0),
-      tags: l.quality ? [String(l.quality)] : [],
-      estimatedValue: l.conversionValue != null ? Number(l.conversionValue) : undefined,
-      lastInteractionAt: l.lastEngagementAt ? l.lastEngagementAt.toISOString() : undefined,
-      createdAt: l.createdAt.toISOString(),
-      consent: Boolean(l.consent),
-      quality: l.quality ? String(l.quality) : undefined,
-      lastAction: l.lastAction ?? null,
-      nextStep: l.nextStep ?? null,
-      nextStepDueAt: l.nextStepDueAt ? l.nextStepDueAt.toISOString() : null,
-      ownerCollaboratorId: l.ownerCollaboratorId ?? null,
-      ownerName: l.ownerCollaboratorId ? ownerById.get(l.ownerCollaboratorId) ?? null : null,
-      notes: (l.metadata as Record<string, unknown> | null)?.notes
-        ? String((l.metadata as Record<string, unknown>).notes)
-        : null,
-    }));
-
-    const STAGES: LeadStage[] = ['DISCOVERY', 'QUALIFIED', 'PRESENTATION', 'NEGOTIATION', 'CLOSED_WON', 'CLOSED_LOST'];
-    const stagesSummary = STAGES.map((s) => {
-      const matching = mappedLeads.filter((l) => l.stage === s);
-      const totalValue = matching.reduce((acc, curr) => acc + (curr.estimatedValue || 0), 0);
-      return {
-        id: s,
-        label: s.replace('_', ' '),
-        count: matching.length,
-        totalValue,
-      };
-    });
-
-    const response: GetPipelineResponseDTO = {
-      leads: mappedLeads,
-      stages: stagesSummary,
-    };
-
+    // Misma consulta que usa la página: una sola verdad para el pipeline.
+    const pipeline = await loadTenantPipeline(cleanSlug);
+    const response: GetPipelineResponseDTO = { leads: pipeline.leads, stages: pipeline.stages };
     return NextResponse.json(response);
   } catch (error: any) {
     console.error('[Growth API: pipeline GET] Error:', error);
@@ -323,7 +277,7 @@ export async function PATCH(req: NextRequest) {
     if (action === 'PROMOTE_TO_POD') {
       const podCode = String((body as any).podCode ?? '').trim().toLowerCase();
       const [pod] = await db
-        .select({ id: nexusDealPods.id, code: nexusDealPods.code })
+        .select({ id: nexusDealPods.id, code: nexusDealPods.code, orgId: nexusDealPods.canonicalOrgId })
         .from(nexusDealPods)
         .where(eq(nexusDealPods.code, podCode))
         .limit(1);
@@ -345,7 +299,8 @@ export async function PATCH(req: NextRequest) {
       if (existing.length === 0) {
         await db.insert(nexusPodContacts).values({
           podId: pod.id,
-          canonicalOrgId: 'pandoras',
+          // El contacto pertenece a la organización del pod, no a una fija.
+          canonicalOrgId: pod.orgId,
           name: lead.name ?? lead.email ?? 'Prospecto',
           email: lead.email ?? null,
           phone: lead.phoneNumber ?? null,
@@ -384,7 +339,40 @@ export async function PATCH(req: NextRequest) {
     if (typeof (body as any).consent === 'boolean') patch.consent = (body as any).consent;
     if ('ownerCollaboratorId' in (body as any)) {
       const raw = (body as any).ownerCollaboratorId;
-      patch.ownerCollaboratorId = raw == null || raw === '' ? null : Number(raw);
+      if (raw == null || raw === '') {
+        patch.ownerCollaboratorId = null;
+      } else {
+        const ownerId = Number(raw);
+        if (!Number.isInteger(ownerId) || ownerId <= 0) {
+          return NextResponse.json({ code: 'INVALID_OWNER' }, { status: 400 });
+        }
+        // El responsable debe pertenecer a ESTE tenant: o es de su organización
+        // o está adjunto al proyecto. Nunca se asigna personal de otro tenant.
+        const [owner] = await db
+          .select({ id: nexusCollaborators.id })
+          .from(nexusCollaborators)
+          .where(
+            and(
+              eq(nexusCollaborators.id, ownerId),
+              eq(nexusCollaborators.status, 'ACTIVE'),
+              or(
+                eq(nexusCollaborators.canonicalOrgId, cleanSlug),
+                inArray(
+                  nexusCollaborators.id,
+                  db
+                    .select({ id: projectCollaborators.collaboratorId })
+                    .from(projectCollaborators)
+                    .where(eq(projectCollaborators.projectId, cleanSlug)),
+                ),
+              ),
+            ),
+          )
+          .limit(1);
+        if (!owner) {
+          return NextResponse.json({ code: 'OWNER_NOT_IN_TENANT' }, { status: 400 });
+        }
+        patch.ownerCollaboratorId = ownerId;
+      }
     }
     if ('nextStep' in (body as any)) {
       patch.nextStep = (body as any).nextStep ? String((body as any).nextStep).slice(0, 255) : null;

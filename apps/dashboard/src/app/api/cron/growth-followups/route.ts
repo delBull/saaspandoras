@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@saasfly/db";
 import { marketingLeads, nexusCollaborators, projects } from "@saasfly/db/schema";
 import { and, eq, isNotNull, lte, notInArray } from "@saasfly/db-core";
-import { notifyTeamTelegram, sendTelegramTeamMessage } from "@/lib/nexus/telegram-notify";
+import { notifyTenantTelegram, sendTelegramTeamMessage } from "@/lib/nexus/telegram-notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,8 +66,11 @@ export async function GET(req: Request) {
       if (lead.ownerChat) {
         const ok = await sendTelegramTeamMessage(lead.ownerChat, text);
         if (ok) sent++;
-      } else {
-        await notifyTeamTelegram(text, { roles: ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS"] });
+      } else if (lead.projectSlug) {
+        // Sin responsable: se avisa al equipo de ESE tenant, no al de Pandora's.
+        await notifyTenantTelegram(lead.projectSlug, text, {
+          roles: ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS", "TENANT_ADMIN", "ADMIN_MARKETING"],
+        });
       }
     }
 

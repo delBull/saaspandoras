@@ -573,6 +573,7 @@ export async function getNexusAuthContext(
                 permissions: nexusCollaborators.permissions,
                 status: nexusCollaborators.status,
                 whatsappPhone: nexusCollaborators.whatsappPhone,
+                canonicalOrgId: nexusCollaborators.canonicalOrgId,
               })
               .from(nexusCollaborators)
               .where(eq(nexusCollaborators.email, user.email))
@@ -595,10 +596,14 @@ export async function getNexusAuthContext(
               }
 
               // Se usa el slug: es el identificador de las tablas operativas.
-              canonicalOrgId = await resolveCollaboratorTenantSlug(
-                c.id,
-                reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
-              );
+              // Si no hay membresías explícitas, se cae al tenant propio del
+              // colaborador (nunca a un 'pandoras' fijo: eso filtraba datos de la
+              // casa a colaboradores de tenants externos).
+              canonicalOrgId =
+                (await resolveCollaboratorTenantSlug(
+                  c.id,
+                  reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id'),
+                )) ?? c.canonicalOrgId ?? null;
 
               if (!effectiveRole) {
                 effectiveRole = (c.role ? c.role.toUpperCase() : 'VIEWER') as NexusRole;
@@ -784,10 +789,11 @@ export async function getNexusAuthContext(
         if (role === 'SUPER_ADMIN') {
           canonicalOrgId = 'pandoras';
         } else {
-          canonicalOrgId = await resolveCollaboratorTenantSlug(
-            collaborator.id,
-            reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
-          );
+          canonicalOrgId =
+            (await resolveCollaboratorTenantSlug(
+              collaborator.id,
+              reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id'),
+            )) ?? collaborator.canonicalOrgId ?? null;
         }
 
         const permissions = resolveEffectivePermissions(role, collaborator.permissions, surface);
