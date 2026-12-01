@@ -38,7 +38,7 @@ export function OperationsBroadcastTab({
   collaborators = [],
 }: OperationsBroadcastTabProps) {
   const normalizedRole = userRole.toUpperCase().trim();
-  const isAdmin = normalizedRole === 'SUPER_ADMIN' || normalizedRole === 'ADMIN';
+  const isAdmin = ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'].includes(normalizedRole);
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -48,6 +48,7 @@ export function OperationsBroadcastTab({
   const [targetRole, setTargetRole] = useState('COLLABORATOR');
   const [expiresInDays, setExpiresInDays] = useState('7');
   const [notifyWhatsApp, setNotifyWhatsApp] = useState(true);
+  const [notifyTelegram, setNotifyTelegram] = useState(true);
   const [showPreview, setShowPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -111,6 +112,7 @@ export function OperationsBroadcastTab({
         targetRole: targetType === 'ROLE' ? targetRole : undefined,
         expiresInDays: expiresInDays ? Number(expiresInDays) : undefined,
         notifyWhatsApp,
+        notifyTelegram,
       };
 
       const res = await fetch('/api/nexus/broadcasts', {
@@ -130,8 +132,12 @@ export function OperationsBroadcastTab({
       }
 
       const waCount = data.whatsappSummary?.dispatched || 0;
-      const waSuffix = notifyWhatsApp ? ` (WhatsApp enviados: ${waCount})` : '';
-      toast.success(`¡Notificación central emitida con éxito a Nexus!${waSuffix}`, { id: toastId });
+      const tgCount = data.telegramSummary?.dispatched || 0;
+      const suffix = [
+        notifyWhatsApp ? `WhatsApp: ${waCount}` : null,
+        notifyTelegram ? `Telegram: ${tgCount}` : null,
+      ].filter(Boolean).join(' · ');
+      toast.success(`Notificación emitida como Hermes${suffix ? ` (${suffix})` : ''}`, { id: toastId });
       setTitle('');
       setContent('');
       setShowPreview(false);
@@ -424,6 +430,32 @@ export function OperationsBroadcastTab({
                 className="sr-only peer"
               />
               <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl border border-sky-500/20 bg-sky-500/[0.04]">
+            <div className="flex items-start gap-2 pr-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-semibold text-white">Enviar por Telegram · a nombre de Hermes</p>
+                  <span className="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9px] font-mono">
+                    Nexus TMA
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Llega al Telegram de quien ya vinculó su cuenta. El mensaje se firma como Hermes: es el asistente
+                  de la casa el que avisa, y el emisor real queda en la auditoría del aviso.
+                </p>
+              </div>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notifyTelegram}
+                onChange={(e) => setNotifyTelegram(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-500"></div>
             </label>
           </div>
 

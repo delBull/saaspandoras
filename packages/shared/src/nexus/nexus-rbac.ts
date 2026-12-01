@@ -341,6 +341,57 @@ export async function resolveCollaboratorCanonicalOrgId(
 }
 
 /**
+ * Igual que `resolveCollaboratorCanonicalOrgId`, pero devuelve el **slug** del
+ * proyecto (`snarai`, `pandoras`), que es el identificador que usan las tablas
+ * operativas (`nexus_tasks.canonical_org_id`, salas, pods, agenda).
+ *
+ * Por qué existe: el resolver canónico devuelve el UUID de
+ * `projects.organization_id` (contrato FC-001). Si el contexto de auth usara ese
+ * UUID, cualquier consulta operativa que filtre por slug dejaría de encontrar
+ * nada. Este resolver conserva las mismas reglas fail-closed y entrega el
+ * identificador que la operación sí entiende.
+ */
+export async function resolveCollaboratorTenantSlug(
+  collaboratorId: number,
+  requestedTenant?: string | null
+): Promise<string | null> {
+  try {
+    const assignedProjects = await db
+      .select({
+        projectId: projectCollaborators.projectId,
+        organizationId: projects.organizationId,
+        slug: projects.slug,
+        assignedAt: projectCollaborators.assignedAt,
+      })
+      .from(projectCollaborators)
+      .leftJoin(projects, eq(projects.slug, projectCollaborators.projectId))
+      .where(eq(projectCollaborators.collaboratorId, collaboratorId))
+      .orderBy(asc(projectCollaborators.assignedAt));
+
+    if (!assignedProjects || assignedProjects.length === 0) return null;
+
+    if (requestedTenant) {
+      const match = assignedProjects.find(
+        (p) =>
+          p.projectId === requestedTenant ||
+          p.slug === requestedTenant ||
+          p.organizationId === requestedTenant
+      );
+      // Fail-closed: pedir un tenant no asignado no cae al primario.
+      return match?.slug ?? null;
+    }
+
+    // Varias asignaciones sin selección explícita: no se elige por el actor.
+    if (assignedProjects.length > 1) return null;
+
+    return assignedProjects[0]?.slug ?? null;
+  } catch (err: unknown) {
+    console.warn('[NexusRBAC] Error resolving tenant slug:', err);
+    return null;
+  }
+}
+
+/**
  * Resolves current actor's authenticated Nexus role and capability context.
  */
 export async function getNexusAuthContext(
@@ -543,7 +594,8 @@ export async function getNexusAuthContext(
                 };
               }
 
-              canonicalOrgId = await resolveCollaboratorCanonicalOrgId(
+              // Se usa el slug: es el identificador de las tablas operativas.
+              canonicalOrgId = await resolveCollaboratorTenantSlug(
                 c.id,
                 reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
               );
@@ -732,7 +784,7 @@ export async function getNexusAuthContext(
         if (role === 'SUPER_ADMIN') {
           canonicalOrgId = 'pandoras';
         } else {
-          canonicalOrgId = await resolveCollaboratorCanonicalOrgId(
+          canonicalOrgId = await resolveCollaboratorTenantSlug(
             collaborator.id,
             reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
           );

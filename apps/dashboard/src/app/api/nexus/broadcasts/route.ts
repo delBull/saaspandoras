@@ -20,6 +20,7 @@ import { eq, desc, and, or, isNull, isNotNull, gt } from "@saasfly/db-core";
 import { sendWhatsAppMessage } from '@saasfly/shared';
 import { getNexusAuthContext } from '@saasfly/shared';
 import { formatBroadcastWhatsAppMessage } from '@/lib/nexus/broadcast-formatter';
+import { sendTelegramTeamMessage } from '@/lib/nexus/telegram-notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
 
     // 2. Admin Management Listing (all=true)
     if (all) {
-      if (!auth.isAuthenticated || (auth.role !== 'SUPER_ADMIN' && auth.role !== 'ADMIN')) {
+      if (!auth.isAuthenticated || (!['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'].includes(String(auth.role)))) {
         return NextResponse.json(
           { success: false, error: 'Forbidden: Admin authentication required to list all broadcasts.' },
           { status: 403 }
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
   try {
     // 1. Server-side Authentication (Fail-Closed)
     const auth = await getNexusAuthContext(req.headers);
-    if (!auth.isAuthenticated || (auth.role !== 'SUPER_ADMIN' && auth.role !== 'ADMIN')) {
+    if (!auth.isAuthenticated || (!['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'].includes(String(auth.role)))) {
       return NextResponse.json(
         {
           success: false,
@@ -132,6 +133,7 @@ export async function POST(req: NextRequest) {
       targetRole,
       expiresInDays,
       notifyWhatsApp = true,
+      notifyTelegram = true,
     } = body;
 
     if (!title || typeof title !== 'string' || !title.trim()) {
@@ -220,12 +222,62 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 5. Despacho por Telegram (canal del Nexus TMA). Va **a nombre de Hermes**:
+    // es el asistente de la casa el que avisa, no una persona suelta. Hermes queda
+    // como autor del aviso y el humano como emisor real en la auditoría.
+    let telegramDispatched = 0;
+    const telegramErrors: string[] = [];
+
+    if (notifyTelegram !== false) {
+      try {
+        const tgConditions = [
+          eq(nexusCollaborators.status, 'ACTIVE'),
+          isNotNull(nexusCollaborators.telegramUserId),
+        ];
+        if (targetType === 'USER' && targetEmail) {
+          tgConditions.push(eq(nexusCollaborators.email, targetEmail.toLowerCase().trim()));
+        } else if (targetType === 'ROLE' && targetRole) {
+          tgConditions.push(eq(nexusCollaborators.role, targetRole.toUpperCase().trim()));
+        }
+
+        const recipients = await db
+          .select({
+            name: nexusCollaborators.name,
+            chatId: nexusCollaborators.telegramUserId,
+          })
+          .from(nexusCollaborators)
+          .where(and(...tgConditions));
+
+        const icon =
+          inserted.type === 'URGENT' ? '🚨' : inserted.type === 'ALERT' ? '⚠️' : inserted.type === 'UPDATE' ? '🔄' : '📢';
+        for (const recipient of recipients) {
+          const text = [
+            `${icon} <b>${inserted.title}</b>`,
+            '',
+            inserted.content,
+            '',
+            `— Hermes · Nexus${recipient.name ? ` para ${recipient.name.split(' ')[0]}` : ''}`,
+          ].join('\n');
+          const ok = await sendTelegramTeamMessage(recipient.chatId, text);
+          if (ok) telegramDispatched++;
+          else telegramErrors.push(recipient.chatId ?? 'sin chat');
+        }
+      } catch (tgErr: any) {
+        console.error('[Nexus Broadcasts API] Telegram dispatch error:', tgErr);
+        telegramErrors.push(tgErr?.message ?? 'error');
+      }
+    }
+
     return NextResponse.json({
       success: true,
       broadcast: inserted,
       whatsappSummary: {
         dispatched: whatsappDispatched,
         errors: whatsappErrors,
+      },
+      telegramSummary: {
+        dispatched: telegramDispatched,
+        errors: telegramErrors,
       },
     });
   } catch (error) {

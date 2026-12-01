@@ -5220,6 +5220,12 @@ export type NewNexusAuditEvent = typeof nexusAuditEvents.$inferInsert;
 export const projectCollaborators = pgTable("project_collaborators", {
   projectId: varchar("project_id", { length: 256 }).notNull().references(() => projects.slug, { onDelete: 'cascade' }),
   collaboratorId: integer("collaborator_id").notNull().references(() => nexusCollaborators.id, { onDelete: 'cascade' }),
+  /**
+   * Rol dentro de ESTE tenant. `null` = hereda el rol global del colaborador.
+   * Permite que una persona sea ADMIN en su operación y VIEWER en otra sin
+   * duplicar su fila (el email es único global).
+   */
+  role: varchar("role", { length: 32 }),
   assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   pk: primaryKey({ columns: [t.projectId, t.collaboratorId] }),

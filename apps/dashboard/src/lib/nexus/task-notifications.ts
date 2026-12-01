@@ -23,19 +23,24 @@ export interface TaskAssignmentNotice {
   assignedByName?: string | null;
 }
 
-export async function notifyTaskAssignment(notice: TaskAssignmentNotice): Promise<{ inApp: boolean; email: boolean }> {
+export async function notifyTaskAssignment(
+  notice: TaskAssignmentNotice,
+): Promise<{ inApp: boolean; email: boolean; telegram: boolean }> {
   const [assignee] = await db
     .select({
       name: nexusCollaborators.name,
       email: nexusCollaborators.email,
       status: nexusCollaborators.status,
+      telegramUserId: nexusCollaborators.telegramUserId,
     })
     .from(nexusCollaborators)
     .where(eq(nexusCollaborators.id, notice.assigneeCollaboratorId))
     .limit(1);
 
-  if (!assignee) return { inApp: false, email: false };
-  if (String(assignee.status ?? '').toUpperCase() !== 'ACTIVE') return { inApp: false, email: false };
+  if (!assignee) return { inApp: false, email: false, telegram: false };
+  if (String(assignee.status ?? '').toUpperCase() !== 'ACTIVE') {
+    return { inApp: false, email: false, telegram: false };
+  }
 
   const link = '/nexus/ops?tab=work';
   const body = `${notice.assignedByName ? `${notice.assignedByName} te asignó` : 'Te asignaron'} una tarea: ${notice.title}`;
@@ -73,5 +78,15 @@ export async function notifyTaskAssignment(notice: TaskAssignmentNotice): Promis
     }
   }
 
-  return { inApp, email };
+  // Telegram: es el canal del TMA. Sólo si la persona ya vinculó su cuenta.
+  let telegram = false;
+  if (assignee.telegramUserId) {
+    const { sendTelegramTeamMessage } = await import('./telegram-notify');
+    telegram = await sendTelegramTeamMessage(
+      assignee.telegramUserId,
+      `<b>Nueva tarea en Nexus</b>\n${body}\n\nAbrir: https://nexus.pandoras.finance/nexus/ops?tab=work`,
+    );
+  }
+
+  return { inApp, email, telegram };
 }
