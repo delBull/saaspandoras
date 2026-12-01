@@ -799,9 +799,14 @@ export class A2AMessageHandler {
         ? String(payload.status).trim().toUpperCase()
         : null;
 
+    // Lo que el propio agente creó también es "suyo": sin esto, creaba una sala y
+    // desaparecía de su lista de asignados.
+    const agentActor = `agent:${message.from}`;
+
     const rooms = (targetCollaboratorId
       ? allRooms.filter((room) => {
           if (roomShareIds.has(String(room.publicId))) return true;
+          if (String(room.createdBy ?? '').toLowerCase() === agentActor) return true;
           if (ownerEmail && String(room.createdBy ?? '').toLowerCase() === ownerEmail) return true;
           // `shared_with` es el acceso por email que ya usa la consola de salas:
           // sin esto, asignar desde la UI no aparecería como "mío".
@@ -824,6 +829,7 @@ export class A2AMessageHandler {
       ? allPods.filter(
           (pod) =>
             podShareIds.has(String(pod.code)) ||
+            String(pod.createdBy ?? '').toLowerCase() === agentActor ||
             (ownerEmail && String(pod.createdBy ?? '').toLowerCase() === ownerEmail),
         )
       : allPods;

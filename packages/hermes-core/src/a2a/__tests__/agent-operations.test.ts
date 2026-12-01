@@ -298,12 +298,12 @@ describe('deals.create', () => {
 });
 
 describe('dealPods.create', () => {
-  it('crea el pod en DRAFT y con el tenant del agente', async () => {
+  it('crea el pod en PAUSA y con el tenant del agente', async () => {
     const result = await handleDealPodCreate(
       envelope('dealPods.create', { tenantId: 'pandoras', code: 'PDR-X', displayName: 'Pod X' }),
     );
     expect(result.success).toBe(true);
-    expect(state.inserted.status).toBe('DRAFT');
+    expect(state.inserted.status).toBe('PAUSED');
     expect(state.inserted.canonicalOrgId).toBe('pandoras');
     expect(state.inserted.createdBy).toBe('agent:lionfish-2');
   });
