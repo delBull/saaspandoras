@@ -18,11 +18,14 @@ export function LeadControls({
   lead,
   collaborators,
   pods,
+  canEdit = true,
 }: {
   organizationSlug: string;
   lead: TenantLeadDTO;
   collaborators: Array<{ id: number; name: string }>;
   pods: Array<{ code: string; displayName: string }>;
+  /** Un usuario de tenant con rol `viewer` sólo lee. */
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const [stage, setStage] = useState(lead.stage);
@@ -101,7 +104,7 @@ export function LeadControls({
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
           Etapa
           <select
-            value={stage}
+            disabled={!canEdit} value={stage}
             onChange={(e) => setStage(e.target.value as typeof stage)}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white"
           >
@@ -114,7 +117,7 @@ export function LeadControls({
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
           Responsable
           <select
-            value={owner}
+            disabled={!canEdit} value={owner}
             onChange={(e) => setOwner(e.target.value)}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white"
           >
@@ -128,7 +131,7 @@ export function LeadControls({
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
           Próximo paso
           <input
-            value={nextStep}
+            disabled={!canEdit} value={nextStep}
             onChange={(e) => setNextStep(e.target.value)}
             placeholder="Llamar, mandar sala, agendar…"
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white placeholder:text-zinc-600"
@@ -139,7 +142,7 @@ export function LeadControls({
           Para cuándo
           <input
             type="date"
-            value={dueAt}
+            disabled={!canEdit} value={dueAt}
             onChange={(e) => setDueAt(e.target.value)}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white"
           />
@@ -148,7 +151,7 @@ export function LeadControls({
         <label className="sm:col-span-2 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
           Notas
           <textarea
-            value={notes}
+            disabled={!canEdit} value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white"
@@ -156,7 +159,7 @@ export function LeadControls({
         </label>
 
         <label className="flex items-center gap-2 text-[12px] text-zinc-300">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="accent-emerald-500" />
+          <input type="checkbox" disabled={!canEdit} checked={consent} onChange={(e) => setConsent(e.target.checked)} className="accent-emerald-500" />
           Tiene consentimiento para contacto
         </label>
 
@@ -173,7 +176,7 @@ export function LeadControls({
           <button
             type="button"
             onClick={promote}
-            disabled={saving || !podCode}
+            disabled={saving || !podCode || !canEdit}
             className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[11px] text-violet-200 disabled:opacity-50"
           >
             Mover a pod
@@ -181,7 +184,7 @@ export function LeadControls({
           <button
             type="button"
             onClick={save}
-            disabled={saving}
+            disabled={saving || !canEdit}
             className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] text-emerald-200 disabled:opacity-50"
           >
             {saving ? 'Guardando…' : 'Guardar'}

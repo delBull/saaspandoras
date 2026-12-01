@@ -1,13 +1,11 @@
-import { cookies, headers } from 'next/headers';
-import { getNexusAuthContext, OrganizationSDK, validatePortalSession } from '@saasfly/shared';
 import {
-  canAccessTenant,
   loadTenantPipeline,
   tenantOwnerOptions,
   tenantPodOptions,
   type TenantPipeline,
 } from '@/lib/growth/pipeline-data';
 import { LeadControls } from './LeadControls';
+import { resolveGrowthActorFromRequest } from '@/lib/growth/tenant-actor';
 import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
 
@@ -15,33 +13,28 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
 
-  // Autorización por tenant: o eres de la casa, o tienes membresía explícita.
-  const requestHeaders = await headers();
-  const auth = await getNexusAuthContext(requestHeaders);
+  // Una sola identidad: equipo de Pandora's (Nexus), persona del tenant (portal)
+  // o sesión de instalación. Cada una con su alcance.
+  const actor = await resolveGrowthActorFromRequest(slugId);
+  const actorCanSee = Boolean(
+    actor &&
+      (actor.kind === 'staff'
+        ? actor.orgSlug === slugId || actor.canWrite
+        : actor.orgSlug === slugId),
+  );
 
-  // Un colaborador de un tenant externo puede entrar por el portal (no por Nexus).
-  let portalAccess = false;
-  if (!auth.isAuthenticated) {
-    const portalCookie = (await cookies()).get('pandoras_portal_session')?.value;
-    if (portalCookie) {
-      const session = await validatePortalSession(portalCookie);
-      if (session) {
-        const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-        portalAccess = Boolean(org && org.slug === slugId);
-      }
-    }
-  }
-
-  if (!portalAccess && !(await canAccessTenant(auth, slugId))) {
+  if (!actorCanSee) {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
         <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Tu sesión no tiene membresía en <span className="font-mono">{slugId}</span>.
+          Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.
         </p>
       </div>
     );
   }
+
+  const canEdit = Boolean(actor?.canWrite);
 
   let pipelineData: TenantPipeline = { leads: [], stages: [] };
   let collaborators: Array<{ id: number; name: string }> = [];
@@ -156,6 +149,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
                     lead={lead}
                     collaborators={collaborators}
                     pods={pods}
+                    canEdit={canEdit}
                   />
                 </div>
               </div>

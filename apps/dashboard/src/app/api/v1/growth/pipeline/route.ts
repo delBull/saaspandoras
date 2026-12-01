@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { marketingLeads, projects, nexusCollaborators, nexusPodContacts, nexusDealPods, projectCollaborators } from '@saasfly/db/schema';
 import { loadTenantPipeline } from '@/lib/growth/pipeline-data';
+import { portalSessionFromCookieHeader, resolveGrowthActor } from '@/lib/growth/tenant-actor';
 import { and, eq, inArray, or, sql } from "@saasfly/db-core";
 import { getAuth } from '@saasfly/auth-sdk';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
@@ -77,6 +78,24 @@ async function resolveTenant(req: NextRequest, requestedOrg?: string | null): Pr
     } catch {
       return null;
     }
+  }
+
+  /**
+   * 3.5. Sesión de portal (persona del tenant o instalación).
+   */
+  const portalToken = portalSessionFromCookieHeader(req.headers.get('cookie'));
+  if (portalToken) {
+    const actor = await resolveGrowthActor({
+      requestHeaders: req.headers,
+      portalSessionToken: portalToken,
+      requestedSlug: cleanSlug,
+    });
+    if (actor && actor.orgSlug === cleanSlug) {
+      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+    }
+    // Cookie inválida o de otra organización: no autoriza por esta vía, pero se
+    // sigue evaluando la sesión de Nexus (un operador puede tener una cookie de
+    // portal vieja de otro tenant y no debe quedar bloqueado).
   }
 
   /**
@@ -238,6 +257,20 @@ export async function PATCH(req: NextRequest) {
     const auth = await resolveTenant(req, orgParam);
     if (!auth) return NextResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 });
 
+    // Un usuario de tenant con rol `viewer` no escribe: lee.
+    const actor = await resolveGrowthActor({
+      requestHeaders: req.headers,
+      portalSessionToken: portalSessionFromCookieHeader(req.headers.get('cookie')),
+      requestedSlug: cleanSlug,
+    });
+    if (actor?.kind === 'tenant_user' && !actor.canWrite) {
+      return NextResponse.json(
+        { code: 'READ_ONLY_ROLE', message: 'Tu rol en este tenant es de sólo lectura.' },
+        { status: 403 },
+      );
+    }
+    const updatedBy = actor?.actorId ?? 'unknown';
+
     try {
       await capabilityRegistry.assertCapability(auth.organizationId, 'growth.crm');
     } catch (err: any) {
@@ -355,6 +388,13 @@ export async function PATCH(req: NextRequest) {
       const current = (lead.metadata as Record<string, unknown> | null) ?? {};
       patch.metadata = { ...current, notes: (body as any).notes ? String((body as any).notes).slice(0, 4000) : '' };
     }
+    // Auditoría mínima por persona: quién tocó el lead.
+    const currentMeta = (lead.metadata as Record<string, unknown> | null) ?? {};
+    patch.metadata = {
+      ...(patch.metadata as Record<string, unknown> | undefined ?? currentMeta),
+      updatedBy,
+      updatedAt: new Date().toISOString(),
+    };
 
     const [updated] = await db
       .update(marketingLeads)

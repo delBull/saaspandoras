@@ -165,3 +165,29 @@ operan el CRM de los tenants con `growth.manage`.
 `project_collaborators` sigue existiendo, pero es una **asignación interna** de una
 persona de Pandora's a un proyecto. No es requisito para que un tenant tenga CRM ni
 sustituye a la sesión de portal.
+
+## 10. Tenant externo operando solo (preparado)
+
+El portal ya tiene **sesión por persona** (credencial de colaborador), no sólo la
+sesión de instalación. Lo que se hizo para dejarlo listo:
+
+| Pieza | Estado |
+|---|---|
+| Sesión personal (`pandoras_portal_session` con credencial de colaborador) | ya existía; el CRM ahora la acepta |
+| Roles de portal (`owner / admin / operator / viewer`) | ya existían; `TENANT_ADMIN` ahora mapea a `admin` |
+| Permiso de escritura | `owner/admin/operator` escriben; `viewer` sólo lee (`READ_ONLY_ROLE`) |
+| Auditoría | cada cambio guarda `metadata.updatedBy` y fecha |
+| Página del pipeline | acepta staff (Nexus), persona del tenant (portal) e instalación |
+| Invitación a alguien que ya existe | adjunta al proyecto en vez de fallar |
+
+### Onboarding de un tenant externo (cuando llegue)
+
+1. Crear su `project` + instalación de producto (provisioning existente).
+2. Encender `P0_1_COLLABORATORS_ENABLED` en Vercel.
+3. Invitar a su gente desde `/portal/<slug>/colaboradores` (roles owner/admin/operator/viewer).
+4. Cada persona canjea su enlace → cookie de sesión personal.
+5. Abre `/growth-os/organizations/<slug>/pipeline` y opera sólo su tenant.
+6. `viewer` ve; `operator` en adelante escribe. Todo queda con `updatedBy`.
+
+Sin colaboradores, el tenant sigue funcionando con la sesión de instalación (una
+sola sesión compartida): sirve para operar, no para auditar por persona.
