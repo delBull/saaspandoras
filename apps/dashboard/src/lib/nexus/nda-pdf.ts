@@ -92,7 +92,6 @@ const TRANSLITERATE: Record<string, string> = {
   "└": "`-",
   "┌": "+-",
   "┐": "-+",
-  "└": "`-",
   "│": "|",
   "─": "-",
   "┬": "-",

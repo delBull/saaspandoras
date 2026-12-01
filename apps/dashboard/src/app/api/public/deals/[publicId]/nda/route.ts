@@ -212,6 +212,22 @@ export async function POST(
       at: new Date(),
     });
 
+    // El equipo se entera al instante (Telegram). No bloquea la firma.
+    try {
+      const { notifyTeamTelegram } = await import('@/lib/nexus/telegram-notify');
+      await notifyTeamTelegram(
+        [
+          '🔓 <b>NDA firmado</b>',
+          `${name} · ${identifier}`,
+          `Sala: ${roomLabel}`,
+          'Abrir: https://nexus.pandoras.finance/nexus/rooms',
+        ].join('\n'),
+        { roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] },
+      );
+    } catch (error) {
+      console.warn('[NDA] aviso Telegram falló:', (error as Error)?.message ?? error);
+    }
+
     // Fire email + Discord in parallel (non-blocking failures)
     // Only send email confirmation when we have a valid email (not a wallet address).
     const nowIso = new Date().toISOString();

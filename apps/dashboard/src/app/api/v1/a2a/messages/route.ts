@@ -161,6 +161,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result, { status: statusCode });
     }
 
+    // Propuesta que requiere aprobación humana: avisar al equipo por el canal
+    // que ya usamos (Telegram), no esperar a que alguien abra la bandeja.
+    if (result.success && (result.payload as any)?.status === 'PENDING_APPROVAL') {
+      try {
+        const { notifyTeamTelegram } = await import('@/lib/nexus/telegram-notify');
+        await notifyTeamTelegram(
+          [
+            '📝 <b>Propuesta pendiente de aprobación</b>',
+            `Agente: ${message.from}`,
+            `Aprobación: ${String((result.payload as any)?.approvalId ?? '—')}`,
+            'Abrir: https://nexus.pandoras.finance/nexus/ops',
+          ].join('\n'),
+          { roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] },
+        );
+      } catch (error) {
+        console.warn('[A2A] aviso Telegram falló:', (error as Error)?.message ?? error);
+      }
+    }
+
     return NextResponse.json(result, { status: 200 });
   } catch (err: any) {
     console.error('[API /a2a/messages] Error:', err);

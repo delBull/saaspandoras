@@ -22,17 +22,17 @@ describe("sectionsForViewer", () => {
 
   it("con NDA firmado (o vista de operador/creador) devuelve el contenido íntegro", () => {
     const out = sectionsForViewer(SECTIONS, { ndaEnabled: true, hasFullAccess: true });
-    expect(out[0].content).toBe("cifras de la ronda");
-    expect(out[1].content).toBe("lo que puede salir mal");
+    expect(out[0]!.content).toBe("cifras de la ronda");
+    expect(out[1]!.content).toBe("lo que puede salir mal");
   });
 
   it("una sala sin NDA no se redacta", () => {
     const out = sectionsForViewer(SECTIONS, { ndaEnabled: false, hasFullAccess: false });
-    expect(out[0].content).toBe("cifras de la ronda");
+    expect(out[0]!.content).toBe("cifras de la ronda");
   });
 
   it("no muta el arreglo original", () => {
     sectionsForViewer(SECTIONS, { ndaEnabled: true, hasFullAccess: false });
-    expect(SECTIONS[0].content).toBe("cifras de la ronda");
+    expect(SECTIONS[0]!.content).toBe("cifras de la ronda");
   });
 });

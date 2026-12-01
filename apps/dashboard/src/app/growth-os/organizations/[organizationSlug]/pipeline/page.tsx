@@ -1,4 +1,8 @@
 import { DashApi } from '@/lib/dash-api';
+import { db } from '@saasfly/db';
+import { nexusCollaborators, nexusDealPods } from '@saasfly/db/schema';
+import { eq } from '@saasfly/db-core';
+import { LeadControls } from './LeadControls';
 import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
 
@@ -11,6 +15,20 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
     leads: [] as any[],
     stages: [] as any[],
   };
+
+  // Datos para operar el lead: quién puede ser responsable y a qué pod se mueve.
+  const [collaborators, pods] = await Promise.all([
+    db
+      .select({ id: nexusCollaborators.id, name: nexusCollaborators.name })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.status, 'ACTIVE'))
+      .limit(50),
+    db
+      .select({ code: nexusDealPods.code, displayName: nexusDealPods.displayName })
+      .from(nexusDealPods)
+      .where(eq(nexusDealPods.status, 'ACTIVE'))
+      .limit(20),
+  ]).catch(() => [[], []]);
 
   try {
     pipelineData = await DashApi.growth.getPipeline(orgId);
@@ -71,7 +89,8 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
         ) : (
           <div className="divide-y divide-white/5 relative z-10">
             {pipelineData.leads.map((lead) => (
-              <div key={lead.id} className="p-5 hover:bg-white/[0.02] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 group">
+              <div key={lead.id} className="p-5 hover:bg-white/[0.02] transition-colors flex flex-col gap-3 group">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
                     <span className="font-black text-white text-base group-hover:text-indigo-400 transition-colors">{lead.name}</span>
@@ -98,10 +117,25 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
                     <span className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 block shadow-sm">
                       {lead.stage}
                     </span>
-                    <span className="text-sm font-black font-mono text-zinc-300 mt-2 block tracking-tight">
-                      ${(lead.estimatedValue || 0).toLocaleString()} USD
-                    </span>
+                    {lead.ownerName && (
+                      <span className="text-[10px] font-mono text-zinc-500 mt-1 block">Resp. {lead.ownerName}</span>
+                    )}
+                    {lead.nextStep && (
+                      <span className="text-[10px] font-mono text-amber-300/80 mt-1 block max-w-[180px] truncate">
+                        {lead.nextStep}
+                        {lead.nextStepDueAt ? ` · ${lead.nextStepDueAt.slice(0, 10)}` : ''}
+                      </span>
+                    )}
                   </div>
+                </div>
+                </div>
+                <div>
+                  <LeadControls
+                    organizationSlug={slugId}
+                    lead={lead}
+                    collaborators={collaborators}
+                    pods={pods}
+                  />
                 </div>
               </div>
             ))}

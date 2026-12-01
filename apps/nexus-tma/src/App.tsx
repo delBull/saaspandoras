@@ -4,6 +4,7 @@ import { useNexusAuth } from './lib/use-nexus-auth';
 import { CommandCenter } from './views/CommandCenter';
 import { TasksView } from './views/TasksView';
 import { MoreView } from './views/MoreView';
+import { PipelineView } from './views/PipelineView';
 import { 
   Zap, 
   CheckSquare, 
@@ -11,7 +12,8 @@ import {
   ShieldAlert, 
   RotateCw, 
   Link2,
-  Lock
+  Lock,
+  Users
 } from 'lucide-react';
 
 function LoadingScreen() {
@@ -85,7 +87,7 @@ function ErrorScreen({ message, code, onRetry }: ErrorScreenProps) {
 
 export default function App() {
   const auth = useNexusAuth();
-  const [currentTab, setCurrentTab] = useState<'INBOX' | 'TASKS' | 'MORE'>('INBOX');
+  const [currentTab, setCurrentTab] = useState<'INBOX' | 'TASKS' | 'PIPELINE' | 'MORE'>('INBOX');
 
   const triggerHaptic = (type: 'light' | 'medium' = 'light') => {
     try {
@@ -115,6 +117,7 @@ export default function App() {
       <main style={{ flex: 1, overflowY: 'auto' }}>
         {currentTab === 'INBOX' && <CommandCenter session={auth.session!} hasCapability={auth.hasCapability} />}
         {currentTab === 'TASKS' && <TasksView session={auth.session!} />}
+        {currentTab === 'PIPELINE' && <PipelineView session={auth.session!} />}
         {currentTab === 'MORE' && <MoreView session={auth.session!} hasCapability={auth.hasCapability} />}
       </main>
 
@@ -144,6 +147,19 @@ export default function App() {
             <CheckSquare className="w-4 h-4" />
           </div>
           <span>Tasks</span>
+        </button>
+
+        <button 
+          onClick={() => {
+            triggerHaptic('light');
+            setCurrentTab('PIPELINE');
+          }} 
+          className={`nav-item ${currentTab === 'PIPELINE' ? 'active' : ''}`}
+        >
+          <div className="nav-icon-container">
+            <Users className="w-4 h-4" />
+          </div>
+          <span>Pipeline</span>
         </button>
 
         <button 

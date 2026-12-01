@@ -2427,6 +2427,12 @@ export const marketingLeads = pgTable("marketing_leads", {
   expectedCloseDate: timestamp("expected_close_date", { withTimezone: true }),
   
   lastAction: varchar("last_action", { length: 100 }), // Denormalized for performance
+
+  /** Responsable comercial (colaborador de Nexus). */
+  ownerCollaboratorId: integer("owner_collaborator_id").references(() => nexusCollaborators.id, { onDelete: "set null" }),
+  /** Próximo paso concreto y cuándo toca. Es lo que convierte el CRM en operación. */
+  nextStep: varchar("next_step", { length: 255 }),
+  nextStepDueAt: timestamp("next_step_due_at", { withTimezone: true }),
   
   lastEngagementAt: timestamp("last_engaged_at", { withTimezone: true }),
   isDeleted: boolean("is_deleted").default(false).notNull(),

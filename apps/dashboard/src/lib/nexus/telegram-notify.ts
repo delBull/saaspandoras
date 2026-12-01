@@ -35,3 +35,41 @@ export async function sendTelegramTeamMessage(
     return false;
   }
 }
+
+/**
+ * Aviso al equipo (varios destinatarios vinculados). Se usa para eventos
+ * comerciales que no deben esperar a que alguien abra el panel: solicitud de
+ * acceso nueva, NDA firmado, propuesta pendiente de aprobación.
+ *
+ * Devuelve cuántos mensajes salieron. Nunca lanza: el evento ya ocurrió.
+ */
+export async function notifyTeamTelegram(
+  text: string,
+  options: { roles?: string[] } = {},
+): Promise<number> {
+  try {
+    const { db } = await import('@saasfly/db');
+    const { nexusCollaborators } = await import('@saasfly/db/schema');
+    const { and, eq, inArray, isNotNull } = await import('@saasfly/db-core');
+
+    const conditions = [
+      eq(nexusCollaborators.status, 'ACTIVE'),
+      isNotNull(nexusCollaborators.telegramUserId),
+      ...(options.roles?.length ? [inArray(nexusCollaborators.role, options.roles)] : []),
+    ];
+
+    const recipients = await db
+      .select({ chatId: nexusCollaborators.telegramUserId })
+      .from(nexusCollaborators)
+      .where(and(...conditions));
+
+    let sent = 0;
+    for (const recipient of recipients) {
+      if (await sendTelegramTeamMessage(recipient.chatId, text)) sent++;
+    }
+    return sent;
+  } catch (error) {
+    console.warn('[telegram-notify] notifyTeam falló:', (error as Error)?.message ?? error);
+    return 0;
+  }
+}

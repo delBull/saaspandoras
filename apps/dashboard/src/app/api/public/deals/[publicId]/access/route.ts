@@ -165,6 +165,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
       await Promise.allSettled([
         notifyAccessRequest({ request: created.request, context }),
         acknowledgeAccessRequest({ request: created.request, context }),
+        (async () => {
+          const { notifyTeamTelegram } = await import('@/lib/nexus/telegram-notify');
+          await notifyTeamTelegram(
+            [
+              '📥 <b>Nueva solicitud de acceso</b>',
+              `${created.request.name ?? created.request.email}${created.request.company ? ` · ${created.request.company}` : ''}`,
+              `Sala: ${context.roomLabel} (${context.dealId})`,
+              'Abrir: https://nexus.pandoras.finance/nexus/rooms',
+            ].join('\n'),
+            { roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] },
+          );
+        })(),
       ]);
     }
   }
