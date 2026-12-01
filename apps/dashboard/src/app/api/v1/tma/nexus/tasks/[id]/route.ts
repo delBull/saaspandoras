@@ -15,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params;
     const authCtx = await getNexusAuthContext(new Headers(req.headers));
 
-    if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
+    if (!authCtx.isAuthenticated || !authCtx.collaboratorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -33,7 +33,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       .where(
         and(
           eq(nexusTasks.id, id),
-          eq(nexusTasks.canonicalOrgId, authCtx.canonicalOrgId)
+          eq(nexusTasks.canonicalOrgId, authCtx.canonicalOrgId ?? 'pandoras')
         )
       )
       .limit(1);
