@@ -4,7 +4,8 @@
  *
  * Pre-configured HTTP client for consuming the Nexus Control Plane API.
  * - Automatically injects the session token from sessionStorage
- * - Targets VITE_NEXUS_API_URL (set in .env.local)
+ * - Targets `__NEXUS_API_URL__`, inyectado en build desde `NEXUS_API_URL`
+ *   (por defecto, producción: https://dash.pandoras.finance)
  * - Throws typed ApiError on non-2xx responses
  */
 
@@ -14,7 +15,7 @@ declare const __NEXUS_API_URL__: string;
 
 const BASE_URL = (typeof __NEXUS_API_URL__ !== 'undefined'
   ? __NEXUS_API_URL__
-  : import.meta.env.VITE_NEXUS_API_URL || 'https://dash.pandoras.finance'
+  : 'https://dash.pandoras.finance'
 ).replace(/\/$/, '');
 
 export class ApiError extends Error {

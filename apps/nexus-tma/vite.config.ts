@@ -34,9 +34,19 @@ export default defineConfig({
     },
   },
   define: {
-    // Make the core API URL available at build time
+    /**
+     * URL del API en build time.
+     *
+     * Antes se leía `VITE_NEXUS_API_URL`, una variable pública (`VITE_`) que Vercel
+     * rechaza con "remove the public framework prefix". El valor por defecto es
+     * producción, que es lo que debe usar el mini app: la app se sirve en
+     * `tma.pandoras.finance` y habla con `dash.pandoras.finance`.
+     *
+     * Para apuntar a otro entorno (local/staging) se usa `NEXUS_API_URL`, que no
+     * lleva prefijo público y no se expone por accidente.
+     */
     __NEXUS_API_URL__: JSON.stringify(
-      process.env.VITE_NEXUS_API_URL || 'https://dash.pandoras.finance'
+      process.env.NEXUS_API_URL || 'https://dash.pandoras.finance'
     ),
   },
 })
