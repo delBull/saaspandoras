@@ -1,4 +1,5 @@
-import { getNexusAuthContext, checkNexusPermission } from "@saasfly/shared";
+import { checkNexusPermission } from "@saasfly/shared";
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { verifyUnlockToken } from "@saasfly/nexus-deals-sdk";
 import DealRoomAccessGate from "./DealRoomAccessGate";
 import DealRoomConsole from "./DealRoomConsole";
@@ -12,7 +13,7 @@ export default async function NexusRoomsPage({
 }) {
   const { unlock, collaborator, token } = await searchParams;
 
-  const auth = await getNexusAuthContext(null, token || collaborator);
+  const auth = await getNexusAuth('NEXUS', token || collaborator);
 
   // RBAC Inheritance: Permitimos SUPER_ADMIN, ADMIN y colaboradores con permiso dealRoom
   let unlocked = Boolean(

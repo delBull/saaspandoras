@@ -10,7 +10,7 @@ import {
   nexusDealSigners,
   nexusNdaAcceptances,
 } from "@saasfly/db-core";
-import { eq, and, or, desc } from "@saasfly/db-core";
+import { eq, and, or, desc, ne, isNull } from "@saasfly/db-core";
 import type { SignerInput, DealKind } from "./types";
 import { newRoomId, generatePublicId, defaultSections } from "./types";
 import { sendDealRoomActionRequiredAlert, sendDealRoomChainedReleaseAlert, sendSignatureAlert } from "./discord";
@@ -31,11 +31,20 @@ export interface CreateRoomInput {
   signers?: SignerInput[];
   taskRef?: string;
   openSign?: boolean;
+  /** NDA obligatorio antes de ver el contenido. Default: false (comportamiento previo). */
+  ndaEnabled?: boolean;
+  /** Versión del NDA. Default: la de la base (v1.0). La ronda usa v2.2. */
+  ndaVersion?: string;
+  /** `false` para documentos de lectura (pitch, memorándum). Default: true. */
+  signatureRequired?: boolean;
   actor?: string;
 }
 
 export async function listRooms() {
   return db.query.nexusDealRooms.findMany({
+    // Las salas archivadas (demo, pruebas, deals cerrados) no se listan en la
+    // consola: siguen en la base para auditoría, pero fuera del trabajo diario.
+    where: isNull(nexusDealRooms.archivedAt),
     orderBy: [desc(nexusDealRooms.updatedAt)],
     with: {
       sections: { orderBy: (s, { asc }) => [asc(s.code)] },
@@ -137,6 +146,18 @@ export async function getRoomByPublicId(publicId: string) {
 }
 
 export async function createRoom(input: CreateRoomInput) {
+  /**
+   * Un contrato se firma; un pitch se lee. Mezclar ambos produce salas que
+   * nadie firma o documentos que alguien "acepta" sin ser un acuerdo.
+   */
+  const signatureRequired = input.signatureRequired !== false;
+  if (!signatureRequired && input.kind !== "PROPOSAL") {
+    throw new Error("SIGNATURE_REQUIRED_KIND: sólo una PROPOSAL puede ser documento de lectura.");
+  }
+  if (!signatureRequired && input.openSign) {
+    throw new Error("OPEN_SIGN_NEEDS_SIGNATURE: la firma abierta exige un documento firmable.");
+  }
+
   const id = newRoomId();
   const publicId = generatePublicId();
   const actor = input.actor ?? "Nexus Ops";
@@ -153,6 +174,9 @@ export async function createRoom(input: CreateRoomInput) {
       relation: input.relation ?? "Strategic Partner",
       company: input.company ?? "MXHUB ECOSISTEMA BLOCKCHAIN S.A. DE C.V.",
       status: "DRAFT",
+      ndaEnabled: input.ndaEnabled ?? false,
+      ...(input.ndaVersion ? { ndaVersion: input.ndaVersion } : {}),
+      signatureRequired,
       summary: input.summary ?? null,
       autoShare: true,
       openSign: input.openSign ?? false,
@@ -213,6 +237,38 @@ export async function updateRoom(input: {
   actor?: string;
 }) {
   const { id, actor = "Nexus Ops", ...fields } = input;
+
+  /**
+   * Invariantes del ciclo de vida. Un documento de lectura no se firma y no se
+   * convierte en contrato por PATCH; para eso está "convertir en acuerdo", que
+   * devuelve la sala al flujo firmable.
+   */
+  const ROOM_STATUSES = new Set([
+    "DRAFT", "PUBLISHED", "PROPOSAL_SENT", "REVIEW", "ACCEPTED",
+    "SIGNED", "EXECUTING", "EXECUTED", "CANCELLED",
+  ]);
+  if (fields.status !== undefined && !ROOM_STATUSES.has(String(fields.status))) {
+    throw new Error(`INVALID_STATUS: '${fields.status}' no es un estado de sala.`);
+  }
+
+  const [current] = await db
+    .select({ signatureRequired: nexusDealRooms.signatureRequired })
+    .from(nexusDealRooms)
+    .where(eq(nexusDealRooms.id, id))
+    .limit(1);
+  if (!current) return null;
+  if (current.signatureRequired === false) {
+    if (["SIGNED", "EXECUTING", "EXECUTED"].includes(String(fields.status ?? ""))) {
+      throw new Error("READ_ONLY_CANNOT_SIGN: un documento de lectura no se firma.");
+    }
+    if (fields.kind !== undefined && fields.kind !== "PROPOSAL") {
+      throw new Error("READ_ONLY_KIND: conviértelo en acuerdo para cambiar el tipo.");
+    }
+    if (fields.openSign === true) {
+      throw new Error("READ_ONLY_OPEN_SIGN: un documento de lectura no admite firma abierta.");
+    }
+  }
+
   const patch: Record<string, unknown> = { updatedAt: new Date() };
   if (fields.title !== undefined) patch.title = fields.title;
   if (fields.kind !== undefined) patch.kind = fields.kind;
@@ -330,7 +386,8 @@ async function syncRoomSignStatus(roomId: string) {
     .select({ 
       publicId: nexusDealRooms.publicId,
       counterparty: nexusDealRooms.counterparty,
-      status: nexusDealRooms.status, 
+      status: nexusDealRooms.status,
+      signatureRequired: nexusDealRooms.signatureRequired,
       enteredIntoForceAt: nexusDealRooms.enteredIntoForceAt,
       nextRoomId: nexusDealRooms.nextRoomId
     })
@@ -338,6 +395,9 @@ async function syncRoomSignStatus(roomId: string) {
     .where(eq(nexusDealRooms.id, roomId))
     .limit(1);
   if (!room) return;
+
+  // Un documento de lectura no se "firma": su ciclo no termina en SIGNED.
+  if (room.signatureRequired === false) return;
 
   const allSigned = signers.length > 0 && signers.every((s) => s.status === "SIGNED");
   const now = new Date();
@@ -420,27 +480,46 @@ async function syncRoomSignStatus(roomId: string) {
 }
 
 export async function markMagicSent(roomId: string, email: string) {
+  /**
+   * Nunca regresa a MAGIC_SENT a quien ya firmó: reenviar el magic link (o
+   * re-aprobar una solicitud de acceso) dejaba al firmante con `signed_at` pero
+   * status MAGIC_SENT, y la consola escondía el botón de entrega del OM y todos
+   * los pasos posteriores a la firma.
+   */
   await db
     .update(nexusDealSigners)
     .set({
       status: "MAGIC_SENT",
       tokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     })
-    .where(and(eq(nexusDealSigners.roomId, roomId), eq(nexusDealSigners.email, email)));
+    .where(
+      and(
+        eq(nexusDealSigners.roomId, roomId),
+        eq(nexusDealSigners.email, email),
+        ne(nexusDealSigners.status, "SIGNED"),
+      ),
+    );
 }
 
 export async function markViewed(roomId: string, email: string) {
+  // Igual que markMagicSent: mirar el documento no revierte una firma.
   await db
     .update(nexusDealSigners)
     .set({ status: "VIEWED" })
-    .where(and(eq(nexusDealSigners.roomId, roomId), eq(nexusDealSigners.email, email)));
+    .where(
+      and(
+        eq(nexusDealSigners.roomId, roomId),
+        eq(nexusDealSigners.email, email),
+        ne(nexusDealSigners.status, "SIGNED"),
+      ),
+    );
 }
 
 export async function signRoom(
   roomId: string,
   email: string,
   name: string,
-  opts: { wallet?: string; signature?: string; signatureMessage?: string; company?: string; role?: string } = {}
+  opts: { wallet?: string; signature?: string; signatureMessage?: string; company?: string; role?: string; phone?: string } = {}
 ) {
   const now = new Date();
   await db
@@ -454,6 +533,7 @@ export async function signRoom(
       signatureMessage: opts.signatureMessage ?? null,
       signatureCompany: opts.company ?? null,
       signatureRole: opts.role ?? null,
+      ...(opts.phone ? { signaturePhone: opts.phone } : {}),
     })
     .where(and(eq(nexusDealSigners.roomId, roomId), eq(nexusDealSigners.email, email)));
 
@@ -489,7 +569,7 @@ export async function signRoom(
 export async function signRoomOnline(
   roomId: string,
   name: string,
-  opts: { wallet: string; signature: string; signatureMessage: string; company?: string; role?: string; email?: string }
+  opts: { wallet: string; signature: string; signatureMessage: string; company?: string; role?: string; email?: string; phone?: string }
 ) {
   const now = new Date();
   // El firmante se identifica por correo cuando existe (magic link). Usar la
@@ -515,6 +595,7 @@ export async function signRoomOnline(
         signatureMessage: opts.signatureMessage,
         signatureCompany: opts.company ?? null,
         signatureRole: opts.role ?? null,
+        ...(opts.phone ? { signaturePhone: opts.phone } : {}),
       })
       .where(eq(nexusDealSigners.id, existing[0].id));
   } else {
@@ -529,6 +610,7 @@ export async function signRoomOnline(
       signatureMessage: opts.signatureMessage,
       signatureCompany: opts.company ?? null,
       signatureRole: opts.role ?? null,
+      signaturePhone: opts.phone ?? null,
     });
   }
 
@@ -580,6 +662,7 @@ export function publicRoomView(room: NonNullable<Awaited<ReturnType<typeof getRo
     ndaEnabled: room.ndaEnabled,
     ndaPhase: room.ndaPhase,
     ndaVersion: room.ndaVersion,
+    signatureRequired: room.signatureRequired,
     pofEnabled: room.pofEnabled,
     sections: room.sections,
     // Room chaining
@@ -701,7 +784,9 @@ export async function convertToAgreement(roomId: string, actor: string) {
   const now = new Date();
   await db
     .update(nexusDealRooms)
-    .set({ kind: "AGREEMENT", status: "REVIEW", updatedAt: now })
+    // Convertir un documento de lectura en acuerdo lo vuelve firmable: si no,
+    // quedaría un contrato sin panel de firma.
+    .set({ kind: "AGREEMENT", status: "REVIEW", signatureRequired: true, updatedAt: now })
     .where(eq(nexusDealRooms.id, roomId));
   await appendAudit(
     roomId,

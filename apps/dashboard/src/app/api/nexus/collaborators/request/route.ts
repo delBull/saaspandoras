@@ -10,6 +10,9 @@ import {
   requireNexusAdmin,
   isNexusAdminEmail,
   getCollaboratorByEmail,
+  assertCanManageCollaborator,
+  assertCanGrantRole,
+  assertCanGrantPermissions,
 } from '@saasfly/hermes-core';
 import { notifyProvisioningRequest } from '@/lib/nexus/provisioning';
 
@@ -123,6 +126,37 @@ export async function POST(req: NextRequest) {
         { ok: true, message: 'Si el correo está registrado como colaborador, recibirás un enlace de acceso.' },
         { status: 200, headers: cors }
       );
+    }
+
+    // Anti-escalada: esta ruta es otra puerta para asignar rol y permisos. Si el
+    // llamante los manda, se aplican las mismas reglas que en el PATCH.
+    if (isAdminCaller && (role !== undefined || permissions !== undefined)) {
+      const { getNexusAuthContext } = await import('@saasfly/shared');
+      const auth = await getNexusAuthContext(req.headers);
+      const actor = {
+        email: auth.email ?? null,
+        role: auth.role ?? null,
+        permissions: (auth.permissions ?? {}) as unknown as Record<string, boolean | undefined>,
+      };
+      const target = {
+        email: cleanEmail,
+        role: existingCollaborator?.role ?? 'COLLABORATOR',
+      };
+
+      const guards = [
+        assertCanManageCollaborator(actor, target),
+        ...(role !== undefined ? [assertCanGrantRole(actor, String(role))] : []),
+        ...(permissions !== undefined
+          ? [assertCanGrantPermissions(actor, (permissions ?? {}) as Record<string, unknown>)]
+          : []),
+      ];
+      const denied = guards.find((guard) => !guard.ok);
+      if (denied && !denied.ok) {
+        return NextResponse.json(
+          { error: denied.code, message: denied.message },
+          { status: 403, headers: cors }
+        );
+      }
     }
 
     // Enforce role safety: only admin callers can assign elevated roles or custom permissions

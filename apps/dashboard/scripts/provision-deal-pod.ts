@@ -38,6 +38,8 @@ type PodConfig = {
     ndaEnabled: boolean;
     ndaVersion: string | null;
     pofEnabled: boolean;
+    /** `false` para documentos de lectura (pitch): se abren con NDA pero no se firman. */
+    signatureRequired?: boolean;
     /** Secciones explícitas o, si se omite, se leen del documento markdown. */
     sections?: Array<{ code: string; title: string; subtitle: string; content: string }>;
     sectionsFile?: string;
@@ -122,6 +124,90 @@ Los supuestos se validan con la información que se entrega tras el NDA; no se p
 No se cobra por acceder a la información. La remuneración de AZTECAZ corresponde al mandato de venta y se documenta por separado.`,
         },
       ],
+    },
+  },
+
+  /**
+   * Pod de inversión en Pandora's (capital propio).
+   *
+   * No es un activo en venta ni un mandato: es la captación de capital de la
+   * casa. Se modela como pod porque reutiliza el mismo flujo ya probado (sala,
+   * NDA, acceso aprobado, seguimiento) sin inventar otro sistema.
+   * Sin entidad de comisión: no hay intermediación.
+   */
+  pandoras: {
+    code: "pandoras",
+    displayName: "Pandora's · Inversión",
+    confidentiality: "CONFIDENTIAL",
+    feeEntity: null,
+    feePct: null,
+    createdBy: "marco.munoz9@gmail.com",
+    relation: "Inversión en la plataforma",
+    landing: "/pitch/pandoras",
+    room: {
+      publicId: "PDR-PANDORAS-CAPITAL",
+      title: "Pandora's — Ronda de inversión",
+      kind: "PROPOSAL",
+      counterparty: "Pandora's Growth OS (plataforma multi-tenant de agentes)",
+      company: "Pandora's",
+      summary:
+        "Acceso ordenado a la documentación de la ronda: producto, tracción verificable, uso de capital y riesgos declarados. Información sujeta a confidencialidad y a la firma del acuerdo correspondiente. No constituye oferta pública.",
+      ndaEnabled: true,
+      ndaVersion: "v2.2",
+      pofEnabled: false,
+      signatureRequired: false,
+      sections: [
+        {
+          code: "01",
+          title: "Qué es Pandora's",
+          subtitle: "Infraestructura, no una demo",
+          content: `Pandora's Growth OS es una plataforma multi-tenant donde agentes de IA operan con autoridad acotada: proponen, la gobernanza autoriza y la operación ejecuta.\n\nCada tenant tiene su propio contexto, sus créditos, sus límites y su auditoría. El sistema que estás usando para evaluar esta ronda es el mismo que se vende.`,
+        },
+        {
+          code: "02",
+          title: "Por qué ahora",
+          subtitle: "El ciclo cerrado ya funciona",
+          content: `El producto ya cubre el ciclo completo de una operación real: identidad canónica, capability, policy y resource scope; agentes A2A con credenciales rotables y cuotas; generación de contenido con costo medido por pieza; distribución y atribución de origen.\n\nLo verificable está en la sala: métricas de uso, decisiones aprobadas, costos por tenant y agentes activos.`,
+        },
+        {
+          code: "03",
+          title: "Riesgos declarados",
+          subtitle: "Lo que puede salir mal",
+          content: `Dependencia de proveedores de cómputo y de correo; costos variables de GPU; competencia de plataformas de agentes; riesgo de ejecución comercial.\n\nNo se prometen rendimientos ni retornos. Las cifras de la sala salen de la base real; lo no disponible se declara como no disponible.`,
+        },
+      ],
+    },
+  },
+
+  /**
+   * Sala institucional de S'Narai.
+   *
+   * No es un mandato de venta ni una intermediación: es el acceso ordenado a la
+   * documentación del proyecto para un inversionista o institución. El NDA es el
+   * genérico del ecosistema (v2.2) hasta que exista uno específico de S'Narai
+   * revisado por asesoría legal.
+   */
+  snarai: {
+    code: "snarai",
+    displayName: "S'Narai Riviera Nayarit",
+    confidentiality: "CONFIDENTIAL",
+    feeEntity: null,
+    feePct: null,
+    createdBy: "marco.munoz9@gmail.com",
+    relation: "Acceso institucional a documentación",
+    landing: "/pitch/snarai",
+    room: {
+      publicId: "PDR-SNARAI",
+      title: "S'Narai — Oportunidad de participación patrimonial",
+      kind: "PROPOSAL",
+      counterparty: "S'Narai Riviera Nayarit (proyecto residencial boutique en Bucerías, Nayarit)",
+      company: "Aztecas Hub S.A.P.I. de C.V.",
+      summary:
+        "Acceso ordenado a la documentación del proyecto: el activo, el modelo de Título de Propiedad, los niveles de participación y el proceso. Información sujeta a confidencialidad y a la firma del acuerdo correspondiente. No constituye oferta pública.",
+      ndaEnabled: true,
+      ndaVersion: "v2.2",
+      pofEnabled: false,
+      sectionsFile: "../../../docs/SNARAI-DEAL-ROOM.md",
     },
   },
 
@@ -281,6 +367,9 @@ async function main() {
          fee_entity = excluded.fee_entity,
          fee_pct = excluded.fee_pct,
          created_by = excluded.created_by,
+         -- Sin esto, un cambio de landing (o de doors) no se aplicaba nunca en un
+         -- pod existente: el upsert era idempotente sólo en los campos sueltos.
+         config = excluded.config,
          updated_at = now()
        returning id`,
       [
@@ -302,8 +391,8 @@ async function main() {
     const podId = pod.rows[0].id as string;
 
     const room = await client.query(
-      `insert into nexus_deal_rooms (public_id, title, kind, counterparty, relation, company, status, summary, pod_id, created_by, nda_enabled, nda_phase, nda_version, open_sign, auto_share, pof_enabled)
-       values ($1,$2,$3,$4,$5,$6,'DRAFT',$7,$8,$9,$10,'before_proposal',$11,false,false,$12)
+      `insert into nexus_deal_rooms (public_id, title, kind, counterparty, relation, company, status, summary, pod_id, created_by, nda_enabled, nda_phase, nda_version, open_sign, auto_share, pof_enabled, signature_required)
+       values ($1,$2,$3,$4,$5,$6,'DRAFT',$7,$8,$9,$10,'before_proposal',$11,false,false,$12,$13)
        on conflict (public_id) do update set
          title = excluded.title,
          kind = excluded.kind,
@@ -316,6 +405,7 @@ async function main() {
          nda_phase = excluded.nda_phase,
          nda_version = excluded.nda_version,
          pof_enabled = excluded.pof_enabled,
+         signature_required = excluded.signature_required,
          updated_at = now()
        returning id`,
       [
@@ -331,6 +421,7 @@ async function main() {
         config.room.ndaEnabled,
         config.room.ndaVersion ?? "v1.0",
         config.room.pofEnabled,
+        config.room.signatureRequired ?? true,
       ]
     );
     const roomId = room.rows[0].id as string;

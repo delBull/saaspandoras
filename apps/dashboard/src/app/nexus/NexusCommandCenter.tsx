@@ -40,9 +40,15 @@ interface NexusCommandCenterProps {
   /** Ruta /nexus/ops: el Operations Hub ocupa la pantalla completa. */
   opsRoute?: boolean;
   initialOpsTab?: Tab;
+  /**
+   * Hay sesión de Portal válida en ESTE host. El panel de Hermes conversacional
+   * la necesita (cookie host-only `pandoras_portal_session`); sin ella la API
+   * responde NO_SESSION. Se resuelve en el servidor, nunca en el cliente.
+   */
+  hasPortalSession?: boolean;
 }
 
-export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRole, iframeToken: _iframeToken, token, opsRoute = false, initialOpsTab }: NexusCommandCenterProps) {
+export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRole, iframeToken: _iframeToken, token, opsRoute = false, initialOpsTab, hasPortalSession = false }: NexusCommandCenterProps) {
   const activeThirdwebWallet = useActiveWallet();
   const { disconnect: disconnectWallet } = useDisconnect();
 
@@ -157,7 +163,7 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
           credentials: 'include',
         });
         if (res.ok) {
-          const data = (await res.json()) as { tasks?: { id: string; title: string; priority?: string; status?: string; dueDate?: string; description?: string; assigneeName?: string; assigneeEmail?: string }[] };
+          const data = (await res.json()) as { tasks?: { id: string; title: string; priority?: string; status?: string; dueDate?: string; description?: string; assigneeName?: string; assigneeEmail?: string; category?: string }[] };
           if (Array.isArray(data.tasks)) {
             const serverTasks: TaskItem[] = data.tasks.map((t) => ({
               id: t.id,
@@ -166,6 +172,8 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
                 : "Sin fecha",
               title: t.title,
               category: "Operaciones",
+              // Área REAL de la tarea (nexus_tasks.category): es lo que filtra el panel.
+              area: t.category ?? 'GENERAL',
               priority: (t.priority === 'CRITICAL' || t.priority === 'HIGH') ? 'HIGH' : t.priority === 'LOW' ? 'LOW' : 'MEDIUM',
               tipo: 'Operación',
               completed: t.status === 'DONE',
@@ -414,16 +422,18 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
           return;
         }
         setIsSettingsOpen(true);
-      }} onOpenHermes={(_initialQuery) => {
+      }} onOpenHermes={hasPortalSession ? (_initialQuery) => {
         // TODO: Handle passing initial query to Hermes Ambient Drawer if needed later.
         setIsHermesAmbientOpen(true);
-      }} />
+      } : undefined} />
       
       <div className="flex flex-1 w-full overflow-hidden relative">
         <NexusSidebar 
           auth={auth} 
+          hermesEnabled={hasPortalSession}
           onAction={(action) => {
             if (action === 'hermes') {
+              if (!hasPortalSession) return;
               setIsHermesAmbientOpen(true);
             } else if (action === 'UNIFIED_INDEX') {
               // En /nexus/ops el área de contenido la ocupa el hub: el índice
@@ -442,7 +452,11 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
         />
         
         <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0E]">
-          <NexusHeader role={role} onOpenHermes={() => setIsHermesAmbientOpen(true)} />
+          <NexusHeader
+            role={role}
+            permissions={auth.permissions as unknown as Record<string, boolean | undefined>}
+            onOpenHermes={hasPortalSession ? () => setIsHermesAmbientOpen(true) : undefined}
+          />
 
           <div className="flex-1 flex overflow-hidden min-h-0 relative">
             {opsRoute ? (
@@ -618,12 +632,15 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
         )}
       </AnimatePresence>
 
-      <HermesAmbientDrawer 
-        isOpen={isHermesAmbientOpen}
-        onClose={() => setIsHermesAmbientOpen(false)}
-        organizationSlug="pandoras-core"
-        organizationName="Pandoras Growth OS"
-      />
+      {/* Hermes conversacional sólo existe con sesión de Portal en este host. */}
+      {hasPortalSession && (
+        <HermesAmbientDrawer
+          isOpen={isHermesAmbientOpen}
+          onClose={() => setIsHermesAmbientOpen(false)}
+          organizationSlug="pandoras"
+          organizationName="Pandoras Growth OS"
+        />
+      )}
     </NexusShell>
   );
 }

@@ -19,7 +19,7 @@
     "db:push": "bun with-env prisma db push --skip-generate",
     "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env.local --",
-    "build": "tsup index.ts --format esm,cjs --dts --clean",
+    "build": "if [ \"$SKIP_DTS\" = \"1\" ]; then tsup index.ts --format esm,cjs --clean; else tsup index.ts --format esm,cjs --dts --clean; fi",
     "dev": "tsup index.ts --format esm,cjs --watch"
   },
   "dependencies": {

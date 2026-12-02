@@ -12,25 +12,44 @@ import { eq, and, gt, asc, sql } from "@saasfly/db-core";
 import { getAuth, isSuperAdmin } from '@saasfly/auth-sdk';
 import crypto from 'crypto';
 
-// Dynamic require for next/headers without triggering direct-eval bundler warning
 type HeadersFn = () => Promise<Headers>;
 type CookiesFn = () => Promise<{ get: (name: string) => { value: string } | undefined }>;
 
 let nextHeaders: HeadersFn | undefined;
 let nextCookies: CookiesFn | undefined;
-if (typeof process !== "undefined" && typeof window === "undefined") {
+
+/**
+ * `next/headers` dentro de una librería compartida.
+ *
+ * ⚠️ Este módulo también entra en bundles de CLIENTE (barrel de `@saasfly/shared`),
+ * así que aquí NO se puede importar `next/headers` ni estática ni dinámicamente:
+ * Next lo rechaza en el build. Se resuelve por `require` en runtime, que el
+ * bundler no analiza.
+ *
+ * En el bundle de servidor de webpack ese `require` **no** resuelve el módulo
+ * (es un alias de webpack, no un path real): `headers()`/`cookies()` quedan
+ * vacíos y todo llamador que no pase los headers explícitamente se resuelve como
+ * NO autenticado, sólo en producción. Por eso:
+ *   1. cada página/ruta del dashboard pasa `await headers()` explícitamente, y
+ *   2. aquí se avisa fuerte si falta, en lugar de fallar en silencio.
+ */
+function probeNextHeadersModule(): void {
+    if (typeof window !== "undefined") return;
+    if (nextHeaders && nextCookies) return;
     try {
         const globalScope = globalThis as unknown as { __non_webpack_require__?: (id: string) => unknown };
         const req = globalScope.__non_webpack_require__ ?? (typeof require !== "undefined" ? require : null);
         if (req) {
             const mod = req("next/headers") as { headers?: HeadersFn; cookies?: CookiesFn };
-            nextHeaders = mod.headers;
-            nextCookies = mod.cookies;
+            if (typeof mod?.headers === "function") nextHeaders = mod.headers;
+            if (typeof mod?.cookies === "function") nextCookies = mod.cookies;
         }
     } catch {
         // Ignore
     }
 }
+
+probeNextHeadersModule();
 
 export type NexusRole = 
   | 'SUPER_ADMIN' 
@@ -39,6 +58,7 @@ export type NexusRole =
   | 'ADMIN_MARKETING' 
   | 'ADMIN_COMPLIANCE' 
   | 'TENANT_ADMIN' 
+  | 'COMMUNITY_MANAGER'
   | 'OPERATOR' 
   | 'MARKETING' 
   | 'VIEWER';
@@ -60,6 +80,8 @@ export interface NexusPermissions {
   dealRoom?: boolean;
   settings?: boolean;
   hermesQa?: boolean;
+  /** Acceso al Developer Hub (se otorga desde la bandeja de aprobaciones). */
+  developer?: boolean;
 }
 
 // Re-export moved to shared/src/index.ts for client compatibility
@@ -162,6 +184,25 @@ export function resolveEffectivePermissions(
       ecosystem: true,
       institutionalBooks: false,
     },
+    /**
+     * Community & Discord Manager: dueño del embudo y de la comunidad.
+     * Puede operar leads, campañas y ver conversaciones; NO toca dinero,
+     * usuarios, tenants, compliance ni emisión.
+     */
+    COMMUNITY_MANAGER: {
+      'users.manage': false,
+      'tenants.manage': false,
+      'finance.manage': false,
+      'growth.manage': true,
+      'marketing.manage': true,
+      'nexus.manage': false,
+      'compliance.manage': false,
+      'calendar.manage': true,
+      ecosystem: true,
+      institutionalBooks: false,
+      dealRoom: true,
+      hermesQa: true,
+    },
     TENANT_ADMIN: {
       'users.manage': false,
       'tenants.manage': false,
@@ -221,6 +262,15 @@ export function resolveEffectivePermissions(
     // 🛡️ SECURITY GUARD: Institutional books NEVER grants via collaborator overrides
     institutionalBooks: role === 'SUPER_ADMIN' && surface === 'ADMIN',
     // Granular Module Overrides
+    /**
+     * `developer` faltaba aquí: la bandeja de aprobaciones lo escribía en
+     * `nexus_collaborators.permissions`, pero al resolver los permisos efectivos
+     * se descartaba, así que quedaba `undefined` para siempre. Consecuencia: quien
+     * aprobabas seguía viendo "solicita acceso" en /nexus/developers y el módulo
+     * no aparecía ni en el sidebar ni en el header (sólo lo veían ADMIN/SUPER_ADMIN).
+     * El override explícito manda; el default sigue siendo ADMIN/SUPER_ADMIN.
+     */
+    developer: overrides?.developer !== undefined ? Boolean(overrides.developer) : (role === 'SUPER_ADMIN' || role === 'ADMIN'),
     academyAdmin: overrides?.academyAdmin !== undefined ? Boolean(overrides.academyAdmin) : (role === 'SUPER_ADMIN' || role === 'ADMIN' || (role as string) === 'MANAGER'),
     dealRoom: overrides?.dealRoom !== undefined ? Boolean(overrides.dealRoom) : (role === 'SUPER_ADMIN' || role === 'ADMIN'),
     settings: overrides?.settings !== undefined ? Boolean(overrides.settings) : (role === 'SUPER_ADMIN' && (surface === 'ADMIN' || surface === 'NEXUS')),
@@ -291,6 +341,57 @@ export async function resolveCollaboratorCanonicalOrgId(
 }
 
 /**
+ * Igual que `resolveCollaboratorCanonicalOrgId`, pero devuelve el **slug** del
+ * proyecto (`snarai`, `pandoras`), que es el identificador que usan las tablas
+ * operativas (`nexus_tasks.canonical_org_id`, salas, pods, agenda).
+ *
+ * Por qué existe: el resolver canónico devuelve el UUID de
+ * `projects.organization_id` (contrato FC-001). Si el contexto de auth usara ese
+ * UUID, cualquier consulta operativa que filtre por slug dejaría de encontrar
+ * nada. Este resolver conserva las mismas reglas fail-closed y entrega el
+ * identificador que la operación sí entiende.
+ */
+export async function resolveCollaboratorTenantSlug(
+  collaboratorId: number,
+  requestedTenant?: string | null
+): Promise<string | null> {
+  try {
+    const assignedProjects = await db
+      .select({
+        projectId: projectCollaborators.projectId,
+        organizationId: projects.organizationId,
+        slug: projects.slug,
+        assignedAt: projectCollaborators.assignedAt,
+      })
+      .from(projectCollaborators)
+      .leftJoin(projects, eq(projects.slug, projectCollaborators.projectId))
+      .where(eq(projectCollaborators.collaboratorId, collaboratorId))
+      .orderBy(asc(projectCollaborators.assignedAt));
+
+    if (!assignedProjects || assignedProjects.length === 0) return null;
+
+    if (requestedTenant) {
+      const match = assignedProjects.find(
+        (p) =>
+          p.projectId === requestedTenant ||
+          p.slug === requestedTenant ||
+          p.organizationId === requestedTenant
+      );
+      // Fail-closed: pedir un tenant no asignado no cae al primario.
+      return match?.slug ?? null;
+    }
+
+    // Varias asignaciones sin selección explícita: no se elige por el actor.
+    if (assignedProjects.length > 1) return null;
+
+    return assignedProjects[0]?.slug ?? null;
+  } catch (err: unknown) {
+    console.warn('[NexusRBAC] Error resolving tenant slug:', err);
+    return null;
+  }
+}
+
+/**
  * Resolves current actor's authenticated Nexus role and capability context.
  */
 export async function getNexusAuthContext(
@@ -303,6 +404,14 @@ export async function getNexusAuthContext(
     if (customHeaders) {
       reqHeaders = customHeaders;
     } else {
+      probeNextHeadersModule();
+      if (!nextHeaders) {
+        // Ruidoso a propósito: sin esto, "sin sesión" era indistinguible de
+        // "la librería no pudo leer la request" y se depuraba a ciegas.
+        console.error(
+          "[NexusRBAC] Sin headers de request: el llamador debe pasar `await headers()` (next/headers no resuelve en el bundle de servidor)."
+        );
+      }
       try {
         reqHeaders = nextHeaders ? await nextHeaders() : new Headers();
       } catch {
@@ -464,6 +573,7 @@ export async function getNexusAuthContext(
                 permissions: nexusCollaborators.permissions,
                 status: nexusCollaborators.status,
                 whatsappPhone: nexusCollaborators.whatsappPhone,
+                canonicalOrgId: nexusCollaborators.canonicalOrgId,
               })
               .from(nexusCollaborators)
               .where(eq(nexusCollaborators.email, user.email))
@@ -485,10 +595,15 @@ export async function getNexusAuthContext(
                 };
               }
 
-              canonicalOrgId = await resolveCollaboratorCanonicalOrgId(
-                c.id,
-                reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
-              );
+              // Se usa el slug: es el identificador de las tablas operativas.
+              // Si no hay membresías explícitas, se cae al tenant propio del
+              // colaborador (nunca a un 'pandoras' fijo: eso filtraba datos de la
+              // casa a colaboradores de tenants externos).
+              canonicalOrgId =
+                (await resolveCollaboratorTenantSlug(
+                  c.id,
+                  reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id'),
+                )) ?? c.canonicalOrgId ?? null;
 
               if (!effectiveRole) {
                 effectiveRole = (c.role ? c.role.toUpperCase() : 'VIEWER') as NexusRole;
@@ -546,6 +661,7 @@ export async function getNexusAuthContext(
           // PERO si tienen un token, dejamos que pase al paso 2 (Magic Link).
           let cookieToken: string | null = null;
           try {
+            probeNextHeadersModule();
             const cookieStore = nextCookies ? await nextCookies() : null;
             cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
           } catch {
@@ -576,6 +692,7 @@ export async function getNexusAuthContext(
         // Los dejamos pasar como PENDING para el auto-registro, a menos que tengan token.
         let cookieToken: string | null = null;
         try {
+          probeNextHeadersModule();
           const cookieStore = nextCookies ? await nextCookies() : null;
           cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
         } catch {
@@ -606,6 +723,7 @@ export async function getNexusAuthContext(
     // 2. Check Magic Link / Collaborator Token (from query param, cookie, or header)
     let cookieToken: string | null = null;
     try {
+      probeNextHeadersModule();
       const cookieStore = nextCookies ? await nextCookies() : null;
       cookieToken = cookieStore?.get('pandoras_nexus_token')?.value ?? cookieStore?.get('nexus_token')?.value ?? null;
     } catch {
@@ -671,10 +789,11 @@ export async function getNexusAuthContext(
         if (role === 'SUPER_ADMIN') {
           canonicalOrgId = 'pandoras';
         } else {
-          canonicalOrgId = await resolveCollaboratorCanonicalOrgId(
-            collaborator.id,
-            reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id')
-          );
+          canonicalOrgId =
+            (await resolveCollaboratorTenantSlug(
+              collaborator.id,
+              reqHeaders.get('x-nexus-tenant') ?? reqHeaders.get('x-tenant-id'),
+            )) ?? collaborator.canonicalOrgId ?? null;
         }
 
         const permissions = resolveEffectivePermissions(role, collaborator.permissions, surface);

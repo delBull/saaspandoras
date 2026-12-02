@@ -2427,6 +2427,12 @@ export const marketingLeads = pgTable("marketing_leads", {
   expectedCloseDate: timestamp("expected_close_date", { withTimezone: true }),
   
   lastAction: varchar("last_action", { length: 100 }), // Denormalized for performance
+
+  /** Responsable comercial (colaborador de Nexus). */
+  ownerCollaboratorId: integer("owner_collaborator_id").references(() => nexusCollaborators.id, { onDelete: "set null" }),
+  /** Próximo paso concreto y cuándo toca. Es lo que convierte el CRM en operación. */
+  nextStep: varchar("next_step", { length: 255 }),
+  nextStepDueAt: timestamp("next_step_due_at", { withTimezone: true }),
   
   lastEngagementAt: timestamp("last_engaged_at", { withTimezone: true }),
   isDeleted: boolean("is_deleted").default(false).notNull(),
@@ -3590,6 +3596,8 @@ export const nexusDealKindEnum = pgEnum("nexus_deal_kind", [
 
 export const nexusDealStatusEnum = pgEnum("nexus_deal_status", [
   "DRAFT",
+  /** Documento de lectura ya abierto a prospectos (pitch). No es un contrato. */
+  "PUBLISHED",
   "PROPOSAL_SENT",
   "REVIEW",
   "ACCEPTED",
@@ -3635,7 +3643,10 @@ export const nexusDealPods = pgTable('nexus_deal_pods', {
 
 export const nexusOutreachLinks = pgTable('nexus_outreach_links', {
   id: uuid('id').defaultRandom().primaryKey(),
-  podId: uuid('pod_id').notNull().references(() => nexusDealPods.id, { onDelete: 'cascade' }),
+  /** Opcional: un link puede apuntar a un tenant (S'Narai) sin Deal Pod. */
+  podId: uuid('pod_id').references(() => nexusDealPods.id, { onDelete: 'cascade' }),
+  /** Destino propio cuando no hay pod (portal del tenant, campaña, etc.). */
+  destinationUrl: varchar('destination_url', { length: 600 }),
   code: varchar('code', { length: 64 }).notNull().unique(),
   door: varchar('door', { length: 32 }),
   targetLabel: varchar('target_label', { length: 255 }),
@@ -3683,6 +3694,12 @@ export const nexusDealRooms = pgTable("nexus_deal_rooms", {
   enteredIntoForceAt: timestamp("entered_into_force_at", { withTimezone: true }),
   // NDA Engine (v1.0)
   ndaEnabled: boolean("nda_enabled").notNull().default(false),
+  /**
+   * `false` = documento de lectura (memorándum, deck, propuesta informativa): se
+   * abre con NDA pero no se firma. Evita que un inversionista "acepte" un pitch y
+   * que la sala pase a SIGNED por ello.
+   */
+  signatureRequired: boolean("signature_required").notNull().default(true),
   ndaPhase: varchar("nda_phase", { length: 32 }).notNull().default("after_proposal"), // 'before_proposal' | 'after_proposal'
   ndaVersion: varchar("nda_version", { length: 32 }).notNull().default("v1.0"),
   /**
@@ -3691,6 +3708,8 @@ export const nexusDealRooms = pgTable("nexus_deal_rooms", {
    * Si está en false, la sala no pide POF y el OM se libera con NDA firmado.
    */
   pofEnabled: boolean("pof_enabled").notNull().default(false),
+  /** Ocultar del listado sin borrar (demo, pruebas, deals cerrados). */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   // Multi-collaborator isolation & sharing
   createdBy: text("created_by"),
   /** Deal Pod al que pertenece esta sala (opcional). */
@@ -3750,6 +3769,10 @@ export const nexusDealSigners = pgTable("nexus_deal_signers", {
   signatureMessage: text("signature_message"),
   signatureCompany: text("signature_company"),
   signatureRole: text("signature_role"),
+  /** Teléfono de contacto del firmante (opcional, capturado al firmar). */
+  signaturePhone: varchar("signature_phone", { length: 40 }),
+  /** Constancia de que el documento (PDF) se envió al firmante. */
+  documentSentAt: timestamp("document_sent_at", { withTimezone: true }),
   /** POF: none | declared | verified. El OM solo se entrega con `verified`. */
   pofStatus: varchar("pof_status", { length: 24 }).default("none"),
   pofVerifiedAt: timestamp("pof_verified_at", { withTimezone: true }),
@@ -4359,6 +4382,84 @@ export const hermesKnowledgeRegistry = pgTable("hermes_knowledge_registry", {
   cidIdx: index("hermes_kr_cid_idx").on(t.ipfsCid),
 }));
 
+/**
+ * Propuestas de comunidad (ADR-019).
+ *
+ * Guarda el texto que se aprobará: sin esto, la aprobación sólo tendría un
+ * "por qué" y no habría nada que ejecutar. `posts` es el contenido propuesto.
+ */
+export const communityProposals = pgTable("community_proposals", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 255 }).notNull(),
+  projectId: integer("project_id").notNull(),
+  proposalKey: varchar("proposal_key", { length: 120 }).notNull(),
+  intent: text("intent"),
+  posts: jsonb("posts").$type<Array<{
+    channel: string;
+    text: string;
+    platform?: 'discord' | 'instagram' | 'facebook';
+    imageUrl?: string;
+    /** Varias imágenes = carrusel (2–10). `imageUrl` se mantiene por compatibilidad. */
+    imageUrls?: string[];
+    /** true cuando la pieza es video (reel). */
+    video?: boolean;
+    code?: string;
+  }>>().notNull(),
+  approvalId: varchar("approval_id", { length: 64 }),
+  status: varchar("status", { length: 24 }).notNull().default('PENDING'),
+  requestedBy: varchar("requested_by", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  executedAt: timestamp("executed_at", { withTimezone: true }),
+  result: jsonb("result"),
+}, (t) => ({
+  orgKeyUq: uniqueIndex("community_proposals_org_key_uq").on(t.canonicalOrgId, t.proposalKey),
+  approvalIdx: index("community_proposals_approval_idx").on(t.approvalId),
+  statusIdx: index("community_proposals_status_idx").on(t.canonicalOrgId, t.status),
+}));
+
+/**
+ * Identidad criptográfica POR TENANT (gap 1).
+ *
+ * Antes todas las filas del registro firmaban con una sola
+ * `HERMES_IDENTITY_PRIVATE_KEY`, así que el sello probaba quién operó, no de
+ * quién era el conocimiento. Cada tenant tiene ahora su propio par de llaves;
+ * la privada se guarda cifrada con la KEK (AES-256-GCM) y nunca se expone.
+ */
+export const tenantSigningKeys = pgTable("tenant_signing_keys", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 255 }).notNull().unique(),
+  address: varchar("address", { length: 42 }).notNull(),
+  encryptedPrivateKey: text("encrypted_private_key").notNull(),
+  keyVersion: integer("key_version").notNull().default(1),
+  status: varchar("status", { length: 24 }).notNull().default('ACTIVE'),
+  createdBy: varchar("created_by", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  rotatedAt: timestamp("rotated_at", { withTimezone: true }),
+});
+
+/**
+ * Seguro contra pérdida de bloques (gap 4).
+ *
+ * Guarda el SOBRE CIFRADO (no el plaintext) de cada artefacto del vault. Si el
+ * nodo Kubo pierde el bloque —reinicio sin volumen, GC, desastre— se puede
+ * re-fijar desde aquí con los mismos bytes, y por tanto con el MISMO CID, sin
+ * depender de Pinata ni de la red.
+ */
+export const knowledgeVaultBlobs = pgTable("knowledge_vault_blobs", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 255 }).notNull(),
+  artifactId: varchar("artifact_id", { length: 255 }).notNull(),
+  version: integer("version").notNull().default(1),
+  cid: varchar("cid", { length: 255 }).notNull(),
+  contentHash: varchar("content_hash", { length: 64 }).notNull(),
+  ciphertextHash: varchar("ciphertext_hash", { length: 64 }).notNull(),
+  envelopeJson: text("envelope_json").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  tenantArtifactUq: uniqueIndex("knowledge_vault_blobs_tenant_artifact_uq").on(t.tenantId, t.artifactId),
+  cidIdx: index("knowledge_vault_blobs_cid_idx").on(t.cid),
+}));
+
 export const hermesClaimContracts = pgTable("hermes_claim_contracts", {
   id: varchar("id", { length: 255 }).primaryKey(),
   tenantId: varchar("tenant_id", { length: 255 }).notNull(),
@@ -4843,6 +4944,15 @@ export const nexusCollaborators = pgTable("nexus_collaborators", {
   statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   lastAccessAt: timestamp("last_access_at", { withTimezone: true }),
+  /**
+   * Wallet cuya LLAVE PRIVADA demostró control (firma del desafío). Es requisito
+   * para que la política auto-apruebe un agente: registrar una address no prueba
+   * nada.
+   */
+  verifiedWalletAddress: varchar("verified_wallet_address", { length: 64 }),
+  walletVerifiedAt: timestamp("wallet_verified_at", { withTimezone: true }),
+  /** Cupo de agentes A2A activos. Base 2; una ampliación aprobada lo sube. */
+  agentQuota: integer("agent_quota").notNull().default(2),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   emailIdx: uniqueIndex("nexus_collaborators_email_unique").on(t.email),
@@ -4852,6 +4962,228 @@ export const nexusCollaborators = pgTable("nexus_collaborators", {
 }));
 
 export type NexusCollaborator = typeof nexusCollaborators.$inferSelect;
+
+/**
+ * Solicitudes de acceso a módulos de Nexus (migración 0125).
+ *
+ * Bandeja única: Developer Hub, Deal Rooms, Settings, Academy… Antes el botón de
+ * solicitud sólo mandaba un webhook a Discord y no quedaba registro, así que no
+ * había nada que aprobar. Aprobar una solicitud otorga el permiso del módulo en
+ * `nexus_collaborators.permissions`.
+ */
+export const nexusAccessRequests = pgTable("nexus_access_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  collaboratorId: integer("collaborator_id").notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  role: varchar("role", { length: 32 }).notNull().default("COLLABORATOR"),
+  /** developer | dealRoom | settings | academy | cohorts … */
+  module: varchar("module", { length: 64 }).notNull(),
+  message: text("message"),
+  status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decidedBy: varchar("decided_by", { length: 255 }),
+  decisionNote: text("decision_note"),
+}, (t) => ({
+  pendingUq: uniqueIndex("nexus_access_requests_pending_uq")
+    .on(t.email, t.module)
+    .where(sql`status = 'PENDING'`),
+  statusIdx: index("nexus_access_requests_status_idx").on(t.status, t.requestedAt),
+  collabIdx: index("nexus_access_requests_collab_idx").on(t.collaboratorId, t.requestedAt),
+}));
+
+export type NexusAccessRequest = typeof nexusAccessRequests.$inferSelect;
+
+/**
+ * Identidad de agente por colaborador (ADR-021, migración 0127).
+ *
+ * El agente cuelga de la identidad del colaborador (no es un modelo paralelo):
+ * su clave se valida por petición y su delegación es intersección con los
+ * permisos efectivos de esa persona, con expiración y aprobación del owner.
+ */
+export const agentKeys = pgTable("agent_keys", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  collaboratorId: integer("collaborator_id").notNull(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 256 }).notNull().default("pandoras"),
+  label: varchar("label", { length: 120 }).notNull(),
+  /** Primeros caracteres, para reconocer la clave sin exponerla. */
+  keyPrefix: varchar("key_prefix", { length: 24 }).notNull(),
+  /** SHA-256 del secreto. El valor en claro se muestra una sola vez. */
+  keyHash: varchar("key_hash", { length: 64 }).notNull().unique(),
+  /** ACTIVE | SUSPENDED | REVOKED */
+  status: varchar("status", { length: 16 }).notNull().default("ACTIVE"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  createdBy: varchar("created_by", { length: 255 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokeReason: text("revoke_reason"),
+}, (t) => ({
+  collabIdx: index("agent_keys_collab_idx").on(t.collaboratorId, t.createdAt),
+  statusIdx: index("agent_keys_status_idx").on(t.status),
+}));
+
+export const agentDelegations = pgTable("agent_delegations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  agentKeyId: uuid("agent_key_id").notNull().references(() => agentKeys.id, { onDelete: "cascade" }),
+  collaboratorId: integer("collaborator_id").notNull(),
+  /** Módulos concedidos (subconjunto de los permisos del colaborador). */
+  capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
+  /** { pods: string[], rooms: string[], projects: string[] } */
+  scope: jsonb("scope").$type<Record<string, string[]>>().notNull().default({}),
+  /** PENDING | ACTIVE | SUSPENDED | REVOKED */
+  status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  requestedBy: varchar("requested_by", { length: 255 }).notNull(),
+  approvedBy: varchar("approved_by", { length: 255 }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokeReason: text("revoke_reason"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  keyIdx: index("agent_delegations_key_idx").on(t.agentKeyId, t.createdAt),
+  statusIdx: index("agent_delegations_status_idx").on(t.status),
+}));
+
+export const agentLimits = pgTable("agent_limits", {
+  agentKeyId: uuid("agent_key_id").primaryKey().references(() => agentKeys.id, { onDelete: "cascade" }),
+  maxMutationsPerHour: integer("max_mutations_per_hour").notNull().default(60),
+  maxOutboundMessagesPerDay: integer("max_outbound_messages_per_day").notNull().default(50),
+  /** Acciones que siempre piden confirmación humana aunque estén delegadas. */
+  requireApprovalFor: jsonb("require_approval_for").$type<string[]>().notNull().default(["deal.sign", "payment.*", "publish.*"]),
+  autoSuspendOnAnomaly: boolean("auto_suspend_on_anomaly").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type AgentKey = typeof agentKeys.$inferSelect;
+export type AgentDelegation = typeof agentDelegations.$inferSelect;
+export type AgentLimits = typeof agentLimits.$inferSelect;
+
+/**
+ * Solicitud de identidad A2A (ADR-021 fase 4).
+ *
+ * El colaborador propone `agentId`, wallet y las capacidades que necesita; el
+ * owner/admin aprueba sobre ESTA fila. Al aprobar se materializa `hermes_agents`
+ * (con `capabilities` y `canonical_org_id`) y se emite el secreto **una vez**.
+ *
+ * Por qué una tabla propia y no `nexus_access_requests`: aquélla otorga módulos
+ * del panel a personas; ésta crea credenciales de máquina con capacidades de
+ * protocolo. Mezclarlas permitiría solicitar "developer" y recibir un agente.
+ */
+export const agentA2aRequests = pgTable("agent_a2a_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  collaboratorId: integer("collaborator_id").notNull(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 256 }).notNull(),
+  agentId: varchar("agent_id", { length: 255 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  walletAddress: varchar("wallet_address", { length: 255 }).notNull(),
+  capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
+  /** AGENT (alta) | EXPANSION (más agentes o más días) */
+  kind: varchar("kind", { length: 16 }).notNull().default("AGENT"),
+  /** Para EXPANSION: qué se pide (más agentes, más días…). */
+  escalation: jsonb("escalation").$type<Record<string, unknown> | null>(),
+  /** PENDING | APPROVING | APPROVED | REJECTED */
+  status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  /** Versión de la política que aprobó sola (p. ej. 'a2a-v1'); NULL si fue humana. */
+  policyVersion: varchar("policy_version", { length: 32 }),
+  requestedBy: varchar("requested_by", { length: 255 }).notNull(),
+  decidedBy: varchar("decided_by", { length: 255 }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  collabIdx: index("agent_a2a_requests_collab_idx").on(t.collaboratorId, t.createdAt),
+  statusIdx: index("agent_a2a_requests_status_idx").on(t.status, t.createdAt),
+}));
+
+/**
+ * Límites y contadores por agente A2A (no por `nxk_`): son credenciales distintas.
+ * Ventanas fijas con reinicio perezoso: una escritura por mensaje, sin cron.
+ */
+export const a2aAgentLimits = pgTable("a2a_agent_limits", {
+  agentId: varchar("agent_id", { length: 255 }).primaryKey(),
+  maxMessagesPerHour: integer("max_messages_per_hour").notNull().default(120),
+  maxMessagesPerDay: integer("max_messages_per_day").notNull().default(1000),
+  usedThisHour: integer("used_this_hour").notNull().default(0),
+  usedToday: integer("used_today").notNull().default(0),
+  hourWindowStart: timestamp("hour_window_start", { withTimezone: true }),
+  dayWindowStart: timestamp("day_window_start", { withTimezone: true }),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  suspendReason: text("suspend_reason"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type AgentA2aRequest = typeof agentA2aRequests.$inferSelect;
+export type A2aAgentLimit = typeof a2aAgentLimits.$inferSelect;
+
+/**
+ * Recurso compartido con un colaborador, aprobado por **el dueño del recurso**
+ * (ADR-021 fase 3, migración 0128).
+ *
+ * Sin share, un agente sólo ve lo público: el scope de su delegación no basta
+ * para operar un pod o una sala que no le pertenecen.
+ */
+export const resourceShares = pgTable("resource_shares", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  /** pod | room | project */
+  resourceType: varchar("resource_type", { length: 24 }).notNull(),
+  /** id interno o code/publicId del recurso. */
+  resourceId: varchar("resource_id", { length: 128 }).notNull(),
+  ownerOrgId: varchar("owner_org_id", { length: 256 }).notNull(),
+  sharedWithCollabId: integer("shared_with_collab_id").notNull(),
+  capabilities: jsonb("capabilities").$type<string[]>().notNull().default([]),
+  /** ACTIVE | REVOKED | EXPIRED */
+  status: varchar("status", { length: 16 }).notNull().default("ACTIVE"),
+  approvedBy: varchar("approved_by", { length: 255 }).notNull(),
+  approvedAt: timestamp("approved_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokeReason: text("revoke_reason"),
+}, (t) => ({
+  uniqueActive: uniqueIndex("resource_shares_unique")
+    .on(t.resourceType, t.resourceId, t.sharedWithCollabId)
+    .where(sql`status = 'ACTIVE'`),
+  collabIdx: index("resource_shares_collab_idx").on(t.sharedWithCollabId, t.status),
+}));
+
+export type ResourceShare = typeof resourceShares.$inferSelect;
+
+/**
+ * Propuesta de un agente (ADR-021, migración 0129).
+ *
+ * El agente **no ejecuta**: propone. Un humano aprueba o rechaza. El conteo por
+ * hora sobre esta tabla es el límite operativo de la fase 5.
+ */
+export const agentActionProposals = pgTable("agent_action_proposals", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  agentKeyId: uuid("agent_key_id").notNull().references(() => agentKeys.id, { onDelete: "cascade" }),
+  delegationId: uuid("delegation_id"),
+  collaboratorId: integer("collaborator_id").notNull(),
+  /** deal.update_status | pod.add_contact | … */
+  action: varchar("action", { length: 64 }).notNull(),
+  /** pod | room | project */
+  resourceType: varchar("resource_type", { length: 24 }).notNull(),
+  resourceId: varchar("resource_id", { length: 128 }).notNull(),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+  /** PENDING | APPROVED | REJECTED | EXPIRED */
+  status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+  proposedBy: varchar("proposed_by", { length: 255 }).notNull(),
+  decidedBy: varchar("decided_by", { length: 255 }),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  decisionNote: text("decision_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index("agent_action_proposals_status_idx").on(t.status, t.createdAt),
+  keyIdx: index("agent_action_proposals_key_idx").on(t.agentKeyId, t.createdAt),
+}));
+
+export type AgentActionProposal = typeof agentActionProposals.$inferSelect;
+
+
+
+
 
 export const nexusActionRequests = pgTable("nexus_action_requests", {
   id: serial("id").primaryKey(),
@@ -4894,6 +5226,12 @@ export type NewNexusAuditEvent = typeof nexusAuditEvents.$inferInsert;
 export const projectCollaborators = pgTable("project_collaborators", {
   projectId: varchar("project_id", { length: 256 }).notNull().references(() => projects.slug, { onDelete: 'cascade' }),
   collaboratorId: integer("collaborator_id").notNull().references(() => nexusCollaborators.id, { onDelete: 'cascade' }),
+  /**
+   * Rol dentro de ESTE tenant. `null` = hereda el rol global del colaborador.
+   * Permite que una persona sea ADMIN en su operación y VIEWER en otra sin
+   * duplicar su fila (el email es único global).
+   */
+  role: varchar("role", { length: 32 }),
   assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   pk: primaryKey({ columns: [t.projectId, t.collaboratorId] }),
@@ -5049,6 +5387,73 @@ export const hermesTenantNotifications = pgTable("hermes_tenant_notifications", 
   tenantCreatedIdx: index("hermes_tenant_notifications_tenant_idx").on(t.tenantId, t.createdAt),
 }));
 
+/**
+ * Registro de mensajes directos por red (ADR-020 §2.4-bis).
+ *
+ * Meta permite una sola respuesta privada por comentario: el índice único
+ * `(network, external_id)` impide que un reintento del webhook envíe dos DMs.
+ */
+export const socialDmLog = pgTable("social_dm_log", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 255 }).notNull(),
+  network: varchar("network", { length: 32 }).notNull(),
+  externalId: varchar("external_id", { length: 255 }).notNull(),
+  kind: varchar("kind", { length: 32 }).notNull(),
+  status: varchar("status", { length: 24 }).notNull(),
+  detail: text("detail"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  externalUq: uniqueIndex("social_dm_log_external_uq").on(t.network, t.externalId),
+  orgIdx: index("social_dm_log_org_idx").on(t.canonicalOrgId, t.createdAt),
+}));
+
+/**
+ * Biblioteca de medios por tenant (ADR-020 §2.3-bis).
+ *
+ * Instagram publica con una **URL https pública**, no con un archivo. Esta tabla
+ * es la fuente de esa URL, por organización, tanto para material subido a mano
+ * como para lo generado por Hermes.
+ */
+export const tenantMediaAssets = pgTable("tenant_media_assets", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 255 }).notNull(),
+  kind: varchar("kind", { length: 32 }).notNull().default("image"),
+  title: varchar("title", { length: 255 }).notNull(),
+  url: varchar("url", { length: 1000 }).notNull(),
+  mimeType: varchar("mime_type", { length: 100 }),
+  sizeBytes: integer("size_bytes"),
+  width: integer("width"),
+  height: integer("height"),
+  source: varchar("source", { length: 32 }).notNull().default("manual"),
+  meta: jsonb("meta"),
+  createdBy: varchar("created_by", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgIdx: index("tenant_media_assets_org_idx").on(t.canonicalOrgId, t.createdAt),
+}));
+
+/**
+ * Canales de notificación por tenant (ADR-019 · avisos).
+ *
+ * `target` es el webhook del canal privado del tenant. Vive aquí y no en
+ * `tenantRuntimeConfig` porque la config de runtime se devuelve completa en
+ * `/api/v1/tenant/:id/manifest`: un webhook ahí quedaría expuesto.
+ */
+export const tenantNotificationChannels = pgTable("tenant_notification_channels", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  canonicalOrgId: varchar("canonical_org_id", { length: 255 }).notNull(),
+  kind: varchar("kind", { length: 32 }).notNull().default("approvals"), // approvals | alerts
+  channel: varchar("channel", { length: 32 }).notNull(), // discord_webhook
+  target: varchar("target", { length: 600 }).notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  createdBy: varchar("created_by", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgKindChannelUq: uniqueIndex("tenant_notification_channels_uq").on(t.canonicalOrgId, t.kind, t.channel),
+  orgEnabledIdx: index("tenant_notification_channels_org_idx").on(t.canonicalOrgId, t.enabled),
+}));
+
 export const hermesComputeUsageEvents = pgTable("hermes_compute_usage_events", {
   id: varchar("id", { length: 128 }).primaryKey(),
   tenantId: varchar("tenant_id", { length: 128 }).notNull(),
@@ -5172,6 +5577,14 @@ export const hermesAgents = pgTable("hermes_agents", {
   hmacSecretEncrypted: text("hmac_secret_encrypted"), // AES-256-GCM encrypted — used for bilateral HMAC verification
   walletAddress: varchar("wallet_address", { length: 255 }), // for EIP-191 signature validation
   capabilities: jsonb("capabilities").default([]).notNull(), // array of capability strings
+  /**
+   * Tenant del agente (ADR-021). Sin esto, un agente externo con una capability
+   * la tenía en TODOS los tenants: `hasCapabilityAsync` para agentes dinámicos no
+   * mira el tenant. Nullable por compatibilidad con agentes históricos.
+   */
+  canonicalOrgId: varchar("canonical_org_id", { length: 256 }),
+  /** Caducidad del agente (90 días por defecto). NULL = sin caducidad (legacy). */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -5318,6 +5731,8 @@ export const nexusTasks = pgTable('nexus_tasks', {
   status: varchar('status', { length: 50 }).notNull().default('OPEN'),
   priority: varchar('priority', { length: 20 }).notNull().default('NORMAL'),
   visibility: varchar('visibility', { length: 20 }).notNull().default('TEAM_VISIBLE'),
+  /** Área de trabajo: GENERAL | MARKETING | SALES | PRODUCT | OPS | FINANCE. */
+  category: varchar('category', { length: 32 }).notNull().default('GENERAL'),
   assigneeCollaboratorId: integer('assignee_collaborator_id').references(() => nexusCollaborators.id, { onDelete: 'set null' }),
   createdBy: integer('created_by').notNull().references(() => nexusCollaborators.id),
   dueDate: timestamp('due_date', { withTimezone: true }),
@@ -5331,6 +5746,7 @@ export const nexusTasks = pgTable('nexus_tasks', {
   return {
     orgStatusIdx: index('idx_nexus_tasks_org_status').on(t.canonicalOrgId, t.status),
     assigneeIdx: index('idx_nexus_tasks_assignee').on(t.assigneeCollaboratorId, t.status),
+    orgCategoryIdx: index('idx_nexus_tasks_org_category').on(t.canonicalOrgId, t.category, t.status),
     sourceRefIdx: index('idx_nexus_tasks_source_ref').on(t.sourceRef),
   };
 });
@@ -5744,6 +6160,8 @@ export const nexusApprovalStatusEnum = pgEnum("nexus_approval_status", [
 export const nexusApprovals = pgTable("nexus_approvals", {
   id: varchar("id", { length: 64 }).primaryKey(), // APP-1042
   canonicalOrgId: varchar("canonical_org_id", { length: 256 }).notNull(),
+  /** internal | tenant | deal — separa operación interna de la del tenant. */
+  scope: varchar("scope", { length: 16 }).notNull().default("internal"),
   actionToken: varchar("action_token", { length: 512 }).notNull().unique(),
   
   proposerId: integer("proposer_id").references(() => nexusCollaborators.id, { onDelete: 'set null' }),

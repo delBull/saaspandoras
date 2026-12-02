@@ -56,10 +56,24 @@ export class DrizzleCollaboratorRepository implements CollaboratorRepository {
     return { id: row!.id };
   }
 
-  async attachToProject(projectSlug: string, collaboratorId: number): Promise<void> {
+  /**
+   * Busca por email en TODAS las organizaciones. El email es único global: si la
+   * persona ya existe en otro tenant, no se puede insertar otra fila; hay que
+   * adjuntarla al proyecto.
+   */
+  async findByEmailGlobal(email: string): Promise<{ id: number; canonicalOrgId: string | null } | null> {
+    const [row] = await db
+      .select({ id: nexusCollaborators.id, canonicalOrgId: nexusCollaborators.canonicalOrgId })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.email, email))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async attachToProject(projectSlug: string, collaboratorId: number, role?: string): Promise<void> {
     await db
       .insert(projectCollaborators)
-      .values({ projectId: projectSlug, collaboratorId })
+      .values({ projectId: projectSlug, collaboratorId, role: role ?? null })
       .onConflictDoNothing();
   }
 

@@ -18,6 +18,16 @@ export interface TenantLeadDTO {
   estimatedValue?: number;
   lastInteractionAt?: string;
   createdAt: string;
+  /** Consentimiento para contacto comercial (LFPDPPP). */
+  consent?: boolean;
+  quality?: string;
+  lastAction?: string | null;
+  nextStep?: string | null;
+  nextStepDueAt?: string | null;
+  ownerCollaboratorId?: number | null;
+  ownerName?: string | null;
+  /** Notas libres del seguimiento (metadata.notes). */
+  notes?: string | null;
 }
 
 export interface GetPipelineResponseDTO {

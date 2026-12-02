@@ -6,7 +6,7 @@ import { eq, and } from "@saasfly/db-core";
 
 export async function GET(req: Request, { params }: { params: Promise<{ meetingId: string }> }) {
   try {
-    const authCtx = await getNexusAuthContext();
+    const authCtx = await getNexusAuthContext(req.headers);
     if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
       return NextResponse.json({ error: "No autorizado." }, { status: 401 });
     }

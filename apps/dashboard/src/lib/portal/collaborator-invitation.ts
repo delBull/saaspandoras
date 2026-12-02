@@ -43,7 +43,9 @@ export interface CollaboratorRepository {
     status: 'ACTIVE';
     expiresAt: Date;
   }): Promise<{ id: number }>;
-  attachToProject(projectSlug: string, collaboratorId: number): Promise<void>;
+  attachToProject(projectSlug: string, collaboratorId: number, role?: string): Promise<void>;
+  /** Opcional: buscar el email en todas las organizaciones (email único global). */
+  findByEmailGlobal?(email: string): Promise<{ id: number; canonicalOrgId: string | null } | null>;
   listByOrganization(organizationId: string): Promise<Omit<CollaboratorRecord, 'projects'>[]>;
   listProjects(collaboratorId: number): Promise<string[]>;
 }
@@ -119,6 +121,8 @@ export class CollaboratorInvitationService {
     role: InvitableRole;
     expiresAt: string;
     emailSent: boolean;
+    /** `true` si la persona ya existía y sólo se le dio acceso a este tenant. */
+    attachedOnly?: boolean;
   }> {
     const email = (params.email ?? '').trim().toLowerCase();
     const name = (params.name ?? '').trim();
@@ -166,6 +170,26 @@ export class CollaboratorInvitationService {
 
     const now = this.clock();
     const expiresAt = new Date(now.getTime() + ttlDays * 24 * 60 * 60 * 1000);
+
+    /**
+     * El email es único global en `nexus_collaborators`. Si la persona ya existe
+     * en otro tenant, insertarla falla; el camino correcto es adjuntarla a este
+     * proyecto (`project_collaborators`) conservando su credencial.
+     */
+    const globalExisting = await this.repo.findByEmailGlobal?.(email);
+    if (globalExisting && globalExisting.canonicalOrgId !== params.organizationId) {
+      await this.repo.attachToProject(params.organizationSlug, globalExisting.id, role);
+      return {
+        collaboratorId: globalExisting.id,
+        email,
+        role: role as InvitableRole,
+        expiresAt: expiresAt.toISOString(),
+        // No se emite credencial nueva: la persona ya tiene acceso al ecosistema.
+        emailSent: false,
+        attachedOnly: true,
+      };
+    }
+
     const token = this.newToken();
 
     const created = await this.repo.create({
@@ -179,7 +203,7 @@ export class CollaboratorInvitationService {
     });
 
     try {
-      await this.repo.attachToProject(params.organizationSlug, created.id);
+      await this.repo.attachToProject(params.organizationSlug, created.id, role);
     } catch (error) {
       // Sin pertenencia no hay acceso: se propaga para que el llamador lo vea.
       throw new InvitationError(

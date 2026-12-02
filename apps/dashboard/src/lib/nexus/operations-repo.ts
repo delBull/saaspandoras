@@ -2,7 +2,7 @@ import { db } from '@saasfly/db';
 import { nexusTasks, nexusApprovals, nexusIncidents, nexusCollaborators } from '@saasfly/db/schema';
 import { eq, desc, and } from "@saasfly/db-core";
 
-export async function getTasks(canonicalOrgId: string, assigneeCollaboratorId?: number) {
+export async function getTasks(canonicalOrgId: string, assigneeCollaboratorId?: number, category?: string) {
   const query = db
     .select({
       id: nexusTasks.id,
@@ -12,6 +12,7 @@ export async function getTasks(canonicalOrgId: string, assigneeCollaboratorId?: 
       status: nexusTasks.status,
       priority: nexusTasks.priority,
       visibility: nexusTasks.visibility,
+      category: nexusTasks.category,
       assigneeCollaboratorId: nexusTasks.assigneeCollaboratorId,
       assigneeName: nexusCollaborators.name,
       assigneeEmail: nexusCollaborators.email,
@@ -25,20 +26,33 @@ export async function getTasks(canonicalOrgId: string, assigneeCollaboratorId?: 
     .from(nexusTasks)
     .leftJoin(nexusCollaborators, eq(nexusTasks.assigneeCollaboratorId, nexusCollaborators.id))
     .where(
-      assigneeCollaboratorId
-        ? and(eq(nexusTasks.canonicalOrgId, canonicalOrgId), eq(nexusTasks.assigneeCollaboratorId, assigneeCollaboratorId))
-        : eq(nexusTasks.canonicalOrgId, canonicalOrgId)
+      and(
+        eq(nexusTasks.canonicalOrgId, canonicalOrgId),
+        assigneeCollaboratorId ? eq(nexusTasks.assigneeCollaboratorId, assigneeCollaboratorId) : undefined,
+        // Filtro por área: marketing, ventas, producto, operación…
+        category ? eq(nexusTasks.category, category.toUpperCase()) : undefined,
+      ),
     )
     .orderBy(desc(nexusTasks.createdAt));
 
   return query;
 }
 
-export async function getApprovals(canonicalOrgId: string) {
+/**
+ * Aprobaciones de una organización, por **ámbito**.
+ *
+ * `internal` = operación de Pandora's (accesos, agentes, deal pods).
+ * `tenant`   = media y publicaciones del tenant (Growth OS del tenant).
+ * `deal`     = NDA/POF/OM de un deal pod.
+ */
+export async function getApprovals(
+  canonicalOrgId: string,
+  scope: 'internal' | 'tenant' | 'deal' = 'internal',
+) {
   return db
     .select()
     .from(nexusApprovals)
-    .where(eq(nexusApprovals.canonicalOrgId, canonicalOrgId))
+    .where(and(eq(nexusApprovals.canonicalOrgId, canonicalOrgId), eq(nexusApprovals.scope, scope)))
     .orderBy(desc(nexusApprovals.createdAt));
 }
 

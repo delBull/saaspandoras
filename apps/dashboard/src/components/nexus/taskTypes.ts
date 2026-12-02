@@ -19,6 +19,8 @@ export interface TaskItem {
   week: string;
   title: string;
   category: 'IP & Trademarks' | 'Legal & Corporate' | 'Tech & Data Room' | 'Operaciones' | 'Marketing & Media' | 'Finanzas';
+  /** Área de trabajo real (`nexus_tasks.category`): GENERAL | MARKETING | DEVELOPER | … */
+  area?: string;
   priority: 'HIGH' | 'MEDIUM' | 'LOW';
   completed: boolean;
   dueDate: string;

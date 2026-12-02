@@ -14,11 +14,12 @@ import { projects, whatsappMessages, nexusCollaborators } from '@saasfly/db/sche
 import { eq } from "@saasfly/db-core";
 import { HumanHandoffProtocol } from '@saasfly/hermes-core';
 import { InteractionRouter } from '@saasfly/hermes-core';
-import { sendWhatsAppMessage } from '@saasfly/shared';
+import { sendWhatsAppMessage, whatsappInboundRateLimiter } from '@saasfly/shared';
 import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskPhoneNumber } from '@saasfly/shared';
 import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
-import { buildContactContextBlock, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
+import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
+import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
 export interface WhatsAppIncomingMessage {
   from: string;
@@ -334,6 +335,23 @@ export class WhatsAppDispatcher {
       return { status: 'duplicate_ignored', handled: true, target: 'pandoras_acquisition' };
     }
 
+    // ── 0.8. Cyber Security: Inbound Rate Limit (per phone, per minute) ─────
+    // Enforced after dedupe so Meta retries never consume budget. The limit comes
+    // from the channel contract (CHANNEL_CONFIGS.WHATSAPP), not from the prompt:
+    // flooding the number must not translate into unbounded LLM spend.
+    try {
+      const withinBudget = await whatsappInboundRateLimiter.isAllowed(`wa:${cleanPhone}`);
+      if (!withinBudget) {
+        console.warn(`🛑 [WhatsAppDispatcher] RATE LIMIT: ${maskPhoneNumber(phone)} exceeded inbound messages per minute. Dropping.`);
+        return { status: 'rate_limited', handled: true, target: 'pandoras_acquisition' };
+      }
+    } catch (rlErr) {
+      // Fail-open on limiter infrastructure failure: losing a legitimate customer
+      // message is worse than absorbing spam, and the dedupe + atomic claim still
+      // guarantee single processing.
+      console.warn('[WhatsAppDispatcher] Rate limiter unavailable, continuing:', rlErr);
+    }
+
     try {
       // Atomic Inbound Claim: INSERT with unique constraint on incoming_wamid.
       // Winner-take-all: only the first concurrent request successfully claims the record.
@@ -464,13 +482,26 @@ export class WhatsAppDispatcher {
           throw bindErr;
         }
 
+        /**
+         * Si quien escribe es un colaborador, Hermes recibe su contexto operativo
+         * (pendientes, agentes, agenda, actividad) en el mismo bloque de sistema que
+         * usa Nexus in-app. Sin esto tenía que preguntarle quién era.
+         */
+        const dossierTenant = resolvedInterlocutor?.collaboratorId
+          ? await buildCollaboratorDossier({
+              collaboratorId: resolvedInterlocutor.collaboratorId,
+              email: resolvedInterlocutor.email ?? null,
+              canonicalOrgId: tenant.slug,
+            })
+          : null;
+
         const runtimeResponse = await runtime.respond({
           organizationId: tenant.slug,
           conversationId,
           message: {
             id: messageId,
             role: 'USER',
-            content: messageText,
+            content: dossierTenant ? withDossier(messageText, dossierTenant) : messageText,
             createdAt: new Date(),
           },
           controlPlaneContext: {
@@ -601,10 +632,25 @@ export class WhatsAppDispatcher {
         throw bindErr;
       }
 
-      // Contexto de la ficha del pod: viaja en el turno, no en el knowledge global.
-      const messageForRuntime = podContact
-        ? `${buildContactContextBlock(podContact)}\n\n${messageText}`
-        : messageText;
+      // Contexto del turno (no knowledge global):
+      //  · jefe → directorio de contactos de pods (para responder "¿tienes a Luis?")
+      //  · contacto de pod → su propia ficha
+      const directorio = isBoss ? await buildPodContactsDirectory('pandoras') : '';
+      const ficha = podContact ? buildContactContextBlock(podContact) : '';
+      const dossierPlatform = resolvedInterlocutor?.collaboratorId
+        ? await buildCollaboratorDossier({
+            collaboratorId: resolvedInterlocutor.collaboratorId,
+            email: resolvedInterlocutor.email ?? null,
+            canonicalOrgId: 'pandoras',
+          })
+        : null;
+
+      const messageForRuntime = [
+        directorio,
+        ficha,
+        dossierPlatform?.text ? `[CONTEXTO DEL OPERADOR — Nexus]\n${dossierPlatform.text}` : '',
+        messageText,
+      ].filter(Boolean).join('\n\n');
 
       const runtimeResponse = await runtime.respond({
         organizationId: 'pandoras',

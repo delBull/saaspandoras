@@ -3,6 +3,7 @@ import { db } from "@saasfly/db";
 import { nexusDealAccessRequests, nexusDealPods, nexusDealRooms, nexusOutreachLinks } from "@saasfly/db/schema";
 import { and, desc, eq } from "@saasfly/db-core";
 import { sendEmail } from "@saasfly/shared";
+import { appBaseUrl } from "@/lib/nexus/app-url";
 import {
   KIND_LABEL,
   addSigners,
@@ -27,7 +28,6 @@ import {
 
 const OPS_EMAIL = process.env.DEAL_OPS_EMAIL ?? "aztecaz@pandoras.finance";
 const FROM = process.env.RESEND_FROM_EMAIL ?? "Pandora's Group <hello@pandoras.finance>";
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://nexus.pandoras.finance";
 
 export function hashIp(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -371,21 +371,37 @@ export async function decideAccessRequest(params: {
 
   // 2. Enlace personal
   const token = generateDealToken(room.id, room.publicId, request.email);
-  const magicUrl = `${BASE_URL}/deal/${room.publicId}?token=${encodeURIComponent(token)}&src=${encodeURIComponent(request.srcCode ?? "")}`;
+  const magicUrl = `${appBaseUrl()}/deal/${room.publicId}?token=${encodeURIComponent(token)}&src=${encodeURIComponent(request.srcCode ?? "")}`;
 
   let magicSent = false;
   try {
-    await sendDealMagicLink({
+    // El proveedor devuelve `{ success, error }`. Antes se ignoraba y se marcaba
+    // "enlace enviado" aunque Resend respondiera 401: el operador creía que el
+    // inversionista tenía el acceso y no lo tenía. Ahora se exige un envío real.
+    const sent = await sendDealMagicLink({
       to: request.email,
       firstName: request.name?.split(" ")[0] ?? request.email.split("@")[0],
       dealKindLabel: KIND_LABEL[room.kind] ?? room.kind,
       counterparty: room.counterparty,
       publicUrl: magicUrl,
     });
+    if (!sent || sent.success !== true) {
+      throw new Error(sent?.error ?? "el proveedor de correo no confirmó el envío");
+    }
     await markMagicSent(room.id, request.email);
     magicSent = true;
   } catch (error) {
     console.error("[deal-access] no se pudo enviar el magic link:", error);
+  }
+
+  // Un pitch deja de ser borrador cuando se abre al primer prospecto. Los
+  // contratos conservan su ciclo (PROPOSAL_SENT → … → SIGNED).
+  if (room.signatureRequired === false && room.status === "DRAFT") {
+    await db
+      .update(nexusDealRooms)
+      .set({ status: "PUBLISHED", updatedAt: new Date() })
+      .where(eq(nexusDealRooms.id, room.id));
+    await appendAudit(room.id, params.actor, "Room published", "Documento de lectura abierto al primer prospecto");
   }
 
   await db

@@ -33,7 +33,15 @@ if (typeof process !== "undefined" && typeof window === "undefined") {
 import { WhatsAppAdapter } from '../channels/adapters/whatsapp-adapter';
 import type { NexusProvisionStatus } from '@saasfly/db-core';
 
-const TOKEN_EXPIRY_HOURS = 24;
+/**
+ * Dos vidas distintas, a propósito:
+ *  - el ENLACE del correo es un bearer de un solo uso: corto (24 h) para que un
+ *    correo filtrado no sirva durante días;
+ *  - la SESIÓN que queda tras canjearlo no es un enlace: sirve para trabajar. Con
+ *    24 h el operador tenía que pedir enlace cada día (nos pasó con Pablo).
+ */
+const MAGIC_LINK_EXPIRY_HOURS = 24;
+export const SESSION_EXPIRY_HOURS = 168; // 7 días
 const NEXUS_BASE_URL = process.env.NEXT_PUBLIC_NEXUS_URL || 'https://nexus.pandoras.finance';
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || process.env.NEXUS_ADMIN_EMAIL || '')
@@ -117,7 +125,7 @@ export async function createOrUpdateCollaborator(
 ): Promise<{ collaborator: CollaboratorDTO; magicLink: string }> {
   const rawToken = generateToken();
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-  const expiresAt = new Date(Date.now() + TOKEN_EXPIRY_HOURS * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + MAGIC_LINK_EXPIRY_HOURS * 60 * 60 * 1000);
 
   // Provisioning policy: brand-new collaborators default to PENDING so no magic
   // link auto-grants access. Elevated roles (SUPER_ADMIN/ADMIN) are explicit
@@ -198,7 +206,7 @@ export async function sendCollaboratorMagicLink(
         branding,
         magicUrl: magicLink,
         portalName: "Pandora's Nexus · Sovereign Plane",
-        expirationMinutes: TOKEN_EXPIRY_HOURS * 60,
+        expirationMinutes: MAGIC_LINK_EXPIRY_HOURS * 60,
       },
     });
 
@@ -309,6 +317,38 @@ export async function revokeCollaboratorSessionToken(rawToken: string): Promise<
  *
  * Devuelve null si el token no es canjeable (inválido, expirado, ya usado o revocado).
  */
+/**
+ * Emite una sesión nueva para un colaborador **sin** pedirle el token anterior.
+ *
+ * Caso de uso: el TMA autentica por Telegram (identidad ya probada por el bot),
+ * así que no hay token que canjear. Antes se guardaba en la cookie el `token`
+ * *hasheado* de la base, que `getNexusAuthContext` volvía a hashear: todas las
+ * llamadas del TMA respondían 401 aunque el login "funcionara".
+ *
+ * Efecto colateral: invalida la sesión web previa de esa persona (una sola
+ * sesión activa por colaborador). Se acepta hasta que exista tabla de sesiones.
+ */
+export async function issueCollaboratorSessionToken(
+  collaboratorId: number,
+  options: { ttlHours?: number } = {}
+): Promise<{ sessionToken: string; expiresAt: Date } | null> {
+  if (!Number.isInteger(collaboratorId) || collaboratorId <= 0) return null;
+
+  const ttlHours = options.ttlHours ?? SESSION_EXPIRY_HOURS;
+  const sessionToken = generateToken();
+  const sessionHash = crypto.createHash('sha256').update(sessionToken).digest('hex');
+  const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+
+  const [updated] = await db
+    .update(nexusCollaborators)
+    .set({ token: sessionHash, expiresAt, lastAccessAt: new Date() })
+    .where(eq(nexusCollaborators.id, collaboratorId))
+    .returning({ id: nexusCollaborators.id });
+
+  if (!updated) return null;
+  return { sessionToken, expiresAt };
+}
+
 export async function rotateCollaboratorSessionToken(
   rawToken: string,
   options: { ttlHours?: number } = {}
@@ -316,7 +356,7 @@ export async function rotateCollaboratorSessionToken(
   if (!rawToken) return null;
 
   const now = new Date();
-  const ttlHours = options.ttlHours ?? TOKEN_EXPIRY_HOURS;
+  const ttlHours = options.ttlHours ?? SESSION_EXPIRY_HOURS;
   const presentedHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   const sessionToken = generateToken();
   const sessionHash = crypto.createHash('sha256').update(sessionToken).digest('hex');

@@ -4,10 +4,14 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { removeCollaborator, requireNexusAdmin } from '@saasfly/hermes-core';
+import {
+  removeCollaborator,
+  requireNexusAdmin,
+  assertCanManageCollaborator,
+} from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
-import { users } from '@saasfly/db/schema';
-import { eq } from "@saasfly/db-core";
+import { users, nexusCollaborators } from '@saasfly/db/schema';
+import { and, eq } from "@saasfly/db-core";
 
 function getCorsHeaders(req: NextRequest) {
   const origin = req.headers.get('origin') || '*';
@@ -58,6 +62,31 @@ export async function DELETE(req: NextRequest) {
     const { getNexusAuthContext } = await import('@saasfly/shared');
     const auth = await getNexusAuthContext(req.headers);
     const orgId = auth.canonicalOrgId || 'pandoras';
+
+    // Borrar a alguien es la forma más rápida de quedarse con la cuenta:
+    // nadie se borra a sí mismo ni a un par o superior.
+    const [target] = await db
+      .select({ email: nexusCollaborators.email, role: nexusCollaborators.role })
+      .from(nexusCollaborators)
+      .where(and(
+        eq(nexusCollaborators.email, cleanEmail),
+        eq(nexusCollaborators.canonicalOrgId, orgId)
+      ))
+      .limit(1);
+
+    if (target) {
+      const guard = assertCanManageCollaborator(
+        {
+          email: auth.email ?? null,
+          role: auth.role ?? null,
+          permissions: (auth.permissions ?? {}) as unknown as Record<string, boolean | undefined>,
+        },
+        target,
+      );
+      if (!guard.ok) {
+        return NextResponse.json({ error: guard.code, message: guard.message }, { status: 403, headers: cors });
+      }
+    }
 
     const removed = await removeCollaborator(cleanEmail, orgId);
     return NextResponse.json({ ok: true, removed }, { headers: cors });

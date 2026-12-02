@@ -4,7 +4,7 @@ import { db } from "@saasfly/db-core";
 import { meetings } from "@saasfly/db-core";
 import { eq } from "@saasfly/db-core";
 import { SovereignMeetClient } from "@/components/meet/SovereignMeetClient";
-import { getNexusAuthContext } from "@saasfly/shared";
+import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { resolveParticipantJoin } from "@/lib/meet/participant-join";
 
 export const metadata: Metadata = {
@@ -68,7 +68,7 @@ export default async function MeetPage({
         // Non-fatal — we proceed with default orgId
     }
 
-    const authCtx = await getNexusAuthContext();
+    const authCtx = await getNexusAuth('NEXUS');
     
     // Asistencia: el link personal del email (?p=<joinToken>) identifica al invitado
     // y marca `joined_at` una sola vez. Es la única fuente de verdad de asistencia.

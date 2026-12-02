@@ -42,6 +42,7 @@ export function mapNexusRoleToPortalRole(role: string | null | undefined): Porta
       return 'owner';
     case 'ADMIN':
     case 'SUPER_ADMIN':
+    case 'TENANT_ADMIN':
       return 'admin';
     case 'OPERATOR':
     case 'COLLABORATOR':

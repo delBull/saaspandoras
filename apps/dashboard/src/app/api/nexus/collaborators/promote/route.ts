@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireNexusAdmin } from '@saasfly/hermes-core';
+import {
+  requireNexusAdmin,
+  assertCanManageCollaborator,
+  assertCanGrantRole,
+} from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
 import { nexusCollaborators } from '@saasfly/db/schema';
 import { eq } from "@saasfly/db-core";
@@ -35,6 +39,34 @@ export async function POST(req: NextRequest) {
     const { and } = await import('@saasfly/db-core');
     const auth = await getNexusAuthContext(req.headers);
     const orgId = auth.canonicalOrgId || 'pandoras';
+
+    // Promover también es conceder autoridad: mismas reglas que el PATCH.
+    const [target] = await db
+      .select({ email: nexusCollaborators.email, role: nexusCollaborators.role })
+      .from(nexusCollaborators)
+      .where(and(
+        eq(nexusCollaborators.email, email.toLowerCase()),
+        eq(nexusCollaborators.canonicalOrgId, orgId)
+      ))
+      .limit(1);
+
+    if (!target) {
+      return NextResponse.json({ error: 'Collaborator not found in this organization' }, { status: 404, headers: cors });
+    }
+
+    const actor = {
+      email: auth.email ?? null,
+      role: auth.role ?? null,
+      permissions: (auth.permissions ?? {}) as unknown as Record<string, boolean | undefined>,
+    };
+    for (const guard of [
+      assertCanManageCollaborator(actor, target),
+      assertCanGrantRole(actor, 'ADMIN'),
+    ]) {
+      if (!guard.ok) {
+        return NextResponse.json({ error: guard.code, message: guard.message }, { status: 403, headers: cors });
+      }
+    }
 
     const [updated] = await db.update(nexusCollaborators)
       .set({ role: 'ADMIN' })

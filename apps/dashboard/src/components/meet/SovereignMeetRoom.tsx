@@ -6,6 +6,7 @@ import { ChevronUp, ChevronDown, Loader2, MonitorPlay, PhoneOff, X, BookOpen, No
 import { findPresentation } from "@/lib/nexus/presentations-catalog";
 import { MeetClosedScreen } from "./MeetClosedScreen";
 import { shortMeetingPath, shareOrCopyMeeting } from "@/lib/meet/meeting-links";
+import { HoverTips } from "@/components/ui/hover-tips";
 
 interface SovereignMeetRoomProps {
     roomName: string; // JaaS room name — appId prefix is added internally
@@ -272,7 +273,11 @@ export function SovereignMeetRoom({
         const startPolling = () => {
             if (interval || cancelled) return;
             void pollOnce();
-            interval = setInterval(pollOnce, PRESENTATION_POLL_MS);
+            // Sólo cuando el fallback hace falta y la pestaña está visible.
+            interval = setInterval(() => {
+                if (typeof document !== 'undefined' && document.hidden) return;
+                void pollOnce();
+            }, PRESENTATION_POLL_MS);
         };
 
         // Estado inicial + meta del deck (el SSE solo transporta cambios de slide).
@@ -782,6 +787,7 @@ export function SovereignMeetRoom({
             {/* Host dock vertical: no cubre la parte superior del deck */}
             {isHost && !loading && !frameError && (
                 <div className="absolute left-2 top-1/2 z-30 -translate-y-1/2 sm:left-3">
+                <HoverTips side="right">
                     {dockOpen ? (
                         <div className="flex max-h-[82vh] w-[3.6rem] flex-col items-stretch gap-1.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-1.5 shadow-2xl backdrop-blur-md">
                             <div className="flex w-full items-center justify-between px-1">
@@ -792,7 +798,7 @@ export function SovereignMeetRoom({
                                     type="button"
                                     onClick={() => setDockOpen(false)}
                                     className="text-zinc-500 hover:text-white"
-                                    title="Ocultar controles"
+                                    data-tip="Ocultar controles"
                                     aria-label="Ocultar controles"
                                 >
                                     <PanelLeftClose className="h-4 w-4" />
@@ -806,7 +812,7 @@ export function SovereignMeetRoom({
                                         disabled={deckBusy || meetingEnded}
                                         onClick={() => updateDeck({ open: !deckState.open, slide: safeSlide })}
                                         className="flex w-full items-center justify-center gap-2 rounded-lg border border-lime-400/50 bg-lime-500 px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-black transition-colors hover:bg-lime-400 disabled:opacity-50 justify-center px-2"
-                                        title={deckState.open ? "Ocultar deck para todos" : "Presentar deck para todos"}
+                                        data-tip={deckState.open ? "Ocultar deck para todos" : "Presentar deck para todos"}
                                     >
                                         <MonitorPlay className="h-4 w-4 shrink-0" />
                                         <span className="hidden">
@@ -821,7 +827,7 @@ export function SovereignMeetRoom({
                                                 disabled={deckBusy || safeSlide === 0}
                                                 onClick={() => updateDeck({ slide: Math.max(safeSlide - 1, 0) })}
                                                 className="rounded-md p-1.5 text-white hover:bg-white/10 disabled:opacity-40"
-                                                title="Slide anterior"
+                                                data-tip="Slide anterior"
                                             >
                                                 <ChevronUp className="h-4 w-4" />
                                             </button>
@@ -833,7 +839,7 @@ export function SovereignMeetRoom({
                                                 disabled={deckBusy || safeSlide >= maxSlideIndex}
                                                 onClick={() => updateDeck({ slide: Math.min(safeSlide + 1, maxSlideIndex) })}
                                                 className="rounded-md p-1.5 text-white hover:bg-white/10 disabled:opacity-40"
-                                                title="Slide siguiente"
+                                                data-tip="Slide siguiente"
                                             >
                                                 <ChevronDown className="h-4 w-4" />
                                             </button>
@@ -857,7 +863,7 @@ export function SovereignMeetRoom({
                                             ? "border-red-400/60 bg-red-500/30 text-red-100"
                                             : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/10 hover:text-white"
                                     }`}
-                                    title={
+                                    data-tip={
                                         recording
                                             ? "Detener grabación. El audio se sube solo para generar el resumen."
                                             : "Grabar la reunión (comparte la pestaña con audio) para la minuta"
@@ -870,7 +876,7 @@ export function SovereignMeetRoom({
                                             {String(recordSeconds % 60).padStart(2, "0")}
                                         </span>
                                     ) : (
-                                        <span className="hidden">Grabar</span>
+                                        <span className="text-[9px]">Grabar</span>
                                     )}
                                 </button>
                             )}
@@ -887,7 +893,7 @@ export function SovereignMeetRoom({
                                         ? "border-emerald-400/50 bg-emerald-500/30 text-emerald-100"
                                         : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/10 hover:text-white"
                                 }`}
-                                title="Minuta y grabación (solo host)"
+                                data-tip="Minuta y grabación (solo host)"
                             >
                                 <ClipboardList className="h-3.5 w-3.5 shrink-0" />
                                 <span className="hidden">Minuta</span>
@@ -905,7 +911,7 @@ export function SovereignMeetRoom({
                                         ? "border-sky-400/50 bg-sky-500/30 text-sky-100"
                                         : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/10 hover:text-white"
                                 }`}
-                                title="Contexto de la sesión (solo host)"
+                                data-tip="Contexto de la sesión (solo host)"
                             >
                                 <NotebookPen className="h-3.5 w-3.5 shrink-0" />
                                 <span className="hidden">Contexto</span>
@@ -924,7 +930,7 @@ export function SovereignMeetRoom({
                                             ? "border-purple-400/50 bg-purple-500/30 text-purple-100"
                                             : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/10 hover:text-white"
                                     }`}
-                                    title="Guión del presentador"
+                                    data-tip="Guión del presentador"
                                 >
                                     <BookOpen className="h-3.5 w-3.5 shrink-0" />
                                     <span className="hidden">Guión</span>
@@ -950,7 +956,7 @@ export function SovereignMeetRoom({
                                     }
                                 }}
                                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2 text-[10px] font-mono uppercase tracking-wider text-zinc-300 transition-colors hover:bg-white/10 hover:text-white justify-center px-2"
-                                title="Copiar enlace genérico de la sala"
+                                data-tip="Copiar enlace genérico de la sala"
                             >
                                 {linkCopied ? (
                                     <Check className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -975,7 +981,7 @@ export function SovereignMeetRoom({
                                     }
                                 }}
                                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-2 text-[10px] font-mono uppercase tracking-wider text-amber-200 transition-colors hover:bg-amber-500/20 justify-center px-2"
-                                title="Silenciar a todos. Para bloquear el auto-desmuteo, usa el diálogo nativo de Jitsi (Mute everyone → desmarcar 'Permitir que se desmuteen')."
+                                data-tip="Silenciar a todos. Para bloquear el auto-desmuteo, usa el diálogo nativo de Jitsi (Mute everyone → desmarcar 'Permitir que se desmuteen')."
                             >
                                 <MicOff className="h-3.5 w-3.5 shrink-0" />
                                 <span className="hidden">Silenciar</span>
@@ -987,7 +993,7 @@ export function SovereignMeetRoom({
                                     disabled={ending || meetingEnded}
                                     onClick={() => setShowEndConfirm(true)}
                                     className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600/90 px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-500 disabled:opacity-50 justify-center px-2"
-                                    title="Finaliza la reunión y encola el seguimiento por email"
+                                    data-tip="Finaliza la reunión y encola el seguimiento por email"
                                 >
                                     <PhoneOff className="h-4 w-4 shrink-0" />
                                     <span className="hidden">
@@ -1001,12 +1007,13 @@ export function SovereignMeetRoom({
                             type="button"
                             onClick={() => setDockOpen(true)}
                             className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-black/55 text-zinc-300 shadow-xl backdrop-blur-md transition-colors hover:text-white"
-                            title="Mostrar controles"
+                            data-tip="Mostrar controles"
                             aria-label="Mostrar controles"
                         >
                             <PanelLeftOpen className="h-4 w-4" />
                         </button>
                     )}
+                </HoverTips>
                 </div>
             )}
 
@@ -1331,6 +1338,51 @@ export function SovereignMeetRoom({
                                 Finalizar
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/*
+              Grabación visible. Antes sólo existía un icono diminuto en la barra, así
+              que las reuniones terminaban sin audio y sin minuta. El navegador exige
+              un gesto del usuario para capturar la pestaña, así que no se puede
+              arrancar sola: este aviso la deja a un clic.
+            */}
+            {isHost && !recording && !meetingEnded && !exitState && (
+                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                    <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-lime-500/25 bg-zinc-950/85 px-3 py-2 shadow-xl backdrop-blur">
+                        <Mic className="h-4 w-4 shrink-0 text-lime-300" />
+                        <p className="min-w-0 flex-1 text-[11px] leading-snug text-zinc-300">
+                            Esta sesión no se está grabando. Graba el audio para que Hermes arme el resumen y las tareas.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void startRecording()}
+                            className="shrink-0 rounded-lg border border-lime-500/40 bg-lime-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25"
+                        >
+                            Grabar ahora
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {recording && !meetingEnded && !exitState && (
+                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                    <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-red-500/40 bg-zinc-950/90 px-3 py-1.5 shadow-xl backdrop-blur">
+                        <span className="relative flex h-2 w-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-70" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                        </span>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-red-200">
+                            Grabando {Math.floor(recordSeconds / 60)}:{String(recordSeconds % 60).padStart(2, "0")}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={stopRecording}
+                            className="rounded-md border border-white/15 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-zinc-300 hover:bg-white/10"
+                        >
+                            Detener
+                        </button>
                     </div>
                 </div>
             )}

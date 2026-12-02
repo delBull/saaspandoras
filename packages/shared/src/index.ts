@@ -46,6 +46,7 @@ export * from './marketing/bot-engine';
 export * from './marketing/identity-resolver';
 export * from './mesh/setup-progress.service';
 export * from './nexus/nexus-rbac';
+export * from './nexus/a2a-capabilities';
 export * from './nexus/nexus-team-notification-dispatcher';
 export * from './phase-utils';
 export * from './platform/organization-sdk';

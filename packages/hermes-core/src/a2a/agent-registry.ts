@@ -30,6 +30,14 @@ export class AgentRegistry {
       endpoint: process.env.SOFIA_BRIDGE_WEBHOOK_URL || 'https://bullss-mac-mini.taild7a2e2.ts.net/api/v1/sofia/a2a/webhook',
       protocolVersion: '1.1',
       status: 'ACTIVE',
+      /**
+       * Sofía es la asistente personal del Fundador (decisión explícita de Marco,
+       * 24 nov 2026): puede LEER knowledge hasta SECRET, además de contactos y
+       * deals, a través del puente A2A firmado. No obtiene escritura: las
+       * lecturas se auditan y el techo se puede bajar por env sin redeploy de código.
+       * `A2A_SOFIA_MAX_CLEARANCE=PUBLIC|...|CONFIDENTIAL` reduce el alcance.
+       */
+      maxClearance: (process.env.A2A_SOFIA_MAX_CLEARANCE || 'SECRET').toUpperCase() as any,
       allowedCapabilities: [
         // Hermes capabilities Sofia can invoke
         'hermes.status.read',
@@ -39,6 +47,9 @@ export class AgentRegistry {
         'hermes.artifact.share',
         'hermes.artifact.request',
         'hermes.escalation.create',
+        // Lectura gobernada de la operación del Fundador
+        'hermes.contacts.read',
+        'hermes.deals.read',
         // Media Co capabilities Sofia provides to Hermes
         'media.plan',
         'media.create',
@@ -54,6 +65,28 @@ export class AgentRegistry {
         'research.web.search',
         'research.report.create',
         'editorial.article.create',
+      ],
+    });
+
+    // 🗣️ COMMUNITY — S'Narai Manager (Orca Bot)
+    //
+    // Propone, no ejecuta: sus capacidades crean aprobaciones. La publicación la
+    // hace el bot de Discord tras la aprobación humana (ADR-019).
+    const communityWallet = (process.env.COMMUNITY_AGENT_WALLET || '').toLowerCase();
+    this.registry.set('community', {
+      agentId: 'community',
+      displayName: "S'Narai Manager (Community)",
+      organizationId: 'snarai',
+      role: 'EXTERNAL_DELEGATE',
+      walletAddress: communityWallet,
+      endpoint: process.env.COMMUNITY_BOT_WEBHOOK_URL || '',
+      protocolVersion: '1.1',
+      // Fail-closed: sin wallet registrada el agente no puede autenticarse.
+      status: communityWallet ? 'ACTIVE' : 'MAINTENANCE',
+      allowedCapabilities: [
+        'community.report',
+        'community.plan_week',
+        'community.publish_post',
       ],
     });
 
@@ -106,7 +139,9 @@ export class AgentRegistry {
 
       const [dbAgent] = await db.select().from(hermesAgents).where(eq(hermesAgents.agentId, agentId)).limit(1);
       
-      if (dbAgent && dbAgent.isActive) {
+      // Caducidad: un agente vencido es tan inválido como uno revocado.
+      const notExpired = !dbAgent?.expiresAt || new Date(dbAgent.expiresAt).getTime() > Date.now();
+      if (dbAgent && dbAgent.isActive && notExpired) {
         return {
           agentId: dbAgent.agentId as AgentId,
           displayName: dbAgent.name,
@@ -116,7 +151,8 @@ export class AgentRegistry {
           endpoint: '', // Optional for dynamic clients that only call in
           protocolVersion: '1.1',
           status: 'ACTIVE',
-          allowedCapabilities: dbAgent.capabilities as string[],
+          allowedCapabilities: (dbAgent.capabilities as string[] | null) ?? [],
+          canonicalOrgId: dbAgent.canonicalOrgId ?? null,
         };
       }
     } catch (err) {

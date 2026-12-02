@@ -15,11 +15,12 @@ export async function GET(req: Request) {
   try {
     const authCtx = await getNexusAuthContext(new Headers(req.headers));
 
-    if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
+    if (!authCtx.isAuthenticated || !authCtx.collaboratorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { canonicalOrgId, collaboratorId } = authCtx;
+    const { collaboratorId } = authCtx;
+    const canonicalOrgId = authCtx.canonicalOrgId ?? 'pandoras';
 
     // We select ASSIGNED_TO_ME or (UNASSIGNED and TEAM_VISIBLE and OPEN)
     const tasksQuery = await db
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   try {
     const authCtx = await getNexusAuthContext(new Headers(req.headers));
 
-    if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
+    if (!authCtx.isAuthenticated || !authCtx.collaboratorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -77,7 +78,7 @@ export async function POST(req: Request) {
     }
 
     const [newTask] = await db.insert(nexusTasks).values({
-      canonicalOrgId: authCtx.canonicalOrgId,
+      canonicalOrgId: authCtx.canonicalOrgId ?? 'pandoras',
       title,
       description: description || null,
       priority: priority || 'NORMAL',

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appBaseUrl } from "@/lib/nexus/app-url";
 import { getRoomByPublicId, markMagicSent } from "@saasfly/nexus-deals-sdk";
 import { generateDealToken } from "@saasfly/nexus-deals-sdk";
 import { sendDealMagicLink } from "@saasfly/nexus-deals-sdk";
@@ -7,7 +8,7 @@ import { KIND_LABEL } from "@saasfly/nexus-deals-sdk";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://dash.pandoras.finance";
+
 
 // Simple rate-limit en memoria (edge-friendly).
 // NOTA: en serverless, el state se resetea por cold start y no se comparte
@@ -50,7 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
     }
 
     const token = generateDealToken(room.id, room.publicId, cleanEmail);
-    const magicUrl = `${BASE_URL}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
+    const magicUrl = `${appBaseUrl()}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
 
     try {
       await sendDealMagicLink({

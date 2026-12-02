@@ -1,21 +1,53 @@
-import { DashApi } from '@/lib/dash-api';
+import {
+  loadTenantPipeline,
+  tenantOwnerOptions,
+  tenantPodOptions,
+  type TenantPipeline,
+} from '@/lib/growth/pipeline-data';
+import { LeadControls } from './LeadControls';
+import { resolveGrowthActorFromRequest } from '@/lib/growth/tenant-actor';
 import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
 
 export default async function PipelinePage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
-  const orgId = `org_${slugId}`;
 
-  let pipelineData = {
-    leads: [] as any[],
-    stages: [] as any[],
-  };
+  // Una sola identidad: equipo de Pandora's (Nexus), persona del tenant (portal)
+  // o sesión de instalación. Cada una con su alcance.
+  const actor = await resolveGrowthActorFromRequest(slugId);
+  const actorCanSee = Boolean(
+    actor &&
+      (actor.kind === 'staff'
+        ? actor.orgSlug === slugId || actor.canWrite
+        : actor.orgSlug === slugId),
+  );
+
+  if (!actorCanSee) {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.
+        </p>
+      </div>
+    );
+  }
+
+  const canEdit = Boolean(actor?.canWrite);
+
+  let pipelineData: TenantPipeline = { leads: [], stages: [] };
+  let collaborators: Array<{ id: number; name: string }> = [];
+  let pods: Array<{ code: string; displayName: string }> = [];
 
   try {
-    pipelineData = await DashApi.growth.getPipeline(orgId);
-  } catch (err) {
-    console.warn('[PipelinePage] Error fetching pipeline:', err);
+    [pipelineData, collaborators, pods] = await Promise.all([
+      loadTenantPipeline(slugId),
+      tenantOwnerOptions(slugId),
+      tenantPodOptions(slugId),
+    ]);
+  } catch (error) {
+    console.warn('[PipelinePage] No se pudo cargar el pipeline:', error);
   }
 
   return (
@@ -71,7 +103,8 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
         ) : (
           <div className="divide-y divide-white/5 relative z-10">
             {pipelineData.leads.map((lead) => (
-              <div key={lead.id} className="p-5 hover:bg-white/[0.02] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 group">
+              <div key={lead.id} className="p-5 hover:bg-white/[0.02] transition-colors flex flex-col gap-3 group">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
                     <span className="font-black text-white text-base group-hover:text-indigo-400 transition-colors">{lead.name}</span>
@@ -98,10 +131,26 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
                     <span className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 block shadow-sm">
                       {lead.stage}
                     </span>
-                    <span className="text-sm font-black font-mono text-zinc-300 mt-2 block tracking-tight">
-                      ${(lead.estimatedValue || 0).toLocaleString()} USD
-                    </span>
+                    {lead.ownerName && (
+                      <span className="text-[10px] font-mono text-zinc-500 mt-1 block">Resp. {lead.ownerName}</span>
+                    )}
+                    {lead.nextStep && (
+                      <span className="text-[10px] font-mono text-amber-300/80 mt-1 block max-w-[180px] truncate">
+                        {lead.nextStep}
+                        {lead.nextStepDueAt ? ` · ${lead.nextStepDueAt.slice(0, 10)}` : ''}
+                      </span>
+                    )}
                   </div>
+                </div>
+                </div>
+                <div>
+                  <LeadControls
+                    organizationSlug={slugId}
+                    lead={lead}
+                    collaborators={collaborators}
+                    pods={pods}
+                    canEdit={canEdit}
+                  />
                 </div>
               </div>
             ))}

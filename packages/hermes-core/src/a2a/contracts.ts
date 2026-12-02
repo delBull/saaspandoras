@@ -7,8 +7,10 @@
  * @reference DOCUMENTACIÓN/ESPECIFICACIÓN CANÓNICA SOFÍA ↔ HERMES A2A BRIDGE v1.0.md
  */
 
-export type AgentId = 'sofia' | 'hermes' | 'external_agent';
+export type AgentId = 'sofia' | 'hermes' | 'community' | 'external_agent';
 export type SignatureScheme = 'EIP191' | 'EIP712';
+
+import type { KnowledgeClassificationTier } from '../runtime/contracts';
 
 // ─── 5 MESSAGE FAMILIES ───────────────────────────────────────────────────────
 
@@ -18,7 +20,11 @@ export type A2AKnowledgeMessageType =
   | 'knowledge.share'
   | 'knowledge.grant'
   | 'knowledge.revoke'
-  | 'knowledge.update';
+  | 'knowledge.update'
+  // Read-only discovery surfaces (Sofía como Chief of Staff del Fundador).
+  // Requieren capabilities explícitas: hermes.contacts.read / hermes.deals.read.
+  | 'contacts.query'
+  | 'deals.query';
 
 export type A2AArtifactMessageType =
   | 'artifact.request'
@@ -65,6 +71,16 @@ export type A2AMessageType =
   | 'media.publish.channel:telegram'
   | 'media.publish.channel:newsletter'
   | 'media.publish.channel:instagram'
+  // Agenda (ADR-021 fase 4): reuniones creadas por un agente externo.
+  | 'agenda.meeting.create'
+  // Operaciones de agente (ADR-021 fase 5): escritura acotada.
+  | 'tasks.query'
+  | 'tasks.create'
+  | 'tasks.update'
+  | 'deals.create'
+  | 'dealPods.create'
+  | 'tasks.response'
+  | 'deals.response'
   // Backwards compatibility aliases
   | 'event.tenant.updated'
   | 'event.document.received'
@@ -176,12 +192,23 @@ export interface AgentRegistryEntry {
   displayName: string;
   organizationId: string;
   role: 'CHIEF_OF_STAFF' | 'COGNITIVE_OS' | 'EXTERNAL_DELEGATE';
+  /**
+   * Tenant del agente externo. Si está presente, un mensaje sólo se acepta para
+   * ESE tenant: sin esto, una capability de un agente valía en todos.
+   */
+  canonicalOrgId?: string | null;
   walletAddress: string;
   publicKey?: string;
   endpoint?: string;
   protocolVersion: string;
   status: 'ACTIVE' | 'REVOKED' | 'MAINTENANCE';
   allowedCapabilities: string[];
+  /**
+   * Techo de clasificación que este agente puede LEER cuando consulta knowledge
+   * por A2A. Sin techo declarado no se entrega ningún hecho no público
+   * (fail-closed). No otorga escritura ni ejecución: la lectura se audita.
+   */
+  maxClearance?: KnowledgeClassificationTier;
   activeGrants?: CapabilityGrant[];
 }
 

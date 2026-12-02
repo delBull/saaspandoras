@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getNexusAuthContext } from '@saasfly/shared';
+import { getNexusAuthContext, resolveEffectivePermissions } from '@saasfly/shared';
 import { db } from '@saasfly/db';
 import { hermesCreditDeposits, hermesTenantCredits } from '@saasfly/db/schema';
 import { and, eq, inArray } from '@saasfly/db-core';
@@ -19,15 +19,20 @@ import { TenantBillingService } from '@saasfly/hermes-core';
  *  5. Rechazar no libera el txHash: un pago no puede reclamarse dos veces.
  */
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] as const;
-
 async function requireAdmin(): Promise<{ ok: true; actor: string } | { ok: false; error: string }> {
   const headers = await import('next/headers').then((m) => m.headers());
   const auth = await getNexusAuthContext(headers);
   if (!auth.isAuthenticated) {
     return { ok: false, error: 'Se requiere sesión de administrador.' };
   }
-  if (!ADMIN_ROLES.includes(auth.role as (typeof ADMIN_ROLES)[number])) {
+  // La autoridad es el permiso, no la etiqueta del rol: ADMIN_OPERATIONS tiene
+  // finance.manage=false y aun así podía acreditar saldo por esta puerta.
+  const perms = resolveEffectivePermissions(
+    (auth.role ?? 'VIEWER') as any,
+    (auth.permissions ?? {}) as unknown as Record<string, boolean>,
+    'ADMIN',
+  );
+  if (perms['finance.manage'] !== true) {
     return { ok: false, error: `El rol '${auth.role}' no puede autorizar saldo.` };
   }
   // Identidad del operador para auditoría: email verificado > wallet > rol.

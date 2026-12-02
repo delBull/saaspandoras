@@ -27,12 +27,12 @@ import {
   NexusTmaAuthError,
 } from '@/lib/nexus/nexus-tma-auth';
 import { cookies } from 'next/headers';
-import { db } from '@saasfly/db';
-import { nexusCollaborators } from '@saasfly/db/schema';
-import { eq } from '@saasfly/db-core';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Vida de la sesión emitida para el TMA (7 días, igual que Nexus). */
+const SESSION_TTL_HOURS = 168;
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   // 1. Parse body
@@ -69,28 +69,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       `with ${session.capabilities.length} capabilities. tgUserId=***`
     );
 
-    // To unify Nexus TMA with Nexus Web, we use the collaborator's token
-    // and set it as pandoras_nexus_token so the same ControlPlaneContext resolves.
-    const [collaborator] = await db
-      .select({ token: nexusCollaborators.token })
-      .from(nexusCollaborators)
-      .where(eq(nexusCollaborators.id, session.collaboratorId))
-      .limit(1);
+    // Se emite una sesión NUEVA (token en claro + hash en base). Antes se ponía
+    // en la cookie el hash almacenado, y `getNexusAuthContext` lo volvía a
+    // hashear: el login pasaba pero todas las llamadas del TMA daban 401.
+    const { issueCollaboratorSessionToken } = await import('@saasfly/hermes-core');
+    const issued = await issueCollaboratorSessionToken(session.collaboratorId, {
+      ttlHours: SESSION_TTL_HOURS,
+    });
 
-    if (!collaborator?.token) {
-      throw new Error("Collaborator token missing during session creation.");
+    if (!issued) {
+      throw new Error("Could not issue a session token for the collaborator.");
     }
 
     const isProd = process.env.NODE_ENV === "production";
     const cookieStore = await cookies();
     
     // Set the unified Nexus token cookie
-    cookieStore.set("pandoras_nexus_token", collaborator.token, {
+    cookieStore.set("pandoras_nexus_token", issued.sessionToken, {
       httpOnly: true,
       secure: isProd,
       sameSite: "lax",
       path: "/",
-      maxAge: 30 * 24 * 60 * 60 // 30 days
+      maxAge: SESSION_TTL_HOURS * 60 * 60,
     });
 
     return NextResponse.json({ session }, { status: 200 });

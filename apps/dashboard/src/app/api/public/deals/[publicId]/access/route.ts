@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { appBaseUrl } from "@/lib/nexus/app-url";
 import { db } from "@saasfly/db";
 import { nexusDealPods } from "@saasfly/db/schema";
 import { eq } from "@saasfly/db-core";
@@ -21,7 +22,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://nexus.pandoras.finance";
+
 
 // Rate limit en memoria (mismo criterio que /magic): mitiga abuso básico.
 const recent = new Map<string, number>();
@@ -98,7 +99,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
   const signer = room.signers.find((s) => s.email.toLowerCase() === email);
   if (signer) {
     const token = generateDealToken(room.id, room.publicId, email);
-    const magicUrl = `${BASE_URL}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
+    const magicUrl = `${appBaseUrl()}/deal/${room.publicId}?token=${encodeURIComponent(token)}`;
     try {
       await sendDealMagicLink({
         to: email,
@@ -164,6 +165,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ publicI
       await Promise.allSettled([
         notifyAccessRequest({ request: created.request, context }),
         acknowledgeAccessRequest({ request: created.request, context }),
+        (async () => {
+          const { notifyTeamTelegram } = await import('@/lib/nexus/telegram-notify');
+          await notifyTeamTelegram(
+            [
+              '📥 <b>Nueva solicitud de acceso</b>',
+              `${created.request.name ?? created.request.email}${created.request.company ? ` · ${created.request.company}` : ''}`,
+              `Sala: ${context.roomLabel} (${context.dealId})`,
+              'Abrir: https://nexus.pandoras.finance/nexus/rooms',
+            ].join('\n'),
+            { roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] },
+          );
+        })(),
       ]);
     }
   }

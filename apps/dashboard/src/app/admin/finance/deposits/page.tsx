@@ -1,5 +1,5 @@
 import React from 'react';
-import { getNexusAuthContext } from '@saasfly/shared';
+import { getNexusAuthContext, resolveEffectivePermissions } from '@saasfly/shared';
 import { db } from '@saasfly/db';
 import { hermesCreditDeposits } from '@saasfly/db/schema';
 import { desc, inArray, eq, and } from '@saasfly/db-core';
@@ -18,7 +18,14 @@ export default async function DepositReviewPage() {
   const headers = await import('next/headers').then((m) => m.headers());
   const auth = await getNexusAuthContext(await headers);
 
-  const canReview = auth.role === 'SUPER_ADMIN' || auth.role === 'ADMIN' || auth.role === 'ADMIN_OPERATIONS';
+  // Acreditar saldo es capital: se exige `finance.manage`, no un rol. Antes
+  // ADMIN_OPERATIONS entraba aquí aunque su mapa tuviera finance.manage=false.
+  const adminPerms = resolveEffectivePermissions(
+    (auth.role ?? 'VIEWER') as any,
+    (auth.permissions ?? {}) as unknown as Record<string, boolean>,
+    'ADMIN',
+  );
+  const canReview = Boolean(adminPerms['finance.manage']);
   if (!auth.isAuthenticated || !canReview) {
     return (
       <AdminAccessGate

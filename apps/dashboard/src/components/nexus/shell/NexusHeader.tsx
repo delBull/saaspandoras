@@ -6,10 +6,18 @@ import { Activity, TerminalSquare, Handshake, Code2, GraduationCap, BrainCircuit
 
 interface NexusHeaderProps {
   role: string | null;
+  /**
+   * Permisos efectivos del colaborador. `developer` da acceso al hub igual que
+   * los roles ADMIN: antes el enlace se ocultaba a quien la página sí dejaba
+   * entrar (el sidebar ya lo mostraba), así que el operador no lo encontraba.
+   */
+  permissions?: Record<string, boolean | undefined> | null;
   onOpenHermes?: () => void;
 }
 
-export function NexusHeader({ role, onOpenHermes }: NexusHeaderProps) {
+export function NexusHeader({ role, permissions, onOpenHermes }: NexusHeaderProps) {
+  const canOpenDeveloperHub =
+    role === "SUPER_ADMIN" || role === "ADMIN" || permissions?.developer === true;
   return (
     <header className="h-12 shrink-0 relative z-20 flex items-center justify-between px-4 md:px-6 bg-[#07070B] border-b border-white/[0.08] font-mono">
       <div className="flex items-center gap-3 min-w-0">
@@ -63,7 +71,7 @@ export function NexusHeader({ role, onOpenHermes }: NexusHeaderProps) {
             <Handshake className="w-3 h-3" />
             DEAL ROOM
           </Link>
-          {(role === "SUPER_ADMIN" || role === "ADMIN") && (
+          {canOpenDeveloperHub && (
             <Link
               href="/nexus/developers"
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-300 text-[10px] tracking-wider hover:bg-sky-500/20 transition-colors shrink-0"

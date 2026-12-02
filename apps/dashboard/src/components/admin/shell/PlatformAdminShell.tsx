@@ -36,6 +36,7 @@ import {
   Bot,
   ClipboardList,
   GraduationCap,
+  Activity,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -111,6 +112,14 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       icon: Cpu,
       active: currentTab === 'billing',
       allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS', 'VIEWER'] as PlatformRole[],
+    },
+    {
+      id: 'media-usage',
+      label: 'Consumo de media',
+      href: '/admin/finance/media-usage',
+      icon: Activity,
+      active: pathname.startsWith('/admin/finance/media-usage'),
+      allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] as PlatformRole[],
     },
     {
       id: 'payments',

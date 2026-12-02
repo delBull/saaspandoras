@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Handshake, Lock, Mail, Check, FileSignature, Loader2, Wallet, ShieldCheck, ChevronDown, ChevronUp, AlertTriangle, Download, XCircle, ChevronRight, Activity } from "lucide-react";
 import { useActiveAccount, useActiveWallet, ConnectButton, darkTheme, useDisconnect } from "thirdweb/react";
@@ -37,6 +38,8 @@ interface PublicRoom {
   ndaEnabled?: boolean;
   ndaPhase?: string;
   ndaVersion?: string;
+  /** `false` = documento de lectura (memorándum, deck): no se firma. */
+  signatureRequired?: boolean;
   /** El deal activó prueba de fondos (se decide al crear la sala). */
   pofEnabled?: boolean;
   sections: PublicSection[];
@@ -142,9 +145,11 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
   const [signCompany, setSignCompany] = useState("");
   const [signCompanyType, setSignCompanyType] = useState<string>("");
   const [signRole, setSignRole] = useState("Representante Legal");
+  const [signPhone, setSignPhone] = useState("");
   const [signing, setSigning] = useState(false);
   const [signingNda, setSigningNda] = useState(false);
   const [signed, setSigned] = useState(false);
+  const router = useRouter();
   const [signError, setSignError] = useState<string | null>(null);
 
   // ── NDA STATE ──────────────────────────────────────────────────────────────
@@ -157,6 +162,9 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
 
   // Prueba de fondos (POF) desde la sala.
   const [pofStatus, setPofStatus] = useState<"none" | "declared" | "verified" | null>(null);
+  // Reenvío de la copia firmada por correo (por si el envío original falló).
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
   const [pofEntity, setPofEntity] = useState("");
   const [pofFund, setPofFund] = useState("");
   const [pofAmount, setPofAmount] = useState("");
@@ -225,6 +233,32 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
       cancelled = true;
     };
   }, [rawToken, ndaStep, publicId]);
+
+  const resendSignedCopy = async () => {
+    if (!rawToken || rawToken === "creator-preview-token") {
+      setResendMsg("Necesitas tu enlace personal para pedir el reenvío.");
+      return;
+    }
+    setResendBusy(true);
+    setResendMsg(null);
+    try {
+      const res = await fetch(`/api/public/deals/${publicId}/resend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: rawToken }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string };
+      setResendMsg(
+        res.ok && data.ok
+          ? "Te enviamos de nuevo tu copia firmada. Revisa tu correo."
+          : data.message ?? "No se pudo reenviar. Intenta más tarde.",
+      );
+    } catch {
+      setResendMsg("Error de red al pedir el reenvío.");
+    } finally {
+      setResendBusy(false);
+    }
+  };
 
   /** Envío del POF. Sin compuerta: la usa tanto el formulario como la firma. */
   const sendPof = async (): Promise<boolean> => {
@@ -384,6 +418,10 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
 
       setNdaSignatureHash(signature);
       setNdaStep("signed");
+      // El contenido de las secciones se omite en el servidor mientras el NDA no
+      // esté firmado. Al firmar hay que pedirlo de nuevo: sin esto, la sala se
+      // desbloquea con las secciones vacías.
+      router.refresh();
 
       // POF integrada en la firma: si el deal la pide y el firmante adjuntó su
       // carta, se envía en el mismo gesto. Nunca bloquea la firma.
@@ -479,11 +517,13 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
           // NDA combined flow fields
           isCombined: usesCombined,
           ndaTimestamp: usesCombined ? ts : undefined,
+          phone: signPhone.trim() || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Error al firmar");
       setSigned(true);
+      router.refresh();
     } catch (err: any) {
       setSignError(err.message ?? "Error al firmar. Intenta de nuevo.");
     } finally {
@@ -577,13 +617,19 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                   <p className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
                     Prueba de fondos (POF)
                   </p>
-                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-zinc-400">
-                    Opcional ahora
+                  <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-300">
+                    Recomendado · prioridad
                   </span>
                 </div>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-500">
-                  La necesitamos para entregarte el OM. Puedes adjuntarla ahora y se envía junto con tu
-                  firma, o dejarla para después.
+                  <strong className="text-amber-300">Recomendado.</strong> Los expedientes con manifestación de
+                  fondos se revisan <strong className="text-zinc-300">primero</strong> y reciben el memorándum (OM)
+                  antes que el resto. Sin ella puedes firmar, pero tu solicitud entra a la cola general y el OM
+                  se libera sólo cuando la entregues.
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+                  Aceptamos carta del fondo o estado de cuenta (PDF o imagen, máx. 5 MB). También puedes
+                  enviarla después desde esta misma sala.
                 </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <input
@@ -739,7 +785,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                 
                 {["SIGNED", "EXECUTING", "EXECUTED"].includes(room.status) && (
                   <a
-                    href={`/api/public/deals/${publicId}/pdf`}
+                    href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
                     download
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-white/20 bg-white/5 hover:bg-white/10 text-[12px] font-mono text-zinc-300 transition-colors print:hidden"
                   >
@@ -814,18 +860,41 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                       <p className="text-[11px] text-zinc-400">Protección legal y evidencia criptográfica verificada on-chain.</p>
                     </div>
                   </div>
-                  <a
-                    href={`/api/public/deals/${publicId}/nda/pdf`}
-                    download
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 text-[11px] font-mono hover:bg-emerald-500/20 transition-colors shrink-0"
-                  >
-                    <Download className="w-3 h-3" />
-                    DESCARGAR NDA (PDF)
-                  </a>
+                  <div className="flex flex-col items-end gap-1">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void resendSignedCopy()}
+                        disabled={resendBusy}
+                        title="Reenviar a tu correo la copia firmada"
+                        className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-mono text-zinc-200 transition-colors hover:bg-white/10 disabled:opacity-40"
+                      >
+                        {resendBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
+                        REENVIAR COPIA
+                      </button>
+                      <a
+                        href={`/api/public/deals/${publicId}/nda/pdf`}
+                        download
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 text-[11px] font-mono hover:bg-emerald-500/20 transition-colors shrink-0"
+                      >
+                        <Download className="w-3 h-3" />
+                        DESCARGAR NDA (PDF)
+                      </a>
+                    </div>
+                    {resendMsg && <p className="text-[10px] font-mono text-zinc-400 max-w-[16rem] text-right">{resendMsg}</p>}
+                  </div>
                 </div>
               )}
 
-              {unlocked && room.pofEnabled && (ndaSigned || ndaStep === "signed") && rawToken && rawToken !== "creator-preview-token" && (
+              {unlocked &&
+                room.pofEnabled &&
+                // La POF se captura UNA vez: en el panel de firma mientras haya que
+                // firmar. Esta zona central es sólo el estado posterior, para que no
+                // convivan las dos subidas (fue lo que duplicó la firma de Patria).
+                ndaStep !== "required" &&
+                ndaStep !== "loading" &&
+                rawToken &&
+                rawToken !== "creator-preview-token" && (
                 <div className="mb-4 rounded-xl border border-sky-500/25 bg-sky-500/[0.04] p-4 print:hidden">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-mono uppercase tracking-widest text-sky-300">
@@ -1154,7 +1223,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                   Tu aceptación quedó registrada en el audit trail del Deal Room. Gracias por tu confianza.
                 </p>
                 <a
-                  href={`/api/public/deals/${publicId}/pdf`}
+                  href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
                   download
                   className="mt-4 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 text-[12px] font-mono hover:bg-emerald-500/30 transition-colors"
                 >
@@ -1221,8 +1290,31 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                   </div>
                 )}
 
+                {/* ── DOCUMENTO DE LECTURA (sin firma) ─────────────────── */}
+                {room.signatureRequired === false &&
+                  (!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
+                      <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+                        Documento de lectura
+                      </p>
+                      <p className="text-[12px] leading-relaxed text-zinc-400">
+                        Este memorándum es informativo y no requiere firma. El acuerdo que ya firmaste es de
+                        confidencialidad: cubre lo que leas aquí y lo que conversemos después.
+                      </p>
+                      <a
+                        href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
+                        download
+                        className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-[12px] font-mono text-zinc-200 transition-colors hover:bg-white/10"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        DESCARGAR MEMORÁNDUM (PDF)
+                      </a>
+                    </div>
+                  )}
+
                 {/* ── PASO 2: AGREEMENT SIGNING FORM ───────────────────── */}
-                {(!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
+                {room.signatureRequired !== false &&
+                  (!effectiveNdaEnabled || ndaStep === "signed" || ndaStep === "bypassed" || ndaStep === "none") && (
                   <>
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <h3 className="text-[15px] font-semibold text-white">
@@ -1329,6 +1421,23 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                           onChange={(e) => setSignRole(e.target.value)}
                           className="w-full bg-black/40 border border-amber-500/30 rounded-lg px-3 py-2.5 text-[13px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500/60 transition-colors"
                         />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-mono text-zinc-400 mb-1">
+                          Teléfono de contacto (opcional)
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          placeholder="+52 1 322 000 0000"
+                          value={signPhone}
+                          onChange={(e) => setSignPhone(e.target.value)}
+                          className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2.5 text-[13px] text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/40"
+                        />
+                        <p className="text-[9px] text-zinc-500 mt-1">
+                          Lo usamos sólo para dar seguimiento a esta operación. Puedes dejarlo vacío y te escribimos por correo.
+                        </p>
                       </div>
                       
                       {signName.trim() && (

@@ -198,6 +198,130 @@ export class TenantIpfsVaultService {
   }
 
   /**
+   * Hidratación verificada para el runtime (K25-A). Es la única forma en que el
+   * contexto cognitivo debe leer del vault.
+   *
+   * Por qué existe: `hermes_knowledge_registry.content_hash` NO tiene una
+   * convención única — el escritor de Pandora's guarda el sha256 del sobre y el
+   * de S'Narai guarda el sha256 del plaintext. Comparar `sha256(plaintext)`
+   * contra esa columna falla en uno de los dos casos (fail-closed silencioso).
+   *
+   * Verificación en tres pasos, cada uno con una fuente distinta:
+   *  1. Identidad del blob: `sha256(envelope.ciphertext) === ciphertextHash`
+   *     (columna uniforme entre ambos escritores).
+   *  2. Identidad del artefacto: AAD del GCM = tenantId:artifactId:version:classification
+   *     (un sobre ajeno no descifra) + coincidencia explícita de los campos.
+   *  3. Integridad del contenido: `sha256(plaintext) === envelope.contentHash`.
+   *
+   * Cualquier discrepancia lanza; el llamador debe excluir el hecho (nunca
+   * caer a plaintext).
+   */
+  public async retrieveVerifiedFromIpfs(
+    cid: string,
+    expectedContext: EncryptionContextAAD,
+    expectedCiphertextHash: string | null | undefined,
+    authContext?: VaultAccessContext
+  ): Promise<{ plaintext: string; contentHash: string }> {
+    let envelope: EncryptedKnowledgeArtifact;
+    try {
+      envelope = await this.fetchJsonFromIpfs<EncryptedKnowledgeArtifact>(cid);
+    } catch (ipfsErr: any) {
+      /**
+       * Fallback soberano: el sobre también vive en Postgres
+       * (`knowledge_vault_blobs.envelope_json`). Si Kubo perdió el bloque o el
+       * pinning está bloqueado, se hidrata desde ahí con **la misma
+       * verificación** (ciphertext hash + AAD + content hash). Antes, un pin
+       * perdido dejaba al tenant sin conocimiento y Hermes respondía genérico.
+       */
+      const stored = await this.loadEnvelopeFromLocalVault(expectedContext);
+      if (!stored) throw ipfsErr;
+      console.warn(
+        `[IpfsVault] ${expectedContext.tenantId}/${expectedContext.artifactId}: IPFS no disponible, hidratado desde el sobre local.`,
+      );
+      envelope = stored;
+    }
+
+    return await this.verifyAndDecryptEnvelope(envelope, expectedContext, expectedCiphertextHash, authContext);
+  }
+
+  /** Sobre cifrado guardado en Postgres para ese artefacto (si existe). */
+  private async loadEnvelopeFromLocalVault(
+    expectedContext: EncryptionContextAAD,
+  ): Promise<EncryptedKnowledgeArtifact | null> {
+    try {
+      const { db } = await import('@saasfly/db-core');
+      const { knowledgeVaultBlobs } = await import('@saasfly/db-core/schema');
+      const { and, eq } = await import('@saasfly/db-core');
+
+      const [row] = await db
+        .select({ envelopeJson: knowledgeVaultBlobs.envelopeJson })
+        .from(knowledgeVaultBlobs)
+        .where(and(
+          eq(knowledgeVaultBlobs.tenantId, expectedContext.tenantId),
+          eq(knowledgeVaultBlobs.artifactId, expectedContext.artifactId),
+          eq(knowledgeVaultBlobs.version, expectedContext.version),
+        ))
+        .limit(1);
+
+      if (!row?.envelopeJson) return null;
+      return JSON.parse(row.envelopeJson) as EncryptedKnowledgeArtifact;
+    } catch (err: any) {
+      console.warn('[IpfsVault] No se pudo leer el sobre local:', err?.message || err);
+      return null;
+    }
+  }
+
+  /**
+   * Verificación + descifrado de un sobre ya cargado (sin IO).
+   * Separado de `retrieveVerifiedFromIpfs` para poder probarlo con sobres
+   * generados en memoria: si la verificación desaparece, el test falla.
+   */
+  public async verifyAndDecryptEnvelope(
+    envelope: EncryptedKnowledgeArtifact,
+    expectedContext: EncryptionContextAAD,
+    expectedCiphertextHash: string | null | undefined,
+    authContext?: VaultAccessContext
+  ): Promise<{ plaintext: string; contentHash: string }> {
+    if (!envelope || typeof envelope.ciphertext !== 'string' || !envelope.contentHash) {
+      throw new Error('KNOWLEDGE_ENVELOPE_INVALID: artifact is not an encrypted knowledge envelope.');
+    }
+
+    if (
+      envelope.artifactId !== expectedContext.artifactId ||
+      envelope.tenantId !== expectedContext.tenantId ||
+      Number(envelope.version) !== Number(expectedContext.version) ||
+      String(envelope.classification) !== String(expectedContext.classification)
+    ) {
+      throw new Error(
+        `KNOWLEDGE_ENVELOPE_MISMATCH: expected ${expectedContext.tenantId}/${expectedContext.artifactId}/v${expectedContext.version}/${expectedContext.classification}, ` +
+        `envelope declares ${envelope.tenantId}/${envelope.artifactId}/v${envelope.version}/${envelope.classification}.`,
+      );
+    }
+
+    if (expectedCiphertextHash) {
+      const computedCiphertextHash = crypto.createHash('sha256').update(envelope.ciphertext, 'utf8').digest('hex');
+      if (computedCiphertextHash !== expectedCiphertextHash) {
+        throw new Error(
+          `KNOWLEDGE_CIPHERTEXT_HASH_MISMATCH: artifact does not match the registered ciphertext hash ` +
+          `(expected ${expectedCiphertextHash.slice(0, 12)}…, got ${computedCiphertextHash.slice(0, 12)}…).`,
+        );
+      }
+    }
+
+    const plaintext = await this.decryptArtifact(envelope, expectedContext, authContext);
+
+    const computedContentHash = crypto.createHash('sha256').update(plaintext, 'utf8').digest('hex');
+    if (computedContentHash !== envelope.contentHash) {
+      throw new Error(
+        `KNOWLEDGE_CONTENT_HASH_MISMATCH: decrypted plaintext does not match the envelope content hash ` +
+        `(expected ${String(envelope.contentHash).slice(0, 12)}…, got ${computedContentHash.slice(0, 12)}…).`,
+      );
+    }
+
+    return { plaintext, contentHash: computedContentHash };
+  }
+
+  /**
    * Exports an append-only security event log chain to an immutable, signed IPFS Merkle snapshot.
    */
   public async exportAuditSnapshotToIpfs(

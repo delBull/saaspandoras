@@ -343,7 +343,9 @@ export async function POST(req: NextRequest) {
       userId: existingUser?.id || null
     });
 
-    const identityHash = IdentityService.getIdentityHash(email, walletAddress, fingerprint);
+    // `phoneNumber` es la cuarta identidad: sin esto, un lead que sólo deja
+    // WhatsApp (el caso normal en este negocio) no se podía registrar.
+    const identityHash = IdentityService.getIdentityHash(email, walletAddress, fingerprint, phoneNumber);
 
     if (!identityHash) {
       return NextResponse.json({ error: 'Failed to resolve identity' }, { status: 400 });
@@ -391,9 +393,13 @@ export async function POST(req: NextRequest) {
       fingerprint: fingerprint || (existingLead as any)?.fingerprint || null,
       identityHash: identityHash,
       origin: origin || (existingLead as any)?.origin || null,
+      // El utm_source (= código de la publicación, p. ej. `god2f7wy`) es el origen
+      // real y es lo que agrupan los reportes del embudo. Antes quedaba null.
+      source: attributionContext.source || (existingLead as any)?.source || null,
       referrer: processedMetadata.ref || processedMetadata.referrer || body.ref || (existingLead as any)?.referrer || null,
       intent: (['invest', 'explore', 'whitelist', 'earn', 'other'].includes(intent) ? intent : 'explore') as any,
-      consent: true,
+      // Un formulario marca consent=true; un mensaje entrante (DM) NO es opt-in de marketing.
+      consent: body.consent === false ? false : true,
       metadata: finalMetadata,
       status: (isHighIntent ? 'hot' : (existingLead ? (existingLead as any).status : 'active')) as any,
       score: isHighIntent ? 100 : (existingLead ? undefined : 50),
@@ -609,11 +615,28 @@ export async function POST(req: NextRequest) {
         console.error("[Webhook] Background FastPath failed (non-critical):", e.message);
       });
 
-      // 🚨 PANDORAS ALERTS WEBHOOK DISPATCH (Discord — same var used across platform)
+      // 🧲 Aviso del lead al TENANT (in-app + su canal si lo configuró).
+      // No usa webhooks globales: si el tenant no tiene canal, sólo queda in-app.
+      if (projectContext?.slug) {
+        const { notifyLeadCaptured } = await import('@saasfly/hermes-core');
+        await notifyLeadCaptured({
+          canonicalOrgId: projectContext.slug,
+          leadId: String(result.id),
+          name: result.name ?? null,
+          source: attributionContext?.source ?? null,
+          interest: scope ?? null,
+        }).catch((err: any) =>
+          console.warn('[Growth OS] Aviso de lead al tenant falló:', err?.message || err),
+        );
+      }
+
+      // 🚨 Alerta operativa de PLATAFORMA (sólo B2B/enterprise y simulador: el caso
+      // normal ya lo avisa el Growth Engine con el nombre del proyecto y el score;
+      // mandarlo dos veces llenaba dos canales con el mismo evento).
       const pandorasAlertsWebhookUrl = process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS;
-      if (pandorasAlertsWebhookUrl) {
-        const isB2BLead = scope === 'b2b' || metadata?.moduleInterest || metadata?.company;
-        const isSimulatorLead = metadata?.source === 'hermes_simulator';
+      const isB2BLead = scope === 'b2b' || metadata?.moduleInterest || metadata?.company;
+      const isSimulatorLead = metadata?.source === 'hermes_simulator';
+      if (pandorasAlertsWebhookUrl && (isB2BLead || isSimulatorLead)) {
         const alertTitle = isSimulatorLead
           ? "🏆 NUEVO LEAD — HERMES SIMULATOR"
           : isB2BLead

@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const rl = checkRateLimit(`admin-full-access:${clientIpFromHeaders(req.headers)}`, 10, 60_000);
     if (!rl.allowed) return NextResponse.json({ success: false, message: 'RATE_LIMITED' }, { status: 429 });
 
-    const nexus = await getNexusAuthContext();
+    const nexus = await getNexusAuthContext(req.headers);
     const sessionAdmin = nexus.isAuthenticated && !!nexus.permissions?.['tenants.manage'];
     if (!sessionAdmin) {
       return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
@@ -187,7 +187,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     if (!intentId) return NextResponse.json({ success: false, message: 'intentId required' }, { status: 400 });
 
     // SUPER-ONLY gate: x-admin-token OR Nexus ecosystem capability.
-    const nexus = await getNexusAuthContext();
+    const nexus = await getNexusAuthContext(req.headers);
     const superAdmin = nexus.isAuthenticated && !!nexus.permissions?.ecosystem;
     if (!superAdmin) {
       return NextResponse.json({ success: false, message: 'Forbidden — Super Admin only' }, { status: 403 });

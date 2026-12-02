@@ -4,6 +4,7 @@ import { getRoomByPublicId, getRoom, publicRoomView, hasEmailSignedNda } from "@
 import { verifyDealPreviewToken, verifyDealToken } from "@saasfly/nexus-deals-sdk";
 import { KIND_LABEL } from "@saasfly/nexus-deals-sdk";
 import { getNexusAuthContext } from "@saasfly/shared";
+import { sectionsForViewer } from "@/lib/nexus/room-visibility";
 import DealSignerClient from "./DealSignerClient";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function DealPublicPage({
   let signerEmail: string | null = null;
   let expectedWallet: string | null = null;
   let rawTokenForClient: string | null = null;
+  let creatorPreview = false;
 
   // Creator / Admin Preview Bypass
   if (preview === "true") {
@@ -37,6 +39,7 @@ export default async function DealPublicPage({
     if (auth.isAuthenticated && (isAuthorizedRole || isCreator)) {
       signerEmail = auth.email || "creator@pandoras.finance";
       rawTokenForClient = "creator-preview-token";
+      creatorPreview = true;
     }
   }
 
@@ -78,6 +81,14 @@ export default async function DealPublicPage({
     : false;
 
   const view = publicRoomView(room);
+
+  // La sala pinta "firma el NDA para desbloquear", pero hasta aquí el texto de
+  // todas las secciones ya viajaba en el payload: cualquiera podía leerlo en el
+  // código fuente sin firmar. La confidencialidad se resuelve en el servidor, no
+  // con un `display:none`. Si no hay NDA firmado (ni vista de operador/creador),
+  // se envían los títulos y ningún contenido.
+  const hasFullAccess = creatorPreview || operatorPreview || ndaSignedOnServer;
+  view.sections = sectionsForViewer(view.sections, { ndaEnabled: view.ndaEnabled, hasFullAccess });
 
   // Filter out the creator from the signers list so it appears as a true B2B agreement
   // where the only public signer required is the counterparty.

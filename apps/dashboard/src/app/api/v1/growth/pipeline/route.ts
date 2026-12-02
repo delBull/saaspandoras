@@ -5,15 +5,18 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
-import { marketingLeads, projects } from '@saasfly/db/schema';
-import { eq, or } from "@saasfly/db-core";
+import { marketingLeads, projects, nexusCollaborators, nexusPodContacts, nexusDealPods, projectCollaborators } from '@saasfly/db/schema';
+import { loadTenantPipeline } from '@/lib/growth/pipeline-data';
+import { portalSessionFromCookieHeader, resolveGrowthActor } from '@/lib/growth/tenant-actor';
+import { and, eq, inArray, or, sql } from "@saasfly/db-core";
 import { getAuth } from '@saasfly/auth-sdk';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
-import { validatePortalSession } from '@saasfly/shared';
+import { validatePortalSession, getNexusAuthContext } from '@saasfly/shared';
 import { OrganizationSDK } from '@saasfly/shared';
 import { SessionTokenService } from '@saasfly/hermes-core';
 import { isWalletAuthorizedForTenant } from '@saasfly/hermes-core';
 import { capabilityRegistry } from '@/lib/growth/capability-registry.service';
+import { requireGrowthPermission } from '@/lib/growth/require-growth-permission';
 import type { GetPipelineResponseDTO, TenantLeadDTO, LeadStage } from '@saasfly/shared';
 
 export const dynamic = 'force-dynamic';
@@ -77,11 +80,48 @@ async function resolveTenant(req: NextRequest, requestedOrg?: string | null): Pr
     }
   }
 
+  /**
+   * 3.5. Sesión de portal (persona del tenant o instalación).
+   */
+  const portalToken = portalSessionFromCookieHeader(req.headers.get('cookie'));
+  if (portalToken) {
+    const actor = await resolveGrowthActor({
+      requestHeaders: req.headers,
+      portalSessionToken: portalToken,
+      requestedSlug: cleanSlug,
+    });
+    if (actor && actor.orgSlug === cleanSlug) {
+      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+    }
+    // Cookie inválida o de otra organización: no autoriza por esta vía, pero se
+    // sigue evaluando la sesión de Nexus (un operador puede tener una cookie de
+    // portal vieja de otro tenant y no debe quedar bloqueado).
+  }
+
+  /**
+   * 4. Sesión de Nexus (magic link / cookie). Es como entra el equipo y los
+   * colaboradores de un tenant; sin esta rama, la UI podía leer (server) pero
+   * no guardar (PATCH) porque `resolveTenant` devolvía null.
+   */
+  const nexusAuth = await getNexusAuthContext(req.headers);
+  if (nexusAuth.isAuthenticated) {
+    // El equipo de Pandora's opera el CRM de los tenants; no necesita membresía
+    // por tenant (los colaboradores son de Pandora's, no del tenant).
+    const isHouse = nexusAuth.role === 'SUPER_ADMIN' || nexusAuth.role === 'ADMIN';
+    const canOperate = isHouse || nexusAuth.permissions?.['growth.manage'] === true;
+    if (canOperate || nexusAuth.canonicalOrgId === cleanSlug) {
+      return { organizationId: `org_${cleanSlug}`, organizationSlug: cleanSlug };
+    }
+  }
+
   return null;
 }
 
 export async function GET(req: NextRequest) {
   try {
+  const denied = await requireGrowthPermission(req, { permission: 'growth.manage' });
+  if (denied) return denied;
+
     const ip = clientIpFromHeaders(req.headers);
     const rl = checkRateLimit(`growth-pipeline-get:${ip}`, 60, 60_000);
     if (!rl.allowed) {
@@ -104,60 +144,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ code: 'CAPABILITY_DISABLED', message: err.message }, { status: 403 });
     }
 
-    const [project] = await db
-      .select()
-      .from(projects)
-      .where(or(eq(projects.slug, cleanSlug), eq(projects.slug, orgParam)))
-      .limit(1);
-
-    const projectLeads = project
-      ? await db
-          .select()
-          .from(marketingLeads)
-          .where(eq(marketingLeads.projectId, project.id))
-          .limit(100)
-      : [];
-
-    const mappedLeads: TenantLeadDTO[] = projectLeads.map((l, index) => {
-      const statusStr = String(l.status);
-      const stage: LeadStage = 
-        statusStr === 'converted' ? 'CLOSED_WON' :
-        statusStr === 'scheduled' || statusStr === 'hot' ? 'PRESENTATION' :
-        statusStr === 'whitelisted' || statusStr === 'nurturing' ? 'QUALIFIED' :
-        statusStr === 'cancelled' || statusStr === 'bounced' ? 'CLOSED_LOST' : 'DISCOVERY';
-
-      return {
-        id: String(l.id || `lead_${index}`),
-        name: l.name || l.email || `Prospecto #${index + 1}`,
-        email: l.email || undefined,
-        phone: l.phoneNumber || undefined,
-        stage,
-        source: l.source || 'Hermes Web',
-        score: l.score || 70,
-        tags: ['VIP', 'Inversor'],
-        estimatedValue: Number(l.conversionValue || 5000),
-        lastInteractionAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-      };
-    });
-
-    const STAGES: LeadStage[] = ['DISCOVERY', 'QUALIFIED', 'PRESENTATION', 'NEGOTIATION', 'CLOSED_WON', 'CLOSED_LOST'];
-    const stagesSummary = STAGES.map((s) => {
-      const matching = mappedLeads.filter((l) => l.stage === s);
-      const totalValue = matching.reduce((acc, curr) => acc + (curr.estimatedValue || 0), 0);
-      return {
-        id: s,
-        label: s.replace('_', ' '),
-        count: matching.length,
-        totalValue,
-      };
-    });
-
-    const response: GetPipelineResponseDTO = {
-      leads: mappedLeads,
-      stages: stagesSummary,
-    };
-
+    // Misma consulta que usa la página: una sola verdad para el pipeline.
+    const pipeline = await loadTenantPipeline(cleanSlug);
+    const response: GetPipelineResponseDTO = { leads: pipeline.leads, stages: pipeline.stages };
     return NextResponse.json(response);
   } catch (error: any) {
     console.error('[Growth API: pipeline GET] Error:', error);
@@ -235,6 +224,187 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, lead: { id: newLead.id, name: newLead.name, email: newLead.email } }, { status: 201 });
   } catch (error: any) {
     console.error('[Growth API: pipeline POST] Error:', error);
+    return NextResponse.json({ code: 'INTERNAL_ERROR', message: error.message }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/v1/growth/pipeline — avanzar el lead.
+ *
+ * Sin esto el CRM sólo servía para mirar. Se puede cambiar etapa, marcar
+ * consentimiento, asignar responsable, definir el próximo paso y mover el lead a
+ * un deal pod (contacto para el agente).
+ */
+export async function PATCH(req: NextRequest) {
+  try {
+    const denied = await requireGrowthPermission(req, { permission: 'growth.manage' });
+    if (denied) return denied;
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ code: 'INVALID_BODY' }, { status: 400 });
+    }
+
+    const orgParam = String((body as any).organizationId ?? '');
+    const leadId = String((body as any).leadId ?? '');
+    const action = String((body as any).action ?? 'UPDATE').toUpperCase();
+    const cleanSlug = orgParam.replace(/^org_/, '').trim();
+
+    if (!cleanSlug || !leadId) {
+      return NextResponse.json({ code: 'INVALID_REQUEST', message: 'organizationId y leadId son obligatorios.' }, { status: 400 });
+    }
+
+    const auth = await resolveTenant(req, orgParam);
+    if (!auth) return NextResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 });
+
+    // Un usuario de tenant con rol `viewer` no escribe: lee.
+    const actor = await resolveGrowthActor({
+      requestHeaders: req.headers,
+      portalSessionToken: portalSessionFromCookieHeader(req.headers.get('cookie')),
+      requestedSlug: cleanSlug,
+    });
+    if (actor?.kind === 'tenant_user' && !actor.canWrite) {
+      return NextResponse.json(
+        { code: 'READ_ONLY_ROLE', message: 'Tu rol en este tenant es de sólo lectura.' },
+        { status: 403 },
+      );
+    }
+    const updatedBy = actor?.actorId ?? 'unknown';
+
+    try {
+      await capabilityRegistry.assertCapability(auth.organizationId, 'growth.crm');
+    } catch (err: any) {
+      return NextResponse.json({ code: 'CAPABILITY_DISABLED', message: err.message }, { status: 403 });
+    }
+
+    const [project] = await db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(or(eq(projects.slug, cleanSlug), eq(projects.slug, orgParam)))
+      .limit(1);
+    if (!project) return NextResponse.json({ code: 'PROJECT_NOT_FOUND' }, { status: 404 });
+
+    const [lead] = await db
+      .select()
+      .from(marketingLeads)
+      .where(and(eq(marketingLeads.id, leadId), eq(marketingLeads.projectId, project.id)))
+      .limit(1);
+    if (!lead) return NextResponse.json({ code: 'LEAD_NOT_FOUND' }, { status: 404 });
+
+    // ── Mover a un deal pod (contacto para el agente) ──────────────────────
+    if (action === 'PROMOTE_TO_POD') {
+      const podCode = String((body as any).podCode ?? '').trim().toLowerCase();
+      const [pod] = await db
+        .select({ id: nexusDealPods.id, code: nexusDealPods.code, orgId: nexusDealPods.canonicalOrgId })
+        .from(nexusDealPods)
+        .where(eq(nexusDealPods.code, podCode))
+        .limit(1);
+      if (!pod) return NextResponse.json({ code: 'POD_NOT_FOUND' }, { status: 404 });
+
+      const existing = await db
+        .select({ id: nexusPodContacts.id })
+        .from(nexusPodContacts)
+        .where(
+          and(
+            eq(nexusPodContacts.podId, pod.id),
+            lead.email
+              ? eq(nexusPodContacts.email, lead.email)
+              : eq(nexusPodContacts.phone, lead.phoneNumber ?? '—'),
+          ),
+        )
+        .limit(1);
+
+      if (existing.length === 0) {
+        await db.insert(nexusPodContacts).values({
+          podId: pod.id,
+          // El contacto pertenece a la organización del pod, no a una fija.
+          canonicalOrgId: pod.orgId,
+          name: lead.name ?? lead.email ?? 'Prospecto',
+          email: lead.email ?? null,
+          phone: lead.phoneNumber ?? null,
+          role: 'Inversionista',
+          relationship: 'prospecto',
+          context: { source: 'pipeline', origin: lead.source ?? null },
+        });
+      }
+
+      await db
+        .update(marketingLeads)
+        .set({ lastAction: `promoted_to_pod:${pod.code}`, updatedAt: new Date() })
+        .where(eq(marketingLeads.id, lead.id));
+
+      return NextResponse.json({ success: true, pod: pod.code, created: existing.length === 0 });
+    }
+
+    // ── Actualización normal ───────────────────────────────────────────────
+    const STAGE_TO_DB: Record<string, string> = {
+      DISCOVERY: 'LEAD',
+      QUALIFIED: 'QUALIFIED',
+      PRESENTATION: 'ASSESSMENT',
+      NEGOTIATION: 'PROPOSAL',
+      CLOSED_WON: 'CLOSED_WON',
+      CLOSED_LOST: 'CLOSED_LOST',
+    };
+
+    const patch: Record<string, unknown> = { updatedAt: new Date() };
+
+    if ((body as any).stage != null) {
+      const mapped = STAGE_TO_DB[String((body as any).stage).toUpperCase()];
+      if (!mapped) return NextResponse.json({ code: 'INVALID_STAGE' }, { status: 400 });
+      patch.crmStage = mapped;
+      patch.lastAction = `stage:${mapped}`;
+    }
+    if (typeof (body as any).consent === 'boolean') patch.consent = (body as any).consent;
+    if ('ownerCollaboratorId' in (body as any)) {
+      const raw = (body as any).ownerCollaboratorId;
+      if (raw == null || raw === '') {
+        patch.ownerCollaboratorId = null;
+      } else {
+        const ownerId = Number(raw);
+        if (!Number.isInteger(ownerId) || ownerId <= 0) {
+          return NextResponse.json({ code: 'INVALID_OWNER' }, { status: 400 });
+        }
+        // El responsable es del equipo de Pandora's (Nexus), no del tenant.
+        // Los tenants no tienen colaboradores propios en este modelo.
+        const [owner] = await db
+          .select({ id: nexusCollaborators.id })
+          .from(nexusCollaborators)
+          .where(and(eq(nexusCollaborators.id, ownerId), eq(nexusCollaborators.status, 'ACTIVE')))
+          .limit(1);
+        if (!owner) {
+          return NextResponse.json({ code: 'OWNER_NOT_ACTIVE' }, { status: 400 });
+        }
+        patch.ownerCollaboratorId = ownerId;
+      }
+    }
+    if ('nextStep' in (body as any)) {
+      patch.nextStep = (body as any).nextStep ? String((body as any).nextStep).slice(0, 255) : null;
+    }
+    if ('nextStepDueAt' in (body as any)) {
+      const value = (body as any).nextStepDueAt;
+      patch.nextStepDueAt = value ? new Date(String(value)) : null;
+    }
+    if ('notes' in (body as any)) {
+      const current = (lead.metadata as Record<string, unknown> | null) ?? {};
+      patch.metadata = { ...current, notes: (body as any).notes ? String((body as any).notes).slice(0, 4000) : '' };
+    }
+    // Auditoría mínima por persona: quién tocó el lead.
+    const currentMeta = (lead.metadata as Record<string, unknown> | null) ?? {};
+    patch.metadata = {
+      ...(patch.metadata as Record<string, unknown> | undefined ?? currentMeta),
+      updatedBy,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const [updated] = await db
+      .update(marketingLeads)
+      .set(patch)
+      .where(eq(marketingLeads.id, lead.id))
+      .returning({ id: marketingLeads.id, crmStage: marketingLeads.crmStage, consent: marketingLeads.consent });
+
+    return NextResponse.json({ success: true, lead: updated });
+  } catch (error: any) {
+    console.error('[Growth API: pipeline PATCH] Error:', error);
     return NextResponse.json({ code: 'INTERNAL_ERROR', message: error.message }, { status: 500 });
   }
 }

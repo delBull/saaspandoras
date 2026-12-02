@@ -51,7 +51,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "Más que una inversión inmobiliaria. Una nueva forma de construir patrimonio.",
-                "text": "S'Narai es un desarrollo inmobiliario premium en la Zona Dorada de Bucerías, diseñado para combinar arquitectura, plusvalía (35-40% est.) y tecnología blockchain en un modelo transparente de inversión."
+                "text": "S'Narai es un desarrollo inmobiliario premium en la Zona Dorada de Bucerías, diseñado para combinar arquitectura, uso real del inmueble y tecnología blockchain en un modelo transparente de inversión."
             },
             {
                 "section": "Ecosistema Digital",
@@ -143,7 +143,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "El Efecto 'Golden Zone'",
-                "text": "Por qué Bucerías absorbió la demanda de Punta Mita y Nuevo Vallarta, logrando apreciaciones anuales del 12-15% en el segmento high-end."
+                "text": "Por qué Bucerías absorbió la demanda de Punta Mita y Nuevo Vallarta, con demanda sostenida en el segmento high-end."
             },
             {
                 "section": "Proyecciones Macro",
@@ -355,7 +355,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "More than real estate investment. A new way to build wealth.",
-                "text": "S'Narai is a premium real estate development in the Golden Zone of Bucerías, designed to combine architecture, capital appreciation (35-40% est.), and blockchain technology in a transparent investment model."
+                "text": "S'Narai is a premium real estate development in the Golden Zone of Bucerías, designed to combine architecture, actual use of the property, and blockchain technology in a transparent investment model."
             },
             {
                 "section": "Digital Ecosystem",
@@ -447,7 +447,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "The 'Golden Zone' Effect",
-                "text": "Why Bucerías absorbed the demand from Punta Mita and Nuevo Vallarta, achieving annual appreciations of 12-15% in the high-end segment."
+                "text": "Why Bucerías absorbed the demand from Punta Mita and Nuevo Vallarta, with sustained demand in the high-end segment."
             },
             {
                 "section": "Macro Projections",

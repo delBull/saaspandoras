@@ -123,10 +123,13 @@ export class HermesRuntime implements HermesCognitiveRuntime {
     // executive_assign_admin, executive_approve_payment) — Fail-closed gate
     // inside each handler; every call lands in the PlatformAuditLedger.
     import('./tools/executive-tool-registry')
-      .then(({ registerExecutiveTools, registerCrmTools, registerNftTools }) => {
+      .then(({ registerExecutiveTools, registerCrmTools, registerNftTools, registerProjectInfoTools }) => {
         registerExecutiveTools(this.toolExecutor);
         registerCrmTools(this.toolExecutor);
         registerNftTools(this.toolExecutor);
+        // Datos del proyecto (precios/fases/niveles) para consultar, no para
+        // recitar: la fuente es la config del tenant, no el prompt.
+        registerProjectInfoTools(this.toolExecutor);
       })
       .then(() => {
         console.log('[HermesRuntime] K11-EXEC executive + CRM + NFT tools registered.');
@@ -290,16 +293,14 @@ export class HermesRuntime implements HermesCognitiveRuntime {
             // Resolve required clearance from item metadata, defaulting to PUBLIC if unset.
             const itemClearance = (k as any).classification || (k as any).governance?.visibility || (k as any).visibility || 'PUBLIC';
             
-            if (hasExecutivePrivilege) {
-               filteredKnowledge.push(k);
-               continue;
-            }
-            
+            // Incluso el jefe pasa por el mesh: en canales que salen del
+            // perímetro su techo es ejecutivo, no ilimitado.
             const validation = await ChannelMeshService.validateDisclosureClearance({
               channelType: activeChannel as any, // HermesChannelType
               requiredClearance: itemClearance,
               tenantId: canonicalTenantId,
               artifactId: k.id,
+              isExecutive: hasExecutivePrivilege,
             });
             
             if (validation.allowed) {

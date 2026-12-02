@@ -17,6 +17,74 @@ export interface RunPodJobRequest {
   timeoutMs?: number;
 }
 
+/**
+ * Formas de salida que devuelven los workers serverless.
+ *
+ * `worker-comfyui` (v5+) devuelve `output.images[]` / `output.videos[]` con
+ * objetos `{ type: 'base64' | 's3_url' | 'url', data, media_type }`. Los workers
+ * legacy devolvían `images: ['https://…']` o `{ data: [{ b64_json }] }`.
+ *
+ * Se normaliza aquí, en una función pura, para que el orquestador no tenga que
+ * adivinar y para poder probarlo sin GPU.
+ */
+export interface RunPodArtifact {
+  /** URL http(s) del archivo, si el worker la entregó. */
+  sourceUrl: string | null;
+  /** Bytes en base64, si el worker los entregó inline. */
+  inlineBase64: string | null;
+  /** MIME real declarado por el worker (o el de la colección donde vino). */
+  mimeType: string;
+}
+
+const isHttpUrl = (value: unknown): value is string =>
+  typeof value === 'string' && /^https?:\/\//i.test(value);
+
+export function extractRunPodArtifact(output: any): RunPodArtifact {
+  const empty: RunPodArtifact = { sourceUrl: null, inlineBase64: null, mimeType: 'image/png' };
+  if (!output || typeof output !== 'object') return empty;
+
+  const collections: Array<{ items: any; fallbackMime: string }> = [
+    { items: output.videos, fallbackMime: 'video/mp4' },
+    { items: output.images, fallbackMime: 'image/png' },
+  ];
+
+  for (const { items, fallbackMime } of collections) {
+    if (!Array.isArray(items) || items.length === 0) continue;
+    const first = items[0];
+
+    if (typeof first === 'string') {
+      if (isHttpUrl(first)) return { sourceUrl: first, inlineBase64: null, mimeType: fallbackMime };
+      // Algunos workers devuelven el base64 crudo como string.
+      return { sourceUrl: null, inlineBase64: first, mimeType: fallbackMime };
+    }
+
+    if (first && typeof first === 'object') {
+      const mime = typeof first.media_type === 'string' ? first.media_type : fallbackMime;
+      const data = typeof first.data === 'string' ? first.data : null;
+      if (first.type === 'base64' && data) return { sourceUrl: null, inlineBase64: data, mimeType: mime };
+      if (data && isHttpUrl(data)) return { sourceUrl: data, inlineBase64: null, mimeType: mime };
+      if (data) return { sourceUrl: null, inlineBase64: data, mimeType: mime };
+      if (isHttpUrl(first.url)) return { sourceUrl: first.url, inlineBase64: null, mimeType: mime };
+    }
+  }
+
+  // Compatibilidad con los nombres planos de siempre.
+  for (const key of ['image', 'imageUrl', 'video', 'videoUrl', 'url']) {
+    if (isHttpUrl(output[key])) {
+      const mime = key.startsWith('video') ? 'video/mp4' : 'image/png';
+      return { sourceUrl: output[key], inlineBase64: null, mimeType: mime };
+    }
+  }
+
+  // OpenAI-style inline: { data: [{ b64_json }] } o { b64_json }
+  const inline =
+    (Array.isArray(output.data) && typeof output.data[0]?.b64_json === 'string' ? output.data[0].b64_json : null) ??
+    (typeof output.b64_json === 'string' ? output.b64_json : null);
+  if (inline) return { sourceUrl: null, inlineBase64: inline, mimeType: 'image/png' };
+
+  return empty;
+}
+
 export interface RunPodJobResult {
   success: boolean;
   jobId: string;

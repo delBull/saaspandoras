@@ -31,18 +31,6 @@ export async function POST(request: Request) {
 
     const bodyText = await request.text();
     
-    // Dynamic Secret Resolution: Check for tenant-specific secret first (e.g., META_APP_SECRET_SNARAI)
-    let metaAppSecret = '';
-    if (targetTenant) {
-      const tenantEnvKey = `META_APP_SECRET_${targetTenant.replace(/-/g, '_').toUpperCase()}`;
-      metaAppSecret = process.env[tenantEnvKey] || '';
-    }
-    
-    // Fallback to global secret if tenant specific is not found
-    if (!metaAppSecret) {
-      metaAppSecret = (process.env.META_APP_SECRET || process.env.WHATSAPP_APP_SECRET || '').trim();
-    }
-    
     const signatureHeader = request.headers.get('x-hub-signature-256');
 
     let body: any;
@@ -53,6 +41,27 @@ export async function POST(request: Request) {
     }
 
     const isNativeMeta = body.object === 'whatsapp_business_account';
+
+    /**
+     * Identidad del número receptor. Hermes (plataforma) y S'Narai son apps de
+     * Meta distintas: el secreto de firma es el de la app dueña del número.
+     */
+    const { resolveInboundIdentity, MissingTenantSecretError } = await import('@/lib/whatsapp/inbound-identity');
+
+    let identity;
+    try {
+      identity = await resolveInboundIdentity(body);
+    } catch (err: any) {
+      if (err instanceof MissingTenantSecretError) {
+        console.error(`❌ [WhatsApp Webhook] ${err.message}. Fail-closed.`);
+        return NextResponse.json({ error: 'Server configuration error: missing tenant secret' }, { status: 500 });
+      }
+      throw err;
+    }
+
+    const tenantSlug = targetTenant || identity.tenantSlug || '';
+    const phoneNumberId = identity.phoneNumberId;
+    const metaAppSecret = identity.appSecret;
 
     // 🔒 Cyber Security: Enforce strict fail-closed HMAC for Meta Webhooks
     if (signatureHeader || isNativeMeta) {
@@ -70,7 +79,9 @@ export async function POST(request: Request) {
 
         const isValid = verifyMetaSignature(bodyText, signatureHeader, metaAppSecret);
         if (!isValid) {
-          console.warn('🔒 [WhatsApp Webhook] Invalid HMAC signature or tampered body.');
+          console.warn(
+            `🔒 [WhatsApp Webhook] Invalid HMAC signature or tampered body (tenant=${tenantSlug || 'desconocido'}, phoneId=${phoneNumberId || 'n/a'}).`,
+          );
           return NextResponse.json({ error: 'Invalid HMAC signature' }, { status: 401 });
         }
       }
@@ -79,7 +90,16 @@ export async function POST(request: Request) {
     // Determine if it's Native Meta Cloud API or Bridge
     if (isNativeMeta) {
       const { WhatsAppDispatcher } = await import('@/lib/whatsapp/dispatcher');
-      const dispatchResult = await WhatsAppDispatcher.dispatch(body);
+      /**
+       * La evidencia del canal es obligatoria para crear la sesión verificada del
+       * tenant en producción. Sin ella, el dispatcher caía al mensaje genérico
+       * ("un asesor te responderá") y el Hermes del tenant nunca se ejecutaba.
+       */
+      const dispatchResult = await WhatsAppDispatcher.dispatch(body, {
+        rawBody: bodyText,
+        hubSignature: signatureHeader || undefined,
+        appSecret: identity.appSecret || undefined,
+      });
       return NextResponse.json(dispatchResult);
     }
 

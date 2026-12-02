@@ -14,7 +14,7 @@ export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
   try {
-    const nexus = await getNexusAuthContext();
+    const nexus = await getNexusAuthContext(req.headers);
     if (!nexus.isAuthenticated || (nexus.role !== 'SUPER_ADMIN' && nexus.role !== 'ADMIN')) {
       return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
     }

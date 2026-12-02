@@ -9,7 +9,9 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@saasfly/agenda-sdk": "workspace:*",
     "@saasfly/db-core": "workspace:*",
+    "@saasfly/nexus-deals-sdk": "workspace:*",
     "@saasfly/shared": "workspace:*",
     "ethers": "^5.7.2"
   },

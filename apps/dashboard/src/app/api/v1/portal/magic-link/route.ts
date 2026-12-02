@@ -4,14 +4,10 @@ import { db } from '@saasfly/db';
 import { projects, installedProducts, users, accessRequests, marketingLeads } from '@saasfly/db/schema';
 import { eq, desc, or, sql } from "@saasfly/db-core";
 import { generatePortalToken, normalizeProductKey } from '@saasfly/shared';
+import { normalizeReturnPath, slugFromReturnPath } from '@/lib/portal/safe-return';
 import { sendEmail } from '@/lib/email/client';
 
-const MAGIC_LINK_EMAIL_DAILY_LIMIT = 3;
-const MAGIC_LINK_IP_DAILY_LIMIT = 10;
-
-// Simple in-memory rate-limit buckets (per UTC day). Reset on redeploy.
-const magicLinkEmailBuckets = new Map<string, { date: string; count: number }>();
-const magicLinkIpBuckets = new Map<string, { date: string; count: number }>();
+import { consumeMagicLinkQuota } from '@/lib/portal/magic-link-limiter';
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,33 +17,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Proporciona un correo electrónico válido.' }, { status: 400 });
     }
 
-    // Only allow internal portal redirects (anti open-redirect)
-    const safeReturn = typeof returnPath === 'string' && /^\/portal\/[a-zA-Z0-9-]+/.test(returnPath)
-      ? returnPath
-      : '';
+    // Only allow internal relative redirects (anti open-redirect)
+    const safeReturn = normalizeReturnPath(returnPath) ?? '';
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Rate limiting: anti-spam / anti-enumeration (email + IP buckets, per UTC day)
-    const today = new Date().toISOString().slice(0, 10);
+    /**
+     * Rate limiting: anti-spam y anti-enumeración.
+     *
+     * La cuota vive en Postgres (`portal_magic_link_limits`), no en memoria: en
+     * serverless cada instancia tenía su propio contador, así que el límite real
+     * era `3 × instancias` y se reiniciaba en cada deploy.
+     */
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
+    const quota = await consumeMagicLinkQuota({ email: cleanEmail, ip });
 
-    const emailHit = magicLinkEmailBuckets.get(cleanEmail);
-    if (!emailHit || emailHit.date !== today) {
-      magicLinkEmailBuckets.set(cleanEmail, { date: today, count: 1 });
-    } else if (emailHit.count >= MAGIC_LINK_EMAIL_DAILY_LIMIT) {
-      return NextResponse.json({ error: 'Demasiados intentos para este correo hoy. Intenta de nuevo mañana.' }, { status: 429 });
-    } else {
-      emailHit.count += 1;
-    }
-
-    const ipHit = magicLinkIpBuckets.get(ip);
-    if (!ipHit || ipHit.date !== today) {
-      magicLinkIpBuckets.set(ip, { date: today, count: 1 });
-    } else if (ipHit.count >= MAGIC_LINK_IP_DAILY_LIMIT) {
-      return NextResponse.json({ error: 'Demasiados intentos desde esta conexión hoy. Intenta de nuevo mañana.' }, { status: 429 });
-    } else {
-      ipHit.count += 1;
+    if (!quota.ok) {
+      if (quota.reason === 'EMAIL_LIMIT') {
+        return NextResponse.json({ error: 'Demasiados intentos para este correo hoy. Intenta de nuevo mañana.' }, { status: 429 });
+      }
+      if (quota.reason === 'IP_LIMIT') {
+        return NextResponse.json({ error: 'Demasiados intentos desde esta conexión hoy. Intenta de nuevo mañana.' }, { status: 429 });
+      }
+      // Sin base de datos no se puede garantizar el límite: no se envía el correo.
+      return NextResponse.json({ error: 'No pudimos procesar la solicitud. Intenta de nuevo en unos minutos.' }, { status: 503 });
     }
 
     // Protected Project IDs and Slugs (S'Narai and flagship public tokenization projects)
@@ -66,7 +59,7 @@ export async function POST(req: NextRequest) {
 
     // Priority 0: Protected project operator resolution (e.g. Marco requesting S'Narai)
     if (!project && cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL) {
-      const requestedSlug = safeReturn ? safeReturn.split('/')[2] : 'snarai';
+      const requestedSlug = slugFromReturnPath(returnPath) || 'snarai';
       if (requestedSlug) {
         [project] = await db
           .select()
@@ -200,6 +193,15 @@ export async function POST(req: NextRequest) {
       }
       
       token = generatePortalToken(installedId, activeProjectId, portalProduct.toLowerCase());
+
+      // El token es de un solo uso, pero el producto NO: el flag se ponía a true
+      // al consumir y nunca se reseteaba, así que el primer login dejaba el
+      // producto marcado como usado para siempre y todos los enlaces siguientes
+      // fallaban con "Portal token has already been consumed".
+      await db
+        .update(installedProducts)
+        .set({ portalToken: token, portalTokenUsed: false, updatedAt: new Date() })
+        .where(eq(installedProducts.id, installedId));
     }
     // Sin proyecto no se genera token: el flujo devuelve 403 NOT_PROVISIONED arriba.
     // (Antes se auto-creaba un workspace bootstrap y se mandaba al onboarding a

@@ -14,9 +14,9 @@ const INTERNAL_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']);
  * - Any other authenticated role, unauthenticated, or public visitor → isInternalStaff: false
  * - This endpoint NEVER grants privileges; it is read-only presentation logic.
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(req: Request): Promise<NextResponse> {
   try {
-    const auth = await getNexusAuthContext().catch(() => null);
+    const auth = await getNexusAuthContext(req.headers).catch(() => null);
 
     const isInternalStaff =
       auth?.isAuthenticated === true &&

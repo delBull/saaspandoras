@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     // (transporte vigente: nunca debe reinyectarse un bearer en la URL).
     const tokenParam = req.nextUrl.searchParams.get('token') ?? undefined;
     const presentedToken = tokenParam ?? req.headers.get('x-nexus-token') ?? undefined;
-    const auth = await getNexusAuthContext(null, presentedToken);
+    const auth = await getNexusAuthContext(req.headers, presentedToken);
 
     if (!auth.isAuthenticated) {
       return NextResponse.json(

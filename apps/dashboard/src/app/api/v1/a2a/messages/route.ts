@@ -55,9 +55,16 @@ function validateTransportHeaders(
     );
   }
 
-  const expectedSig = 'sha256=' + createHmac('sha256', secret).update(`${tsS}.${rawBody}`).digest('hex');
+  const sign = (key: string) =>
+    'sha256=' + createHmac('sha256', key).update(`${tsS}.${rawBody}`).digest('hex');
 
-  if (sigHeader !== expectedSig) {
+  const expectedSig = sign(secret);
+  // El agente de comunidad usa un secreto propio: aceptar cualquiera de los dos
+  // evita que tenga que conocer el compartido de Sofía/Hermes.
+  const communitySecret = process.env.COMMUNITY_A2A_HMAC_SECRET;
+  const accepted = communitySecret ? [expectedSig, sign(communitySecret)] : [expectedSig];
+
+  if (!accepted.includes(sigHeader || '')) {
     console.warn('[A2A Ingress] Transport HMAC mismatch', { received: sigHeader?.slice(0, 20), expected: expectedSig.slice(0, 20) });
     return NextResponse.json(
       { success: false, error: { code: 'INVALID_TRANSPORT_HMAC', message: 'Transport HMAC header verification failed' } },
@@ -112,6 +119,35 @@ export async function POST(req: NextRequest) {
     // --- L2: Payload Envelope Validation + Dispatch ---
     const result = await A2AMessageHandler.processIncomingMessage(message);
 
+    // Aviso de asignación: el handler A2A escribe la tarea en hermes-core y no
+    // puede usar el notificador del dashboard (vive aquí). Si el agente asignó a
+    // una persona, se le avisa por los dos canales existentes (in-app + correo).
+    // Fail-soft: la tarea ya está creada; un proveedor caído no la deshace.
+    if (result.success) {
+      const payload = (result.payload ?? {}) as Record<string, any>;
+      const task = payload.task as
+        | { id?: string; title?: string; assigneeCollaboratorId?: number | null }
+        | undefined;
+      const isAssign =
+        message.type === 'tasks.create' ||
+        (message.type === 'tasks.update' && String((message.payload as any)?.action ?? '').toUpperCase() === 'ASSIGN');
+
+      if (isAssign && task?.id && task.title && task.assigneeCollaboratorId) {
+        try {
+          const { notifyTaskAssignment } = await import('@/lib/nexus/task-notifications');
+          await notifyTaskAssignment({
+            tenantId: String(payload.tenantId ?? message.tenantId ?? 'pandoras'),
+            taskId: task.id,
+            title: task.title,
+            assigneeCollaboratorId: task.assigneeCollaboratorId,
+            assignedByName: `Agente ${message.from}`,
+          });
+        } catch (notifyErr) {
+          console.warn('[A2A Ingress] No se pudo avisar la asignación:', notifyErr);
+        }
+      }
+    }
+
     if (!result.success) {
       const statusCode =
         result.error?.code === 'SECURITY_VALIDATION_FAILED' ||
@@ -123,6 +159,25 @@ export async function POST(req: NextRequest) {
           : 400;
 
       return NextResponse.json(result, { status: statusCode });
+    }
+
+    // Propuesta que requiere aprobación humana: avisar al equipo por el canal
+    // que ya usamos (Telegram), no esperar a que alguien abra la bandeja.
+    if (result.success && (result.payload as any)?.status === 'PENDING_APPROVAL') {
+      try {
+        const { notifyTeamTelegram } = await import('@/lib/nexus/telegram-notify');
+        await notifyTeamTelegram(
+          [
+            '📝 <b>Propuesta pendiente de aprobación</b>',
+            `Agente: ${message.from}`,
+            `Aprobación: ${String((result.payload as any)?.approvalId ?? '—')}`,
+            'Abrir: https://nexus.pandoras.finance/nexus/ops',
+          ].join('\n'),
+          { roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] },
+        );
+      } catch (error) {
+        console.warn('[A2A] aviso Telegram falló:', (error as Error)?.message ?? error);
+      }
     }
 
     return NextResponse.json(result, { status: 200 });

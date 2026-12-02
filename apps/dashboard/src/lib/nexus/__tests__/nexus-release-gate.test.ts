@@ -12,7 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import crypto from 'crypto';
 import { getTrustedClientIp } from '@saasfly/shared';
-import { resolveCollaboratorCanonicalOrgId, getNexusAuthContext } from '@saasfly/shared';
+import { resolveCollaboratorCanonicalOrgId, resolveCollaboratorTenantSlug, getNexusAuthContext } from '@saasfly/shared';
 
 // Mock DB
 const mockDb = {
@@ -346,6 +346,52 @@ describe('🔒 RELEASE GATE: Nexus Production Closure Audit Suite', () => {
       const auth = await getNexusAuthContext(null, 'expired_token_123', 'NEXUS');
       expect(auth.isAuthenticated).toBe(false);
       expect(auth.role).toBe(null);
+    });
+  });
+
+  // =========================================================================
+  // Tenant SLUG (identificador operativo) — mismo contrato fail-closed
+  // =========================================================================
+  describe('🏛️ Tenant slug operativo (tablas por slug)', () => {
+    const chain = (rows: any[]) =>
+      mockDb.select.mockReturnValueOnce({
+        from: vi.fn().mockReturnValueOnce({
+          leftJoin: vi.fn().mockReturnValueOnce({
+            where: vi.fn().mockReturnValueOnce({
+              orderBy: vi.fn().mockResolvedValueOnce(rows),
+            }),
+          }),
+        }),
+      });
+
+    it('TS-01: sin asignaciones → null', async () => {
+      chain([]);
+      expect(await resolveCollaboratorTenantSlug(101, null)).toBe(null);
+    });
+
+    it('TS-02: una asignación → slug del proyecto (no UUID)', async () => {
+      chain([{ projectId: 'snarai', organizationId: '1111-2222', slug: 'snarai', assignedAt: new Date() }]);
+      expect(await resolveCollaboratorTenantSlug(101, null)).toBe('snarai');
+    });
+
+    it('TS-03: varias asignaciones sin tenant explícito → null (no se adivina)', async () => {
+      chain([
+        { projectId: 'snarai', organizationId: 'a', slug: 'snarai', assignedAt: new Date(1) },
+        { projectId: 'pandoras', organizationId: 'b', slug: 'pandoras', assignedAt: new Date(2) },
+      ]);
+      expect(await resolveCollaboratorTenantSlug(101, null)).toBe(null);
+    });
+
+    it('TS-04: tenant pedido y asignado → su slug; no asignado → null', async () => {
+      chain([
+        { projectId: 'snarai', organizationId: 'a', slug: 'snarai', assignedAt: new Date(1) },
+        { projectId: 'pandoras', organizationId: 'b', slug: 'pandoras', assignedAt: new Date(2) },
+      ]);
+      expect(await resolveCollaboratorTenantSlug(101, 'snarai')).toBe('snarai');
+      chain([
+        { projectId: 'snarai', organizationId: 'a', slug: 'snarai', assignedAt: new Date(1) },
+      ]);
+      expect(await resolveCollaboratorTenantSlug(101, 'malicious-corp')).toBe(null);
     });
   });
 });

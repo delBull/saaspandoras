@@ -152,7 +152,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Reunión no encontrada o sin acceso." }, { status: 404 });
     }
 
-    const sessionAuth = await getNexusAuthContext();
+    const sessionAuth = await getNexusAuthContext(req.headers);
     const isAdmin =
       sessionAuth.isAuthenticated && ADMIN_ROLES.has(String(sessionAuth.role ?? ""));
     const isHost = isMeetingHost(meetRow, actor.actorCollaboratorId);

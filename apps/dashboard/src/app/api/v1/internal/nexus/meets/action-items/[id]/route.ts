@@ -5,7 +5,7 @@ import { getNexusAuthContext } from '@saasfly/shared';
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const authCtx = await getNexusAuthContext();
+    const authCtx = await getNexusAuthContext(req.headers);
     if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -69,9 +69,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
   }
 }
 
-export async function DELETE(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const authCtx = await getNexusAuthContext();
+    const authCtx = await getNexusAuthContext(req.headers);
     if (!authCtx.isAuthenticated || !authCtx.collaboratorId || !authCtx.canonicalOrgId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
