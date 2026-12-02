@@ -88,6 +88,9 @@ function withAttribution(response: NextResponse, code: string): NextResponse {
   return response;
 }
 
+const plain = (status: number, message: string) =>
+  new NextResponse(message, {status, headers: {'content-type': 'text/plain; charset=utf-8'}});
+
 export async function GET(_req: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
 
@@ -106,7 +109,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
       .limit(1);
 
     if (!link) {
-      return NextResponse.redirect(new URL("/pitch/village", _req.url), 302);
+      // Un código inválido no puede llevar a otro proyecto.
+      return plain(404, "Este enlace ya no está disponible.");
     }
 
     const pod = link.podId
@@ -161,11 +165,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
       }
     }
 
-    const destination = new URL(`/pitch/${pod?.code ?? "village"}`, _req.url);
+    if (!pod?.code) {
+      // Enlace válido pero sin destino resoluble: no se inventa una sala.
+      return plain(404, "Este enlace no tiene destino asignado.");
+    }
+
+    const destination = new URL(`/pitch/${pod.code}`, _req.url);
     destination.searchParams.set("src", code);
     return withAttribution(NextResponse.redirect(destination, 302), code);
   } catch (error) {
     console.error("[Outreach] /l/[code] error:", error);
-    return NextResponse.redirect(new URL("/pitch/village", _req.url), 302);
+    return plain(503, "El enlace no está disponible en este momento.");
   }
 }

@@ -60,8 +60,8 @@ export const mockSNaraiDeck = {
             type: "financials",
             data: {
                 title: "Rendimientos Estimados y Plusvalía",
-                annualYield: "10-12%",
-                capitalGain: "35-40%",
+                annualYield: "n/d",
+                capitalGain: "n/d",
                 irr: "28%"
             }
         }

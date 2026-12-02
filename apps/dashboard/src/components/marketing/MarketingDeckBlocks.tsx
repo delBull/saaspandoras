@@ -121,7 +121,7 @@ export function DeckFinancials({ data }: { data: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
                     <div className="p-8 bg-zinc-50 rounded-2xl border border-zinc-100">
                         <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2 font-bold">Rendimiento Anual</p>
-                        <p className="text-5xl font-black text-amber-600">{data.annualYield || '12-15%'}</p>
+                        <p className="text-5xl font-black text-amber-600">{data.annualYield || 'n/d'}</p>
                         <p className="text-sm text-zinc-500 mt-4 leading-relaxed">Derivado de las rentas y operaciones del desarrollo.</p>
                     </div>
                     <div className="p-8 bg-zinc-50 rounded-2xl border border-zinc-100">
