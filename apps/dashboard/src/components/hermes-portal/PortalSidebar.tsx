@@ -17,6 +17,7 @@ import type { PortalOrganization } from '@saasfly/shared';
 import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
+  CalendarDays,
   BookOpen,
   Activity,
   Shield,
@@ -59,6 +60,14 @@ const NAV_ITEMS: NavItem[] = [
     requiredPermission: 'organization.read',
     section: 'primary',
     requiredProducts: ['HERMES'],
+  },
+  {
+    label: 'Calendario',
+    href: '/calendar',
+    icon: CalendarDays,
+    requiredPermission: 'organization.read',
+    section: 'primary',
+    requiredProducts: ['HERMES', 'GROWTH_OS'],
   },
   {
     label: 'Knowledge Base',
