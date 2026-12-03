@@ -173,7 +173,7 @@ export default async function SnaraiLandingPage({
   const joinHref = query ? `/join/snarai?${query}` : "/join/snarai";
 
   return (
-    <main className="h-full overflow-y-auto overscroll-contain bg-[#0B1710] text-[#F5F2EA]">
+    <main className="min-h-screen w-full bg-[#0B1710] text-[#F5F2EA]">
       <style>{`
         @keyframes snrFade { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
         .snr-fade { animation: snrFade .9s cubic-bezier(.16,1,.3,1) both; }

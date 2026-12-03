@@ -170,3 +170,93 @@ mecanismo.
 Nada de este sistema es específico de S'Narai: keyword, mecánica, formatos y
 medición son plantilla. Lo que cambia por tenant es el contenido, la voz y los
 assets. Ver `HERMES-MEDIA-STUDIO-TENANTS.md` y `TENANT-DEVELOPER-HUB.md`.
+
+---
+
+## 9. El calendario vive en el portal
+
+Implementado (no publicado todavía):
+
+| Pieza | Dónde |
+|---|---|
+| Tabla | `content_calendar_items` (migración `0127`) |
+| Plan como código | `apps/dashboard/src/lib/content/snarai-calendar.ts` |
+| Seed idempotente | `scripts/seed-content-calendar.ts` → SQL |
+| Vista | `/portal/<org>/calendar` |
+
+Estado cargado para S'Narai (`snarai-2026-12`, 43 piezas):
+
+```
+reel      10   (6 marcadas para producir)
+story     30   (1 marcada para validar)
+carousel   2
+static     1
+```
+
+Reglas de la vista: agrupa por semana, muestra formato, número de serie, gancho,
+duración, estado y si está marcada para producir. Es de sólo lectura: aprobar y
+producir es un acto aparte.
+
+## 10. Cómo extender el calendario (30 / 60 / 90 días)
+
+El plan es un arreglo tipado; el largo es un parámetro, no un rediseño:
+
+1. **Cadencia**: posts lunes/miércoles/viernes; historias todos los días.
+   Para 30 días son ~13 posts + 30 historias.
+2. **Bloques temáticos**: cada semana tiene un tema (uso, operación, lugar,
+   confianza, proceso). Las historias desarrollan el tema; los posts lo prueban.
+3. **Estados**: `DRAFT` al crear, `APPROVED` al revisar, `PRODUCING`, `READY`,
+   `PUBLISHED`. Sólo lo `APPROVED` con `is_produced` gasta créditos.
+4. **Nunca** se generan 30 piezas de golpe: se produce por tanda semanal.
+5. Para un tenant nuevo se copia la estructura, no el contenido: cambian voz,
+   assets, mecanismo de CTA y métricas.
+
+Costo de crecer: escribir el plan no cuesta créditos; producirlo sí. Por eso el
+plan completo se aprueba antes de generar una sola línea de voz.
+
+## 11. Historias (formato nuevo)
+
+- **Duración**: 12–18 s. Más largas que un story típico, más cortas que un reel.
+- **Estructura**: 5–6 beats, una frase por beat, sin karaoke (en historia se lee
+  rápido).
+- **Zona segura**: nada entre 0–220 px (perfil) y 1640–1920 px (barra de
+  respuesta). El texto vive en el centro.
+- **Cierre**: no pide comentario; la acción es responder o tocar el enlace.
+- **Pieza de validación**: `out/IG-Story-01.mp4` (14.4 s), guion
+  “Qué hay detrás de la palabra Título”.
+
+Se producen en la misma tanda semanal que los posts, pero son diarias: el costo
+de voz por historia es bajo (11–14 s de habla).
+
+### Aprendizaje de la primera historia (validada)
+
+La historia 01 funcionó, con dos correcciones para las siguientes:
+
+1. **Falta el lenguaje visual del reel**: animación, bloques, gráficos. Una
+   historia con sólo texto se siente pobre al lado de los posts. Las siguientes
+   reutilizan la rejilla, el contador, los iconos y el sello del sistema.
+2. **El texto aislado confunde**: una frase sin contexto se lee como aforismo.
+   Cada historia debe abrir con un ancla (un objeto, una cifra, una pregunta) y
+   cerrar con la frase que la vuelve concreta.
+
+Regla nueva: una historia = un objeto visual + una frase. Si no hay objeto, no
+es historia, es cita.
+
+---
+
+## 12. Reclasificación por duración (dic 2026)
+
+Al revisar las primeras piezas quedó claro que **la duración manda el formato**:
+
+| Formato | Duración | Beats | Bloques visuales |
+|---|---|---|---|
+| **Historia** | 12–18 s | 3–6 | 1 ancla visual + frase |
+| **Reel** | 22–35 s | 7–10 | 4 o más bloques distintos |
+| Carrusel | 4–6 slides | — | una idea por slide |
+
+Consecuencia: el post 01 (23 s, 9 beats) y el post 02 (13.6 s, 5 beats) se
+sienten a historia. Se conservan como historias y se producen **seis reels
+nuevos** con más cuerpo: foto, diagrama, cifras, objetos y cierre.
+
+Regla de producción: antes de generar voz, la pieza declara formato y duración
+objetivo. Si no llega a 22 s con 7 beats, no es reel.

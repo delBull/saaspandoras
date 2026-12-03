@@ -21,3 +21,21 @@ describe("layout de /pitch", () => {
     expect(code).toMatch(/min-h-screen/);
   });
 });
+
+/**
+ * La página de S'Narai volvió a congelarse al inicio porque usaba
+ * `h-full overflow-y-auto` dentro de un contenedor `min-h-screen`: el alto del
+ * 100% no resuelve y el scroll interno nunca se activa. Se mide el código.
+ */
+describe("página /pitch/snarai", () => {
+  const source = readFileSync(new URL("../snarai/page.tsx", import.meta.url), "utf8");
+
+  it("no crea un contenedor de scroll anidado", () => {
+    expect(source).not.toMatch(/<main[^>]*overflow-y-auto/);
+    expect(source).not.toMatch(/<main[^>]*\bh-full\b/);
+  });
+
+  it("deja que el documento crezca", () => {
+    expect(source).toMatch(/<main[^>]*min-h-screen/);
+  });
+});
