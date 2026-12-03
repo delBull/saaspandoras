@@ -75,3 +75,12 @@ IG / web
 2. Decidir si las 12 oportunidades de la otra organización deben migrarse o quedarse.
 3. Generar assets reales de campaña (hoy el preview es un placeholder honesto).
 4. Publicación por API de IG cuando haya app aprobada.
+
+## 7. Webhook de Instagram (comentario → DM)
+
+Diagnóstico del 3 dic 2026: el DM no llegaba porque la app **no estaba suscrita**
+a la cuenta (`subscribed_apps` vacío). Se suscribió con `comments,messages`.
+
+Pendiente de esta corrida: el token de verificación del webhook se alineó a
+`INSTAGRAM_WEBHOOK_VERIFY_TOKEN`; el mismo valor debe estar en el panel de Meta
+(Instagram → Webhooks) para que la verificación pase y los eventos lleguen.
