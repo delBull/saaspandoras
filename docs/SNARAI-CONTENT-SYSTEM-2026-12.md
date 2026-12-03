@@ -227,3 +227,36 @@ plan completo se aprueba antes de generar una sola línea de voz.
 
 Se producen en la misma tanda semanal que los posts, pero son diarias: el costo
 de voz por historia es bajo (11–14 s de habla).
+
+### Aprendizaje de la primera historia (validada)
+
+La historia 01 funcionó, con dos correcciones para las siguientes:
+
+1. **Falta el lenguaje visual del reel**: animación, bloques, gráficos. Una
+   historia con sólo texto se siente pobre al lado de los posts. Las siguientes
+   reutilizan la rejilla, el contador, los iconos y el sello del sistema.
+2. **El texto aislado confunde**: una frase sin contexto se lee como aforismo.
+   Cada historia debe abrir con un ancla (un objeto, una cifra, una pregunta) y
+   cerrar con la frase que la vuelve concreta.
+
+Regla nueva: una historia = un objeto visual + una frase. Si no hay objeto, no
+es historia, es cita.
+
+---
+
+## 12. Reclasificación por duración (dic 2026)
+
+Al revisar las primeras piezas quedó claro que **la duración manda el formato**:
+
+| Formato | Duración | Beats | Bloques visuales |
+|---|---|---|---|
+| **Historia** | 12–18 s | 3–6 | 1 ancla visual + frase |
+| **Reel** | 22–35 s | 7–10 | 4 o más bloques distintos |
+| Carrusel | 4–6 slides | — | una idea por slide |
+
+Consecuencia: el post 01 (23 s, 9 beats) y el post 02 (13.6 s, 5 beats) se
+sienten a historia. Se conservan como historias y se producen **seis reels
+nuevos** con más cuerpo: foto, diagrama, cifras, objetos y cierre.
+
+Regla de producción: antes de generar voz, la pieza declara formato y duración
+objetivo. Si no llega a 22 s con 7 beats, no es reel.
