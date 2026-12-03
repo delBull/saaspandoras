@@ -28,6 +28,7 @@ export const contentCalendarItems = pgTable('content_calendar_items', {
   coverVariant: varchar('cover_variant', {length: 24}),
   beats: jsonb('beats'),
   isProduced: boolean('is_produced').notNull().default(false),
+  publishConfig: jsonb('publish_config'),
   createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow(),
 });

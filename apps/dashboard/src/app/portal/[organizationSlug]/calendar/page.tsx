@@ -27,6 +27,20 @@ const STATUS_STYLE: Record<string, string> = {
 
 const DATE = new Intl.DateTimeFormat('es-MX', {weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC'});
 
+type PublishConfig = Record<string, {audio?: string; human_steps?: string[]; mode?: string}> | null;
+
+function audioBadge(config: PublishConfig) {
+  const audio = config?.instagram?.audio;
+  if (audio === 'trending') return {label: 'audio IG', tone: 'border-amber-500/40 bg-amber-500/10 text-amber-300'};
+  if (audio === 'own') return {label: 'bed propio', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'};
+  return null;
+}
+
+function humanSteps(config: PublishConfig) {
+  if (!config) return 0;
+  return Object.values(config).reduce((total, entry) => total + (entry?.human_steps?.length ?? 0), 0);
+}
+
 function weekLabel(iso: string) {
   const date = new Date(`${iso}T00:00:00Z`);
   const monday = new Date(date);
@@ -73,6 +87,11 @@ export default async function CalendarPage({params}: {params: Promise<{organizat
         <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
           {items.length} piezas planificadas. {toProduce.length} marcadas para producir en esta tanda.
           Las historias son diarias; los posts, lunes, miércoles y viernes.
+        </p>
+        <p className="max-w-3xl text-[11px] leading-relaxed text-zinc-500">
+          <span className="text-emerald-300">bed propio</span>: audio de la pieza, no requiere nada en la app ·{' '}
+          <span className="text-amber-300">audio IG</span>: elegir música en Instagram al publicar · los pasos
+          humanos por plataforma están en cada pieza.
         </p>
       </header>
 
@@ -127,6 +146,15 @@ export default async function CalendarPage({params}: {params: Promise<{organizat
                       <span className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/10 px-2 py-0.5 text-[#C5A059]">
                         producir
                       </span>
+                    ) : null}
+                    {(() => {
+                      const badge = audioBadge(item.publishConfig as PublishConfig);
+                      return badge ? (
+                        <span className={`rounded-full border px-2 py-0.5 ${badge.tone}`}>{badge.label}</span>
+                      ) : null;
+                    })()}
+                    {humanSteps(item.publishConfig as PublishConfig) > 0 ? (
+                      <span className="text-zinc-600">{humanSteps(item.publishConfig as PublishConfig)} pasos</span>
                     ) : null}
                   </div>
                 </article>
