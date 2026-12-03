@@ -201,6 +201,24 @@ function projectIgUserId(row: ProjectRow): string {
 }
 
 /**
+ * Meta manda dos identificadores distintos para la misma cuenta:
+ *   - `igUserId`     el de la API (graph.instagram.com/…/media)  → se usa para enviar
+ *   - `webhookIgUserId` el que llega en `entry[0].id` de los webhooks (178414…)
+ *
+ * Se aceptan ambos para resolver el dueño; el envío sigue usando el de la API.
+ */
+function projectIgUserIdCandidates(row: ProjectRow): string[] {
+  const community = (row.extraConfig as any)?.community || {};
+  const runtime = (row.runtimeConfig as any)?.secrets || {};
+  return [
+    projectIgUserId(row),
+    String(community.webhookIgUserId || '').trim(),
+    String(community.instagramBusinessId || '').trim(),
+    String(runtime.instagramBusinessId || '').trim(),
+  ].filter(Boolean);
+}
+
+/**
  * Resuelve el tenant dueño de una cuenta de Instagram.
  *
  * Orden (el mismo espíritu que `resolveTenantByPhoneNumberId`):
@@ -240,8 +258,10 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
 
     for (const integration of integrations) {
       const meta = (integration.metadata as Record<string, unknown> | null) ?? {};
-      const candidate = String(meta.igUserId || meta.instagramBusinessId || '').trim();
-      if (candidate !== id) continue;
+      const candidates = [meta.igUserId, meta.instagramBusinessId, meta.webhookIgUserId]
+        .map((value) => String(value || '').trim())
+        .filter(Boolean);
+      if (!candidates.includes(id)) continue;
       tenant = byOrg.get(String(integration.tenantId)) ?? null;
       if (tenant) break;
     }
@@ -251,7 +271,7 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
 
   // 2-3) Configuración del proyecto o variable de entorno por slug.
   if (!tenant) {
-    tenant = rows.find((row) => projectIgUserId(row) === id) ?? null;
+    tenant = rows.find((row) => projectIgUserIdCandidates(row).includes(id)) ?? null;
   }
 
   // 4) Cuenta de la plataforma.
