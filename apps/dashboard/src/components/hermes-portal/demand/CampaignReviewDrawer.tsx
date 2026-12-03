@@ -263,6 +263,10 @@ export function CampaignReviewDrawer({
               <div className="h-48 rounded-xl border border-dashed border-zinc-800 flex flex-col items-center justify-center bg-zinc-900/30 text-zinc-500 text-xs gap-2">
                 <RotateCcw className="w-5 h-5 animate-spin text-purple-400" />
                 <span>Sofia / Media Co está generando el render visual...</span>
+                <span className="max-w-[280px] text-center text-[10px] leading-relaxed text-zinc-600">
+                  Si el render no llega, la pieza sigue siendo válida: el copy está completo y se puede
+                  publicar sin imagen. El preview no es el asset final.
+                </span>
               </div>
             ) : currentPiece.asset?.previewUrl ? (
               <div className="relative rounded-xl overflow-hidden border border-zinc-800 bg-black max-h-72 flex items-center justify-center">

@@ -213,9 +213,30 @@ export class DemandDistributionService {
     // Sofia / Media Co supported channels
     const providerSupportedChannels = new Set(['telegram', 'x', 'newsletter', 'instagram']);
 
-    // Tenant connected channels (default connected in Growth OS: Telegram, X, Newsletter)
-    // Instagram is not connected by default until tenant links credentials
+    // Canales conectados: la base de Growth OS (telegram/x/newsletter) MÁS las
+    // integraciones reales del tenant en `tenant_social_integrations`.
+    // Antes Instagram salía siempre inactivo porque esta lista era fija.
     const tenantConnectedChannels = new Set(['telegram', 'x', 'newsletter']);
+
+    try {
+      const {TenantAuthorityService} = await import('../tenants/tenant-authority');
+      const canonical = await TenantAuthorityService.resolveCanonicalTenant(cleanTenant);
+      const orgId = canonical?.canonicalOrgId ?? cleanTenant;
+      const rows = await db
+        .select({channel: tenantSocialIntegrations.channel})
+        .from(tenantSocialIntegrations)
+        .where(
+          and(
+            eq(tenantSocialIntegrations.tenantId, orgId),
+            eq(tenantSocialIntegrations.status, 'CONNECTED'),
+          ),
+        );
+      for (const row of rows) {
+        if (row.channel) tenantConnectedChannels.add(String(row.channel).toLowerCase());
+      }
+    } catch (err) {
+      console.warn('[Demand] No se pudieron leer las integraciones del tenant:', err);
+    }
 
     const channels: { id: string; name: string }[] = [
       { id: 'telegram', name: 'Telegram' },

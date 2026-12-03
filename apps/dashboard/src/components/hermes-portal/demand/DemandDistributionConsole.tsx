@@ -555,7 +555,11 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                     <div>
                       <span className="text-xs font-medium text-white block">{ch.name}</span>
                       <span className="text-[10px] text-zinc-500">
-                        {ch.isAvailable ? 'Conectado · Listo para despacho' : 'No conectado en Ajustes'}
+                        {ch.isAvailable
+                          ? 'Conectado · Listo para despacho'
+                          : ch.connected
+                            ? 'Conectado · falta permiso de publicación'
+                            : 'No conectado en Ajustes'}
                       </span>
                     </div>
                   </div>

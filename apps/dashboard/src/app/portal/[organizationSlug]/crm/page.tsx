@@ -57,7 +57,8 @@ export default function CrmBoardPage() {
       const res = await fetch(`/api/v1/crm/opportunities?${query}`, { credentials: 'include' });
       const body = await res.json();
       if (!res.ok || !body.success) {
-        setError(body.error ?? 'No se pudo cargar el CRM.');
+        const detail = [body.code, body.reason, body.error].filter(Boolean).join(' · ');
+        setError(detail || `No se pudo cargar el CRM (HTTP ${res.status}).`);
         return;
       }
       setOpportunities(body.opportunities ?? []);
