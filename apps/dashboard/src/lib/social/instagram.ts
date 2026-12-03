@@ -102,6 +102,14 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
 }
 
 /** Texto del DM: enlace de WhatsApp con la palabra clave y el código. */
+/** Formato legible del número (sólo NANP; el resto se deja tal cual). */
+function prettyNumber(digits: string): string {
+  if (digits.length === 11 && digits.startsWith('1')) {
+    return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  return `+${digits}`;
+}
+
 export function buildDmText(input: {
   projectTitle: string;
   whatsappNumber: string;
@@ -110,11 +118,21 @@ export function buildDmText(input: {
 }): string {
   const number = String(input.whatsappNumber || '').replace(/[^\d]/g, '');
   const text = [input.keyword, input.code].filter(Boolean).join(' ');
-  const link = `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+
+  /**
+   * Se usa el enlace oficial de click-to-chat (`api.whatsapp.com/send`), que es
+   * el mismo destino que `wa.me` pero sin el redirect. Qué aplicación se abre
+   * (WhatsApp o WhatsApp Business) lo decide el sistema del destinatario, no el
+   * enlace: por eso además se escribe el número en claro, para que nadie quede
+   * atorado si su teléfono abre la app equivocada.
+   */
+  const link = `https://api.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(text)}`;
 
   return (
     `Gracias por escribirnos. Para darte los detalles de ${input.projectTitle} seguimos por WhatsApp, ` +
-    `donde el equipo te responde al momento:\n\n${link}`
+    `donde el equipo te responde al momento:\n\n` +
+    `${link}\n\n` +
+    `Si no abre, guarda el número y escríbenos: ${prettyNumber(number)}`
   );
 }
 
