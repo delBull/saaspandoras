@@ -241,6 +241,8 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
   }
 
   let tenant: ProjectRow | null = null;
+  /** Id que usa la API de envío (graph.instagram.com/…/messages). */
+  let sendIgUserId = '';
 
   // 1) Integración conectada desde el portal.
   try {
@@ -263,7 +265,10 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
         .filter(Boolean);
       if (!candidates.includes(id)) continue;
       tenant = byOrg.get(String(integration.tenantId)) ?? null;
-      if (tenant) break;
+      if (tenant) {
+        sendIgUserId = String(meta.igUserId || '').trim();
+        break;
+      }
     }
   } catch (err: any) {
     console.warn('[InstagramWebhook] Integraciones no disponibles:', err?.message || err);
@@ -322,7 +327,8 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
   }
 
   return {
-    igUserId: id,
+    // Para enviar se usa el id de la API; el id del webhook queda en los logs.
+    igUserId: sendIgUserId || id,
     tenantSlug,
     canonicalOrgId: tenant?.organizationId ?? null,
     apiBase,
