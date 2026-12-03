@@ -3,7 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { StrategyDomainService } from '@saasfly/hermes-core';
 import { GlassCard } from '@/components/ui/glass-card';
-import { Compass, BookOpen, AlertCircle } from 'lucide-react';
+import { Compass, BookOpen, AlertCircle, CalendarDays, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 
 export default async function PortalStrategyPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
@@ -63,13 +64,46 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
                  {docResult.success && docResult.content ? (
                     <ReactMarkdown>{docResult.content}</ReactMarkdown>
                  ) : (
-                    <div className="flex flex-col items-center justify-center py-24 text-center">
-                       <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
-                         <AlertCircle className="w-8 h-8 text-zinc-600" />
+                    <div className="py-16">
+                       <div className="flex flex-col items-center text-center">
+                         <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
+                           <AlertCircle className="w-8 h-8 text-zinc-600" />
+                         </div>
+                         <h3 className="text-xl font-bold text-white mb-2 tracking-tight">
+                           Aún no hay documento estratégico cargado
+                         </h3>
+                         <p className="text-zinc-500 max-w-lg text-sm leading-relaxed">
+                           El documento <span className="font-mono text-zinc-400">ecosystem-architecture</span> no
+                           existe para esta organización en la bóveda. No es un permiso: es contenido que falta.
+                         </p>
                        </div>
-                       <h3 className="text-xl font-bold text-white mb-2 tracking-tight">Documento No Disponible</h3>
-                       <p className="text-zinc-500 max-w-md text-sm leading-relaxed">
-                          La documentación estratégica no pudo ser encontrada o está encriptada en la bóveda soberana (K25). Verifica los permisos del tenant.
+
+                       <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                         <Link
+                           href={`/growth-os/organizations/${organizationSlug}/calendar`}
+                           className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-zinc-300 hover:border-white/25 hover:text-white"
+                         >
+                           <span className="flex items-center gap-2">
+                             <CalendarDays className="h-4 w-4 text-[#C5A059]" />
+                             Ver el calendario de contenido
+                           </span>
+                           <ArrowRight className="h-4 w-4 opacity-50 group-hover:opacity-100" />
+                         </Link>
+                         <Link
+                           href={`/growth-os/organizations/${organizationSlug}/growth/content`}
+                           className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-zinc-300 hover:border-white/25 hover:text-white"
+                         >
+                           <span className="flex items-center gap-2">
+                             <BookOpen className="h-4 w-4 text-[#C5A059]" />
+                             Contenido y campañas
+                           </span>
+                           <ArrowRight className="h-4 w-4 opacity-50 group-hover:opacity-100" />
+                         </Link>
+                       </div>
+
+                       <p className="mt-6 text-[11px] leading-relaxed text-zinc-600">
+                         Para cargarlo: publicar el documento en la bóveda del tenant y volver a abrir esta página.
+                         Mientras tanto, la estrategia operativa vive en el calendario y en el playbook por plataforma.
                        </p>
                     </div>
                  )}
