@@ -1,0 +1,35 @@
+import {pgTable, uuid, varchar, integer, date, timestamp, jsonb, text, boolean} from 'drizzle-orm/pg-core';
+
+/**
+ * Calendario editorial por tenant.
+ *
+ * Una fila = una pieza planificada (reel, carrusel, historia o estático) en un
+ * día concreto. `calendar_key` agrupa el plan completo, así un tenant puede
+ * tener calendarios de 30, 60 o 90 días sin mezclarlos.
+ *
+ * El contenido del plan vive en código (`src/lib/content/<tenant>-calendar.ts`)
+ * y se copia aquí con un seed; esta tabla es la vista que consume el portal.
+ */
+export const contentCalendarItems = pgTable('content_calendar_items', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: varchar('organization_id', {length: 120}).notNull(),
+  projectId: integer('project_id'),
+  calendarKey: varchar('calendar_key', {length: 120}).notNull(),
+  dayIndex: integer('day_index').notNull(),
+  scheduledFor: date('scheduled_for').notNull(),
+  channel: varchar('channel', {length: 32}).notNull(),
+  format: varchar('format', {length: 32}).notNull(),
+  seriesNo: varchar('series_no', {length: 16}),
+  title: varchar('title', {length: 200}).notNull(),
+  hook: text('hook'),
+  mechanic: varchar('mechanic', {length: 32}).notNull().default('none'),
+  status: varchar('status', {length: 24}).notNull().default('DRAFT'),
+  durationSeconds: integer('duration_seconds'),
+  coverVariant: varchar('cover_variant', {length: 24}),
+  beats: jsonb('beats'),
+  isProduced: boolean('is_produced').notNull().default(false),
+  createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow(),
+});
+
+export type ContentCalendarRow = typeof contentCalendarItems.$inferSelect;
