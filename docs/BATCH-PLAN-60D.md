@@ -71,3 +71,15 @@ Regla: **dos piezas seguidas no comparten tipo de guion**.
 2. ¿El tipo de guion es distinto al de la pieza anterior?
 3. ¿El cierre pide lo mismo que responde el DM?
 4. ¿Tiene audio de IG asignado (o está marcado como pendiente)?
+5. **¿Algún chip, etiqueta o badge se encima con el subtítulo?** (ver regla 6.1)
+
+### 6.1 Regla de zona del subtítulo
+
+En el kit del estudio la banda del subtítulo ocupa **316–532 px**. Dentro de
+esos píxeles no se dibuja nada más: ni chips, ni etiquetas de tipo, ni badges.
+
+Los elementos de contexto (pregunta guía, etiqueta MITO/DATO, serie) van con
+`TitleChip`, que los coloca a 206 px, siempre **por encima** del texto.
+
+Origen del defecto: la etiqueta de la 08 estaba a 430 px y el subtítulo de tres
+líneas la tapaba. Corregido en la 08 y en la 10 el 4 dic 2026.
