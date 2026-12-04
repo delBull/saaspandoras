@@ -28,16 +28,33 @@ C · Gráfico puro   papel, sello, niveles, calendario (sin fotos)
 Los tres comparten retícula, tipografía y pie legal. Cambia el material, no el
 sistema.
 
+## 3. Tres plantillas de carrusel
+
+El sistema tiene tres tipos, no uno. Se elige por tema, no por gusto:
+
+| Plantilla | Cómo se reconoce | Cuándo se usa |
+|---|---|---|
+| **Editorial** | foto del proyecto de fondo, serif grande, itálica dorada, contador y lockup | proyecto, lugar, operación |
+| **Minimal** | sin foto: marco fino, serif enorme, aire, numerales fantasma | conceptos y niveles |
+| **Ficha** | papel crema, retícula técnica, etiquetas medidas, tinta oscura | plano, documento, especificación |
+
+Código: `theme: 'editorial' | 'minimal' | 'ficha'` en `src/carousels/content.ts`.
+Un solo motor (`slides.tsx`) resuelve los tres; cambia el tema, no la escena.
+
 ## 3. Ya producido (carril C)
 
 | Post | Título | Slides | Sale |
 |---|---|---|---|
-| **C2** | Cómo se lee un Título de Propiedad | 8 | **12 dic** |
-| **C3** | El año completo | 8 | **19 dic** |
+| **C2** | Cómo se lee un Título de Propiedad · editorial | 8 | **12 dic** |
+| **C3** | El año completo · editorial | 8 | **19 dic** |
+| **C4** | Cuatro niveles · minimal | 8 | **26 dic** |
+| **C5** | El plano · ficha técnica | 8 | **2 ene** |
 
 ```
-out/carruseles/c2-titulo/01..08.png     1080×1350
-out/carruseles/c3-ano/01..08.png        1080×1350
+out/carruseles/c2-titulo/01..08.png     1080×1350  editorial
+out/carruseles/c3-ano/01..08.png        1080×1350  editorial
+out/carruseles/c4-niveles/01..08.png    1080×1350  minimal
+out/carruseles/c5-plano/01..08.png      1080×1350  ficha
 ```
 
 Motor: `src/carousels/slides.tsx` + `src/carousels/content.ts`.

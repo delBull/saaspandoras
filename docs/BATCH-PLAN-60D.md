@@ -38,11 +38,21 @@ lugar; evitarlo en las de documento.
 | **07 · Cuatro niveles** | dos caminos | 34.5 s | programado 22 dic |
 | **09 · Temporada** | lugar | 31.4 s | programado 24 dic |
 | **11 · Cierre de año** | cronología | 31.1 s | programado 27 dic |
-| **C2 · Cómo se lee un Título** | carrusel 8 slides | — | programado 12 dic |
-| **C3 · El año completo** | carrusel 8 slides | — | programado 19 dic |
+| **C2 · Cómo se lee un Título** | carrusel editorial | — | programado 12 dic |
+| **C3 · El año completo** | carrusel editorial | — | programado 19 dic |
+| **C4 · Cuatro niveles** | carrusel minimal | — | programado 26 dic |
+| **C5 · El plano** | carrusel ficha | — | programado 2 ene |
+| **12 · Cómo se lee un contrato** | documento | 29.9 s | programado 29 dic |
+| **13 · ¿Es una renta?** | pregunta | 30.1 s | programado 31 dic |
+| **14 · El plano** | plano | 29.9 s | programado 3 ene |
+| **15 · La escala** | dos caminos | 29.9 s | programado 5 ene |
+| **16 · Quién responde** | prueba | 29.9 s | programado 7 ene |
+| **17 · La operación** | cronología | 29.9 s | programado 10 ene |
+| **18 · El mito del vacío** | mito / dato | 28.0 s | programado 12 ene |
+| **19 · La salida** | pregunta | 29.9 s | programado 14 ene |
 | Historias 01–05 | ancla visual | 10–14 s | programadas 5–13 dic |
-| **Historias SV-01..06** | video 9:16, 12 s | — | 14–19 dic |
-| Historias SER | slides de los carruseles | PNG 9:16 | 20–29 dic |
+| **Historias SV-01..12** | video 9:16, 12 s | — | 14–25 dic |
+| Historias SER | slides de los carruseles | PNG 9:16 | 26 dic–9 ene |
 
 ## 3. Tandas hasta 60 días
 
@@ -53,9 +63,9 @@ validado el kit, se produce directo con voz.
 |---|---|---|---|
 | **B** ✅ | 08, 10, M1 | pregunta, mito/dato, cronología | 6–10 dic |
 | **C** ✅ | 07 Cuatro niveles · 09 Temporada · 11 Cierre de año | dos caminos, lugar, cronología | 22–27 dic |
-| **D** | 12 Cómo se lee un contrato · 13 La pregunta que todos hacen | recorrido del documento, pregunta | 23–28 dic |
-| **E** | 14 El plano · 15 La escala · 16 Quién responde | blueprint, escala, prueba | 30 dic–6 ene |
-| **F** | 17 La operación · 18 El año completo · 19 La salida | cronología, operación, objeción | 8–14 ene |
+| **D** ✅ | 12 Contrato · 13 ¿Es una renta? | documento, pregunta | 29–31 dic |
+| **E** ✅ | 14 Plano · 15 Escala · 16 Quién responde | plano, dos caminos, prueba | 3–7 ene |
+| **F** ✅ | 17 Operación · 18 Mito del vacío · 19 Salida | cronología, mito, pregunta | 10–14 ene |
 
 Regla: **dos piezas seguidas no comparten tipo de guion**.
 
