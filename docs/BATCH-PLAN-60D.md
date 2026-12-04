@@ -41,7 +41,8 @@ lugar; evitarlo en las de documento.
 | **C2 · Cómo se lee un Título** | carrusel 8 slides | — | programado 12 dic |
 | **C3 · El año completo** | carrusel 8 slides | — | programado 19 dic |
 | Historias 01–05 | ancla visual | 10–14 s | programadas 5–13 dic |
-| Historias SER-01..16 | slides de los carruseles | PNG 9:16 | 14–29 dic |
+| **Historias SV-01..06** | video 9:16, 12 s | — | 14–19 dic |
+| Historias SER | slides de los carruseles | PNG 9:16 | 20–29 dic |
 
 ## 3. Tandas hasta 60 días
 

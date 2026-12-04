@@ -40,11 +40,40 @@ out/carruseles/c2-titulo/01..08.png     1080×1350
 out/carruseles/c3-ano/01..08.png        1080×1350
 ```
 
-Cada post genera además su versión 9:16 en `out/historias/serie-<post>/`, que es
-la que alimenta las historias diarias del 14 al 29 dic.
-
 Motor: `src/carousels/slides.tsx` + `src/carousels/content.ts`.
-Render: `scripts/carousels.py`. Un contenido, dos formatos.
+Render: `scripts/carousels.py`.
+
+### Sistema visual (v2)
+
+Se apoya en el carrusel que ya estaba publicado y funcionaba, y se completa con
+lo que traía la referencia:
+
+| Elemento | Origen |
+|---|---|
+| Render del proyecto de fondo, desaturado y oscurecido | carrusel anterior |
+| Serif grande + fragmento en itálica dorada | carrusel anterior |
+| Filete de oro + antetítulo en versalitas | carrusel anterior |
+| Lockup S'NARAI / Bucerías abajo a la izquierda | carrusel anterior |
+| Contador 01/08 arriba a la derecha | referencia AGAR |
+| **Cuatro columnas de nivel** con número y nota | referencia Casa Libertad |
+| **Año en doce columnas** (barras) | referencia Casa Libertad |
+| **Panel crema de cierre** con botón negro y pie legal en columnas | referencia Casa Libertad |
+| Slide de documento a dos columnas (texto + papel) | referencia Casa Libertad |
+
+Un contenido, dos formatos: 4:5 para el carrusel y 9:16 para historia.
+
+## 3.1 Historias
+
+Preferencia: **video**, no imagen. Las seis primeras (14–19 dic) son video de
+12 s, sin voz, con la mecánica al final y música de Instagram encima.
+
+```
+out/historias/video/s-titulo.mp4        out/historias/video/s-el-ano.mp4
+out/historias/video/s-quien-opera.mp4   out/historias/video/s-bucerias.mp4
+out/historias/video/s-cuatro-niveles.mp4 out/historias/video/s-documento.mp4
+```
+
+Del 20 al 29 dic siguen los slides 9:16 de los carruseles, ya renderizados.
 
 ## 4. Pendiente: C1 · "Qué hay alrededor" (carril A)
 
