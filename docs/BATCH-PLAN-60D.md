@@ -34,7 +34,7 @@ lugar; evitarlo en las de documento.
 | 02 · A pasos del mar | narrativo | 24 s | **publicado** |
 | M1 · Un derecho con calendario | cronología | 40 s | programado 8 dic |
 | 10 · Mito / Dato | mito-dato | 21.6 s | programado 6 dic |
-| 08 · Quién administra | pregunta directa | 28.3 s | programado 9 dic |
+| 08 · Quién administra | pregunta directa | 28.3 s | programado 10 dic |
 | Historias 01–05 | ancla visual | 10–14 s | programadas 5–13 dic |
 
 ## 3. Tandas hasta 60 días
@@ -44,7 +44,7 @@ validado el kit, se produce directo con voz.
 
 | Tanda | Piezas | Tipos de guion | Fechas |
 |---|---|---|---|
-| **B** ✅ | 08, 10, M1 | pregunta, mito/dato, cronología | 6–9 dic |
+| **B** ✅ | 08, 10, M1 | pregunta, mito/dato, cronología | 6–10 dic |
 | **C** | 07 Cuatro niveles · 09 Temporada · 11 Cierre de año | dos caminos, lugar, cronología | 14–21 dic |
 | **D** | 12 Cómo se lee un contrato · 13 La pregunta que todos hacen | recorrido del documento, pregunta | 23–28 dic |
 | **E** | 14 El plano · 15 La escala · 16 Quién responde | blueprint, escala, prueba | 30 dic–6 ene |
