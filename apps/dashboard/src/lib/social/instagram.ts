@@ -101,6 +101,39 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
   return { igUserId, events };
 }
 
+/**
+ * Plantilla de respuesta por publicación.
+ *
+ * Cada post puede tener su propio mensaje: uno manda a ver la zona, otro pide
+ * seguir la conversación en el DM (sin enlace), otro comparte un documento.
+ * Se elige por el id del post que llega en el webhook (`value.media.id`).
+ */
+export interface DmTemplate {
+  /** Texto del mensaje. Admite {{project}} y {{wa}}. */
+  text: string;
+  /** `link` agrega el enlace de WhatsApp; `none` deja la conversación en IG. */
+  cta?: 'link' | 'none';
+}
+
+export async function resolveDmTemplate(
+  tenantSlug: string,
+  mediaId: string | null | undefined,
+): Promise<DmTemplate | null> {
+  const rows = await loadProjects();
+  const row = rows.find((item) => item.slug === String(tenantSlug || '').toLowerCase());
+  const templates = (row?.extraConfig as any)?.community?.dmTemplates || {};
+  if (!templates || typeof templates !== 'object') return null;
+
+  const key = String(mediaId || '').trim();
+  const chosen = (key && templates[key]) || templates.default;
+  if (!chosen || typeof chosen.text !== 'string' || !chosen.text.trim()) return null;
+
+  return {
+    text: chosen.text,
+    cta: chosen.cta === 'none' ? 'none' : 'link',
+  };
+}
+
 /** Texto del DM: enlace de WhatsApp con la palabra clave y el código. */
 /** Formato legible del número (sólo NANP; el resto se deja tal cual). */
 function prettyNumber(digits: string): string {
@@ -108,6 +141,26 @@ function prettyNumber(digits: string): string {
     return `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
   }
   return `+${digits}`;
+}
+
+export function renderDmTemplate(
+  template: DmTemplate,
+  context: {projectTitle: string; whatsappNumber: string; keyword: string; code?: string | null},
+): string {
+  const number = String(context.whatsappNumber || '').replace(/[^\d]/g, '');
+  const link = `https://api.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(
+    [context.keyword, context.code].filter(Boolean).join(' '),
+  )}`;
+
+  let text = template.text
+    .replace(/\{\{project\}\}/g, context.projectTitle)
+    .replace(/\{\{wa\}\}/g, link);
+
+  if (template.cta === 'link' && !text.includes(link)) {
+    text += `\n\n${link}\n\nSi no abre, guarda el número: ${prettyNumber(number)}`;
+  }
+
+  return text;
 }
 
 export function buildDmText(input: {
@@ -565,12 +618,21 @@ export async function handleInstagramEvent(input: {
   const project = rows.find((row) => row.slug === identity.tenantSlug);
 
 
-  const text = buildDmText({
-    projectTitle: project?.title || identity.tenantSlug,
-    whatsappNumber,
-    keyword: match.keyword,
-    code: match.code,
-  });
+  const projectTitle = project?.title || identity.tenantSlug;
+  const template = await resolveDmTemplate(identity.tenantSlug, event.mediaId);
+  const text = template
+    ? renderDmTemplate(template, {
+        projectTitle,
+        whatsappNumber,
+        keyword: match.keyword,
+        code: match.code,
+      })
+    : buildDmText({
+        projectTitle,
+        whatsappNumber,
+        keyword: match.keyword,
+        code: match.code,
+      });
 
   try {
     await sendInstagramReply({ ...credentials, event, text });
