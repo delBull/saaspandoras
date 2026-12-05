@@ -112,3 +112,60 @@ vercel ls <proyecto>                # columna Duration
 
 Si alguien no puede responder "¿cuántos minutos de build llevamos esta semana?",
 no hay deploy.
+
+---
+
+# 8. Prueba del 5 dic: por qué Vercel no puede construir el dashboard
+
+Se reactivaron los guards por paquete y se empujó a `main`. Resultado:
+
+```text
+@saasfly/dashboard#build   ✖
+ERROR  run failed: command exited (1)
+Build system report: al menos un evento "Out of Memory" (OOM)
+Sugerencia de Vercel: "Switch to Elastic Build Machines"
+```
+
+Diez de doce tareas venían de caché; el que revienta es el build de Next del
+dashboard. En la máquina Standard (4 vCPU, 8 GB) **no cabe**.
+
+Y la sugerencia de Vercel — máquinas elásticas — es exactamente lo que estamos
+evitando: fue el motivo de la factura de 79 horas.
+
+Conclusión: **el dashboard no se construye en Vercel. Nunca.** Se construye en
+local y se sube precompilado.
+
+## 8.1 Procedimiento que funcionó
+
+```bash
+cd <repo>
+vercel link  --yes --project pandoras-dashboard --scope deltoros-projects
+vercel pull  --yes --environment=production
+vercel build --prod          # ~5 min en local, sin coste de Vercel
+vercel deploy --prebuilt --prod --yes   # 16 s, sólo subida
+```
+
+Resultado medido:
+
+```text
+build local:  5m 14s
+deploy:       16 s
+alias:        https://www.pbox.dev · https://dash.pandoras.finance → 200
+coste build:  $0
+```
+
+Si `vercel build` se ejecuta desde `apps/dashboard`, falla con
+`ENOENT ... apps/dashboard/apps/dashboard/package.json`. Hay que correrlo **desde
+la raíz del repo**, porque el Root Directory del proyecto ya es `apps/dashboard`.
+
+## 8.2 Lo que se queda apagado
+
+```text
+pandoras-dashboard · nexus-tma · saaspandoras · pandoras-academy   → exit 0
+narai-web · forge-fitness                                          → exit 0
+```
+
+Los 45 proyectos del equipo están en `buildMachineType: standard` (verificado
+por API). Antes de esto, Vercel elegía máquina elástica sola con el motivo
+`long-build-duration`: builds largos → máquina más grande → más CPU facturada.
+Ese círculo está roto.
