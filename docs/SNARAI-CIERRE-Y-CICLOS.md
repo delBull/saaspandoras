@@ -39,6 +39,20 @@ publica y nadie se entera.
 **Terminado cuando:** un reel programado sale sin la Mac y el portal lo marca
 `publicado` con su permalink.
 
+### 2.1.1 Auditoría de duplicados (5 dic)
+
+Revisión de los 55 elementos del calendario:
+
+| Chequeo | Resultado |
+|---|---|
+| Archivos repetidos entre piezas | **ninguno** |
+| Títulos duplicados | **1** — «El plano» en C5 y en el reel 14 → C5 pasa a «Ficha del edificio» |
+| Portadas compartidas | **1** — `cover-06.jpg` en las series 06 y 10 → la 10 tiene portada propia |
+| Historias de video / de imagen | 17 / 16 |
+
+Los «faltantes» eran reales: ningún archivo faltaba. Lo que sí había era solape
+de tema y una portada prestada. Corregido y regenerada la carpeta de entrega.
+
 ### 2.2 Flujo de respuesta completo
 
 Existe: comentario → DM con enlace. Falta el resto de la cadena.

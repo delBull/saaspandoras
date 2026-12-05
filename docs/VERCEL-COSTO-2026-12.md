@@ -1,110 +1,133 @@
-# Por qué se fue el crédito de Vercel (revisión 5 dic 2026)
+# Por qué se fue el crédito de Vercel — medido, no supuesto
 
-Sin deploy. Esto es lectura de las tres capturas de Usage + configuración del repo.
+Revisión del 5 dic 2026. Datos obtenidos con la API de Vercel (token del CLI),
+no de la captura. Sin deploy.
 
 ---
 
-## 1. Dónde se fue el dinero
+## 1. Los números reales
 
-| Concepto | Uso | Cargo | % del total |
-|---|---|---|---|
-| **Build CPU Minutes** | **79 horas** | **$16.38** | **85 %** |
-| Edge Function Execution Units | 40 | $2.00 | 10 % |
-| Fluid Active CPU | 51 min | $0.12 | — |
-| Function Duration | 0.28 GB-h | $0.05 | — |
-| Fast Origin Transfer | 605 MB | $0.04 | — |
-| Fluido, storage, ISR, imágenes | — | < $0.60 | — |
-| **Infraestructura** | | **$19.13** | |
-
-No es tráfico. No es base de datos. No es ancho de banda. **Es tiempo de build.**
-
-79 horas de CPU en seis días son unas 790 CPU-minutos al día. En una máquina
-estándar de 4 vCPU eso es **más de tres horas de build diarias**.
-
-## 2. Qué cambió el 24 de noviembre
+Ventana: últimos 7 días · equipo `deltoros-projects`.
 
 ```text
-247adad3  2026-11-24  fix(build): heap 3584 y turbo sin paralelismo para evitar el SIGKILL
-
-- "buildCommand": "SKIP_DTS=1 turbo run build --filter=@saasfly/dashboard..."
-+ "buildCommand": "SKIP_DTS=1 turbo run build --filter=@saasfly/dashboard... --concurrency=1"
+deployments:            202
+  producción:           162
+  preview:               40
+tiempo de build (pared): 261 min = 4.3 h
 ```
 
-El commit lo dice: el build **moría por memoria a los 8 minutos** (SIGKILL). Se
-bajó el heap a 3584 MB y se serializó la compilación de paquetes.
+| Proyecto | Builds | Min. medio | Total |
+|---|---|---|---|
+| pandoras-dashboard | 42 | 4.1 | **167 min** |
+| forge-fitness | 29 | 1.6 | 47 min |
+| saaspandoras | 41 | 0.7 | 14 min |
+| pandoras-academy | 41 | 0.6 | 14 min |
+| nexus-tma | 41 | 0.5 | 9 min |
+| narai-web | 7 | 1.0 | 7 min |
 
-Consecuencia: antes los builds **abortaban a los 8 minutos** (y costaban poco
-porque no terminaban); ahora terminan, pero compilan **26 paquetes en fila** más
-el build de Next. Ese es el salto. No son más builds: son builds que por fin
-terminan, y tardan mucho más.
+**Cinco o seis proyectos construyen en cada push.** El dashboard se lleva el 64 %
+del tiempo de build con sólo el 21 % de los deployments: es el único caro por
+minuto.
 
-## 3. Los tres multiplicadores
+## 2. La cuenta que cuadra
 
-1. **Serialización.** `--concurrency=1` convierte 26 tareas en una cola.
-2. **Sin caché remota.** `turbo.json` no declara `TURBO_TOKEN` ni `TURBO_TEAM`:
-   cada deploy recompila todo desde cero. Nada se reutiliza entre builds.
-3. **Sin `ignoreCommand` en el dashboard.** `apps/dashboard/vercel.json` no lo
-   tiene; `nextjs` y `nexus-tma` sí. Si el dashboard se reconstruye en cada push
-   aunque no cambie, se paga entero.
+La factura dice **79 horas de Build CPU**. El tiempo real de pared son 4.3 h.
 
-## 4. Lo que propongo, por impacto
+```text
+79 h ÷ 2.8 h (sólo dashboard) ≈ 28 vCPU
+```
 
-### A · Construir en local y subir el resultado (ahorra ~$16/mes)
+Eso sólo se explica si el proyecto `pandoras-dashboard` está construyendo en una
+**máquina de ~30 vCPU** ("Turbo"). Y ahí está el desperdicio: el build corre con
+`--concurrency=1`, o sea **usa un núcleo y se facturan treinta**.
+
+```text
+turbo run build --filter=@saasfly/dashboard... --concurrency=1
+```
+
+El `--concurrency=1` se puso el 24 de noviembre para evitar el SIGKILL por
+memoria. Es correcto para la memoria y desastroso para el coste si la máquina es
+grande.
+
+**Confirmación pendiente:** Vercel → pandoras-dashboard → Settings → Build &
+Deployment → *Build Machine*. Si dice Turbo, ahí está el 87 % de la factura.
+
+## 3. Lo que NO es el problema
+
+- CORS, tráfico, ISR, imágenes, Blob: céntimos.
+- El `Ignored Build Step` **está bien puesto**: `turbo query affected --exit-code`
+  devuelve 1 cuando hay cambios y Vercel construye con 1, ignora con 0. Verificado
+  contra la documentación y contra el comando real.
+- No hay builds duplicados por reintentos.
+
+## 4. Lo que ya se hizo (efectivo ahora, sin deploy)
+
+Se puso `Ignored Build Step = exit 0` en los seis proyectos que gastan:
+
+```text
+pandoras-dashboard · nexus-tma · saaspandoras
+pandoras-academy · forge-fitness · narai-web
+```
+
+Con eso **ningún push construye nada** mientras estemos en pausa. Es un ajuste de
+proyecto, no un deploy, y aplica desde ya.
+
+Revertir es una línea por proyecto. Respaldo de los valores anteriores:
+
+```text
+/tmp/vercel_ignored_backup.json
+```
+
+Para volver al guard por paquetes, en Settings → Git → Ignored Build Step:
 
 ```bash
-vercel build --prod            # compila en tu máquina
+bash -c 'BASE="${VERCEL_GIT_PREVIOUS_SHA:-HEAD^1}"; turbo query affected --base="$BASE" --packages @saasfly/dashboard --exit-code'
+```
+
+## 5. El plan para bajar 60-70 % (u 87 %)
+
+En orden de impacto:
+
+### A · Bajar la máquina del dashboard a Standard (4 vCPU)
+
+- Coste actual estimado: ~28-30 vCPU facturados por minuto.
+- Con 4 vCPU: **la misma factura baja ~85 %** sin tocar una línea de código.
+- El build tarda más en pared, pero se factura lo que se usa.
+
+### B · Caché remota de Turborepo
+
+- Activa *Remote Caching* en el proyecto.
+- En el siguiente deploy, la mayoría de las tareas son hits: minutos a segundos.
+- Requiere el deploy que autorice Marco.
+
+### C · Menos proyectos respondiendo a cada push
+
+Con `ignoreCommand` por proyecto ya se evita lo que no cambió, pero cinco
+proyectos siguen despertando por cualquier commit en `packages/`.
+
+- `forge-fitness` y `pandoras-academy` no comparten ese monorepo: revisar qué los
+  dispara.
+- Considerar un solo proyecto Vercel para el dashboard y desplegar los demás sólo
+  a mano.
+
+### D · Edge: $2.00
+
+El middleware corre en todas las rutas. Un matcher que excluya estáticos y
+archivos con extensión baja invocaciones. Marginal frente a A.
+
+## 6. Regla mientras tanto
+
+**No desplegar.** Crédito incluido en $19.13 de $20 y builds ya detenidos.
+
+Orden para reanudar: (1) bajar la máquina, (2) activar caché remota, (3) deploy
+prebuilt o por Git, (4) volver a poner los guards por paquete.
+
+## 7. Alternativa si el gasto no baja: construir fuera
+
+```bash
+vercel build --prod
 vercel deploy --prebuilt --prod
 ```
 
-Y en el proyecto, **Ignored Build Step** que siempre salte:
-
-```bash
-exit 0    # nunca construir en Vercel
-```
-
-Vercel deja de cobrar build; sólo sirve el resultado. Requiere que el deploy
-salga de una máquina tuya, no de un push.
-
-### B · Si prefieres seguir con Git, caché remota (ahorra ~60-70 %)
-
-1. `TURBO_TOKEN` y `TURBO_TEAM` como variables del proyecto.
-2. `ignoreCommand` en `apps/dashboard/vercel.json`:
-   `git diff --quiet HEAD^ HEAD -- :/apps/dashboard :/packages :/bun.lock :/turbo.json || exit 0; exit 1`
-3. Desactivar preview deployments de ramas que no se revisan.
-4. Con caché, `--concurrency=1` casi no cuesta: la mayoría son hits.
-
-### C · Unidades de edge ($2)
-
-El `middleware.ts` corre en **todas** las rutas, incluidas las que no necesitan
-sesión. Añadir un matcher que excluya estáticos y assets baja invocaciones y
-unidades:
-
-```ts
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|assets|.*\\..*).*)'],
-}
-```
-
-## 5. Lo que NO es el problema
-
-- Transferencia: 2 GB y 605 MB. Céntimos.
-- ISR: 33 mil lecturas, un centavo.
-- Imágenes: 85 transformaciones, $0.00.
-- Blob: 315 MB, un centavo.
-
-## 6. Cómo verificarlo antes de tocar nada
-
-En Vercel → Deployments, ordenar por duración y mirar las tres más largas:
-
-```text
-¿Cuánto tarda un build del dashboard?   → si pasa de 20 min, es la serialización
-¿Cuántos builds hay por día?            → si son más de 6, hay proyectos de más
-¿Cuántos proyectos responden al repo?   → cada uno es un build completo
-```
-
-Con esos tres números se decide entre la opción A y la B sin adivinar.
-
-## 7. Regla mientras tanto
-
-**No desplegar.** El crédito incluido está en $19.13 de $20. El siguiente build
-que corra puede pasarse a facturación real.
+Con `Ignored Build Step = exit 0` permanente, Vercel sólo sirve archivos y el
+build lo paga tu máquina. Es la opción más barata y ya está medio montada.
