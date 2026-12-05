@@ -149,3 +149,46 @@ CRON_SECRET             (si se expone por HTTP)
 
 Diseño listo. Implementación pendiente de: manifiesto con URLs, workflow, y los
 secrets cargados. Es la primera pieza de la fase 1 de Rust si se migra después.
+
+---
+
+# 4. Decisión sobre Rust (5 dic 2026)
+
+**Se migra después de cerrar las redes de todos los proyectos, no antes.**
+
+Razón: el publicador que acabo de montar en Actions resuelve el problema de hoy
+(publicar sin la Mac) con ~200 líneas de Python que ya corren. Reescribirlo en
+Rust ahora significa mantener dos publicadores mientras IG se está cerrando, y
+el contrato de publicación todavía va a cambiar cuando entre la tabla
+`content_publications`.
+
+## Disparador para arrancar la fase 1
+
+Se empieza cuando se cumpla **una** de estas:
+
+```text
+1. IG cerrado (4 semanas sin huecos + medición corriendo + flujo sin fugas)
+2. el publicador en Python falle dos veces por la misma razón
+3. el volumen pase de 100 piezas/mes o de 3 redes activas
+```
+
+## Qué se hace primero
+
+```text
+fase 1  publicador    (lee la cola, sube, publica, registra)
+fase 2  métricas      (ingesta diaria por media_id)
+fase 3  re-enganche   (máquina de estados con límites duros)
+fase 4  scrapers      (listas con trazabilidad de origen)
+```
+
+La fase 1 es la más rentable: quita el proceso de la nube de Vercel y de la Mac,
+y es la que menos superficie de cambio tiene.
+
+## Lo que no se toca
+
+Dashboard, portales, Hermes. Reescibir UI en Rust no baja ningún coste.
+
+## Estimación
+
+Una fase por iteración, con test que falle si cambia el comportamiento. La fase 1
+es de días, no de semanas.
