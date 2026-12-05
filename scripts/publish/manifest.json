@@ -1,0 +1,1069 @@
+{
+  "generatedAt": "2026-12-04T23:38:31-06:00",
+  "items": [
+    {
+      "series": "S01",
+      "title": "Historia 01",
+      "kind": "story",
+      "scheduledAt": "2026-12-05T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/IG-Story-01.mp4"
+        }
+      ]
+    },
+    {
+      "series": "10",
+      "title": "Mito: si no lo usas, no pasa nada",
+      "kind": "reel",
+      "scheduledAt": "2026-12-06T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "“Si no lo usas, no pasa nada.”\n\nEl gasto corre igual. La administración opera, no paga por ti. Y ponerlo en renta es otra cosa: aquí el derecho es tuyo.\n\nSi no lo usas, puede trabajar. Está escrito en el contrato.\n\nComenta SNARAI y te explico cómo.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "jazz-piano-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/B/M10-MitoDato.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/10.jpg"
+        }
+      ]
+    },
+    {
+      "series": "S02",
+      "title": "Historia 02",
+      "kind": "story",
+      "scheduledAt": "2026-12-07T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/IG-Story-02.mp4"
+        }
+      ]
+    },
+    {
+      "series": "M1",
+      "title": "Un derecho con calendario",
+      "kind": "reel",
+      "scheduledAt": "2026-12-08T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Esto no es un departamento. Es un derecho con calendario.\n\nEl año tiene 52 semanas y usas dos. Un Título de Propiedad dice qué usas, cuándo y con qué reglas; y deja el resto por escrito.\n\nBucerías, Riviera Nayarit. Documentación a la vista antes de firmar.\n\nComenta SNARAI y te la mandamos.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/B/MACRO-Largo.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/M1.jpg"
+        }
+      ]
+    },
+    {
+      "series": "S03",
+      "title": "Historia 03",
+      "kind": "story",
+      "scheduledAt": "2026-12-09T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/IG-Story-03.mp4"
+        }
+      ]
+    },
+    {
+      "series": "08",
+      "title": "¿Quién administra el edificio?",
+      "kind": "reel",
+      "scheduledAt": "2026-12-10T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "La pregunta que más nos hacen: ¿quién administra el edificio?\n\nNo el titular. El equipo: administración, mantenimiento y atención. Tú llegas, usas y te vas. Y si algo falla, hay a quién reclamar.\n\nNo es una promesa: es una cláusula. Está en el contrato, antes de firmar.\n\nComenta SNARAI si quieres verlo.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/B/P08-Pregunta.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/08.jpg"
+        }
+      ]
+    },
+    {
+      "series": "03",
+      "title": "Lo que hay en el documento",
+      "kind": "reel",
+      "scheduledAt": "2026-12-11T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Nadie debería comprar un derecho sin ver el papel.\n\nEl contrato dice qué usas, cuándo y con qué reglas. También dice qué pasa si algo falla, y quién responde: la estructura, no el vendedor.\n\nEn S'Narai la documentación está a la vista antes de firmar.\n\nComenta SNARAI y la revisamos contigo.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/A/IG-Post-04.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/cover-03.jpg"
+        }
+      ]
+    },
+    {
+      "series": "S04",
+      "title": "Historia 04",
+      "kind": "story",
+      "scheduledAt": "2026-12-11T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/IG-Story-04.mp4"
+        }
+      ]
+    },
+    {
+      "series": "C2",
+      "title": "Cómo se lee un Título de Propiedad",
+      "kind": "carousel",
+      "scheduledAt": "2026-12-12T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Un derecho, no un departamento.\\n\\nLo que se firma en S'Narai es un Título de Propiedad: el derecho a usar el inmueble en estancias anuales, con la operación del edificio a cargo del equipo.\\n\\nCuatro niveles, cuatro calendarios. Todo escrito antes de firmar.\\n\\nComenta SNARAI y te mando el documento.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/01.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/02.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/03.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/04.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/05.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/06.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/07.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c2-titulo/08.png"
+        }
+      ]
+    },
+    {
+      "series": "S05",
+      "title": "Historia 05",
+      "kind": "story",
+      "scheduledAt": "2026-12-13T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/IG-Story-05.mp4"
+        }
+      ]
+    },
+    {
+      "series": "04",
+      "title": "Un año con tu Título",
+      "kind": "reel",
+      "scheduledAt": "2026-12-14T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Así se ve un año si hoy compras un Título.\n\nEnero reservas. Semana santa el edificio está lleno. Verano la operación trabaja. Septiembre mantenimiento. Diciembre vuelves.\n\nNo es una promesa: es un calendario.\n\nComenta SNARAI si quieres ver cómo funciona.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/A/IG-Post-06.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/cover-04.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SV-01",
+      "title": "Historia · s-titulo",
+      "kind": "story",
+      "scheduledAt": "2026-12-14T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-titulo.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-02",
+      "title": "Historia · s-quien-opera",
+      "kind": "story",
+      "scheduledAt": "2026-12-15T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-quien-opera.mp4"
+        }
+      ]
+    },
+    {
+      "series": "05",
+      "title": "Por qué Bucerías",
+      "kind": "reel",
+      "scheduledAt": "2026-12-16T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Todos miran Punta Mita. El inventario premium se movió al norte.\n\nBucerías creció sin perder escala: playa, mercado y calles de pueblo. Por eso el proyecto es un edificio y no un complejo.\n\nSi quieres el plano y los números, ya sabes dónde escribir.\n\n#Bucerias #RivieraNayarit #Nayarit #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/A/IG-Post-05.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/cover-05.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SV-03",
+      "title": "Historia · s-cuatro-niveles",
+      "kind": "story",
+      "scheduledAt": "2026-12-16T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-cuatro-niveles.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-04",
+      "title": "Historia · s-el-ano",
+      "kind": "story",
+      "scheduledAt": "2026-12-17T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-el-ano.mp4"
+        }
+      ]
+    },
+    {
+      "series": "06",
+      "title": "2 de 52",
+      "kind": "reel",
+      "scheduledAt": "2026-12-18T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "El año tiene 52 semanas. Tú usas dos.\n\nLas otras cincuenta siguen costando aunque no estés. Aquí se usan, o se ponen a trabajar.\n\nComenta SNARAI si quieres ver cómo funciona.\n\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/A/IG-Post-02.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/cover-06.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SV-05",
+      "title": "Historia · s-bucerias",
+      "kind": "story",
+      "scheduledAt": "2026-12-18T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-bucerias.mp4"
+        }
+      ]
+    },
+    {
+      "series": "C3",
+      "title": "El año completo",
+      "kind": "carousel",
+      "scheduledAt": "2026-12-19T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "52 semanas, un derecho.\\n\\nEnero abre el calendario. La temporada alta se reserva con tiempo, la media se disfruta con calma, y de mayo a octubre llueve en la tarde.\\n\\nEl lugar cambia. El derecho no.\\n\\nComenta SNARAI y te muestro el año completo.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/01.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/02.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/03.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/04.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/05.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/06.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/07.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c3-ano/08.png"
+        }
+      ]
+    },
+    {
+      "series": "SV-06",
+      "title": "Historia · s-documento",
+      "kind": "story",
+      "scheduledAt": "2026-12-19T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-documento.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-07",
+      "title": "Historia · s-niveles",
+      "kind": "story",
+      "scheduledAt": "2026-12-20T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-niveles.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-08",
+      "title": "Historia · s-plano",
+      "kind": "story",
+      "scheduledAt": "2026-12-21T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-plano.mp4"
+        }
+      ]
+    },
+    {
+      "series": "07",
+      "title": "Cuatro niveles: dos caminos",
+      "kind": "reel",
+      "scheduledAt": "2026-12-22T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Dos caminos para el mismo lugar.\\n\\nUno: comprar el edificio completo, con un dueño y todo el gasto.\\nDos: tomar un derecho, con estancias y cuatro niveles: Explorador, Residente, Embajador y Riviera Owner.\\n\\nLo que compras es tiempo, no metros. Y el inmueble lo opera el equipo.\\n\\nComenta SNARAI y te digo cuál te toca.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/C/P07-Caminos.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/07.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SV-09",
+      "title": "Historia · s-calendario",
+      "kind": "story",
+      "scheduledAt": "2026-12-22T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-calendario.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-10",
+      "title": "Historia · s-pregunta",
+      "kind": "story",
+      "scheduledAt": "2026-12-23T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-pregunta.mp4"
+        }
+      ]
+    },
+    {
+      "series": "09",
+      "title": "Temporada: el lugar",
+      "kind": "reel",
+      "scheduledAt": "2026-12-24T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Bucerías no tiene temporada baja: tiene meses distintos.\\n\\nDe noviembre a abril, días claros. De mayo a octubre, lluvia en la tarde. La luz de enero no se parece a la de agosto.\\n\\nEl lugar cambia. El derecho no: tu calendario no depende del clima.\\n\\nComenta SNARAI y te muestro el año.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "violin-calido",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/C/P09-Lugar.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/09.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SV-11",
+      "title": "Historia · s-operacion",
+      "kind": "story",
+      "scheduledAt": "2026-12-24T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-operacion.mp4"
+        }
+      ]
+    },
+    {
+      "series": "SV-12",
+      "title": "Historia · s-salida",
+      "kind": "story",
+      "scheduledAt": "2026-12-25T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/historias/video/s-salida.mp4"
+        }
+      ]
+    },
+    {
+      "series": "C4",
+      "title": "Cuatro niveles",
+      "kind": "carousel",
+      "scheduledAt": "2026-12-26T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Cuatro niveles, una misma idea.\\n\\nEl nivel no es una categoría: es tiempo disponible al año, con su propio calendario. El derecho es el mismo para los cuatro.\\n\\nSe elige por uso, no por vanidad.\\n\\nComenta SNARAI y te digo cuál te toca.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/01.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/02.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/03.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/04.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/05.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/06.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/07.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c4-niveles/08.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-01",
+      "title": "Historia · serie-c4-niveles 01",
+      "kind": "story",
+      "scheduledAt": "2026-12-26T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/01.png"
+        }
+      ]
+    },
+    {
+      "series": "11",
+      "title": "Cierre de año: cronología",
+      "kind": "reel",
+      "scheduledAt": "2026-12-27T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Así se ve un año con tu Título.\\n\\nEnero abre el calendario. Marzo, mantenimiento. Abril, primera estancia. Julio, la operación ajusta. Octubre, segunda estancia. Diciembre, cierre y nuevo calendario.\\n\\nDoce meses, un derecho que no se gasta. Y no es una promesa: está escrito.\\n\\nComenta SNARAI y te muestro el año.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/C/P11-Cronologia.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/11.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-02",
+      "title": "Historia · serie-c4-niveles 02",
+      "kind": "story",
+      "scheduledAt": "2026-12-27T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/02.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-03",
+      "title": "Historia · serie-c4-niveles 03",
+      "kind": "story",
+      "scheduledAt": "2026-12-28T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/03.png"
+        }
+      ]
+    },
+    {
+      "series": "12",
+      "title": "Cómo se lee un contrato",
+      "kind": "reel",
+      "scheduledAt": "2026-12-29T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Un contrato no se firma en una tarde.\\n\\nLas partes, el calendario, la operación, los límites y la salida. Cada punto tiene su hoja.\\n\\nComenta SNARAI y te mando el índice.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/D/P12-Contrato.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/12.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-04",
+      "title": "Historia · serie-c4-niveles 04",
+      "kind": "story",
+      "scheduledAt": "2026-12-29T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/04.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-05",
+      "title": "Historia · serie-c4-niveles 05",
+      "kind": "story",
+      "scheduledAt": "2026-12-30T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/05.png"
+        }
+      ]
+    },
+    {
+      "series": "13",
+      "title": "La pregunta que todos hacen",
+      "kind": "reel",
+      "scheduledAt": "2026-12-31T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "¿Esto es una renta disfrazada? No.\\n\\nEs un derecho de uso, con reglas escritas: cuántas estancias, quién mantiene y cómo se sale.\\n\\nComenta SNARAI y te lo explico sin vueltas.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/D/P13-RentaDisfrazada.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/13.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-06",
+      "title": "Historia · serie-c4-niveles 06",
+      "kind": "story",
+      "scheduledAt": "2026-12-31T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/06.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-07",
+      "title": "Historia · serie-c4-niveles 07",
+      "kind": "story",
+      "scheduledAt": "2027-01-01T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/07.png"
+        }
+      ]
+    },
+    {
+      "series": "C5",
+      "title": "Ficha del edificio",
+      "kind": "carousel",
+      "scheduledAt": "2027-01-02T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "El edificio en una hoja.\\n\\nSótano y planta baja: servicios y operación. Niveles uno a cinco: las estancias, con doble altura en los extremos. Terraza: alberca y mirador.\\n\\nEl plano se lee antes de elegir.\\n\\nComenta SNARAI y te lo mando.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/01.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/02.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/03.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/04.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/05.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/06.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/07.png"
+        },
+        {
+          "type": "image",
+          "url": "pending://out/carruseles/c5-plano/08.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c4-niveles-08",
+      "title": "Historia · serie-c4-niveles 08",
+      "kind": "story",
+      "scheduledAt": "2027-01-02T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c4-niveles/08.png"
+        }
+      ]
+    },
+    {
+      "series": "14",
+      "title": "El plano",
+      "kind": "reel",
+      "scheduledAt": "2027-01-03T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "El edificio en una hoja.\\n\\nSótano y planta baja para servicios y operación. Niveles uno a cinco para estancias, con doble altura en los extremos. Terraza con alberca y mirador.\\n\\nComenta SNARAI y te mando el plano.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/E/P14-Plano.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/14.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-01",
+      "title": "Historia · serie-c5-plano 01",
+      "kind": "story",
+      "scheduledAt": "2027-01-03T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/01.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-02",
+      "title": "Historia · serie-c5-plano 02",
+      "kind": "story",
+      "scheduledAt": "2027-01-04T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/02.png"
+        }
+      ]
+    },
+    {
+      "series": "15",
+      "title": "La escala",
+      "kind": "reel",
+      "scheduledAt": "2027-01-05T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Cuatro niveles, cuatro escalas.\\n\\nNo es más lujo: es más tiempo. La escala se elige por uso, no por vanidad.\\n\\nComenta SNARAI y te digo cuál te toca.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/E/P15-Escala.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/15.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-03",
+      "title": "Historia · serie-c5-plano 03",
+      "kind": "story",
+      "scheduledAt": "2027-01-05T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/03.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-04",
+      "title": "Historia · serie-c5-plano 04",
+      "kind": "story",
+      "scheduledAt": "2027-01-06T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/04.png"
+        }
+      ]
+    },
+    {
+      "series": "16",
+      "title": "Quién responde",
+      "kind": "reel",
+      "scheduledAt": "2027-01-07T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Cuando algo falla, ¿quién responde? No el titular: el equipo, por contrato.\\n\\nMantenimiento, atención y administración, todo registrado. Eso es operar, no prometer.\\n\\nComenta SNARAI y te muestro el contrato.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/E/P16-QuienResponde.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/16.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-05",
+      "title": "Historia · serie-c5-plano 05",
+      "kind": "story",
+      "scheduledAt": "2027-01-07T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/05.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-06",
+      "title": "Historia · serie-c5-plano 06",
+      "kind": "story",
+      "scheduledAt": "2027-01-08T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/06.png"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-07",
+      "title": "Historia · serie-c5-plano 07",
+      "kind": "story",
+      "scheduledAt": "2027-01-09T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/07.png"
+        }
+      ]
+    },
+    {
+      "series": "17",
+      "title": "La operación",
+      "kind": "reel",
+      "scheduledAt": "2027-01-10T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Un mes en la operación: revisión, mantenimiento, llegadas y cuentas.\\n\\nDoce veces al año, sin que tengas que estar. Tú usas tu calendario.\\n\\nComenta SNARAI y te muestro cómo opera.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/F/P17-Operacion.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/17.jpg"
+        }
+      ]
+    },
+    {
+      "series": "SER-serie-c5-plano-08",
+      "title": "Historia · serie-c5-plano 08",
+      "kind": "story",
+      "scheduledAt": "2027-01-10T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "",
+      "igAudio": "jazz-suave",
+      "approved": true,
+      "media": [
+        {
+          "type": "image",
+          "url": "pending://out/historias/serie-c5-plano/08.png"
+        }
+      ]
+    },
+    {
+      "series": "18",
+      "title": "El mito del departamento vacío",
+      "kind": "reel",
+      "scheduledAt": "2027-01-12T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "Mito: lo compro y lo uso cuando quiera. Dato: el calendario se reserva.\\n\\nMito: si no voy, no gasto. Dato: el inmueble se mantiene igual.\\n\\nEl derecho no se congela: se ejerce o se deja pasar.\\n\\nComenta SNARAI y te explico el calendario.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/F/P18-MitoVacio.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/18.jpg"
+        }
+      ]
+    },
+    {
+      "series": "19",
+      "title": "La salida",
+      "kind": "reel",
+      "scheduledAt": "2027-01-14T20:00:00-06:00",
+      "timezone": "America/Mexico_City",
+      "caption": "¿Qué pasa si algún día quiero salir?\\n\\nEl contrato lo define: plazos, avisos y condiciones. No se resuelve por teléfono.\\n\\nPor eso conviene leerlo antes de entrar.\\n\\nComenta SNARAI y te mando esa parte.\\n\\n#Bucerias #RivieraNayarit #TituloDePropiedad #InmobiliariaMexico",
+      "igAudio": "piano-jazz",
+      "approved": true,
+      "media": [
+        {
+          "type": "video",
+          "url": "pending://out/tandas/F/P19-Salida.mp4"
+        },
+        {
+          "type": "cover",
+          "url": "pending://out/portadas/19.jpg"
+        }
+      ]
+    }
+  ]
+}

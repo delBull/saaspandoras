@@ -218,75 +218,138 @@ comparte la misma infraestructura de seguimiento.
 
 ---
 
-## 9. Esquema propuesto para cablear portales y medición
+## 9. Esquema revisado (listo para migrar cuando se autorice el deploy)
 
-Sin deploy no se aplica. Queda aquí para que la implementación sea mecánica.
+Revisión del borrador anterior. Cambios contra la primera versión, y por qué.
+
+### 9.1 Correcciones al borrador
+
+| Hallazgo | Corrección |
+|---|---|
+| `canonicalOrgId` en este sistema es **slug** (`pandoras`, tenant), no uuid | `canonical_org_id text` |
+| Faltaba la hora de publicación por tenant | nueva tabla `content_settings` |
+| `approved boolean` no deja auditoría | `approved_by`, `approved_at` |
+| Dos workers podían publicar la misma pieza | estado `publishing` + `locked_until` (lease de 10 min) |
+| Métricas podían duplicarse | `unique (publication_id, window_hours)` |
+| El audio de IG es paso humano y no tenía rastro | `ig_audio`, `ig_audio_confirmed_at` |
+| Sin índices para el worker | `(status, scheduled_at)` y `(canonical_org_id, scheduled_at)` |
+
+### 9.2 DDL definitivo
 
 ```sql
--- Una fila por pieza programada. Reemplaza a `snarai-calendar.ts`.
+create table content_settings (
+  canonical_org_id text primary key,
+  timezone         text not null default 'America/Mexico_City',
+  publish_hour     int  not null default 20,       -- 20:00 local
+  reels_per_week   int  not null default 3,
+  updated_at       timestamptz default now()
+);
+
 create table content_publications (
-  id            uuid primary key default gen_random_uuid(),
-  canonical_org_id text not null,
-  series        text not null,
-  title         text not null,
-  kind          text not null check (kind in ('reel','carousel','story')),
-  scheduled_at  timestamptz not null,
-  status        text not null default 'pending'
-                check (status in ('pending','published','failed','skipped')),
-  media_urls    jsonb not null default '[]',
-  cover_url     text,
-  caption       text,
-  ig_audio      text,
-  approved      boolean not null default false,
-  media_id      text,
-  permalink     text,
-  published_at  timestamptz,
-  error         text,
+  id                uuid primary key default gen_random_uuid(),
+  canonical_org_id  text not null references content_settings(canonical_org_id),
+  series            text not null,
+  title             text not null,
+  kind              text not null check (kind in ('reel','carousel','story')),
+  scheduled_at      timestamptz not null,
+  status            text not null default 'pending'
+                    check (status in ('pending','publishing','published','failed','skipped')),
+  locked_until      timestamptz,
+  attempts          int not null default 0,
+  media_urls        jsonb not null default '[]',
+  cover_url         text,
+  caption           text,
+  ig_audio          text,
+  ig_audio_confirmed_at timestamptz,
+  approved          boolean not null default false,
+  approved_by       text,
+  approved_at       timestamptz,
+  media_id          text,
+  permalink         text,
+  published_at      timestamptz,
+  error             text,
+  created_at        timestamptz default now(),
+  updated_at        timestamptz default now(),
   unique (canonical_org_id, series)
 );
 
--- Métricas acumuladas: nunca se sobrescribe.
+create index content_publications_due on content_publications (status, scheduled_at);
+create index content_publications_org on content_publications (canonical_org_id, scheduled_at desc);
+
 create table content_metrics (
-  id            bigserial primary key,
-  publication_id uuid references content_publications(id) on delete cascade,
-  captured_at   timestamptz not null,
-  window_hours  int not null,           -- 24, 72, 168
-  reach         int, impressions int, saves int, shares int,
-  comments      int, profile_visits int, follows int,
-  dm_started    int, leads_created int,
-  retention_pct numeric(5,2),
-  raw           jsonb
+  id             bigserial primary key,
+  publication_id uuid not null references content_publications(id) on delete cascade,
+  window_hours   int  not null check (window_hours in (24,72,168)),
+  reach          int, impressions int, saves int, shares int, comments int,
+  profile_visits int, follows int, dm_started int, leads_created int,
+  retention_pct  numeric(5,2),
+  raw            jsonb,
+  captured_at    timestamptz not null default now(),
+  unique (publication_id, window_hours)
 );
 
--- Decisiones del sistema y del humano.
 create table content_decisions (
-  id            bigserial primary key,
-  publication_id uuid references content_publications(id) on delete cascade,
-  signal        text not null,          -- reach | saves | shares | retention
-  threshold     numeric,
-  value         numeric,
-  action        text not null,          -- repost | carousel | scene | kill_hook | none
-  taken_by      text not null default 'system',
-  created_at    timestamptz default now()
+  id             bigserial primary key,
+  publication_id uuid not null references content_publications(id) on delete cascade,
+  signal         text not null check (signal in ('reach','saves','shares','retention','comments','dm')),
+  value          numeric,
+  threshold      numeric,
+  action         text not null check (action in ('repost','carousel','scene','kill_hook','none')),
+  reason         text,
+  taken_by       text not null default 'system',
+  taken_at       timestamptz default now()
 );
 
 create table reposts (
-  id            bigserial primary key,
+  id              bigserial primary key,
   source_media_id text not null,
-  publication_id uuid references content_publications(id),
-  created_at    timestamptz default now()
+  publication_id  uuid references content_publications(id),
+  created_at      timestamptz default now(),
+  unique (source_media_id, publication_id)
 );
 ```
 
-### Dónde va en los portales
+### 9.3 Reglas que el esquema obliga
 
-| Vista | Portal | Qué muestra |
+1. **Aislamiento**: toda consulta filtra por `canonical_org_id` resuelto en
+   servidor. El org nunca viene del cliente.
+2. **Idempotencia**: `(org, series)` único. Reintentar no duplica; el worker
+   toma la fila con `locked_until` y la suelta al terminar.
+3. **Aprobación con nombre**: sin `approved_by` no se publica. El booleano solo
+   no basta para auditar.
+4. **Audio humano**: la pieza puede publicarse con `ig_audio` sugerido, pero el
+   portal muestra "audio pendiente" hasta `ig_audio_confirmed_at`.
+5. **Métricas acumuladas**: una fila por ventana; nunca se sobrescribe.
+6. **Zona horaria**: `scheduled_at` en UTC; la hora local sale de
+   `content_settings`.
+
+### 9.4 Migración desde el módulo actual
+
+```text
+1. seed: insertar las 55 filas desde `snarai-calendar.ts` + `schedule.json`
+2. el módulo TS queda como respaldo de una semana y luego se borra
+3. el calendario del portal lee de la base (misma forma de datos)
+4. `publish/run.py` cambia el manifiesto por la consulta a la base
+```
+
+### 9.5 Endpoints y pantallas
+
+| Endpoint | Método | Quién |
+|---|---|---|
+| `/api/v1/content/publications` | GET | portal y Growth OS, filtrado por contexto |
+| `/api/v1/content/publications/[id]` | GET/PATCH | aprobar, marcar audio, cancelar |
+| `/api/v1/content/metrics/[id]` | GET | detalle de pieza |
+| `/api/v1/content/decisions` | GET/POST | Growth OS |
+| `/api/cron/content-publish` | GET (cron) | worker |
+
+| Pantalla | Portal | Contenido |
 |---|---|---|
 | Calendario del mes | **tenant** `/portal/<org>/calendar` | piezas, estado, audio pendiente |
 | Calendario operativo | **Growth OS** `/growth-os/organizations/<org>/calendar` | lo mismo + errores y reintentos |
-| Ficha de pieza | ambos | métricas 24/72/168 h y acción sugerida |
+| Ficha de pieza | ambos | métricas 24/72/168 h, acción sugerida |
 | Bandeja de decisiones | **Growth OS** | reposteos, escenas, ganchos a rehacer |
 | Medición agregada | **Growth OS** | mediana de 10 piezas, mejores formatos |
+| "Sale hoy" | **Hermes TMA** (sólo lectura) | qué publica hoy y si falló |
 
-Regla: el tenant ve su contenido y su resultado; el operador ve además el
-diagnóstico y las decisiones. Ninguno de los dos publica sin `approved`.
+Hermes no publica ni aprueba: avisa. La autoridad está en el portal del tenant
+(aprobar) y en Growth OS (operar).
