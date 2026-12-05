@@ -84,22 +84,37 @@ const ensureAbsoluteUrl = (url?: string) => {
   return `https://${url}`;
 };
 
+/**
+ * Rutas que no son shortlinks y no deben consultar la base ni escribir logs:
+ * escaneos de WordPress, rutas de panel, archivos con extensión. Un shortlink
+ * real se normaliza a [a-z0-9-], así que nunca contiene un punto.
+ */
+const IGNORED_SLUGS = new Set([
+  'wp', 'wp-admin', 'wp-login', 'wp-content', 'wp-includes', 'wordpress',
+  'xmlrpc', 'blog', 'new', 'old', 'admin', 'test', 'cgi-bin', 'phpmyadmin',
+  'llms-txt', 'skill-md', 'robots-txt', 'favicon-ico', 'sitemap-xml',
+]);
+
+function looksLikeBot(rawSlug: string): boolean {
+  let raw = rawSlug;
+  try {
+    raw = decodeURIComponent(rawSlug);
+  } catch {
+    return true;
+  }
+  const lower = raw.toLowerCase();
+  const slug = lower.replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+  return lower.includes('.') || IGNORED_SLUGS.has(slug);
+}
+
 // Server Action for tracking and redirecting
 async function handleShortlink(rawSlug: string, searchParams: URLSearchParams, headersData: any) {
   try {
     // Clean slug to match database format (lowercase, no spaces)
     const slug = decodeURIComponent(rawSlug).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
     
-    // Ignore static files, discovery documents, and common bot targets
-    const lowerRaw = rawSlug.toLowerCase();
-    if (
-      lowerRaw.endsWith('.txt') ||
-      lowerRaw.endsWith('.md') ||
-      lowerRaw.endsWith('.json') ||
-      lowerRaw.endsWith('.ico') ||
-      lowerRaw.endsWith('.xml') ||
-      ['llms-txt', 'skill-md', 'robots-txt', 'favicon-ico', 'sitemap-xml'].includes(slug)
-    ) {
+    // Escaneos y archivos: fuera sin tocar la base ni dejar rastro en logs.
+    if (looksLikeBot(rawSlug)) {
       throw new Error('not_found');
     }
 
@@ -325,7 +340,9 @@ export default async function ShortlinkPage({ params, searchParams }: PageProps)
     }
 
     if (errorType === 'not_found') {
-      console.log(`📭 Shortlink page not found: ${slug}`);
+      if (!looksLikeBot(slug)) {
+        console.log(`📭 Shortlink page not found: ${slug}`);
+      }
       return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="max-w-md w-full space-y-4 p-8 bg-white rounded-lg shadow-lg">
