@@ -215,3 +215,78 @@ comparte la misma infraestructura de seguimiento.
 | Audio de IG (paso humano) | Marco |
 | Fotos y distancias para C1 | Marco |
 | Publicación sin Mac | desarrollo |
+
+---
+
+## 9. Esquema propuesto para cablear portales y medición
+
+Sin deploy no se aplica. Queda aquí para que la implementación sea mecánica.
+
+```sql
+-- Una fila por pieza programada. Reemplaza a `snarai-calendar.ts`.
+create table content_publications (
+  id            uuid primary key default gen_random_uuid(),
+  canonical_org_id text not null,
+  series        text not null,
+  title         text not null,
+  kind          text not null check (kind in ('reel','carousel','story')),
+  scheduled_at  timestamptz not null,
+  status        text not null default 'pending'
+                check (status in ('pending','published','failed','skipped')),
+  media_urls    jsonb not null default '[]',
+  cover_url     text,
+  caption       text,
+  ig_audio      text,
+  approved      boolean not null default false,
+  media_id      text,
+  permalink     text,
+  published_at  timestamptz,
+  error         text,
+  unique (canonical_org_id, series)
+);
+
+-- Métricas acumuladas: nunca se sobrescribe.
+create table content_metrics (
+  id            bigserial primary key,
+  publication_id uuid references content_publications(id) on delete cascade,
+  captured_at   timestamptz not null,
+  window_hours  int not null,           -- 24, 72, 168
+  reach         int, impressions int, saves int, shares int,
+  comments      int, profile_visits int, follows int,
+  dm_started    int, leads_created int,
+  retention_pct numeric(5,2),
+  raw           jsonb
+);
+
+-- Decisiones del sistema y del humano.
+create table content_decisions (
+  id            bigserial primary key,
+  publication_id uuid references content_publications(id) on delete cascade,
+  signal        text not null,          -- reach | saves | shares | retention
+  threshold     numeric,
+  value         numeric,
+  action        text not null,          -- repost | carousel | scene | kill_hook | none
+  taken_by      text not null default 'system',
+  created_at    timestamptz default now()
+);
+
+create table reposts (
+  id            bigserial primary key,
+  source_media_id text not null,
+  publication_id uuid references content_publications(id),
+  created_at    timestamptz default now()
+);
+```
+
+### Dónde va en los portales
+
+| Vista | Portal | Qué muestra |
+|---|---|---|
+| Calendario del mes | **tenant** `/portal/<org>/calendar` | piezas, estado, audio pendiente |
+| Calendario operativo | **Growth OS** `/growth-os/organizations/<org>/calendar` | lo mismo + errores y reintentos |
+| Ficha de pieza | ambos | métricas 24/72/168 h y acción sugerida |
+| Bandeja de decisiones | **Growth OS** | reposteos, escenas, ganchos a rehacer |
+| Medición agregada | **Growth OS** | mediana de 10 piezas, mejores formatos |
+
+Regla: el tenant ve su contenido y su resultado; el operador ve además el
+diagnóstico y las decisiones. Ninguno de los dos publica sin `approved`.
