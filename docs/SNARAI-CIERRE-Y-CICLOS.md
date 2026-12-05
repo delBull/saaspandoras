@@ -1,0 +1,203 @@
+# Cerrar S'Narai IG y después el ciclo por red
+
+Estado al 5 dic 2026. Qué falta para dar IG por terminado, cómo se mide y se
+recicla lo que funciona, y en qué orden se pasa a X, Discord y web3.
+
+Regla del ciclo: **no se abre la siguiente red hasta cerrar la anterior**. Cada
+red se cierra con el mismo criterio: contenido programado, mecánica de respuesta
+funcionando, medición activa y portal mostrando la verdad.
+
+---
+
+## 1. Qué está hecho en IG
+
+| Pieza | Estado |
+|---|---|
+| Identidad visual y kit de reels | hecho |
+| 6 tipos de guion, sin repetir dos seguidos | hecho |
+| 55 elementos programados (5 dic → 14 ene) | hecho |
+| Carruseles en 3 plantillas | hecho |
+| Historias en video (12) + imágenes | hecho |
+| Comentario → DM con enlace | hecho, probado en 01 y 02 |
+| Lead → oportunidad CRM (trigger) | hecho, probado |
+| Publicación | **script local**, no worker |
+| Calendario en portal | hecho, lee código, no base |
+| Audio de IG | paso humano en la app |
+| Medición | **no existe** |
+
+## 2. Lo que falta para cerrar IG
+
+### 2.1 Publicación que no dependa de una Mac encendida
+
+Hoy `scripts/publish_schedule.py` corre en local. Si la máquina duerme, no se
+publica y nadie se entera.
+
+- Tabla `content_publications` (tenant, serie, fecha, media_id, permalink, estado).
+- Worker con el token del tenant, idempotente por `(tenant, serie, fecha)`.
+- Aviso por Telegram si una pieza no publicó 30 minutos después de su hora.
+
+**Terminado cuando:** un reel programado sale sin la Mac y el portal lo marca
+`publicado` con su permalink.
+
+### 2.2 Flujo de respuesta completo
+
+Existe: comentario → DM con enlace. Falta el resto de la cadena.
+
+- DM con enlace → respuesta del usuario → captura de WhatsApp.
+- Palabras clave por pieza (`SNARAI`, `PLANO`, `CONTRATO`) → plantilla distinta.
+- Guardar el `media_id` de origen en el lead (hoy se pierde).
+- Re-enganche: máximo 2 intentos (+18 h, +23 h), nunca después de 24 h, sólo
+  09:00–21:00, y se detiene con respuesta, opt-out o handoff.
+- Opt-out explícito y lista de supresión.
+
+**Terminado cuando:** un comentario nuevo termina en lead con origen, y el
+re-enganche se detiene solo en los cuatro casos.
+
+### 2.3 Cableado con el portal
+
+- El calendario debe leer la base, no un módulo TS (`snarai-calendar.ts`).
+- Cada pieza: estado, permalink, métricas, audio pendiente, botón de aprobación.
+- Vista de "lo que sale hoy" y "lo que falló".
+- Aprobaciones: nada se publica sin `approved`.
+
+### 2.4 Medición (bloqueante para todo lo demás)
+
+Sin esto, el ciclo no tiene freno ni acelerador.
+
+---
+
+## 3. Sistema de medición, reposteo y extracción
+
+Esto es lo que se hereda a un tenant. Se documenta como mecanismo, no como
+costumbre.
+
+### 3.1 Qué se mide y cuándo
+
+| Momento | Métricas |
+|---|---|
+| 24 h | alcance, impresiones, guardados, compartidos, comentarios, visitas al perfil, seguidores nuevos |
+| 72 h | lo anterior + DMs iniciados y leads creados (cruce con CRM) |
+| 7 d | alcance total, retención media del video, fuente del tráfico |
+
+Fuente: Graph API `/insights` por `media_id`. Una fila por pieza y momento; nunca
+se sobrescribe, se acumula.
+
+### 3.2 Umbrales de decisión
+
+Se calculan contra la **mediana de las últimas 10 piezas**, no contra un número
+fijo. Así el criterio se ajusta solo.
+
+| Señal | Umbral | Acción |
+|---|---|---|
+| Alcance | > 1.5× mediana | **reposteo** a 21 días, portada y gancho nuevos |
+| Guardados | > 3 % del alcance | **convertir en carrusel** con la misma tesis |
+| Compartidos | > 1 % del alcance | **extraer escena** y publicar como historia |
+| Retención media | < 40 % | **matar el gancho**: rehacer los primeros 3 s |
+| Comentarios con intención | ≥ 5 | cola de DM prioritaria |
+| DMs → lead | conversión < 20 % | revisar el DM, no la pieza |
+
+### 3.3 Reposteo
+
+- Nunca el archivo idéntico: portada nueva y primer segundo distinto.
+- 21 días después como mínimo; 90 días para volver al mismo tema.
+- Registro `reposts` con `source_media_id` para no repetir.
+- Se repostea lo que funcionó, no lo que gustó.
+
+### 3.4 Extracción de escenas
+
+Cada pieza ya tiene tiempos por beat. La extracción es mecánica:
+
+```text
+beat i  →  clip de 6–10 s vertical, subtítulo quemado
+        →  historia (9:16)
+        →  clip corto para X (si aplica)
+        →  material para el reposteo
+```
+
+Regla: una escena extraída sólo se publica si se sostiene sola —si necesita el
+beat anterior para entenderse, no sirve.
+
+### 3.5 Dónde vive
+
+```text
+content_metrics     media_id, momento, alcance, guardados, compartidos, …
+content_decisions   media_id, señal, umbral, acción tomada, fecha
+reposts             source_media_id, fecha, pieza nueva
+```
+
+El portal muestra las tres señales por pieza y la acción sugerida. La decisión
+la toma una persona; el sistema sólo propone.
+
+---
+
+## 4. El ciclo por red
+
+No se trata de publicar lo mismo en cinco sitios. Cada red tiene su forma y su
+función, y se hereda el **sistema**, no el archivo.
+
+| Orden | Red | Función | Qué se hereda | Qué se reescribe |
+|---|---|---|---|---|
+| 1 | **Instagram** | descubrimiento y prueba visual | kit, guiones, medición | — |
+| 2 | **X** | tesis y conversación pública | medición, tesis, escenas | formato: texto + clip de 20 s, hilo |
+| 3 | **Discord** | comunidad y soporte | medición, mecánica de respuesta | tono: conversación, no broadcast |
+| 4 | **web3** | prueba y propiedad | identidad, contratos | prueba onchain, acceso token-gated |
+
+### Criterio para pasar de una red a la siguiente
+
+```text
+IG cerrado  =  4 semanas publicando sin huecos
+            +  medición corriendo
+            +  flujo comentario→DM→lead sin fugas
+            +  al menos 1 reposteo y 1 escena extraída ejecutados
+```
+
+Sólo entonces se abre X. Y así con cada una. Al cerrar web3 se vuelve a IG con
+lo aprendido: el ciclo no termina, cambia de escala.
+
+### Cadencia del ciclo
+
+```text
+4-6 semanas por red · 2 semanas de cierre y documentación · siguiente red
+```
+
+## 5. Fuera de redes (después de cerrar IG)
+
+No compite con el contenido: lo alimenta.
+
+- **Listas propias:** family offices, brokers de Riviera, desarrolladores.
+- **Scraping responsable:** sólo fuentes públicas, respetar `robots.txt` y los
+  términos de cada sitio, sin datos personales de personas físicas, con registro
+  de origen. Si una fuente lo prohíbe, no se usa.
+- **Email:** dominio calentado 3 semanas, consentimiento explícito, secuencia de
+  4 correos, baja en un clic.
+- **Objetivo:** mandar tráfico a IG, a la web o a Hermes — no sustituirlos.
+
+## 6. Deal pods (track separado)
+
+No van en redes. El trabajo es outreach directo y dossier:
+
+- lista de family offices y family offices single-family por geografía,
+- dossier por deal (NDA → POF → OM, ya existe el flujo de firma),
+- seguimiento con el mismo motor de re-enganche, con otros límites,
+- medición: reuniones por 100 contactos, no alcance.
+
+Se abre cuando IG esté cerrado y el motor de contenido esté probado, porque
+comparte la misma infraestructura de seguimiento.
+
+## 7. Orden de ejecución
+
+1. **Coste de Vercel resuelto** (sin deploy no hay nada). Ver `VERCEL-COSTO-2026-12.md`.
+2. Publicación en base + worker.
+3. Flujo de respuesta completo con re-enganche.
+4. Medición + portal.
+5. Reposteo y extracción (primer ciclo real).
+6. Cierre de IG y paso a X.
+
+## 8. Lo que bloquea hoy
+
+| Bloqueo | Dueño |
+|---|---|
+| Deploy detenido por coste | Marco |
+| Audio de IG (paso humano) | Marco |
+| Fotos y distancias para C1 | Marco |
+| Publicación sin Mac | desarrollo |
