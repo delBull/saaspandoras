@@ -38,6 +38,10 @@ jobs:
           IG_TOKEN: ${{ secrets.META_IG_ACCESS_TOKEN_SNARAI }}
           IG_USER_ID: ${{ secrets.META_IG_USER_ID_SNARAI }}
         run: |
+          if [ -z "$IG_TOKEN" ] || [ -z "$IG_USER_ID" ]; then
+            echo "faltan los secrets META_IG_ACCESS_TOKEN_SNARAI / META_IG_USER_ID_SNARAI; no se publica"
+            exit 0
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python scripts/publish/run.py --dry-run
           else
