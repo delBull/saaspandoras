@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T23:38:31-06:00",
+  "generatedAt": "2026-12-06T14:37:37-06:00",
   "items": [
     {
       "series": "S01",
@@ -9,11 +9,11 @@
       "timezone": "America/Mexico_City",
       "caption": "",
       "igAudio": "jazz-suave",
-      "approved": true,
+      "approved": false,
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/IG-Story-01.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/s01-IG-Story-01-qW0jQiQtkqnCTIvKlndVGWE1PFahgC.mp4"
         }
       ]
     },
@@ -29,11 +29,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/B/M10-MitoDato.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/10-M10-MitoDato-q4hoSZ8plApz6bOBu8RuTQGaScq5Od.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/10.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/10-10-iD86FzQVBIgRR2ZOJsNTcfKbtJMQLC.jpg"
         }
       ]
     },
@@ -49,7 +49,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/IG-Story-02.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/s02-IG-Story-02-bSVbk6tjsmIhgen4wfXhuixM8cb79T.mp4"
         }
       ]
     },
@@ -65,11 +65,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/B/MACRO-Largo.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/m1-MACRO-Largo-eNt5gWIougrzjWwtImlQhPMFMJcWA4.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/M1.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/m1-M1-RC67IsxzCZfrcFErWKg1fnhmYJbdWC.jpg"
         }
       ]
     },
@@ -85,7 +85,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/IG-Story-03.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/s03-IG-Story-03-wPXur31BafBqBWuWJtzNjZmhuYxaik.mp4"
         }
       ]
     },
@@ -101,11 +101,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/B/P08-Pregunta.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/08-P08-Pregunta-rERd7vJ0sjj1BaWFsgSCq4VbKGSl4f.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/08.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/08-08-JGQPUXmYwrhSeH3CPZVg6ue6r4L96q.jpg"
         }
       ]
     },
@@ -121,11 +121,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/A/IG-Post-04.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/03-IG-Post-04-HxNfNme6QB6p8c1l2zZpY3UFba3iSu.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/cover-03.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/03-cover-03-E82SQQkDTy8FOQCRAk4FDgbSp4HRx4.jpg"
         }
       ]
     },
@@ -141,7 +141,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/IG-Story-04.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/s04-IG-Story-04-DD8mXWltwJyWALH7xUOvmLS8etCTlb.mp4"
         }
       ]
     },
@@ -157,35 +157,35 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-01-pStXfj1cEJrSJgJiCjBtd2WRZJge9B.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-02-i0iZMdMwwU9gORXDZ5mPdwWRp6Adie.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-03-GKrRVY1inwZhem4Xj7yk9rzpe7QcR8.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-04-sRNXLE2uBJTBvepGw61tEw9vhaPbf3.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-05-MQtApqIm1YDZupjwkwH6y1L7t6DSLO.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-06-8R1hQUa5YjN1NX4ZKacMhoETbMhrfl.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-07-IepsXJx5wSk8Wrt9HrrzvYr0yQ08jV.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c2-titulo/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c2-08-PIEm2DdlV0HIZBGDMODkW0Y8aps6IR.png"
         }
       ]
     },
@@ -201,7 +201,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/IG-Story-05.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/s05-IG-Story-05-usU4M315hKqo8lIt6GEv2OjYER3C9q.mp4"
         }
       ]
     },
@@ -217,11 +217,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/A/IG-Post-06.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/04-IG-Post-06-SMpUFPqhLDnNNWrTyygj4QxSA2RPHY.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/cover-04.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/04-cover-04-mvarCLM9w19e8zEtokwD1Mz3Zw3cSw.jpg"
         }
       ]
     },
@@ -237,7 +237,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-titulo.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-01-s-titulo-fH7yATQpt7th0rpobmyw3M8J02xNDa.mp4"
         }
       ]
     },
@@ -253,7 +253,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-quien-opera.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-02-s-quien-opera-WxBdb2FeSL64ss6zOztNzKBYSUGZQ5.mp4"
         }
       ]
     },
@@ -269,11 +269,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/A/IG-Post-05.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/05-IG-Post-05-M2AFFUxsS5jDdLJliIg4OSPqdIa7dS.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/cover-05.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/05-cover-05-uCJQeUKif3VWXfKIOz5fWVvzwUOAwv.jpg"
         }
       ]
     },
@@ -289,7 +289,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-cuatro-niveles.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-03-s-cuatro-niveles-Z14kztGCBQW97v2WAeUuKnY1Vq2GJ9.mp4"
         }
       ]
     },
@@ -305,7 +305,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-el-ano.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-04-s-el-ano-Tecgg70M2SMxVf0vu6o0Rtmjfk2zGL.mp4"
         }
       ]
     },
@@ -321,11 +321,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/A/IG-Post-02.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/06-IG-Post-02-YVkZf5dphUkFBQXcy5G3D4eus2pkVc.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/cover-06.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/06-cover-06-oUPujUU9izrFKdq2FGaHdpGNfSjEVC.jpg"
         }
       ]
     },
@@ -341,7 +341,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-bucerias.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-05-s-bucerias-jJcWhyrQuz9YUgusC7iUinWOOdKKdL.mp4"
         }
       ]
     },
@@ -357,35 +357,35 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-01-PEt6OdBY85gpBgoj5FAk0uHGkYwflc.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-02-dw1NFrq5nQAOWzDXWWBeNp6BV9cQT4.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-03-L7jRAwq85BCgdjrou0XC1I1oExwN3l.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-04-NMBmeSssLl6wtnliNRaeUESXNQVt3n.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-05-Fh9cdgMsJ3hasNu6WYBmKsOBVeKMYd.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-06-S3OEqb0RaWPTE0fmzsWKVlRKKF9Txp.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-07-Nzrvqdj1CBviCX34FgxPdJpwngTQ7f.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c3-ano/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c3-08-taJloPAzmAZbK3yLRfDHLLZBmQTrjj.png"
         }
       ]
     },
@@ -401,7 +401,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-documento.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-06-s-documento-tLbyKb8StGvAOhl13jiESL56vbojEE.mp4"
         }
       ]
     },
@@ -417,7 +417,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-niveles.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-07-s-niveles-5ZzNvX8d7OFfRcETqDjcf6aCr5t2uP.mp4"
         }
       ]
     },
@@ -433,7 +433,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-plano.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-08-s-plano-MmnufPh8eCnMmN65b4FN9Si25WClCo.mp4"
         }
       ]
     },
@@ -449,11 +449,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/C/P07-Caminos.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/07-P07-Caminos-KGStn2prdNtSS7N9nHktjeZQ3uT2z2.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/07.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/07-07-a5nBeB3KwO9eYQl2LzmrpwqFHuUJzO.jpg"
         }
       ]
     },
@@ -469,7 +469,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-calendario.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-09-s-calendario-NV64KBlXhlEnHXcgIY1fC4m2hzS2Bh.mp4"
         }
       ]
     },
@@ -485,7 +485,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-pregunta.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-10-s-pregunta-H6I3vUbEpF2nzMIaMWfm0a6Rw26NRn.mp4"
         }
       ]
     },
@@ -501,11 +501,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/C/P09-Lugar.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/09-P09-Lugar-XpYkgUmVLqmgQjV0ukvRxPnW7gUjQJ.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/09.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/09-09-b4FNn4eMxOSC56CIlI3cbPUBBtvpMe.jpg"
         }
       ]
     },
@@ -521,7 +521,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-operacion.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-11-s-operacion-72rAwa7bKcEEzFvdQnXdLPU17nqgZS.mp4"
         }
       ]
     },
@@ -537,7 +537,7 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/historias/video/s-salida.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/sv-12-s-salida-r9zhZrxEu5FkMqnfFIv4CLRf1Ifypz.mp4"
         }
       ]
     },
@@ -553,35 +553,35 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-01-cK2vWBoJ2NbhGIXLiY22J5hvuD1vIl.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-02-L43wEj2lgDRxu5yxu4ocvsUHFrGUXv.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-03-QOOhZ8pYCml8zSnFiuBdOaMEez6dBn.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-04-uKumSoPiy0EQvat6OePwHMFf3vMTGU.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-05-tHBnyiNcmUGr3Fe7eCnlfZtFNvNPUc.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-06-3feBwNFP4iLi8qYTsyzXnIvPs80zzx.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-07-xJntZQIuWQmJFaQPccHoT13lHP0pmd.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c4-niveles/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c4-08-kH6aFNINJgnH12EpjSxw1c8guVUzko.png"
         }
       ]
     },
@@ -597,7 +597,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-01-01-4qEkLbGsmAYZdsOOmglCW7NU3NEkEv.png"
         }
       ]
     },
@@ -613,11 +613,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/C/P11-Cronologia.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/11-P11-Cronologia-1CCLWSrUlxwbnqfL3atEzTfHzfz07Y.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/11.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/11-11-IHv8aKTH1J5OJ3zteYMcucPRpJVuAc.jpg"
         }
       ]
     },
@@ -633,7 +633,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-02-02-DE4z6GDRt9U6fSfYDCCvv9bGFNyuGa.png"
         }
       ]
     },
@@ -649,7 +649,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-03-03-KUUB25iYBOiFB0huyVzz3EXDvy5Fy6.png"
         }
       ]
     },
@@ -665,11 +665,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/D/P12-Contrato.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/12-P12-Contrato-b1OuU5049q5jkIH3Z4p4rDUZ2a2TCq.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/12.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/12-12-YPmkaKsG6hxOZSTmnjj4LGYSpq8gRK.jpg"
         }
       ]
     },
@@ -685,7 +685,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-04-04-EidbzGMlkHbDDRG9W50L8V9i1b19H9.png"
         }
       ]
     },
@@ -701,7 +701,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-05-05-bPcX8cIamMxGeHTtAi4P3asO97VDrq.png"
         }
       ]
     },
@@ -717,11 +717,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/D/P13-RentaDisfrazada.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/13-P13-RentaDisfrazada-ozvnXfu5goJ2pzsXgTtdpa7a78z1kf.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/13.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/13-13-xOESNtuvcGcc223oq9Mt4CbsPEEeH0.jpg"
         }
       ]
     },
@@ -737,7 +737,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-06-06-XFz9DDCvyxpJ9J5MImAWDlng18a7Tx.png"
         }
       ]
     },
@@ -753,7 +753,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-07-07-iV9TMlebpy8tnf1R3CLZGR3fcA2zVv.png"
         }
       ]
     },
@@ -769,35 +769,35 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-01-hOq2tSZA0Qtd4odcx1X5YQ6RHloNO7.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-02-Hy9NRyqqcI0GzYOdJLAuAgK6M0082N.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-03-uTZRgwdd1MQWflzSev7rTwP2EFrmpd.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-04-tCxMnFENEjbHKTNyjowAAvFnrQ8mYX.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-05-Y3R4TZkCoe45F64fKoIro4phY6NqKt.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-06-8SvwS9H91KCBq3Mv5VFYJMGTOGE6BM.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-07-K5cIyMdAD3MC4vtdeWgpkrczHx8wef.png"
         },
         {
           "type": "image",
-          "url": "pending://out/carruseles/c5-plano/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/c5-08-ZlaDTBWjUw7mglg1Y3WH3mL4XWrF8a.png"
         }
       ]
     },
@@ -813,7 +813,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c4-niveles/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c4-niveles-08-08-vbiuVsrmli2KMmbHWjokbdQEl61J1a.png"
         }
       ]
     },
@@ -829,11 +829,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/E/P14-Plano.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/14-P14-Plano-A41DQRW0k93TC1u8L5ivyaKDEzz9Fm.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/14.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/14-14-N2EgUgTb9R7NQ96uvusiMBvWnUGwKd.jpg"
         }
       ]
     },
@@ -849,7 +849,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/01.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-01-01-HegGqEWKyqnQPOXDymeHw41Osmysdd.png"
         }
       ]
     },
@@ -865,7 +865,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/02.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-02-02-XWQKChCixxyLZkjWrDCRTjIEAyzlsA.png"
         }
       ]
     },
@@ -881,11 +881,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/E/P15-Escala.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/15-P15-Escala-7OuKZDOsQVGfvaFewirpNCo7ZMVBMR.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/15.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/15-15-xeoSKIby6jZSf6xHQt3kaS9TzhHut7.jpg"
         }
       ]
     },
@@ -901,7 +901,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/03.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-03-03-oTPoT20jmzphNGu1BnlIGlh1P8ty9X.png"
         }
       ]
     },
@@ -917,7 +917,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/04.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-04-04-iEAFKQtATzWdVEplgWyGJwuPkyx7A0.png"
         }
       ]
     },
@@ -933,11 +933,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/E/P16-QuienResponde.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/16-P16-QuienResponde-6vUux7YSybLnDk9Z0LW7uxF3uzIf2K.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/16.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/16-16-CLLG7igFMZRkEF6LI5K3fAHGsskd6R.jpg"
         }
       ]
     },
@@ -953,7 +953,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/05.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-05-05-CfUED9kZXFCwx4OUlqS9JtGv3SjWHH.png"
         }
       ]
     },
@@ -969,7 +969,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/06.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-06-06-AU7mDB54gTCgDPS4JFYjIdv1G5AFoY.png"
         }
       ]
     },
@@ -985,7 +985,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/07.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-07-07-zQJHoqiOX03gALVGgXbeU5pjRuwCRe.png"
         }
       ]
     },
@@ -1001,11 +1001,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/F/P17-Operacion.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/17-P17-Operacion-DBnkBT1yqZycoXpr8jtOLGvkxJQT2C.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/17.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/17-17-lCAX6lyhaaXTGPI4p3lYSO6I4PKBQY.jpg"
         }
       ]
     },
@@ -1021,7 +1021,7 @@
       "media": [
         {
           "type": "image",
-          "url": "pending://out/historias/serie-c5-plano/08.png"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/ser-serie-c5-plano-08-08-xfeNhh7noGDtireWbbag1pzCFLuHcJ.png"
         }
       ]
     },
@@ -1037,11 +1037,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/F/P18-MitoVacio.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/18-P18-MitoVacio-J7rUoNXyxzGnZfsjeY8aVR7USpYqrj.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/18.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/18-18-AGkagV2dyD74BP85ez4olvcFOP6eSP.jpg"
         }
       ]
     },
@@ -1057,11 +1057,11 @@
       "media": [
         {
           "type": "video",
-          "url": "pending://out/tandas/F/P19-Salida.mp4"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/19-P19-Salida-mUhCZtFcmZTD0Mc5stHQ7eYLPE1RIT.mp4"
         },
         {
           "type": "cover",
-          "url": "pending://out/portadas/19.jpg"
+          "url": "https://tijmominzejmm3h6.public.blob.vercel-storage.com/snarai/19-19-1Lba8bv7giPktuaOCw9dEFy7XFKPB5.jpg"
         }
       ]
     }
