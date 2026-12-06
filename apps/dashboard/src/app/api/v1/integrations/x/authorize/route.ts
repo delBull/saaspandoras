@@ -14,7 +14,16 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: NextRequest) {
   if (!(await isOperator(req))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // Diagnóstico: dice si hay sesión y qué rol trae, para no depurar a ciegas.
+    let diagnosis: Record<string, unknown> = {};
+    try {
+      const { getNexusAuthContext } = await import("@saasfly/shared");
+      const auth = await getNexusAuthContext(new Headers(req.headers));
+      diagnosis = { authenticated: auth.isAuthenticated, role: auth.role ?? null };
+    } catch (err) {
+      diagnosis = { authError: err instanceof Error ? err.message : "error" };
+    }
+    return NextResponse.json({ error: "Unauthorized", ...diagnosis }, { status: 401 });
   }
 
   const state = randomBytes(24).toString("hex");
