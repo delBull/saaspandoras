@@ -353,3 +353,34 @@ create table reposts (
 
 Hermes no publica ni aprueba: avisa. La autoridad está en el portal del tenant
 (aprobar) y en Growth OS (operar).
+
+---
+
+## 10. Decisión: cuenta de X
+
+**Una sola cuenta de Pandora's, no una por tenant.**
+
+Razones:
+
+| Criterio | Cuenta de Pandora's | Cuenta por tenant |
+|---|---|---|
+| Autoridad acumulada | se suma en un solo perfil | se reparte y ninguna crece |
+| Operación | un calendario, una voz, un equipo | N canales que mantener |
+| Coste de API | un tier | un tier por cuenta |
+| Riesgo | una cuenta puede mezclar temas | aislamiento por marca |
+
+Cómo se evita que se vuelva un batiburrillo:
+
+```text
+serie por tenant        S'Narai · <tema> · 3 de 8
+cuenta fija             @pandoras (o el handle que se registre)
+bio con enlaces         snarai.aztecaz.xyz y el portal del tenant
+hilo por pieza          no se mezclan tenants en un mismo hilo
+```
+
+Si algún día un tenant necesita voz propia —por contrato o por audiencia—, se
+abre cuenta y se migra la serie, no antes.
+
+**Antes de abrir:** verificar el tier de la API de X. Publicar por API no es
+gratis en todos los niveles y no doy el precio por hecho. Si el tier no alcanza,
+X se opera a mano el primer mes y se automatiza después.
