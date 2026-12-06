@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key") ?? "";
-  const expected = process.env.X_BOOTSTRAP_KEY || process.env.CRON_SECRET || "";
-  if (!expected || key !== expected) {
+  const allowed = [process.env.X_BOOTSTRAP_KEY, process.env.CRON_SECRET].filter(Boolean) as string[];
+  if (!allowed.length || !allowed.includes(key)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key") ?? "";
-  const expected = process.env.X_BOOTSTRAP_KEY || process.env.CRON_SECRET || "";
-  if (!expected || key !== expected) {
+  const allowed = [process.env.X_BOOTSTRAP_KEY, process.env.CRON_SECRET].filter(Boolean) as string[];
+  if (!allowed.length || !allowed.includes(key)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const orgId = req.nextUrl.searchParams.get("org") || process.env.X_DEFAULT_ORG_ID || "pandoras";
