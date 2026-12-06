@@ -162,3 +162,60 @@ export async function getStatus(orgId: string) {
   `;
   return rows[0] ?? null;
 }
+
+/**
+ * Devuelve un access token vigente, refrescándolo si hace falta.
+ *
+ * El access token de X dura ~2 horas; sin refresh la integración muere a las
+ * dos horas de autorizar. El refresh token rota, así que se guarda el nuevo.
+ */
+export async function getValidAccessToken(orgId: string): Promise<string> {
+  const rows = await sql()`
+    select id, access_token, refresh_token, expires_at
+    from integration_credentials
+    where canonical_org_id = ${orgId} and provider = 'x'
+    limit 1
+  `;
+  const row = rows[0];
+  if (!row) throw new Error("NOT_CONNECTED: no hay credenciales de X para esta organización");
+
+  const expiresAt = row.expires_at ? new Date(row.expires_at).getTime() : 0;
+  if (expiresAt > Date.now() + 60_000) {
+    return decrypt(row.access_token as string);
+  }
+
+  if (!row.refresh_token) throw new Error("NO_REFRESH_TOKEN: hay que volver a autorizar");
+
+  const { clientId, clientSecret } = xConfig();
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: decrypt(row.refresh_token as string),
+    }),
+  });
+
+  const payload = (await response.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    error?: string;
+  };
+  if (!response.ok || !payload.access_token) {
+    throw new Error(`X refresh ${response.status}: ${payload.error ?? "sin detalle"}`);
+  }
+
+  const expiresIn = payload.expires_in ?? 7200;
+  await sql()`
+    update integration_credentials
+    set access_token = ${encrypt(payload.access_token)},
+        refresh_token = ${payload.refresh_token ? encrypt(payload.refresh_token) : row.refresh_token},
+        expires_at = ${new Date(Date.now() + expiresIn * 1000)},
+        updated_at = now()
+    where id = ${row.id as string}
+  `;
+
+  return payload.access_token;
+}
