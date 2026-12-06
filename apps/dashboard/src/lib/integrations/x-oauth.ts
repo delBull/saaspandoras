@@ -118,7 +118,8 @@ export function decrypt(sealed: string): string {
 let client: ReturnType<typeof postgres> | null = null;
 function sql() {
   if (!client) {
-    const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    // Mismo orden que packages/db: la app y estas rutas deben hablar con la misma base.
+    const url = process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
     if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
     client = postgres(url, { ssl: "require", max: 2, idle_timeout: 20 });
   }
@@ -134,6 +135,7 @@ export async function saveCredentials(params: {
   handle?: string | null;
   accountId?: string | null;
 }) {
+  await ensureXSchema();
   const expiresAt = params.expiresIn ? new Date(Date.now() + params.expiresIn * 1000) : null;
   await sql()`
     insert into integration_credentials
@@ -153,7 +155,47 @@ export async function saveCredentials(params: {
   `;
 }
 
+/**
+ * Asegura la tabla de credenciales en la base que usa la app.
+ *
+ * Provisional: la migración canónica vive en `packages/db/sql/2026-12-content.sql`.
+ * Se crea aquí porque el despliegue y la migración apuntaban a bases distintas y
+ * la integración no podía esperar. Es idempotente y sólo cubre esta tabla.
+ */
+let schemaReady: Promise<unknown> | null = null;
+export async function ensureXSchema() {
+  if (!schemaReady) {
+    schemaReady = sql()`
+      create table if not exists integration_credentials (
+        id               uuid primary key default gen_random_uuid(),
+        canonical_org_id text not null,
+        provider         text not null,
+        account_handle   text,
+        account_id       text,
+        access_token     text not null,
+        refresh_token    text,
+        scopes           text,
+        expires_at       timestamptz,
+        created_at       timestamptz default now(),
+        updated_at       timestamptz default now(),
+        unique (canonical_org_id, provider)
+      )
+    `.catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
+  }
+  return schemaReady;
+}
+
+/** Nombre de base y esquema: sirve para confirmar contra qué base habla la app. */
+export async function getDatabaseInfo() {
+  const rows = await sql()`select current_database() as db, current_schema() as schema, (select count(*) from content_calendar_items)::int as calendar_rows`;
+  return rows[0] ?? null;
+}
+
 export async function getStatus(orgId: string) {
+  await ensureXSchema();
   const rows = await sql()`
     select account_handle, account_id, scopes, expires_at, updated_at
     from integration_credentials
@@ -170,6 +212,7 @@ export async function getStatus(orgId: string) {
  * dos horas de autorizar. El refresh token rota, así que se guarda el nuevo.
  */
 export async function getValidAccessToken(orgId: string): Promise<string> {
+  await ensureXSchema();
   const rows = await sql()`
     select id, access_token, refresh_token, expires_at
     from integration_credentials

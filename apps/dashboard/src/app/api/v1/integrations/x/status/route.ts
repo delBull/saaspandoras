@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getStatus } from "@/lib/integrations/x-oauth";
+import { getStatus, getDatabaseInfo } from "@/lib/integrations/x-oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,11 +12,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const orgId = req.nextUrl.searchParams.get("org") || process.env.X_DEFAULT_ORG_ID || "pandoras";
+  const info = await getDatabaseInfo().catch((err) => ({ error: err instanceof Error ? err.message : "error" }));
   try {
     const status = await getStatus(orgId);
-    return NextResponse.json({ ok: true, orgId, connected: Boolean(status), account: status ?? null });
+    return NextResponse.json({ ok: true, orgId, connected: Boolean(status), account: status ?? null, database: info });
   } catch (err) {
     const message = err instanceof Error ? err.message : "error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: message, database: info }, { status: 500 });
   }
 }
