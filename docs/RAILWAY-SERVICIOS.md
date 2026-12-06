@@ -93,3 +93,33 @@ Con esto, un push nuestro dispararía **3 servicios** (IPFS, Discord, deployer) 
 Railway cobra uso (vCPU/RAM) de contenedores que corren minutos, no horas de CPU como Vercel. El problema de los 79 h fue el build del dashboard en Vercel con `--concurrency=1` en una máquina grande; en Railway no existe ese multiplicador.
 
 Por eso la regla de Railway puede ser más laxa: **auto-deploy sí, pero con push deliberado**, y manual sólo para el servicio caro.
+
+---
+
+## 7. Ejecutado el 6 dic
+
+| Acción | Servicio | Resultado |
+|---|---|---|
+| Pausar servicio | **App B2C** | detenido (`Failed`), `app.pandoras.finance` responde 404 |
+| Desconectar origen | **App B2C** | `source.repo = null`; ya no se redespliega con cada push |
+| Resto de servicios | — | intactos, siguen en `main` con auto-deploy |
+
+Estado después de la intervención:
+
+```text
+Online:     api_pandoras_miniapp · Discord Bot · deployer · IPFS Server
+            Redis · Postgres
+Sleeping:   saaspandoras · bullslab-webhooks   (normal: despiertan con la petición)
+Pausado:    App B2C                            (se reanuda con railway redeploy)
+Detenidos:  Pandoras Finance Bot (Completed)
+```
+
+`dash.pandoras.finance` y `www.pbox.dev` siguen en 200.
+
+Para reanudar App B2C cuando se necesite:
+
+```bash
+railway link -p pandoras-production -e production -s "App B2C"
+railway service source connect --repo delBull/saaspandoras --branch main --service "App B2C"
+railway redeploy
+```
