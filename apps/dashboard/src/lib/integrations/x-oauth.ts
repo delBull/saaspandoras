@@ -262,3 +262,25 @@ export async function getValidAccessToken(orgId: string): Promise<string> {
 
   return payload.access_token;
 }
+
+/**
+ * Autoriza una petición de operador: o trae la clave de arranque/CRON, o viene de
+ * una sesión de Nexus con rol de administración. Así no hace falta que nadie
+ * copie un secreto desde Vercel: se abre la URL en el navegador ya autenticado.
+ */
+export async function isOperator(req: Request): Promise<boolean> {
+  const url = new URL(req.url);
+  const key = url.searchParams.get("key") ?? "";
+  const allowed = [process.env.X_BOOTSTRAP_KEY, process.env.CRON_SECRET].filter(Boolean) as string[];
+  if (key && allowed.includes(key)) return true;
+
+  try {
+    const { getNexusAuthContext } = await import("@saasfly/shared");
+    const auth = await getNexusAuthContext(new Headers(req.headers));
+    if (!auth.isAuthenticated) return false;
+    const role = (auth.role ?? "").toUpperCase();
+    return ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS"].includes(role);
+  } catch {
+    return false;
+  }
+}

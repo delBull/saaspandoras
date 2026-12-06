@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getValidAccessToken, getStatus } from "@/lib/integrations/x-oauth";
+import { getValidAccessToken, getStatus, isOperator } from "@/lib/integrations/x-oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,9 +9,7 @@ export const dynamic = "force-dynamic";
  * Refresca el token si está por vencer. No devuelve el token.
  */
 export async function POST(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get("key") ?? "";
-  const allowed = [process.env.X_BOOTSTRAP_KEY, process.env.CRON_SECRET].filter(Boolean) as string[];
-  if (!allowed.length || !allowed.includes(key)) {
+  if (!(await isOperator(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const orgId = req.nextUrl.searchParams.get("org") || process.env.X_DEFAULT_ORG_ID || "pandoras";

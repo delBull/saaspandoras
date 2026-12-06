@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
-import { authorizeUrl, createPkce } from "@/lib/integrations/x-oauth";
+import { authorizeUrl, createPkce, isOperator } from "@/lib/integrations/x-oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,9 +13,7 @@ export const dynamic = "force-dynamic";
  * cookies HttpOnly por 10 minutos y manda a X.
  */
 export async function GET(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get("key") ?? "";
-  const allowed = [process.env.X_BOOTSTRAP_KEY, process.env.CRON_SECRET].filter(Boolean) as string[];
-  if (!allowed.length || !allowed.includes(key)) {
+  if (!(await isOperator(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
