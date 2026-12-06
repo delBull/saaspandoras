@@ -169,3 +169,83 @@ Los 45 proyectos del equipo están en `buildMachineType: standard` (verificado
 por API). Antes de esto, Vercel elegía máquina elástica sola con el motivo
 `long-build-duration`: builds largos → máquina más grande → más CPU facturada.
 Ese círculo está roto.
+
+
+---
+
+# 9. Regla v2 — incluye el trabajo manual
+
+Vale para los tres destinos. **Ningún push es gratis en los tres a la vez.**
+
+## 9.1 Qué dispara un push
+
+| Destino | Coste | Qué pasa |
+|---|---|---|
+| GitHub | $0 | nada de cómputo; ramas y merges libres |
+| Vercel | Build CPU | deployment por proyecto conectado (hoy: 0, `exit 0`) |
+| Railway | uso (minutos) | rebuild por servicio conectado a `main` |
+
+Un push dispara Vercel **y** Railway. Por eso el push es un acto de deploy, no de
+guardado.
+
+## 9.2 Secuencia obligatoria
+
+```text
+1. trabajar y commitear en local          (sin push)
+2. bunx tsc --noEmit                       (lo tocado)
+3. probar en local
+4. decidir qué se despliega y avisar
+5. UN push, deliberado, con mensaje claro
+6. Vercel: nunca construye — deploy prebuilt si aplica
+7. Railway: `railway status` y, si toca, `railway up --service <x>`
+8. verificar: dominio 200, logs limpios, `vercel ls` sin nada corriendo
+```
+
+## 9.3 Vercel (manual, sin builds)
+
+```bash
+cd <repo>
+vercel link  --yes --project pandoras-dashboard --scope deltoros-projects
+vercel pull  --yes --environment=production
+vercel build --prod                    # ~5 min local, $0 en Vercel
+vercel deploy --prebuilt --prod --yes  # ~16 s
+```
+
+Nunca desde `apps/dashboard`: el Root Directory del proyecto ya es `apps/dashboard`.
+
+## 9.4 Railway (mixto)
+
+**Auto-deploy permitido sólo en**: IPFS Server, Discord Bot, deployer.
+**Manual** (`railway up --service <x>`): App B2C y cualquier servicio caro.
+**Nunca**: servicios EXITED/FAILED o sin dominio.
+
+```bash
+railway status            # ver qué está corriendo antes de tocar
+railway up --service App\ B2C
+```
+
+## 9.5 Antes de cada push
+
+```bash
+vercel ls | head -3       # ¿algo construyendo?
+railway status            # ¿deployments en curso?
+git status --short        # ¿hay algo sin commitear?
+```
+
+Si algo está corriendo, **se espera**. No se empuja encima de un deploy en curso.
+
+## 9.6 Presupuesto y paradas
+
+```text
+Vercel:  $0 de build (prebuilt obligatorio) · alerta si aparece cualquier minuto
+Railway: revisar uso semanal · si un servicio sube sin cambio de tráfico, se investiga
+GitHub:  sin límite práctico
+```
+
+## 9.7 Prohibido
+
+- Pushear para "guardar el trabajo" — para eso está el commit local.
+- Pushear dos veces seguidas por olvidar un archivo.
+- Reactivar builds automáticos de Vercel sin decisión explícita.
+- Desplegar sin haber probado en local.
+- Tocar Railway producción y Vercel en el mismo movimiento.
