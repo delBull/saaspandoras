@@ -119,3 +119,19 @@ create table if not exists email_sends (
 create index if not exists email_sends_due on email_sends (status, scheduled_at);
 
 commit;
+
+-- Integraciones: tokens OAuth cifrados por organización
+create table if not exists integration_credentials (
+  id               uuid primary key default gen_random_uuid(),
+  canonical_org_id text not null,
+  provider         text not null,
+  account_handle   text,
+  account_id       text,
+  access_token     text not null,
+  refresh_token    text,
+  scopes           text,
+  expires_at       timestamptz,
+  created_at       timestamptz default now(),
+  updated_at       timestamptz default now(),
+  unique (canonical_org_id, provider)
+);

@@ -1,0 +1,164 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import postgres from "postgres";
+
+/**
+ * OAuth 2.0 con PKCE para X (Twitter).
+ *
+ * La app se creó después del 1 de diciembre de 2026, así que OAuth 1.0a no está
+ * disponible: se usa OAuth 2.0 de usuario con `offline.access` para tener
+ * refresh token.
+ *
+ * Los tokens se guardan cifrados (AES-256-GCM) en `integration_credentials`.
+ * La llave sale de `X_TOKEN_KEY`; si no existe, se deriva de `CRON_SECRET`.
+ */
+
+const AUTHORIZE_URL = "https://x.com/i/oauth2/authorize";
+const TOKEN_URL = "https://api.x.com/2/oauth2/token";
+const ME_URL = "https://api.x.com/2/users/me";
+
+export const SCOPES = ["tweet.read", "tweet.write", "users.read", "offline.access"];
+
+export function xConfig() {
+  const clientId = process.env.X_CLIENT_ID || process.env.CLIENT_ID || "";
+  const clientSecret = process.env.X_CLIENT_SECRET || process.env.CLIENT_SECRET || "";
+  const redirectUri =
+    process.env.X_REDIRECT_URI ||
+    "https://dash.pandoras.finance/api/v1/integrations/x/callback";
+  if (!clientId || !clientSecret) {
+    throw new Error("NOT_CONFIGURED: faltan X_CLIENT_ID / X_CLIENT_SECRET");
+  }
+  return { clientId, clientSecret, redirectUri };
+}
+
+/** PKCE: verificador aleatorio y su reto SHA-256 en base64url. */
+export function createPkce() {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+export function authorizeUrl(state: string, challenge: string) {
+  const { clientId, redirectUri } = xConfig();
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: SCOPES.join(" "),
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  return `${AUTHORIZE_URL}?${params.toString()}`;
+}
+
+export async function exchangeCode(code: string, verifier: string) {
+  const { clientId, clientSecret, redirectUri } = xConfig();
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: redirectUri,
+    code_verifier: verifier,
+  });
+
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${basic}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+
+  const payload = (await response.json()) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(`X token exchange ${response.status}: ${JSON.stringify(payload).slice(0, 200)}`);
+  }
+  return payload as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    scope?: string;
+  };
+}
+
+export async function fetchMe(accessToken: string) {
+  const response = await fetch(`${ME_URL}?user.fields=username,name`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { data?: { id?: string; username?: string } };
+  return payload.data ?? null;
+}
+
+function key(): Buffer {
+  const raw = process.env.X_TOKEN_KEY || process.env.CRON_SECRET;
+  if (!raw) throw new Error("NOT_CONFIGURED: falta X_TOKEN_KEY (o CRON_SECRET) para cifrar tokens");
+  return createHash("sha256").update(raw).digest();
+}
+
+export function encrypt(plain: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  return `v1.${iv.toString("base64url")}.${cipher.getAuthTag().toString("base64url")}.${data.toString("base64url")}`;
+}
+
+export function decrypt(sealed: string): string {
+  const [version, ivPart, tagPart, dataPart] = sealed.split(".");
+  if (version !== "v1" || !ivPart || !tagPart || !dataPart) throw new Error("token con formato inválido");
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(ivPart, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(dataPart, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+let client: ReturnType<typeof postgres> | null = null;
+function sql() {
+  if (!client) {
+    const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+    client = postgres(url, { ssl: "require", max: 2, idle_timeout: 20 });
+  }
+  return client;
+}
+
+export async function saveCredentials(params: {
+  orgId: string;
+  accessToken: string;
+  refreshToken?: string;
+  expiresIn?: number;
+  scopes?: string;
+  handle?: string | null;
+  accountId?: string | null;
+}) {
+  const expiresAt = params.expiresIn ? new Date(Date.now() + params.expiresIn * 1000) : null;
+  await sql()`
+    insert into integration_credentials
+      (canonical_org_id, provider, account_handle, account_id, access_token, refresh_token, scopes, expires_at, updated_at)
+    values
+      (${params.orgId}, 'x', ${params.handle ?? null}, ${params.accountId ?? null},
+       ${encrypt(params.accessToken)}, ${params.refreshToken ? encrypt(params.refreshToken) : null},
+       ${params.scopes ?? null}, ${expiresAt}, now())
+    on conflict (canonical_org_id, provider) do update set
+      account_handle = excluded.account_handle,
+      account_id = excluded.account_id,
+      access_token = excluded.access_token,
+      refresh_token = coalesce(excluded.refresh_token, integration_credentials.refresh_token),
+      scopes = excluded.scopes,
+      expires_at = excluded.expires_at,
+      updated_at = now()
+  `;
+}
+
+export async function getStatus(orgId: string) {
+  const rows = await sql()`
+    select account_handle, account_id, scopes, expires_at, updated_at
+    from integration_credentials
+    where canonical_org_id = ${orgId} and provider = 'x'
+    limit 1
+  `;
+  return rows[0] ?? null;
+}
