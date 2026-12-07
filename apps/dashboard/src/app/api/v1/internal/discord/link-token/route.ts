@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
-  let body: { discordUserId?: string; tenant?: string };
+  let body: { discordUserId?: string; tenant?: string; inviteCode?: string };
   try {
     body = await req.json();
   } catch {
@@ -41,9 +41,29 @@ export async function POST(req: Request) {
   try {
     const { token, expiresAt } = signLinkToken(discordUserId);
     const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance').replace(/\/$/, '');
+
+    // Origen: la invitación usada. Se resuelve contra `discord_invites`.
+    let source = '';
+    const inviteCode = String(body.inviteCode || '').trim();
+    if (inviteCode) {
+      try {
+        const postgres = (await import('postgres')).default;
+        const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+        if (url) {
+          const sql = postgres(url, { ssl: 'require', max: 1, idle_timeout: 5 });
+          const rows = await sql`select source from discord_invites where code = ${inviteCode} limit 1`;
+          source = String(rows[0]?.source ?? '');
+          await sql.end({ timeout: 3 });
+        }
+      } catch {
+        source = '';
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      url: `${base}/discord/link?t=${encodeURIComponent(token)}`,
+      url: `${base}/discord/link?t=${encodeURIComponent(token)}${source ? `&s=${encodeURIComponent(source)}` : ''}`,
+      source,
       expiresAt,
       expiresInMinutes: Math.round((expiresAt - Date.now()) / 60000),
     });

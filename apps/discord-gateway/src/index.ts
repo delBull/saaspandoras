@@ -18,12 +18,45 @@ const client = new Client({
 const HERMES_API_URL = process.env.HERMES_API_URL || 'http://localhost:3000/api/v1/internal/discord/chat';
 const INTERNAL_SECRET = process.env.INTERNAL_SECRET || 'dev_secret_key';
 
+/** Usos de cada invitación, para atribuir el origen al entrar. */
+const inviteUses = new Map<string, number>();
+
+async function cacheInvites() {
+  try {
+    const guild = client.guilds.cache.first();
+    if (!guild) return;
+    const invites = await guild.invites.fetch();
+    invites.forEach((invite) => inviteUses.set(invite.code, invite.uses ?? 0));
+    console.log(`[Hermes Discord Gateway] invitaciones en caché: ${inviteUses.size}`);
+  } catch (err: any) {
+    console.warn('[Hermes Discord Gateway] no se pudieron leer las invitaciones:', err?.message || err);
+  }
+}
+
+/** Devuelve el código de la invitación que acaba de usarse, comparando usos. */
+async function usedInviteCode(): Promise<string | null> {
+  try {
+    const guild = client.guilds.cache.first();
+    if (!guild) return null;
+    const invites = await guild.invites.fetch();
+    let used: string | null = null;
+    invites.forEach((invite) => {
+      const previous = inviteUses.get(invite.code) ?? 0;
+      if ((invite.uses ?? 0) > previous) used = invite.code;
+      inviteUses.set(invite.code, invite.uses ?? 0);
+    });
+    return used;
+  } catch {
+    return null;
+  }
+}
+
 /** Genera el enlace de verificación para un usuario de Discord. */
-async function linkUrlFor(discordUserId: string): Promise<string> {
+async function linkUrlFor(discordUserId: string, inviteCode?: string | null): Promise<string> {
   const dashboardBase = new URL(HERMES_API_URL).origin;
   const res = await axios.post(
     `${dashboardBase}/api/v1/internal/discord/link-token`,
-    { discordUserId },
+    { discordUserId, inviteCode: inviteCode ?? undefined },
     { headers: { 'x-internal-secret': INTERNAL_SECRET, 'Content-Type': 'application/json' } },
   );
   const url = res.data?.url;
@@ -38,7 +71,9 @@ async function linkUrlFor(discordUserId: string): Promise<string> {
 client.on('guildMemberAdd', async (member) => {
   if (member.user.bot) return;
   try {
-    const url = await linkUrlFor(member.id);
+    const inviteCode = await usedInviteCode();
+    const url = await linkUrlFor(member.id, inviteCode);
+    console.log(`[Hermes Discord Gateway] ${member.id} entró por ${inviteCode ?? 'enlace directo'}`);
     await member.send(
       `Bienvenido a **Pandora's**.\n\n` +
       `Para escribir y ver los documentos, verifica tu acceso con este enlace (caduca en 10 minutos):\n${url}\n\n` +
@@ -52,6 +87,7 @@ client.on('guildMemberAdd', async (member) => {
 
 client.once('ready', () => {
   console.log(`[Hermes Discord Gateway] Logged in as ${client.user?.tag}`);
+  void cacheInvites();
 });
 
 client.on('messageCreate', async (message: Message) => {

@@ -10,6 +10,8 @@ export interface DiscordLeadInput {
   wallet: string;
   phone?: string | null;
   membership: { isParticipant: boolean; tier: string | null; certificates: number };
+  /** Invitación por la que entró: ig-reels, x-posts, web… */
+  inviteSource?: string | null;
 }
 
 /**
@@ -37,6 +39,7 @@ export async function upsertDiscordLead(input: DiscordLeadInput): Promise<{ lead
       userId: input.discordUserId,
       username: input.discordUsername ?? null,
       verifiedAt: new Date().toISOString(),
+      inviteSource: input.inviteSource ?? null,
     },
     membership: {
       isParticipant: input.membership.isParticipant,

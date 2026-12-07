@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     message?: string;
     tenant?: string;
     discordUsername?: string;
+    source?: string;
   };
   try {
     body = await req.json();
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
   }
 
   const token = String(body.token || '');
+  const inviteSource = String(body.source || '').slice(0, 40);
   const walletAddress = String(body.walletAddress || '').toLowerCase();
   const signature = String(body.signature || '');
   const message = String(body.message || '');
@@ -135,6 +137,7 @@ export async function POST(req: Request) {
           tier: membership.tier,
           certificates: membership.certificates,
         },
+        inviteSource: inviteSource || null,
       });
     }
   } catch (err: any) {

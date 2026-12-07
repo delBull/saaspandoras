@@ -19,6 +19,7 @@ function DiscordLinkContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("t") || "";
   const username = searchParams.get("u") || "";
+  const source = searchParams.get("s") || "";
   const errorParam = searchParams.get("error");
   const account = useActiveAccount();
 
@@ -51,6 +52,7 @@ function DiscordLinkContent() {
           signature,
           message,
           discordUsername: username || undefined,
+          source: source || undefined,
         }),
       });
       const data = await res.json();
