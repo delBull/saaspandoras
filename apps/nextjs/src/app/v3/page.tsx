@@ -351,6 +351,22 @@ function Footer() {
           </span>
         </div>
         <div className="flex items-center gap-8">
+          <a
+            href="https://x.com/pandorasfinance"
+            target="_blank"
+            rel="noopener noreferrer me"
+            className="text-[9px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+          >
+            X
+          </a>
+          <a
+            href="https://www.instagram.com/snaraibucerias"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[9px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+          >
+            Instagram
+          </a>
           <Link
             href="/v2/legal/terms"
             className="text-[9px] text-zinc-600 hover:text-zinc-300 transition-colors uppercase tracking-widest"

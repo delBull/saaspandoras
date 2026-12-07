@@ -48,9 +48,29 @@ export const SiteFooter: React.FC<{ dict: Dictionary, params: { lang: Locale }, 
                                 <Link href={`/${lang}/whitepaper/1-introduction`} className="font-mono text-sm hover:text-white transition-colors">{dict.footer.white_paper}</Link>
                                 {/*<Link href="#" className="font-mono text-sm hover:text-white transition-colors disabled">{dict.footer.support}</Link>*/}
                             </div>
+                            <div className="mb-6 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.2em] text-gray-500">
+                                <span className="text-gray-600">Síguenos</span>
+                                <a
+                                    href="https://x.com/pandorasfinance"
+                                    target="_blank"
+                                    rel="noopener noreferrer me"
+                                    className="rounded-sm border border-gray-700 px-3 py-1 transition-colors hover:border-white hover:text-white"
+                                >
+                                    X
+                                </a>
+                                <a
+                                    href="https://www.instagram.com/snaraibucerias"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-sm border border-gray-700 px-3 py-1 transition-colors hover:border-white hover:text-white"
+                                >
+                                    Instagram
+                                </a>
+                            </div>
                             <div className="flex flex-col sm:flex-row justify-between text-xs text-gray-500">
                                 <p className="font-mono mb-2 sm:mb-0">{dict.footer.copyright}</p>
                                 <div className="flex space-x-4">
+                                    <Link href="/v2/legal/privacy" className="hover:text-white transition-colors">Privacidad</Link>
                                     <Link href={`/${lang}/terms`} className="hover:text-white transition-colors">{dict.footer.terms_privacy}</Link>
                                 </div>
                             </div>
