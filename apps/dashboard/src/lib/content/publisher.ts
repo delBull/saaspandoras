@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { announceDiscord } from "./announce";
 
 /**
  * Publicador de contenido en la nube.
@@ -144,6 +145,11 @@ export async function runDue(limit = 3) {
       await db`update content_publications
                set status = 'published', media_id = ${mediaId}, published_at = now(), error = null, locked_until = null
                where id = ${row.id}`;
+      const credentialsForLink = credentials();
+      const link = await fetch(`${GRAPH}/${mediaId}?fields=permalink&access_token=${credentialsForLink.token}`)
+        .then((response) => (response.ok ? (response.json() as Promise<{ permalink?: string }>) : null))
+        .catch(() => null);
+      await announceDiscord({ platform: "instagram", title: row.title, url: (await link)?.permalink ?? null });
       results.push({ series: row.series, ok: true, mediaId });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";

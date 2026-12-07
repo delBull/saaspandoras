@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { getValidAccessToken, uploadMedia } from "@/lib/integrations/x-oauth";
+import { announceDiscord } from "./announce";
 
 /**
  * Cola y publicador de X.
@@ -91,6 +92,11 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       await db`update x_posts set status = 'published', tweet_id = ${first}, error = null, updated_at = now() where id = ${row.id}`;
+      await announceDiscord({
+        platform: "x",
+        title: row.text.split("\n")[0]?.slice(0, 90) ?? row.series,
+        url: `https://x.com/pandorasfinance/status/${first}`,
+      });
       results.push({ series: row.series, ok: true, tweetId: first });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";

@@ -12,7 +12,9 @@ type Operation =
   | { action: "rename"; id: string; name: string }
   | { action: "delete"; id: string }
   | { action: "create"; name: string; type?: 0 | 4; parentId?: string | null }
-  | { action: "move"; id: string; parentId: string | null; position?: number };
+  | { action: "move"; id: string; parentId: string | null; position?: number }
+  | { action: "permission"; id: string; roleId: string; allow?: string; deny?: string; type?: 0 | 1 }
+  | { action: "message"; id: string; content: string };
 
 /** POST /api/v1/admin/discord/apply { operations: [...] } — cuatro acciones, nada arbitrario. */
 export async function POST(req: NextRequest) {
@@ -56,6 +58,17 @@ export async function POST(req: NextRequest) {
         });
         const data = (await response.json()) as { id?: string };
         results.push({ action: "create", target: op.name, ok: response.ok, id: data.id, detail: `${response.status}` });
+      } else if (op.action === "permission") {
+        const response = await fetch(`${API}/channels/${op.id}/permissions/${op.roleId}`, {
+          method: "PUT", headers,
+          body: JSON.stringify({ allow: op.allow ?? "0", deny: op.deny ?? "0", type: op.type ?? 0 }),
+        });
+        results.push({ action: "permission", target: `${op.id}/${op.roleId}`, ok: response.ok, detail: `${response.status}` });
+      } else if (op.action === "message") {
+        const response = await fetch(`${API}/channels/${op.id}/messages`, {
+          method: "POST", headers, body: JSON.stringify({ content: op.content }),
+        });
+        results.push({ action: "message", target: op.id, ok: response.ok, detail: `${response.status}` });
       } else if (op.action === "move") {
         const response = await fetch(`${API}/channels/${op.id}`, {
           method: "PATCH", headers,
