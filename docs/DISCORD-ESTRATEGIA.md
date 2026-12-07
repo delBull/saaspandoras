@@ -216,3 +216,34 @@ renombrándolas a mano: `SISTEMA` y `PANDORA'S`.
 2. **Texto de bienvenida y reglas** en los dos canales de INICIO.
 3. **Onboarding del bot**: DM único con enlace de verificación, recordatorio a 24 h.
 4. **Redistribución** de IG/X a `anuncios`.
+
+## 12. Permisos aplicados (7 dic)
+
+Con `PUT /channels/{id}/permissions/{roleId}` (modifica un rol, no pisa el resto):
+
+| Canal | @everyone | Roles con acceso |
+|---|---|---|
+| `#documentos` | sin ver | Explorer · Residente · Riviera · Institucional |
+| `#miembros-due-diligence` | sin ver | Riviera · Institucional |
+| `#anuncios` | puede ver, **no escribir** | — |
+| `#equipo` | sin ver | staff |
+
+Máscaras usadas: `VIEW_CHANNEL=1024`, `SEND_MESSAGES=2048`, `READ_MESSAGE_HISTORY=65536`
+(suma `66560` para ver + leer historial).
+
+### Bloqueo conocido
+
+El bot puede **administrar canales** pero no **escribir mensajes** (Discord
+devuelve 403 al publicar bienvenida y reglas). Falta el permiso *Enviar mensajes*
+en el rol `Hermes`.
+
+### Avisos automáticos
+
+Los publicadores avisan en `#anuncios` por **webhook** (`DISCORD_WEBHOOK_NARAI_BUCERIAS`),
+no por el bot: el webhook no depende de permisos de servidor.
+
+### Onboarding
+
+El gateway corre en Railway (`Discord Bot`) y responde `!link-wallet`. Falta el
+manejador de `guildMemberAdd` para el DM de bienvenida con el enlace de
+verificación; hoy el usuario tiene que escribir el comando.
