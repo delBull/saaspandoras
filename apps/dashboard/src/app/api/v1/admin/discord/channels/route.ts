@@ -30,6 +30,24 @@ export async function GET(req: NextRequest) {
   const headers = { Authorization: `Bot ${config.botToken}` };
   const withMessages = req.nextUrl.searchParams.get("messages") === "1";
 
+  // Diagnóstico de permisos de un canal concreto.
+  const debugChannel = req.nextUrl.searchParams.get("debug");
+  if (debugChannel) {
+    const [channel, me] = await Promise.all([
+      fetch(`${API}/channels/${debugChannel}`, { headers }),
+      fetch(`${API}/users/@me`, { headers }),
+    ]);
+    const channelData = (await channel.json()) as {
+      name?: string;
+      parent_id?: string | null;
+      permission_overwrites?: Array<{ id: string; type: number; allow: string; deny: string }>;
+    };
+    const meData = (await me.json()) as { id?: string };
+    const member = await fetch(`${API}/guilds/${config.guildId}/members/${meData.id}`, { headers });
+    const memberData = (await member.json()) as { roles?: string[] };
+    return NextResponse.json({ ok: true, channel: channelData, botUserId: meData.id, botRoles: memberData.roles ?? [] });
+  }
+
   try {
     const [guildResponse, channelsResponse] = await Promise.all([
       fetch(`${API}/guilds/${config.guildId}?with_counts=true`, { headers }),

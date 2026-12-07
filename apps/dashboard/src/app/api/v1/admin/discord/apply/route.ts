@@ -68,7 +68,12 @@ export async function POST(req: NextRequest) {
         const response = await fetch(`${API}/channels/${op.id}/messages`, {
           method: "POST", headers, body: JSON.stringify({ content: op.content }),
         });
-        results.push({ action: "message", target: op.id, ok: response.ok, detail: `${response.status}` });
+        let detail = `${response.status}`;
+        if (!response.ok) {
+          const text = await response.text();
+          detail = `${response.status} ${text.slice(0, 120)}`;
+        }
+        results.push({ action: "message", target: op.id, ok: response.ok, detail });
       } else if (op.action === "move") {
         const response = await fetch(`${API}/channels/${op.id}`, {
           method: "PATCH", headers,

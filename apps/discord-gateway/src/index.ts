@@ -10,12 +10,45 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.DirectMessages,
+    GatewayIntentBits.GuildMembers,
   ],
   partials: [Partials.Channel, Partials.Message]
 });
 
 const HERMES_API_URL = process.env.HERMES_API_URL || 'http://localhost:3000/api/v1/internal/discord/chat';
 const INTERNAL_SECRET = process.env.INTERNAL_SECRET || 'dev_secret_key';
+
+/** Genera el enlace de verificación para un usuario de Discord. */
+async function linkUrlFor(discordUserId: string): Promise<string> {
+  const dashboardBase = new URL(HERMES_API_URL).origin;
+  const res = await axios.post(
+    `${dashboardBase}/api/v1/internal/discord/link-token`,
+    { discordUserId },
+    { headers: { 'x-internal-secret': INTERNAL_SECRET, 'Content-Type': 'application/json' } },
+  );
+  const url = res.data?.url;
+  if (!url) throw new Error('respuesta sin enlace');
+  return url as string;
+}
+
+/**
+ * Onboarding: al entrar, un solo DM con el enlace de verificación.
+ * Si la persona tiene los DM cerrados, no se insiste por otro canal.
+ */
+client.on('guildMemberAdd', async (member) => {
+  if (member.user.bot) return;
+  try {
+    const url = await linkUrlFor(member.id);
+    await member.send(
+      `Bienvenido a **Pandora's**.\n\n` +
+      `Para escribir y ver los documentos, verifica tu acceso con este enlace (caduca en 10 minutos):\n${url}\n\n` +
+      `Si expira, escribe \`!vincular\` en cualquier canal y te mando otro.`,
+    );
+    console.log(`[Hermes Discord Gateway] DM de bienvenida enviado a ${member.id}`);
+  } catch (err: any) {
+    console.warn('[Hermes Discord Gateway] no se pudo enviar el DM de bienvenida:', err?.message || err);
+  }
+});
 
 client.once('ready', () => {
   console.log(`[Hermes Discord Gateway] Logged in as ${client.user?.tag}`);
