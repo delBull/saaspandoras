@@ -1,0 +1,101 @@
+import postgres from "postgres";
+import { getValidAccessToken } from "@/lib/integrations/x-oauth";
+
+/**
+ * Cola y publicador de X.
+ *
+ * Texto primero: adjuntar imagen usa `/2/media/upload`, que depende del tier de
+ * la API. Cuando el saldo esté, se añade la tarjeta como adjunto; hasta entonces
+ * la tarjeta va enlazada o se sube a mano.
+ */
+
+let client: ReturnType<typeof postgres> | null = null;
+function sql() {
+  if (!client) {
+    const url =
+      process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+    client = postgres(url, { ssl: "require", max: 3, idle_timeout: 20 });
+  }
+  return client;
+}
+
+let ready: Promise<unknown> | null = null;
+export async function ensureXPosts() {
+  if (!ready) {
+    ready = sql()`
+      create table if not exists x_posts (
+        id             uuid primary key default gen_random_uuid(),
+        canonical_org_id text not null,
+        series         text not null,
+        format         text not null check (format in ('ficha','cita','dato','plano','hilo')),
+        text           text not null,
+        thread         jsonb not null default '[]',
+        image_url      text,
+        scheduled_at   timestamptz not null,
+        status         text not null default 'pending'
+                       check (status in ('pending','publishing','published','failed','skipped')),
+        tweet_id       text,
+        error          text,
+        created_at     timestamptz default now(),
+        updated_at     timestamptz default now(),
+        unique (canonical_org_id, series)
+      )
+    `.catch((err) => {
+      ready = null;
+      throw err;
+    });
+  }
+  return ready;
+}
+
+async function postTweet(token: string, text: string, replyTo?: string) {
+  const body: Record<string, unknown> = { text };
+  if (replyTo) body.reply = { in_reply_to_tweet_id: replyTo };
+  const response = await fetch("https://api.x.com/2/tweets", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const payload = (await response.json()) as { data?: { id?: string }; detail?: string; title?: string };
+  if (!response.ok) throw new Error(`X post ${response.status}: ${payload.detail ?? payload.title ?? "error"}`);
+  return String(payload.data?.id);
+}
+
+export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2) {
+  await ensureXPosts();
+  const db = sql();
+  const due = await db<Array<{ id: string; series: string; text: string; thread: string[] }>>`
+    select id, series, text, thread
+    from x_posts
+    where canonical_org_id = ${orgId} and status = 'pending' and scheduled_at <= now()
+    order by scheduled_at limit ${limit}
+  `;
+
+  if (dryRun || !due.length) {
+    return { dryRun: true, checked: due.length, series: due.map((row) => row.series) };
+  }
+
+  const token = await getValidAccessToken(orgId);
+  const results: Array<{ series: string; ok: boolean; tweetId?: string; error?: string }> = [];
+
+  for (const row of due) {
+    await db`update x_posts set status = 'publishing', updated_at = now() where id = ${row.id}`;
+    try {
+      const first = await postTweet(token, row.text);
+      let cursor = first;
+      for (const part of row.thread ?? []) {
+        cursor = await postTweet(token, part, cursor);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await db`update x_posts set status = 'published', tweet_id = ${first}, error = null, updated_at = now() where id = ${row.id}`;
+      results.push({ series: row.series, ok: true, tweetId: first });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "error";
+      await db`update x_posts set status = 'failed', error = ${message.slice(0, 300)}, updated_at = now() where id = ${row.id}`;
+      results.push({ series: row.series, ok: false, error: message.slice(0, 160) });
+    }
+  }
+
+  return { dryRun: false, checked: due.length, results };
+}

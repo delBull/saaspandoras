@@ -333,3 +333,17 @@ export async function listTweets(orgId: string, maxPages = 3) {
 
   return collected;
 }
+
+/** Borra un post de la cuenta conectada. Irreversible. */
+export async function deleteTweet(orgId: string, tweetId: string) {
+  const token = await getValidAccessToken(orgId);
+  const response = await fetch(`https://api.x.com/2/tweets/${tweetId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const payload = (await response.json()) as { data?: { deleted?: boolean }; errors?: unknown };
+  if (!response.ok) {
+    return { ok: false, status: response.status, detail: JSON.stringify(payload).slice(0, 160) };
+  }
+  return { ok: Boolean(payload.data?.deleted), status: response.status };
+}
