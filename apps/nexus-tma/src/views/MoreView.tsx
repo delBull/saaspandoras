@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import type { NexusTmaSession } from '../lib/session-store';
+import { CommunityCard } from '../components/nexus/CommunityCard';
 import { clearSession } from '../lib/session-store';
 import { 
   User, 
@@ -87,6 +88,8 @@ export function MoreView({ session, hasCapability: _hasCapability }: MoreViewPro
   };
 
   return (
+    <div className="p-4 space-y-4">
+      <CommunityCard />
     <div className="screen fade-in pb-24">
       <header className="nexus-top-bar">
         <div className="flex items-center gap-2">
@@ -249,6 +252,7 @@ export function MoreView({ session, hasCapability: _hasCapability }: MoreViewPro
           <span className="text-[11px] font-mono text-muted">Nexus TMA OS · Sovereign Build v2.0</span>
         </div>
       </div>
+    </div>
     </div>
   );
 }
