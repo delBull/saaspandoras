@@ -190,7 +190,7 @@ export async function ensureXSchema() {
 
 /** Nombre de base y esquema: sirve para confirmar contra qué base habla la app. */
 export async function getDatabaseInfo() {
-  const rows = await sql()`select current_database() as db, current_schema() as schema, (select count(*) from content_calendar_items)::int as calendar_rows`;
+  const rows = await sql()`select current_database() as db, current_schema() as schema, (select count(*) from information_schema.tables where table_schema='public')::int as tables, (select count(*) from content_publications)::int as publications`;
   return rows[0] ?? null;
 }
 
