@@ -1,0 +1,176 @@
+# Discord: estrategia de comunidad
+
+Preparado el 7 dic 2026. **Nada ejecutado.** Esto es el plan, no la implementación.
+
+---
+
+## 0. Lo que ya existe (y cambia el punto de partida)
+
+No se empieza de cero. El repo ya tiene:
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Bot y gateway | `apps/discord-gateway` | comando `!link-wallet` |
+| OAuth de Discord | `/api/v1/discord/oauth/{start,callback}` | wired |
+| Verificación por firma de wallet | `/admin/discord-verify` + `/api/v1/discord/link` | con anti-replay |
+| Roles por membresía | `lib/discord/roles.ts` + `membership.ts` | EXPLORER · RESIDENT · RIVIERA · INSTITUTIONAL · MEMBER · VERIFIED |
+| Alta de lead al verificar | `upsertDiscordLead` | **escribe en Growth** |
+| Webhooks | alerts · applications · changelog · payments · academy | configurados |
+| Auditoría | `SecurityAuditLogger` | wired |
+
+Es decir: **el embudo Discord → lead → CRM ya está construido**. Lo que falta es la comunidad, no la plomería.
+
+## 1. Para qué existe el servidor
+
+No es un canal de anuncios. Es el lugar donde alguien que ya se interesó **puede
+preguntar sin comprometerse** y donde el equipo detecta intención de compra.
+
+```text
+ve un reel o un post en X
+  → entra al servidor
+  → verifica wallet o correo
+  → lee, pregunta, ve el plano
+  → el equipo detecta intención
+  → conversación privada (DM/WhatsApp)
+  → lead en el CRM
+```
+
+Regla: **el servidor no vende**. Clasifica, informa y deriva. La venta ocurre en
+privado, como en IG.
+
+## 2. Arquitectura de canales
+
+Pocos canales, cada uno con una función. Un servidor con 20 canales vacíos se ve
+muerto; con 7 y actividad, se ve vivo.
+
+```text
+#bienvenida        reglas + cómo verificar + qué hay aquí
+#anuncios          sólo lectura: piezas nuevas, hitos, avisos
+#el-proyecto       dudas del producto (Título, niveles, calendario)
+#el-lugar          Bucerías, costa, temporada, fotos
+#documentos        el plano y el contrato tipo, con enlace firmado
+#off-topic         conversación libre, moderada
+#soporte           problemas de acceso o de portal
+```
+
+Voz: staff en `#soporte`, tono humano en el resto. Nunca lenguaje de venta.
+
+## 3. Roles y puertas
+
+Los roles ya existen; la puerta que importa es la primera.
+
+| Rol | Cómo se obtiene | Qué desbloquea |
+|---|---|---|
+| `VERIFIED` | wallet firmada o correo validado | ver `#documentos` y escribir |
+| `EXPLORER` | membresía declarada | canal de niveles |
+| `RESIDENT` · `RIVIERA` · `INSTITUTIONAL` | membresía verificada por el equipo | canales de propietario |
+| `MEMBER` | cualquiera | lectura |
+
+Sin verificación: lectura de `#bienvenida`, `#anuncios`, `#el-proyecto`.
+Todo lo demás se abre al verificar. Eso filtra bots y obliga a un paso mínimo.
+
+## 4. Onboarding automatizado (lo que hace el bot)
+
+```text
+entra
+  → DM de bienvenida con el enlace de verificación (1 mensaje, no 5)
+  → si no verifica en 24 h: un recordatorio, y nada más
+  → al verificar: rol VERIFIED + mensaje con 3 preguntas frecuentes
+  → si escribe en #el-proyecto: el bot responde con el enlace al plano
+  → si pide precio: respuesta honesta + derivación a privado
+```
+
+Reglas del bot:
+
+1. **Máximo un DM proactivo.** Nunca campañas por DM.
+2. **Ninguna respuesta inventada**: el bot sólo responde con contenido aprobado.
+3. **Deriva a humano** en cuanto hay intención: precio, visita, contrato.
+4. **Silencio** si el usuario no interactúa: no se le persigue.
+
+## 5. Ritmo de contenido (semanal, sostenible)
+
+| Día | Qué | Quién |
+|---|---|---|
+| Lunes | pieza de la semana (reusa IG/X) | automático |
+| Miércoles | pregunta abierta en `#el-proyecto` | staff, 10 min |
+| Viernes | foto o dato del lugar | automático |
+| Último viernes | sesión de preguntas (30 min) | humano, 1 h/mes |
+
+El contenido no se escribe para Discord: **se redistribuye** lo de IG y X. Eso
+mantiene el servidor vivo sin crear un tercer calendario.
+
+## 6. Automatización vs humano
+
+### Se automatiza (ahora)
+
+| Tarea | Cómo |
+|---|---|
+| Bienvenida y verificación | bot (ya existe el flujo) |
+| Asignación de roles | `syncMemberRoles` (existe) |
+| Alta de lead | `upsertDiscordLead` (existe) |
+| Redistribución de IG/X | webhook desde el publicador |
+| Respuestas frecuentes | bot con contenido aprobado |
+| Registro de actividad | eventos del gateway |
+| Anti-spam básico | rate limit + cuentas nuevas sin verificar |
+
+### Necesita humano (y por qué)
+
+| Tarea | Por qué no se automatiza |
+|---|---|
+| Moderación de conflicto | requiere criterio y responsabilidad |
+| Sesión de preguntas | la confianza no se automatiza |
+| Cierre de conversación | es venta, y va en privado |
+| Aprobación de contenido | gobierna la marca |
+
+### Contratación: cuándo sí
+
+No ahora. Disparadores concretos:
+
+```text
+1. más de 300 miembros activos  → moderador part-time (10 h/semana)
+2. más de 20 conversaciones/semana → community manager (20 h/semana)
+3. más de 2 sesiones al mes      → host dedicado
+```
+
+Antes de esos números, automatización + 1 hora semanal del equipo alcanza.
+
+## 7. Moderación
+
+- Reglas escritas en `#bienvenida`, tres líneas, sin letra chica.
+- Silencio temporal automático por spam; expulsión sólo con decisión humana.
+- Registro de cada acción en auditoría (ya existe `SecurityAuditLogger`).
+- Un solo dueño de la decisión: si hay duda, decide la persona de guardia.
+
+## 8. Medición
+
+| Señal | Qué dice |
+|---|---|
+| miembros verificados / entradas | calidad del gancho, no volumen |
+| activación 24 h | si el onboarding funciona |
+| retención a 7 y 30 días | si la comunidad tiene razón de existir |
+| conversaciones con intención | valor real |
+| leads creados en Growth | conversión a negocio |
+
+Umbral: si la retención a 30 días baja de 20 %, el problema es el contenido, no
+el bot.
+
+## 9. Fases
+
+| Fase | Qué | Esfuerzo |
+|---|---|---|
+| 1 | Servidor con 7 canales, roles y onboarding | 1 semana |
+| 2 | Redistribución automática de IG/X | 2 días |
+| 3 | Respuestas del bot con contenido aprobado | 3 días |
+| 4 | Medición y panel en Growth | 3 días |
+| 5 | Sesión mensual de preguntas | 1 h/mes |
+
+## 10. Multi-tenant
+
+Igual que en X: **un servidor por tenant, o un servidor con categoría por
+tenant**. La primera opción aísla mejor; la segunda es más barata de operar.
+
+Recomendación: un servidor por tenant cuando haya comunidad real; mientras
+tanto, un solo servidor con canales por proyecto.
+
+Lo que se hereda: el flujo de verificación, los roles, el alta de lead, la
+redistribución y el panel. Lo que no: el contenido y la marca.
