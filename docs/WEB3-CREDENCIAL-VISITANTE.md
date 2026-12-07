@@ -117,3 +117,25 @@ Para arrancar la versión off-chain sólo hace falta confirmar:
 3. ¿Se guarda el correo junto a la wallet, o sólo la wallet?
 
 Con esas tres respuestas, la implementación es de un día.
+
+---
+
+## 8. Decidido (7 dic)
+
+| Pregunta | Decisión | Por qué |
+|---|---|---|
+| ¿Automática o manual? | **Automática al verificar** | cero fricción y escala sin equipo; el equipo puede revocar |
+| ¿Abre titulares? | **No**: abre visitantes | el canal de titulares se reserva a quienes acrediten el derecho |
+| ¿Correo? | **Opcional** | sin fricción para entrar; se pide después para email marketing |
+
+Implementado:
+
+```text
+visitor_credentials (canonical_org_id, wallet, email, source, discord_user_id)
+  → se emite en /api/v1/discord/link tras verificar
+  → idempotente por (org, wallet)
+  → el portal de Hermes muestra el total y cuántos tienen correo
+```
+
+El correo entra opcionalmente: si el lead ya lo tiene, se copia; si no, la
+credencial existe igual.
