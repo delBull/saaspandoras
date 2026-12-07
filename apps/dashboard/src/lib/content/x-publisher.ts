@@ -92,8 +92,16 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
       results.push({ series: row.series, ok: true, tweetId: first });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";
-      await db`update x_posts set status = 'failed', error = ${message.slice(0, 300)}, updated_at = now() where id = ${row.id}`;
+      // Sin créditos en la API no se quema la cola: la pieza vuelve a pendiente
+      // y se corta la tanda hasta que haya saldo.
+      const noCredits = message.includes("402") || message.includes("credits depleted");
+      await db`update x_posts
+               set status = ${noCredits ? "pending" : "failed"},
+                   error = ${message.slice(0, 300)},
+                   updated_at = now()
+               where id = ${row.id}`;
       results.push({ series: row.series, ok: false, error: message.slice(0, 160) });
+      if (noCredits) break;
     }
   }
 
