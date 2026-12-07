@@ -1,6 +1,8 @@
 import type {Metadata} from 'next';
 import {CalendarBoard} from '@/components/content/CalendarBoard';
 import {listXQueue} from '@/lib/content/x-queue';
+import {listPublications} from '@/lib/content/publications';
+import {ApprovalList} from '@/components/content/ApprovalList';
 
 export const metadata: Metadata = {
   title: 'Calendario de contenido',
@@ -22,10 +24,13 @@ export default async function GrowthCalendarPage({
 }) {
   const {organizationSlug} = await params;
   const xQueue = await listXQueue(organizationSlug);
+  const publications = await listPublications(organizationSlug);
 
   return (
     <div className="space-y-8">
       <CalendarBoard organizationSlug={organizationSlug} />
+
+      <ApprovalList organizationSlug={organizationSlug} initial={publications} />
 
       {xQueue.length > 0 ? (
         <section className="rounded-2xl border border-white/10 bg-black/40 p-6">
