@@ -102,9 +102,8 @@ export default function DatabaseDebugPage() {
   useEffect(() => {
     fetchData();
 
-    // Auto-refresh every 30 seconds
-    const interval = setInterval(fetchData, 30000);
-    return () => clearInterval(interval);
+    // Sin auto-refresco: esta página despertaba la base cada 30 segundos
+    // mientras alguien la dejara abierta. Se actualiza a mano.
   }, []);
 
   if (loading && !stats) {
