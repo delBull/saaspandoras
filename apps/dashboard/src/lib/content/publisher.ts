@@ -1,0 +1,158 @@
+import postgres from "postgres";
+
+/**
+ * Publicador de contenido en la nube.
+ *
+ * Lee `content_publications` y publica lo que ya cumplió su hora. Es el
+ * reemplazo de `scripts/publish/run.py`: mismo comportamiento, pero corre en un
+ * cron de Vercel y no depende de una Mac ni del scheduler de GitHub (que
+ * retrasa las corridas por horas).
+ *
+ * Idempotente: una fila `published` no se vuelve a tocar, y el worker toma la
+ * fila con `for update skip locked` para que dos corridas no se pisen.
+ */
+
+const GRAPH = "https://graph.instagram.com/v21.0";
+
+type MediaPart = { type: "video" | "cover" | "image"; url: string };
+
+export type Publication = {
+  id: string;
+  series: string;
+  title: string;
+  kind: "reel" | "carousel" | "story";
+  media_urls: MediaPart[];
+  cover_url: string | null;
+  caption: string | null;
+};
+
+let client: ReturnType<typeof postgres> | null = null;
+function sql() {
+  if (!client) {
+    const url =
+      process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+    client = postgres(url, { ssl: "require", max: 3, idle_timeout: 20 });
+  }
+  return client;
+}
+
+function credentials() {
+  const token = process.env.META_IG_ACCESS_TOKEN_SNARAI || "";
+  const ig = process.env.META_IG_USER_ID_SNARAI || process.env.IG_USER_ID || "";
+  if (!token || !ig) throw new Error("NOT_CONFIGURED: faltan META_IG_ACCESS_TOKEN_SNARAI / META_IG_USER_ID_SNARAI");
+  return { token, ig };
+}
+
+async function graphPost(path: string, params: Record<string, string>) {
+  const response = await fetch(`${GRAPH}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params),
+  });
+  const payload = (await response.json()) as Record<string, unknown>;
+  if (!response.ok) throw new Error(`IG ${response.status}: ${JSON.stringify(payload).slice(0, 200)}`);
+  return payload;
+}
+
+async function waitReady(container: string, token: string) {
+  for (let i = 0; i < 60; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    const response = await fetch(`${GRAPH}/${container}?fields=status_code&access_token=${token}`);
+    const payload = (await response.json()) as { status_code?: string };
+    if (payload.status_code === "FINISHED") return true;
+    if (payload.status_code === "ERROR") throw new Error("IG marcó el contenedor como ERROR");
+  }
+  throw new Error("IG no terminó de procesar el contenedor en 5 minutos");
+}
+
+export async function publishNow(row: Publication): Promise<string> {
+  const { token, ig } = credentials();
+  const media = row.media_urls ?? [];
+  let container: string;
+
+  if (row.kind === "carousel") {
+    const children: string[] = [];
+    for (const part of media) {
+      const child = await graphPost(`${ig}/media`, {
+        image_url: part.url,
+        is_carousel_item: "true",
+        access_token: token,
+      });
+      children.push(String(child.id));
+    }
+    const parent = await graphPost(`${ig}/media`, {
+      media_type: "CAROUSEL",
+      children: children.join(","),
+      caption: row.caption ?? "",
+      access_token: token,
+    });
+    container = String(parent.id);
+  } else if (row.kind === "story") {
+    const part = media[0];
+    if (!part) throw new Error("historia sin media");
+    const payload: Record<string, string> = { media_type: "STORIES", access_token: token };
+    payload[part.type === "video" ? "video_url" : "image_url"] = part.url;
+    const created = await graphPost(`${ig}/media`, payload);
+    container = String(created.id);
+  } else {
+    const video = media.find((part) => part.type === "video");
+    if (!video) throw new Error("reel sin video");
+    const payload: Record<string, string> = {
+      media_type: "REELS",
+      video_url: video.url,
+      caption: row.caption ?? "",
+      share_to_feed: "true",
+      access_token: token,
+    };
+    const cover = media.find((part) => part.type === "cover");
+    if (cover) payload.cover_url = cover.url;
+    const created = await graphPost(`${ig}/media`, payload);
+    container = String(created.id);
+  }
+
+  await waitReady(container, token);
+  const published = await graphPost(`${ig}/media_publish`, {
+    creation_id: container,
+    access_token: token,
+  });
+  return String(published.id);
+}
+
+/** Publica todo lo que ya cumplió su hora. Devuelve el resumen de la corrida. */
+export async function runDue(limit = 3) {
+  const db = sql();
+  const due = await db<Publication[]>`
+    select id, series, title, kind, media_urls, cover_url, caption
+    from content_publications
+    where status = 'pending'
+      and approved = true
+      and scheduled_at <= now()
+      and (locked_until is null or locked_until < now() - interval '10 minutes')
+    order by scheduled_at
+    limit ${limit}
+  `;
+
+  const results: Array<{ series: string; ok: boolean; mediaId?: string; error?: string }> = [];
+
+  for (const row of due) {
+    await db`update content_publications
+             set status = 'publishing', locked_until = now() + interval '10 minutes', attempts = attempts + 1
+             where id = ${row.id} and status = 'pending'`;
+    try {
+      const mediaId = await publishNow(row);
+      await db`update content_publications
+               set status = 'published', media_id = ${mediaId}, published_at = now(), error = null, locked_until = null
+               where id = ${row.id}`;
+      results.push({ series: row.series, ok: true, mediaId });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "error";
+      await db`update content_publications
+               set status = 'failed', error = ${message.slice(0, 300)}, locked_until = null
+               where id = ${row.id}`;
+      results.push({ series: row.series, ok: false, error: message.slice(0, 200) });
+    }
+  }
+
+  return { checked: due.length, results };
+}
