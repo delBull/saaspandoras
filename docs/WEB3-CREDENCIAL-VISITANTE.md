@@ -139,3 +139,34 @@ visitor_credentials (canonical_org_id, wallet, email, source, discord_user_id)
 
 El correo entra opcionalmente: si el lead ya lo tiene, se copia; si no, la
 credencial existe igual.
+
+---
+
+## 9. Fase 2: decisión (7 dic)
+
+**Opción A: la credencial de titular espera al primer titular real.**
+
+Razón: sin un contrato firmado en la mano, cualquier tabla de titulares sería
+ficción. Modelarla ahora obliga a adivinar campos que después cambian, y el
+esquema queda como deuda en lugar de como contrato.
+
+Lo que sí queda definido desde hoy:
+
+```text
+la credencial de visitante se emite sola al verificar (hecho)
+la de titular NO se emite hasta que exista registro consultable
+on-chain no se usa para visitantes (no aporta y cuesta gas)
+```
+
+Cuando entre el primer titular, el trabajo es: tabla `holders` con los campos
+del contrato real, verificación contra ella, y sólo entonces la credencial —que
+puede ser off-chain igual que la de visitante, o soulbound si hay valor en que
+un tercero la verifique.
+
+### Estado de la cadena
+
+```
+código listo          ✔
+gateway desplegado    ✔ ("invitaciones en caché: 29")
+primera emisión       pendiente: nadie ha entrado al servidor desde entonces
+```
