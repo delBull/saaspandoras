@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { getValidAccessToken } from "@/lib/integrations/x-oauth";
+import { getValidAccessToken, uploadMedia } from "@/lib/integrations/x-oauth";
 
 /**
  * Cola y publicador de X.
@@ -49,9 +49,10 @@ export async function ensureXPosts() {
   return ready;
 }
 
-async function postTweet(token: string, text: string, replyTo?: string) {
+async function postTweet(token: string, text: string, replyTo?: string, mediaIds?: string[]) {
   const body: Record<string, unknown> = { text };
   if (replyTo) body.reply = { in_reply_to_tweet_id: replyTo };
+  if (mediaIds?.length) body.media = { media_ids: mediaIds };
   const response = await fetch("https://api.x.com/2/tweets", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -65,8 +66,8 @@ async function postTweet(token: string, text: string, replyTo?: string) {
 export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2) {
   await ensureXPosts();
   const db = sql();
-  const due = await db<Array<{ id: string; series: string; text: string; thread: string[] }>>`
-    select id, series, text, thread
+  const due = await db<Array<{ id: string; series: string; text: string; thread: string[]; image_url: string | null }>>`
+    select id, series, text, thread, image_url
     from x_posts
     where canonical_org_id = ${orgId} and status = 'pending' and scheduled_at <= now()
     order by scheduled_at limit ${limit}
@@ -82,7 +83,8 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
   for (const row of due) {
     await db`update x_posts set status = 'publishing', updated_at = now() where id = ${row.id}`;
     try {
-      const first = await postTweet(token, row.text);
+      const media = row.image_url ? [await uploadMedia(orgId, row.image_url)] : undefined;
+      const first = await postTweet(token, row.text, undefined, media);
       let cursor = first;
       for (const part of row.thread ?? []) {
         cursor = await postTweet(token, part, cursor);
@@ -106,4 +108,70 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
   }
 
   return { dryRun: false, checked: due.length, results };
+}
+
+/**
+ * Métricas de X por ventana (24 h, 72 h, 168 h).
+ *
+ * Una lectura por pieza y ventana: tres peticiones por post en toda su vida.
+ * `impressions` viene en `non_public_metrics`, que exige contexto de usuario.
+ */
+export async function collectXDue(orgId = "pandoras") {
+  await ensureXPosts();
+  const db = sql();
+  await db`
+    create table if not exists x_metrics (
+      id bigserial primary key,
+      x_post_id uuid not null references x_posts(id) on delete cascade,
+      window_hours int not null check (window_hours in (24,72,168)),
+      impressions int, likes int, replies int, reposts int, clicks int,
+      captured_at timestamptz not null default now(),
+      unique (x_post_id, window_hours)
+    )
+  `;
+
+  const candidates = await db<Array<{ id: string; tweet_id: string; published_at: string }>>`
+    select p.id, p.tweet_id, p.updated_at as published_at
+    from x_posts p
+    where p.canonical_org_id = ${orgId}
+      and p.status = 'published'
+      and p.tweet_id is not null
+      and p.updated_at > now() - interval '8 days'
+  `;
+
+  if (!candidates.length) return { checked: 0, captured: 0 };
+
+  const token = await getValidAccessToken(orgId);
+  let captured = 0;
+
+  for (const post of candidates) {
+    const ageHours = (Date.now() - new Date(post.published_at).getTime()) / 3_600_000;
+    for (const window of [24, 72, 168]) {
+      if (ageHours < window) continue;
+      const exists = await db`select 1 from x_metrics where x_post_id = ${post.id} and window_hours = ${window}`;
+      if (exists.length) continue;
+
+      const response = await fetch(
+        `https://api.x.com/2/tweets/${post.tweet_id}?tweet.fields=public_metrics,non_public_metrics`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!response.ok) continue;
+      const payload = (await response.json()) as {
+        data?: { public_metrics?: Record<string, number>; non_public_metrics?: Record<string, number> };
+      };
+      const pub = payload.data?.public_metrics ?? {};
+      const priv = payload.data?.non_public_metrics ?? {};
+
+      await db`
+        insert into x_metrics (x_post_id, window_hours, impressions, likes, replies, reposts, clicks)
+        values (${post.id}, ${window}, ${priv.impression_count ?? null}, ${pub.like_count ?? null},
+                ${pub.reply_count ?? null}, ${pub.retweet_count ?? null}, ${priv.url_link_clicks ?? null})
+        on conflict (x_post_id, window_hours) do nothing
+      `;
+      captured += 1;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+    }
+  }
+
+  return { checked: candidates.length, captured };
 }

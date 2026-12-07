@@ -16,7 +16,7 @@ const AUTHORIZE_URL = "https://x.com/i/oauth2/authorize";
 const TOKEN_URL = "https://api.x.com/2/oauth2/token";
 const ME_URL = "https://api.x.com/2/users/me";
 
-export const SCOPES = ["tweet.read", "tweet.write", "users.read", "offline.access"];
+export const SCOPES = ["tweet.read", "tweet.write", "users.read", "media.write", "offline.access"];
 
 export function xConfig() {
   const clientId = process.env.X_CLIENT_ID || process.env.CLIENT_ID || "";
@@ -283,6 +283,30 @@ export async function isOperator(req: Request): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Sube una imagen a X y devuelve su media_id. Requiere scope `media.write`. */
+export async function uploadMedia(orgId: string, imageUrl: string) {
+  const token = await getValidAccessToken(orgId);
+  const image = await fetch(imageUrl);
+  if (!image.ok) throw new Error(`no se pudo leer la imagen: ${image.status}`);
+  const bytes = Buffer.from(await image.arrayBuffer());
+
+  const form = new FormData();
+  form.append("media", new Blob([bytes], { type: "image/png" }), "card.png");
+  form.append("media_category", "tweet_image");
+  form.append("media_type", "image/png");
+
+  const response = await fetch("https://api.x.com/2/media/upload", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const payload = (await response.json()) as { data?: { id?: string }; detail?: string; title?: string };
+  if (!response.ok || !payload.data?.id) {
+    throw new Error(`X media ${response.status}: ${payload.detail ?? payload.title ?? "sin id"}`);
+  }
+  return payload.data.id;
 }
 
 /** Lista los posts de la cuenta conectada (lectura, no borra nada). */
