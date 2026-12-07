@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {CalendarBoard} from '@/components/content/CalendarBoard';
+import {listXQueue} from '@/lib/content/x-queue';
 
 export const metadata: Metadata = {
   title: 'Calendario de contenido',
@@ -20,5 +21,49 @@ export default async function GrowthCalendarPage({
   params: Promise<{organizationSlug: string}>;
 }) {
   const {organizationSlug} = await params;
-  return <CalendarBoard organizationSlug={organizationSlug} />;
+  const xQueue = await listXQueue(organizationSlug);
+
+  return (
+    <div className="space-y-8">
+      <CalendarBoard organizationSlug={organizationSlug} />
+
+      {xQueue.length > 0 ? (
+        <section className="rounded-2xl border border-white/10 bg-black/40 p-6">
+          <header className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm uppercase tracking-[0.3em] text-[#C5A059]">X · próximas piezas</h2>
+            <span className="text-xs text-white/40">{xQueue.length} en cola</span>
+          </header>
+          <ul className="space-y-3">
+            {xQueue.map((item) => (
+              <li key={item.series} className="flex items-start gap-4 border-b border-white/5 pb-3 last:border-0">
+                <span className="w-28 shrink-0 text-xs text-white/40">
+                  {new Date(item.scheduled_at).toLocaleString('es-MX', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZone: 'America/Mexico_City',
+                  })}
+                </span>
+                <span className="w-16 shrink-0 text-xs uppercase tracking-widest text-white/50">{item.format}</span>
+                <span className="flex-1 text-sm text-white/80">{item.text.split('\n')[0]}</span>
+                <span
+                  className={
+                    item.status === 'published'
+                      ? 'text-xs text-[#C5A059]'
+                      : item.status === 'failed'
+                        ? 'text-xs text-red-300'
+                        : 'text-xs text-white/40'
+                  }
+                >
+                  {item.status}
+                </span>
+                {item.image_url ? <span className="text-xs text-emerald-300">tarjeta</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
 }
