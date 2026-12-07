@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import postgres from "postgres";
 import { getNexusAuthContext } from "@saasfly/shared";
 import { getDiscordBotConfig, isDiscordBotConfigured } from "@/lib/discord/config";
+import { countVisitorCredentials } from "@/lib/content/visitor-credentials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,6 +58,8 @@ export async function GET(req: Request) {
       await sql.end({ timeout: 5 });
     }
   }
+
+  result.visitors = await countVisitorCredentials(orgId);
 
   return NextResponse.json(result);
 }

@@ -13,6 +13,7 @@ import { rolesForMembership, allManagedRoles } from '@/lib/discord/membership';
 import { resolveDiscordTenant } from '@/lib/discord/tenants';
 import { upsertDiscordLead } from '@/lib/growth/discord-lead';
 import { SecurityAuditLogger } from '@saasfly/hermes-core';
+import { issueVisitorCredential } from '@/lib/content/visitor-credentials';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -139,6 +140,19 @@ export async function POST(req: Request) {
         },
         inviteSource: inviteSource || null,
       });
+
+      // Credencial de visitante: automática, sin gas, idempotente por wallet.
+      try {
+        await issueVisitorCredential({
+          orgId: tenant.slug || 'pandoras',
+          wallet: walletAddress,
+          email: null,
+          source: inviteSource || 'discord',
+          discordUserId: link.discordUserId,
+        });
+      } catch (err: any) {
+        console.warn('[Discord link] visitor credential failed:', err?.message || err);
+      }
     }
   } catch (err: any) {
     console.warn('[Discord link] lead upsert failed:', err?.message || err);

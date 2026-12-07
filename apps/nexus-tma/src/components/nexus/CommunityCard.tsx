@@ -8,6 +8,7 @@ type Community = {
   guild?: { name: string; members: number | null; online: number | null };
   channels?: number;
   invites?: Array<{ code: string; source: string; uses: number }>;
+  visitors?: { total: number; con_correo: number; ultima: string | null } | null;
 };
 
 /**
@@ -74,6 +75,13 @@ export function CommunityCard() {
             {typeof data.guild.online === 'number' ? ` · ${data.guild.online} en línea` : ''}
           </span>
         </div>
+      ) : null}
+
+      {data.visitors ? (
+        <p className="text-xs text-white/50">
+          Credenciales de visitante: <span className="text-white/80">{data.visitors.total}</span>
+          {data.visitors.con_correo ? ` · ${data.visitors.con_correo} con correo` : ''}
+        </p>
       ) : null}
 
       {data.invites?.length ? (
