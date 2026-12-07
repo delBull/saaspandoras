@@ -58,14 +58,6 @@ export const SiteFooter: React.FC<{ dict: Dictionary, params: { lang: Locale }, 
                                 >
                                     X
                                 </a>
-                                <a
-                                    href="https://www.instagram.com/snaraibucerias"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="rounded-sm border border-gray-700 px-3 py-1 transition-colors hover:border-white hover:text-white"
-                                >
-                                    Instagram
-                                </a>
                             </div>
                             <div className="flex flex-col sm:flex-row justify-between text-xs text-gray-500">
                                 <p className="font-mono mb-2 sm:mb-0">{dict.footer.copyright}</p>

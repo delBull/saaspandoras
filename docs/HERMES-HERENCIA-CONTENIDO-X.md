@@ -62,7 +62,32 @@ que soporta N tenants sin cambio de esquema.
 6. **Refresh**: si el refresh falla, la pieza queda `pending` y se avisa; nunca se
    borra la cola.
 
-### 2.4 Lo que falta construir
+### 2.4 Pendiente declarado: consumo por tenant
+
+Documentado para hacerlo después, no ahora. Cuando un tenant herede el sistema,
+hay que saber cuántas peticiones de API consume, porque el saldo es de la app y
+no del tenant.
+
+```sql
+content_api_usage (
+  canonical_org_id text not null,
+  provider         text not null,      -- 'x' | 'instagram'
+  day              date not null,
+  requests         int  not null default 0,
+  unique (canonical_org_id, provider, day)
+)
+```
+
+Reglas:
+
+1. Cada llamada a la API del proveedor incrementa el contador de la organización.
+2. El cron de métricas y el publicador cuentan igual: una petición es una petición.
+3. Con el contador se puede facturar al tenant o poner un tope diario.
+4. Sin contador, el primer tenant ruidoso consume el saldo de todos.
+
+**No está implementado.** Se hace al heredar, no antes.
+
+### 2.5 Lo que falta construir
 
 | Pieza | Por qué |
 |---|---|
