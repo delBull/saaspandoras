@@ -247,3 +247,88 @@ no por el bot: el webhook no depende de permisos de servidor.
 El gateway corre en Railway (`Discord Bot`) y responde `!link-wallet`. Falta el
 manejador de `guildMemberAdd` para el DM de bienvenida con el enlace de
 verificación; hoy el usuario tiene que escribir el comando.
+
+## 13. Cómo sabemos quién entra y de dónde viene
+
+Hoy hay un solo proyecto abierto, así que el riesgo de confusión es bajo. La
+arquitectura tiene que aguantar cuando haya cinco.
+
+### 13.1 Tres preguntas distintas
+
+```text
+¿quién es?        identidad   → wallet o correo verificado
+¿de dónde viene?  origen      → invitación, campaña, canal
+¿de qué proyecto? pertenencia → rol que obtiene al verificar
+```
+
+No se responden con la misma pieza. Mezclarlas es lo que hace que un servidor
+con varios proyectos se vuelva un caos.
+
+### 13.2 Origen: una invitación por fuente
+
+Cada campaña usa su propio enlace de invitación:
+
+```text
+discord.gg/<code>  ig-reels
+discord.gg/<code>  x-posts
+discord.gg/<code>  web
+discord.gg/<code>  evento-bucerias
+discord.gg/<code>  equipo
+```
+
+Al entrar, el bot compara los usos de las invitaciones antes y después del
+evento y sabe por cuál vino. Es la única atribución fiable en Discord: no hay
+evento de "invitación usada", se calcula por diferencia.
+
+Alternativa cuando no hay enlace (alguien pega la URL a mano): el DM de
+bienvenida puede preguntar una vez, con tres botones.
+
+### 13.3 Pertenencia: la da la verificación, no el origen
+
+```text
+entra            → rol @everyone (visitante)
+verifica wallet  → "S'Narai · Acceso verificado"
+membresía        → "S'Narai · Residente", "· Riviera", "· Institucional"
+```
+
+El proyecto sale del **rol**, no de la invitación. Así, quien entró por un post
+de X y resultó ser residente de S'Narai queda donde corresponde.
+
+### 13.4 Qué se guarda del lead
+
+```text
+discord_user_id
+wallet           (si verificó)
+role             (nivel alcanzado)
+source           (invitación: ig-reels, x-posts, web…)
+projectSlug      (del rol verificado)
+joinedAt
+```
+
+Eso es lo que viaja a Growth. Con `source` y `projectSlug` se puede responder
+"¿de dónde vinieron los residentes?" sin adivinar.
+
+### 13.5 Cuando haya más proyectos bajo la umbrella
+
+```text
+S'NARAI              categoría + 5 roles propios
+<otro proyecto>      categoría + 5 roles propios
+PANDORA'S            lo institucional, común a todos
+```
+
+Reglas:
+
+1. Los roles se nombran `<Proyecto> · <Nivel>` — ya es el patrón actual.
+2. Un proyecto nuevo no crea servidor: crea categoría y roles.
+3. Si un proyecto crece y necesita privacidad, se separa a su propio servidor
+   **reusando el mismo flujo** (verificación, roles, DM, avisos).
+4. El `@everyone` nunca ve documentos: eso siempre es por rol de proyecto.
+
+### 13.6 Lo que falta implementar
+
+| Pieza | Estado |
+|---|---|
+| Invitaciones por fuente | por crear (5 enlaces) |
+| Atribución por diferencia de usos | por implementar en el gateway |
+| Pregunta con botones si no hay invitación | opcional |
+| `source` y `projectSlug` en el lead | verificar que `upsertDiscordLead` los reciba |
