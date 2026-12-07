@@ -174,3 +174,45 @@ tanto, un solo servidor con canales por proyecto.
 
 Lo que se hereda: el flujo de verificación, los roles, el alta de lead, la
 redistribución y el panel. Lo que no: el contenido y la marca.
+
+---
+
+## 11. Curaduría ejecutada (7 dic 2026)
+
+Inventario real antes: **21 canales, 50 miembros**, mezcla de comunidad cripto
+vieja (memes, multilingüe) y canales de S'Narai casi vacíos.
+
+### Estructura final
+
+```text
+pandoras-system        equipo                       (privado)
+INICIO                 bienvenida · reglas
+The Birth              off-topic
+ARCHIVO                archivo-frances · archivo-chino
+S'NARAI                anuncios · el-proyecto · preguntas · el-lugar · soporte
+S'NARAI · TITULARES    documentos · miembros-due-diligence
+```
+
+### Cambios aplicados
+
+| Acción | Detalle |
+|---|---|
+| Renombrados | welcome→bienvenida · rules→reglas · memes→off-topic · pandoras-colaboradores→equipo · s-narai-anuncios→anuncios · s-narai-la-oportunidad→el-proyecto · s-narai-preguntas→preguntas · miembros-documentos→documentos · french→archivo-frances · chinese→archivo-chino |
+| Categorías | Start Here→INICIO · Multilingual→ARCHIVO · S'NARAI · MIEMBROS→S'NARAI · TITULARES |
+| Eliminados (vacíos) | español (0) · s-narai-avance (0) · s-narai-amas (0) · miembros-visitas (0) |
+| Creados | el-lugar · soporte |
+
+### Pendiente por permisos
+
+Dos categorías **no se pudieron renombrar** (Discord devuelve 403): `pandoras-system`
+y `The Birth`. El bot administra el resto, así que esas dos tienen un permiso que
+lo excluye. Se resuelve dando *Gestionar canales* al bot en esas categorías, o
+renombrándolas a mano: `SISTEMA` y `PANDORA'S`.
+
+### Lo que falta para abrir
+
+1. **Permisos por canal**: `documentos` y `due-diligence` sólo para TITULARES;
+   `anuncios` sólo lectura; el resto visible tras verificar.
+2. **Texto de bienvenida y reglas** en los dos canales de INICIO.
+3. **Onboarding del bot**: DM único con enlace de verificación, recordatorio a 24 h.
+4. **Redistribución** de IG/X a `anuncios`.
