@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const url =
-    process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+    process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
   if (!url) return NextResponse.json({ ok: false, error: "sin DATABASE_URL" }, { status: 500 });
 
   const sql = postgres(url, { ssl: "require", max: 1, idle_timeout: 10 });

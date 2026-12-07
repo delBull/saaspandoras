@@ -119,7 +119,7 @@ let client: ReturnType<typeof postgres> | null = null;
 function sql() {
   if (!client) {
     // Mismo orden que packages/db: la app y estas rutas deben hablar con la misma base.
-    const url = process.env.POSTGRES_URL || process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+    const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
     if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
     client = postgres(url, { ssl: "require", max: 2, idle_timeout: 20 });
   }
@@ -283,4 +283,53 @@ export async function isOperator(req: Request): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Lista los posts de la cuenta conectada (lectura, no borra nada). */
+export async function listTweets(orgId: string, maxPages = 3) {
+  await ensureXSchema();
+  const rows = await sql()`
+    select account_id from integration_credentials
+    where canonical_org_id = ${orgId} and provider = 'x' limit 1
+  `;
+  const accountId = rows[0]?.account_id as string | undefined;
+  if (!accountId) throw new Error("NOT_CONNECTED: falta account_id");
+
+  const token = await getValidAccessToken(orgId);
+  const collected: Array<{ id: string; text: string; created_at?: string; likes?: number; replies?: number; reposts?: number }> = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const params = new URLSearchParams({
+      max_results: "100",
+      "tweet.fields": "created_at,public_metrics",
+      exclude: "retweets,replies",
+    });
+    if (cursor) params.set("pagination_token", cursor);
+
+    const response = await fetch(`https://api.x.com/2/users/${accountId}/tweets?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const payload = (await response.json()) as {
+      data?: Array<{ id: string; text: string; created_at?: string; public_metrics?: Record<string, number> }>;
+      meta?: { next_token?: string; result_count?: number };
+      errors?: unknown;
+    };
+    if (!response.ok) throw new Error(`X list ${response.status}: ${JSON.stringify(payload).slice(0, 200)}`);
+
+    for (const tweet of payload.data ?? []) {
+      collected.push({
+        id: tweet.id,
+        text: tweet.text,
+        created_at: tweet.created_at,
+        likes: tweet.public_metrics?.like_count,
+        replies: tweet.public_metrics?.reply_count,
+        reposts: tweet.public_metrics?.retweet_count,
+      });
+    }
+    cursor = payload.meta?.next_token;
+    if (!cursor) break;
+  }
+
+  return collected;
 }
