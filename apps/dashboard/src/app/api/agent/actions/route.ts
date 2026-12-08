@@ -116,9 +116,11 @@ export async function POST(req: Request) {
 
   // Aviso a quien aprueba: sin esto la propuesta se queda sin leer.
   // No incluye `payload` a propósito — sólo qué, sobre qué y dónde decidir.
+  // Se espera (no es fire-and-forget): en serverless la función puede congelarse
+  // al responder y el aviso nunca saldría. El helper nunca lanza.
   const esc = (value: unknown) =>
     String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  void notifyTeamTelegram(
+  await notifyTeamTelegram(
     [
       '<b>Propuesta del agente</b>',
       `${esc(context.label)} · <code>${esc(action)}</code>`,
@@ -127,7 +129,7 @@ export async function POST(req: Request) {
       '<a href="https://dash.pandoras.finance/admin/approvals">Abrir aprobaciones</a>',
     ].join('\n'),
     { roles: ['SUPER_ADMIN'] },
-  ).catch(() => undefined);
+  );
 
   return NextResponse.json(
     {
