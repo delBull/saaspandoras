@@ -118,7 +118,7 @@ La pregunta era si hay otra forma. Sí, y la primera no necesita ni llave.
 | Google News RSS | $0 | **ya implementado** | sirve para detectar, no para extraer (sólo titular) |
 | **Brave Search API** | 1,000 consultas/mes gratis (crédito de $5 que no se acumula) | falta la llave | suficiente para prospección |
 | **SearXNG en el Mac Mini** | $0, sin cuota | no instalado | bueno para lotes nocturnos |
-| Google Custom Search JSON | 100/día gratis | — | **descartado**: cierra el 1 ene 2027 y no acepta clientes nuevos |
+| Google Custom Search JSON | 100/día gratis | sin credenciales en producción | **no disponible**: cerrado a clientes nuevos; si ya tuvieras la API habilitada en un proyecto viejo de GCP, serviría hasta el 1 ene 2027 y muere |
 | DuckDuckGo HTML | $0 | — | **descartado**: sin API oficial, se rompe y va contra sus términos |
 
 ### Lo que se puede hacer hoy, sin llave y sin código
@@ -151,6 +151,17 @@ Dos caminos, y conviene elegir uno:
 
 La fuente `search` hoy habla sólo con Brave. Añadir SearXNG es un adaptador de
 unas 40 líneas detrás de `searchConfigured()`, sin tocar el runner.
+
+### Sobre Google Custom Search
+
+Tienes razón en la fecha: no es 2027. El problema es otro: Google **cerró la API a
+clientes nuevos**; sólo sigue viva para proyectos que ya la tenían habilitada, y
+se apaga el 1 de enero de 2027. En producción no hay credenciales de Google
+Search (`vercel env ls production` no devuelve `GOOGLE_*` ni `CSE_*`).
+
+Conclusión: 100 consultas al día durante 23 días **no justifican** montar nada
+encima. Si aparece un proyecto viejo con la API habilitada, se puede usar como
+puente temporal detrás del mismo adaptador que Brave y SearXNG; no como base.
 
 ## 6. Decisiones que necesito
 

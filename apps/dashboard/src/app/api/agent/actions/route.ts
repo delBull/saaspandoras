@@ -9,6 +9,7 @@ import {
   suspendAgentKey,
 } from '@/lib/nexus/agent-store';
 import { requiresHumanApproval } from '@/lib/nexus/agent-identity';
+import { notifyTeamTelegram } from '@/lib/nexus/telegram-notify';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -112,6 +113,21 @@ export async function POST(req: Request) {
   if (!proposal) {
     return NextResponse.json({ ok: false, error: 'PROPOSAL_NOT_CREATED' }, { status: 500 });
   }
+
+  // Aviso a quien aprueba: sin esto la propuesta se queda sin leer.
+  // No incluye `payload` a propósito — sólo qué, sobre qué y dónde decidir.
+  const esc = (value: unknown) =>
+    String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  void notifyTeamTelegram(
+    [
+      '<b>Propuesta del agente</b>',
+      `${esc(context.label)} · <code>${esc(action)}</code>`,
+      `${esc(resourceType)} ${esc(resourceId)}`,
+      '',
+      '<a href="https://dash.pandoras.finance/admin/approvals">Abrir aprobaciones</a>',
+    ].join('\n'),
+    { roles: ['SUPER_ADMIN'] },
+  ).catch(() => undefined);
 
   return NextResponse.json(
     {

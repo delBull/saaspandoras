@@ -3,6 +3,7 @@ import { projects, platformAssets, campaigns } from '@saasfly/db/schema';
 import { eq, ilike } from "@saasfly/db-core";
 import { resolveProjectSlug } from '@saasfly/shared';
 import { ProjectDomainAggregate } from './dto';
+import { resolveEmailIdentity } from '@/lib/email/identity';
 
 export class ProjectDomainService {
   /**
@@ -45,13 +46,14 @@ export class ProjectDomainService {
 
     // Parallel fetch of all domain components
     // Sprint C: projectEvents migrated to platformAssets(type=event).
-    const [allAssets, campaignsList] = await Promise.all([
+    const [allAssets, campaignsList, emailIdentity] = await Promise.all([
       db.query.platformAssets.findMany({ 
         where: eq(platformAssets.projectId, projectId) 
       }),
       db.query.campaigns.findMany({ 
         where: eq(campaigns.projectId, projectId) 
-      })
+      }),
+      resolveEmailIdentity(projectSlug),
     ]);
 
     const resources = allAssets.filter(a => a.type !== 'project_event');
@@ -68,7 +70,8 @@ export class ProjectDomainService {
       },
       resources: resources as any[],
       events: events as any[],
-      campaigns: campaignsList as any[]
+      campaigns: campaignsList as any[],
+      emailIdentity,
     };
   }
 }

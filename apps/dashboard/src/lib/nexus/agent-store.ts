@@ -14,6 +14,7 @@ import {
   nexusCollaborators,
 } from '@saasfly/db-core/schema';
 import { and, desc, eq, gt } from '@saasfly/db-core';
+import { resolveAutonomy } from '@/lib/governance/autonomy';
 import {
   AGENT_KEY_DEFAULT_DAYS,
   createAgentKey,
@@ -73,9 +74,12 @@ export async function issueAgentKey(input: {
     throw new Error('AGENT_KEY_INSERT_FAILED');
   }
 
+  // Los límites nacen del preset del tenant, no del default de la tabla:
+  // un tenant sin preset queda en `strict` (todo lo externo pide humano).
+  const autonomy = await resolveAutonomy(input.canonicalOrgId);
   await db
     .insert(agentLimits)
-    .values({ agentKeyId: row.id })
+    .values({ agentKeyId: row.id, requireApprovalFor: autonomy.requireApprovalFor })
     .onConflictDoNothing();
 
   // El valor en claro sólo viaja en esta respuesta.

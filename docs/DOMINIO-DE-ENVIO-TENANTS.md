@@ -3,6 +3,11 @@
 Preparado el 8 dic 2026. Responde a: *¿usamos `snarai@pandoras.finance` o
 autorizamos un dominio como ya se hace en Growth?* **Sin deploy.**
 
+> **Estado al 8 dic 2026:** nivel A **implementado** —
+> `lib/email/identity.ts` + `tenantRuntimeConfig.emailIdentity` de S'Narai +
+> campo `emailIdentity` en el agregado del proyecto. Niveles B y C: diseñados,
+> no construidos (ver §8).
+
 ---
 
 ## 1. Lo que ya existe (y por qué no se reutiliza tal cual)
@@ -150,9 +155,22 @@ deja la herencia resuelta para el resto de tenants.
 
 ## 8. Esfuerzo
 
-| Pieza | Tiempo |
-|---|---|
-| Nivel A (sólo `from` por tenant) | 1 h |
-| Tabla + resolvedor + bloque en el agregado | 3 h |
-| Verificación DNS y estados | 2 h |
-| Pantalla en el portal del tenant | 3 h |
+| Pieza | Tiempo | Estado |
+|---|---|---|
+| Nivel A (identidad por tenant, sin DNS) | 1 h | **hecho** |
+| Tabla + resolvedor + bloque en el agregado | 3 h | tabla y subdominio pendientes |
+| Verificación DNS y estados | 2 h | pendiente (nivel B) |
+| Pantalla en el portal del tenant | 3 h | pendiente |
+
+## 9. Lo que queda para heredar a tenants (nivel B)
+
+1. Tabla `tenant_email_domains` con estados `PENDING / VERIFIED / REVOKED`.
+2. Verificación determinista con `dig` de SPF, DKIM y DMARC del subdominio.
+3. Pantalla en el portal para que el tenant **pida** su subdominio.
+4. Regla de autorización: sólo SUPER_ADMIN pasa de `PENDING` a `VERIFIED`.
+5. Migrar `tenantRuntimeConfig.emailIdentity` a esa tabla (lectura dual durante
+   la transición).
+
+Mientras eso no exista, cualquier tenant nuevo se configura igual que S'Narai:
+una llave `emailIdentity` en su `tenantRuntimeConfig`, apuntando a un dominio de
+la lista `EMAIL_AUTHORIZED_DOMAINS`. Es un alias, no una verificación nueva.

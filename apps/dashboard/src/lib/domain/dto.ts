@@ -1,5 +1,7 @@
 // Domain DTOs and Value Objects for Growth OS
 
+import type { EmailIdentity } from '@/lib/email/identity';
+
 export type AssetType = 
   | 'DOCUMENT' 
   | 'MEDIA' 
@@ -193,4 +195,10 @@ export interface ProjectDomainAggregate {
   resources: PlatformAssetDTO[];
   events: ProjectEventDTO[];
   campaigns: MarketingCampaignDTO[];
+  /**
+   * Identidad de envío del tenant. Se expone aquí para que developers, portal y
+   * TMA la hereden sin configuración extra. Si falta, viene como
+   * `source: 'platform'` + `status: 'NOT_CONFIGURED'` — nunca inventada.
+   */
+  emailIdentity?: EmailIdentity;
 }

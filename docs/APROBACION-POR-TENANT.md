@@ -121,16 +121,33 @@ agente propone → Telegram a Marco → Marco abre /admin/approvals
 
 ## 5. Orden de implementación
 
-| # | Cambio | Riesgo | Tiempo |
-|---|---|---|---|
-| 1 | Aviso por Telegram al crear una propuesta | bajo (sólo notifica) | 1 h |
-| 2 | `autonomy.preset` + `resolveAutonomy` con default `strict` | medio | 3 h |
-| 3 | `proactive.requireApproval` leído del preset | **alto**: cambia comportamiento de Hermes | 2 h + pruebas |
-| 4 | Interruptor en el portal + auditoría | medio | 4 h |
-| 5 | Siembra en `provisioning-engine` para tenants nuevos | bajo | 1 h |
+| # | Cambio | Riesgo | Tiempo | Estado |
+|---|---|---|---|---|
+| 1 | Aviso por Telegram al crear una propuesta | bajo (sólo notifica) | 1 h | **hecho** |
+| 2 | `autonomy.preset` + `resolveAutonomy` con default `strict` | medio | 3 h | **hecho** |
+| 3 | `proactive.requireApproval` fail-closed | **alto**: cambia comportamiento de Hermes | 2 h | **hecho** |
+| 4 | Interruptor en el portal + auditoría | medio | 4 h | pendiente |
+| 5 | Siembra en `provisioning-engine` para tenants nuevos | bajo | 1 h | pendiente |
 
-El paso 3 es el único que puede cambiar el comportamiento de algo que ya corre.
-Los demás son aditivos.
+### Qué se escribió
+
+```text
+apps/dashboard/src/lib/governance/autonomy.ts        presets + resolveAutonomy (default strict)
+apps/dashboard/src/lib/nexus/agent-store.ts          la clave nace con los patrones del preset
+apps/dashboard/src/app/api/agent/actions/route.ts    aviso a SUPER_ADMIN al crear la propuesta
+packages/hermes-core/src/proactive/proactive-policy  requireApproval: true (fail-closed)
+projects.tenantRuntimeConfig.autonomy.preset         S'Narai = "strict"
+```
+
+### Dos honestidades
+
+1. **El pipeline proactivo no tiene caller en producción.** `ProactiveContextBuilder`
+   y `ProactiveGovernanceGate` sólo se usan en `test-proactive-matrix.ts`. Es
+   `IMPLEMENTED — NOT WIRED`. El cambio a `true` cierra la puerta antes de que
+   alguien la conecte; no cambia nada que hoy esté corriendo.
+2. **El interruptor del portal no existe todavía.** Hoy el preset se cambia con
+   una escritura en `tenantRuntimeConfig.autonomy.preset`. El paso 4 le pone
+   pantalla y auditoría.
 
 ## 6. Lo que no se toca
 

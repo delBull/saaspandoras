@@ -54,6 +54,9 @@ export const DEFAULT_PROACTIVE_POLICY: ProactivePolicy = {
   cooldown: {
     defaultHours: 48
   },
-  requireApproval: false, // For testing, assume false. In prod, maybe true for financial claims.
+  // Fail-closed: sin política explícita del tenant, Hermes propone y un humano
+  // aprueba. Antes estaba en `false` ("para pruebas") y era la única puerta por
+  // la que un agente podía actuar sin permiso.
+  requireApproval: true,
   allowedIntentTypes: ['CONTACT_PROSPECT', 'CONTACT_TENANT_ADMIN']
 };
