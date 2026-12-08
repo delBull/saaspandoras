@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import postgres from "postgres";
 import { notifyTeamTelegram } from "@/lib/nexus/telegram-notify";
+import { computeWhatsappMetrics } from "@/lib/growth/whatsapp-metrics";
+import { buildRecommendations } from "@/lib/growth/decisions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,6 +89,48 @@ export async function GET(req: NextRequest) {
       order by scheduled_at limit 3
     `;
 
+    const [xRunway] = await db<Array<{ days: number | null }>>`
+      select greatest(0, extract(day from (max(scheduled_at) - now())))::int as days
+      from x_posts where canonical_org_id = ${orgId} and status = 'pending' and approved = true
+    `.catch(() => [{ days: null }] as Array<{ days: number | null }>);
+
+    const [unapproved] = await db<Array<{ total: number }>>`
+      select (
+        (select count(*) from content_publications
+          where canonical_org_id = ${orgId} and status = 'pending' and approved = false) +
+        (select count(*) from x_posts
+          where canonical_org_id = ${orgId} and status = 'pending' and approved = false)
+      )::int as total
+    `.catch(() => [{ total: 0 }] as Array<{ total: number }>);
+
+    const [emailStats] = await db<Array<{ consents: number; sent: number }>>`
+      select
+        (select count(*) from email_consents where canonical_org_id = ${orgId} and revoked_at is null)::int as consents,
+        (select count(*) from email_sends s join email_consents c on c.id = s.consent_id
+          where c.canonical_org_id = ${orgId} and s.status = 'SENT')::int as sent
+    `.catch(() => [{ consents: 0, sent: 0 }] as Array<{ consents: number; sent: number }>);
+
+    const whatsapp = await computeWhatsappMetrics(orgId, 7);
+
+    const recommendations = buildRecommendations({
+      igPublished: ig?.published ?? 0,
+      igScheduled: ig?.scheduled ?? 0,
+      igFailed: ig?.failed ?? 0,
+      xPublished: x?.published ?? 0,
+      xScheduled: x?.scheduled ?? 0,
+      xFailed: x?.failed ?? 0,
+      igReach: igMetrics?.pieces ? (igMetrics?.reach ?? 0) : null,
+      xImpressions: xMetrics?.pieces ? (xMetrics?.impressions ?? 0) : null,
+      leadsNew: leads?.total ?? 0,
+      leadsWithoutSource: (leads?.total ?? 0) - (leads?.withSource ?? 0),
+      emailConsents: emailStats?.consents ?? 0,
+      emailSent: emailStats?.sent ?? 0,
+      whatsappAwaiting: whatsapp.available ? whatsapp.awaitingReply : null,
+      whatsappMedianMinutes: whatsapp.medianFirstResponseMinutes,
+      contentWithoutApproval: unapproved?.total ?? 0,
+      xRunwayDays: xRunway?.days ?? null,
+    });
+
     const lines = [
       "<b>Semana en S'Narai</b>",
       "",
@@ -117,6 +161,21 @@ export async function GET(req: NextRequest) {
 
     if ((igMetrics?.pieces ?? 0) === 0 && (xMetrics?.pieces ?? 0) === 0) {
       lines.push("", "<i>Sin métricas todavía: las piezas publicadas aún no cumplen 24 h.</i>");
+    }
+
+    lines.push(
+      "",
+      `<b>WhatsApp</b> · ${
+        whatsapp.available
+          ? `${whatsapp.conversations} conversaciones · ${whatsapp.awaitingReply} esperando respuesta · primera respuesta ${whatsapp.medianFirstResponseMinutes ?? "—"} min`
+          : `sin datos (${whatsapp.note ?? "sin conversaciones"})`
+      }`,
+    );
+
+    lines.push("", "<b>Qué hacer</b>");
+    for (const rec of recommendations) {
+      lines.push(`· [${rec.level}] ${rec.text}`);
+      lines.push(`   → ${rec.action}`);
     }
 
     const text = lines.join("\n");
