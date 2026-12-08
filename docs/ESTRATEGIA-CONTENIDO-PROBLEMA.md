@@ -55,17 +55,43 @@ comenta SNARAI
 
 El acuse público ya está implementado en el webhook.
 
-## 4. Plataformas educativas: dónde más tiene sentido
+## 4. Plataformas educativas: decisión del 8 dic
 
-| Plataforma | Por qué | Costo | Veredicto |
-|---|---|---|---|
-| **Instagram** | donde ya está la audiencia y el DM funciona | gratis | **primario** |
-| **X** | inversionista, texto, autoridad | gratis | **secundario** |
-| **YouTube Shorts** | los mismos reels; descubre por búsqueda y no caduca | gratis | **reutilizar**, 2 por semana |
-| **Telegram** | el documento y las cartas; el bot ya existe | gratis | **sí**, canal de fondo |
-| **Pinterest** | búsqueda inmobiliaria evergreen | gratis | opcional |
-| **Facebook / Reels** | público mayor, expatriados | gratis | opcional |
-| TikTok / LinkedIn | fuera de la estrategia por decisión previa | — | no |
+| Plataforma | Veredicto |
+|---|---|
+| **Instagram** | **primario**, ahora |
+| **X** | **secundario**, ahora |
+| **Telegram** | **sí, pero primero el diseño** (ver §4.1) |
+| YouTube Shorts | **no todavía**; se retoma cuando haya volumen |
+| Pinterest · Facebook | **no** por ahora |
+| TikTok · LinkedIn | **fuera** por decisión previa |
+
+### 4.1 Telegram: cómo sería (diseño, no construido)
+
+No es un canal de difusión: es la puerta del documento y de la carta mensual.
+
+```text
+bot            t.me/snaraiassit_bot
+entrada        enlace profundo con atribución: /start reel01 | /start bio | /start x
+conversación   1) saluda y pide correo  2) registra consentimiento
+               3) entrega el documento  4) queda disponible para preguntas
+captura        POST /api/v1/public/email-consent con source = "telegram:<origen>"
+envío masivo   NO. Sólo 1:1 y, si acaso, la carta del mes al que pidió recibirla.
+```
+
+Piezas que faltan para construirlo:
+
+| Pieza | Estado |
+|---|---|
+| Bot creado | **existe** (`t.me/snaraiassit_bot`) |
+| Manejo de `/start` con parámetro de origen | falta |
+| Captura de correo desde el bot | falta (el endpoint ya existe) |
+| Entrega del documento | falta (enlace firmado o público) |
+| Atribución a `marketing_leads` | falta |
+| Regla anti-broadcast | política, se documenta al construirlo |
+
+Con esto Telegram comparte el mismo embudo que IG: correo consentido → secuencia
+→ cierre humano. No se construye hasta que el correo esté corriendo.
 
 ## 5. Semana tipo
 
