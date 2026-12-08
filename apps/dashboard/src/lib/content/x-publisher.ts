@@ -42,10 +42,27 @@ export async function ensureXPosts() {
         updated_at     timestamptz default now(),
         unique (canonical_org_id, series)
       )
-    `.catch((err) => {
-      ready = null;
-      throw err;
-    });
+    `
+      .then(() => sql()`
+        alter table x_posts
+          add column if not exists approved boolean not null default false,
+          add column if not exists approved_by text,
+          add column if not exists approved_at timestamptz
+      `)
+      .then(() => sql()`
+        -- Las piezas que ya estaban en cola **antes de la compuerta** se
+        -- consideran aprobadas (su publicación ya estaba decidida). El corte es
+        -- fijo: una pieza nueva jamás se auto-aprueba por volver a correr esto.
+        update x_posts
+           set approved = true
+         where approved_at is null
+           and created_at < timestamptz '2026-12-09 00:00:00+00'
+           and status in ('pending', 'published')
+      `)
+      .catch((err) => {
+        ready = null;
+        throw err;
+      });
   }
   return ready;
 }
@@ -70,7 +87,8 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
   const due = await db<Array<{ id: string; series: string; text: string; thread: string[]; image_url: string | null }>>`
     select id, series, text, thread, image_url
     from x_posts
-    where canonical_org_id = ${orgId} and status = 'pending' and scheduled_at <= now()
+    where canonical_org_id = ${orgId} and status = 'pending' and approved = true
+      and scheduled_at <= now()
     order by scheduled_at limit ${limit}
   `;
 

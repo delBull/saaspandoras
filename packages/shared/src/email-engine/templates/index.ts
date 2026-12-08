@@ -11,3 +11,4 @@ export * from "./identity/MagicLinkEmailTemplate";
 export * from "./leads/ProtocolApplicationTemplate";
 export * from "./purchases/PurchaseSuccessTemplate";
 export * from "./hermes-email-sequences";
+export * from "./narai/program";

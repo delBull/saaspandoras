@@ -1,0 +1,135 @@
+import { NextResponse, type NextRequest } from "next/server";
+import postgres from "postgres";
+import { notifyTeamTelegram } from "@/lib/nexus/telegram-notify";
+import { renderMessage, resolveTenantMessages, whatsappLink } from "@/lib/growth/messages";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/**
+ * `GET /api/cron/lead-sla` — lead sin respuesta en 60 minutos.
+ *
+ * Es la alerta que más impacta el cierre: un lead que llega y nadie contesta se
+ * enfría. No manda nada al lead: avisa a quien atiende y le deja el mensaje ya
+ * escrito para copiar. Enviar solo es otra decisión (y otro permiso).
+ *
+ * Deduplicación: una fila en `marketing_lead_events` con `semantic_hash =
+ * 'sla:<leadId>'`. El índice único hace que reintentar el cron no duplique.
+ */
+
+function sql() {
+  const url =
+    process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+  return postgres(url, { ssl: "require", max: 1, idle_timeout: 15 });
+}
+
+export async function GET(req: NextRequest) {
+  const secret = process.env.CRON_SECRET ?? "";
+  const bootstrap = process.env.X_BOOTSTRAP_KEY ?? "";
+  const header = req.headers.get("authorization") ?? "";
+  const key = req.nextUrl.searchParams.get("key") ?? "";
+  const authorized =
+    (secret && (header === `Bearer ${secret}` || key === secret)) || (bootstrap && key === bootstrap);
+  if (!authorized) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const minutes = Math.max(15, Number(req.nextUrl.searchParams.get("minutes") ?? 60) || 60);
+  const hours = Math.min(168, Math.max(1, Number(req.nextUrl.searchParams.get("hours") ?? 48) || 48));
+  const limit = Math.min(10, Math.max(1, Number(req.nextUrl.searchParams.get("limit") ?? 5) || 5));
+  const dry = req.nextUrl.searchParams.get("dry") === "1";
+
+  const db = sql();
+
+  try {
+    const due = await db<
+      Array<{
+        id: string;
+        name: string | null;
+        phone_number: string | null;
+        source: string | null;
+        created_at: string;
+        slug: string | null;
+      }>
+    >`
+      select l.id, l.name, l.phone_number, l.source, l.created_at, p.slug
+      from marketing_leads l
+      left join projects p on p.id = l.project_id
+      where l.is_deleted = false
+        and l.status = 'active'
+        and l.last_action is null
+        and l.created_at <= now() - (${minutes} || ' minutes')::interval
+        and l.created_at > now() - (${hours} || ' hours')::interval
+        and not exists (
+          select 1 from marketing_lead_events e
+          where e.lead_id = l.id and e.semantic_hash = 'sla:' || l.id::text
+        )
+      order by l.created_at asc
+      limit ${limit}
+    `;
+
+    if (dry) {
+      return NextResponse.json({ ok: true, dryRun: true, candidates: due.length, leads: due });
+    }
+
+    let alerted = 0;
+    let skipped = 0;
+
+    for (const lead of due) {
+      const semantic = `sla:${lead.id}`;
+      const marked = await db<Array<{ id: string }>>`
+        insert into marketing_lead_events (lead_id, type, payload, semantic_hash)
+        values (
+          ${lead.id}::uuid,
+          'SLA_ALERT',
+          ${db.json({ minutes, source: lead.source ?? null })},
+          ${semantic}
+        )
+        on conflict (semantic_hash) do nothing
+        returning id
+      `;
+      if (!marked.length) {
+        skipped++;
+        continue;
+      }
+
+      const slug = lead.slug ?? "pandoras";
+      const messages = await resolveTenantMessages(slug);
+      const text = renderMessage(messages.firstResponse, {
+        nombre: lead.name,
+        org: slug,
+        telefono: lead.phone_number,
+      });
+      const link = whatsappLink(lead.phone_number, text);
+      const waited = Math.max(1, Math.round((Date.now() - new Date(lead.created_at).getTime()) / 60000));
+
+      const esc = (value: unknown) =>
+        String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+      const lines = [
+        "<b>Lead sin respuesta</b>",
+        `${esc(lead.name ?? "Sin nombre")} · ${waited} min esperando`,
+        `Origen: ${esc(lead.source ?? "sin origen")}`,
+        "",
+        "<b>Mensaje sugerido</b>",
+        esc(text),
+      ];
+      if (link) lines.push("", `<a href="${esc(link)}">Abrir WhatsApp con el mensaje escrito</a>`);
+      lines.push("", '<a href="https://dash.pandoras.finance/nexus">Abrir el lead en Nexus</a>');
+
+      await notifyTeamTelegram(lines.join("\n"), { roles: ["SUPER_ADMIN", "ADMIN_OPERATIONS"] });
+      alerted++;
+    }
+
+    return NextResponse.json({ ok: true, candidates: due.length, alerted, skipped, minutes, hours });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "error";
+    console.error("[cron/lead-sla]", message);
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  } finally {
+    await db.end({ timeout: 5 });
+  }
+}

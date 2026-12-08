@@ -1,0 +1,110 @@
+/**
+ * 💬 Mensajes por tenant
+ *
+ * El tenant define cómo habla su Hermes; el sistema sólo propone y rellena.
+ * Las plantillas viven en `tenantRuntimeConfig.messages` (aditivo). Si no hay
+ * nada configurado, se usa la plantilla por defecto de la marca — nunca un
+ * mensaje inventado por el modelo en el momento del envío.
+ *
+ * Reglas de contenido (S'Narai y sucesores): sin precios, sin rendimientos, sin
+ * promesas de renta. El mensaje abre la conversación, no la cierra.
+ */
+import { db } from '@saasfly/db';
+import { projects } from '@saasfly/db/schema';
+import { eq } from '@saasfly/db-core';
+import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+
+export interface TenantMessages {
+  firstResponse: string;
+  followUp: string;
+  closeWhatsApp: string;
+  signature: string;
+}
+
+const PLATFORM_DEFAULTS: TenantMessages = {
+  firstResponse:
+    'Hola {{nombre}}, soy del equipo de {{proyecto}}. Gracias por escribir. Cuéntame qué necesitas y te paso la información exacta; si prefieres, seguimos por WhatsApp.',
+  followUp:
+    'Hola {{nombre}}, ¿pudiste revisar lo que te envié? Si te sirve, te comparto el detalle y las preguntas frecuentes.',
+  closeWhatsApp:
+    'Hola {{nombre}}, soy del equipo de {{proyecto}}. Te escribo para dar seguimiento a tu consulta. ¿Te comparto el detalle por aquí?',
+  signature: 'Equipo de {{proyecto}}',
+};
+
+const SNARAI_DEFAULTS: TenantMessages = {
+  firstResponse:
+    'Hola {{nombre}}, soy del equipo de S\'Narai. Gracias por escribir. Te comparto el dossier y el contrato tipo para que los revises con calma; si prefieres, te explico el modelo en dos minutos por aquí.',
+  followUp:
+    'Hola {{nombre}}, ¿pudiste revisar el dossier? Si te sirve, te mando el calendario del titular y las preguntas frecuentes.',
+  closeWhatsApp:
+    'Hola {{nombre}}, soy del equipo de S\'Narai. Te escribo para dar seguimiento a tu consulta. ¿Seguimos por aquí o prefieres que te llame?',
+  signature: 'Equipo de S\'Narai',
+};
+
+const BRAND_DEFAULTS: Record<string, TenantMessages> = {
+  snarai: SNARAI_DEFAULTS,
+};
+
+const BRAND_NAMES: Record<string, string> = {
+  snarai: "S'Narai",
+  pandoras: "Pandora's",
+};
+
+export async function resolveTenantMessages(orgId: string | null | undefined): Promise<TenantMessages> {
+  const slug = normalizeOrgSlug(orgId);
+  const fallback = BRAND_DEFAULTS[slug] ?? PLATFORM_DEFAULTS;
+
+  try {
+    const [row] = await db
+      .select({ tenantRuntimeConfig: projects.tenantRuntimeConfig, extraConfig: projects.extraConfig })
+      .from(projects)
+      .where(eq(projects.slug, slug))
+      .limit(1);
+
+    const configured =
+      (row?.tenantRuntimeConfig as any)?.messages ?? (row?.extraConfig as any)?.messages ?? null;
+    if (!configured || typeof configured !== 'object') return fallback;
+
+    return {
+      firstResponse: pick(configured.firstResponse, fallback.firstResponse),
+      followUp: pick(configured.followUp, fallback.followUp),
+      closeWhatsApp: pick(configured.closeWhatsApp, fallback.closeWhatsApp),
+      signature: pick(configured.signature, fallback.signature),
+    };
+  } catch (error) {
+    // Un fallo de lectura no inventa mensajes ni los deja vacíos.
+    console.error(
+      `[messages] no se pudo leer la configuración de "${slug}"; se usa la de marca:`,
+      error instanceof Error ? error.message : error,
+    );
+    return fallback;
+  }
+}
+
+function pick(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
+}
+
+/** Rellena `{{nombre}}`, `{{proyecto}}` y `{{telefono}}`. Nunca deja placeholders. */
+export function renderMessage(
+  template: string,
+  vars: { nombre?: string | null; org?: string | null; telefono?: string | null },
+): string {
+  const org = normalizeOrgSlug(vars.org);
+  const name = (vars.nombre ?? '').trim();
+  const values: Record<string, string> = {
+    nombre: name || 'buen día',
+    proyecto: BRAND_NAMES[org] ?? 'Pandora\'s',
+    telefono: (vars.telefono ?? '').trim(),
+  };
+  return template.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (match, key: string) =>
+    key in values ? values[key] as string : match,
+  );
+}
+
+/** Enlace de WhatsApp con el mensaje ya escrito, si hay teléfono. */
+export function whatsappLink(phone: string | null | undefined, text: string): string | null {
+  const digits = String(phone ?? '').replace(/[^\d]/g, '');
+  if (digits.length < 8) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}

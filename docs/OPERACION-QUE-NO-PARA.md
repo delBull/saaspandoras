@@ -89,16 +89,16 @@ evidencia ni como control.
 
 ## 7. Qué falta, en orden de impacto
 
-| # | Falta | Cierra | Esfuerzo |
-|---|---|---|---|
-| 1 | Primer mensaje automático de WhatsApp + alerta de 60 min sin respuesta | bucle de cierre | 1 día |
-| 2 | Aprobación por lote con `approved_by` | control real | 1 día |
-| 3 | Runner de email (consentimiento, baja, idempotencia) | nutrición | 1 día |
-| 4 | Generar contenido con cadencia fija (no a mano) | combustible | 3–5 días |
-| 5 | Igualar X a la fecha de IG (16 → 50 posts) | combustible X | 1 día |
-| 6 | Una sola cola (retirar el script local o cablearlo a la DB) | riesgo estructural | medio día |
-| 7 | Reglas de decisión automáticas sobre el resumen | decisión | 1 día |
-| 8 | Captura de correo en el DM y en el cierre de reels | captura | 4 h |
+| # | Falta | Cierra | Esfuerzo | Estado |
+|---|---|---|---|---|
+| 1 | Primer mensaje automático de WhatsApp + alerta de 60 min sin respuesta | bucle de cierre | 1 día | **alerta hecha**: `/api/cron/lead-sla` con mensaje sugerido |
+| 2 | Aprobación por lote con `approved_by` | control real | 1 día | **hecho**: `/admin/content` |
+| 3 | Runner de email (consentimiento, baja, idempotencia) | nutrición | 1 día | **hecho**: `/api/cron/email-sequence` |
+| 4 | Generar contenido con cadencia fija (no a mano) | combustible | 3–5 días | **diseñado**, falta el generador |
+| 5 | Igualar X a la fecha de IG (16 → 50 posts) | combustible X | 1 día | depende de 4 |
+| 6 | Una sola cola (retirar el script local o cablearlo a la DB) | riesgo estructural | medio día | pendiente (decisión) |
+| 7 | Reglas de decisión automáticas sobre el resumen | decisión | 1 día | pendiente |
+| 8 | Captura de correo en el DM y en el cierre de reels | captura | 4 h | pendiente |
 
 ## 8. Herencia a tenants: qué ya sirve y qué falta
 
