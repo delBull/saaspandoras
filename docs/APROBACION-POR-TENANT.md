@@ -101,8 +101,8 @@ Growth OS → Organización → Autonomía
 | Conversaciones | 567 (`snarai`) | el canal ya se usa |
 | WhatsApp | credenciales en producción; falta verificar en Meta | ver `WHATSAPP-SNARAI-APROVISIONAMIENTO.md` |
 | Clave de agente | **no emitida** para el agente de S'Narai | se emite desde el portal; el valor se muestra **una sola vez** y no se imprime en logs |
-| Límite de aprobación | por defecto del sistema | falta el preset |
-| Aviso a Marco cuando hay propuesta | **no existe** | hoy hay que entrar a `/admin/approvals` a mirar |
+| Límite de aprobación | **preset `strict` declarado** | se cambia en el Governance Center del tenant |
+| Aviso a Marco cuando hay propuesta | **hecho** | Telegram a SUPER_ADMIN con enlace a `/admin/approvals` |
 | Pantalla de aprobaciones | existe | `/admin/approvals` |
 
 El punto flojo es el aviso: si el agente propone y nadie lo sabe, la propuesta
@@ -126,28 +126,38 @@ agente propone → Telegram a Marco → Marco abre /admin/approvals
 | 1 | Aviso por Telegram al crear una propuesta | bajo (sólo notifica) | 1 h | **hecho** |
 | 2 | `autonomy.preset` + `resolveAutonomy` con default `strict` | medio | 3 h | **hecho** |
 | 3 | `proactive.requireApproval` fail-closed | **alto**: cambia comportamiento de Hermes | 2 h | **hecho** |
-| 4 | Interruptor en el portal + auditoría | medio | 4 h | pendiente |
+| 4 | Interruptor en el portal + auditoría | medio | 4 h | **hecho** (Governance Center + lectura en el portal del tenant) |
 | 5 | Siembra en `provisioning-engine` para tenants nuevos | bajo | 1 h | pendiente |
 
 ### Qué se escribió
 
 ```text
 apps/dashboard/src/lib/governance/autonomy.ts        presets + resolveAutonomy (default strict)
+apps/dashboard/src/lib/governance/proactive.ts       política proactiva derivada del preset
 apps/dashboard/src/lib/nexus/agent-store.ts          la clave nace con los patrones del preset
 apps/dashboard/src/app/api/agent/actions/route.ts    aviso a SUPER_ADMIN al crear la propuesta
+app/growth-os/organizations/[slug]/governance/       interruptor editable + auditoría
+app/growth-os/organizations/[slug]/actions.ts        get/set de autonomía
+app/portal/[organizationSlug]/settings/              lectura del preset en el portal del tenant
 packages/hermes-core/src/proactive/proactive-policy  requireApproval: true (fail-closed)
+packages/hermes-core/src/proactive/context-builder   acepta override de política
 projects.tenantRuntimeConfig.autonomy.preset         S'Narai = "strict"
 ```
 
-### Dos honestidades
+### Dos honestidades, actualizadas
 
-1. **El pipeline proactivo no tiene caller en producción.** `ProactiveContextBuilder`
-   y `ProactiveGovernanceGate` sólo se usan en `test-proactive-matrix.ts`. Es
-   `IMPLEMENTED — NOT WIRED`. El cambio a `true` cierra la puerta antes de que
-   alguien la conecte; no cambia nada que hoy esté corriendo.
-2. **El interruptor del portal no existe todavía.** Hoy el preset se cambia con
-   una escritura en `tenantRuntimeConfig.autonomy.preset`. El paso 4 le pone
-   pantalla y auditoría.
+1. **El pipeline proactivo sigue sin caller en producción.** `ProactiveContextBuilder`
+   y `ProactiveGovernanceGate` sólo se usan en `test-proactive-matrix.ts`:
+   `IMPLEMENTED — NOT WIRED`. El ajuste ya está hecho —el builder acepta la
+   política del tenant y el default es fail-closed—, así que cuando alguien lo
+   conecte **no podrá** conectarlo en modo permisivo por olvido.
+2. **El tenant todavía no elige.** El interruptor vive en el Governance Center y
+   sólo lo mueve SUPER_ADMIN; en el portal del tenant el preset es de lectura.
+   Lo que falta para que él lo elija está en `HERMES-PORTAL-TENANTS-AUTONOMIA.md`
+   §5: resolver el OWNER, fijar el piso de plataforma y el flujo de solicitud.
+3. **La siembra en el alta de tenants nuevos no está hecha.** Hoy el default
+   `strict` cubre el caso, pero `provisioning-engine` debería escribirlo explícito
+   para que el portal muestre "declarado" y no "por omisión".
 
 ## 6. Lo que no se toca
 

@@ -1,10 +1,13 @@
-import { getPendingIntents } from '../actions';
+import { getPendingIntents, getTenantAutonomyAction } from '../actions';
 import GovernanceButtons from './components/GovernanceButtons';
+import AutonomyCard from './components/AutonomyCard';
 import { ShieldAlert, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default async function GovernanceCenterPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await Promise.resolve(params);
   const requestedOrganizationId = `org_${organizationSlug}`;
+
+  const autonomy = await getTenantAutonomyAction(organizationSlug).catch(() => null);
   
   let data = { pendingIntents: [] as any[] };
   let errorMsg: string | null = null;
@@ -37,6 +40,8 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
           <span>{errorMsg.includes('UNAUTHENTICATED') ? 'Sesión no verificada. Inicia sesión en el portal o conecta tu wallet de fundador.' : errorMsg}</span>
         </div>
       )}
+
+      {autonomy && <AutonomyCard initial={autonomy} />}
 
       {data.pendingIntents.length === 0 ? (
         <div className="rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-xl p-16 text-center space-y-3 shadow-2xl">

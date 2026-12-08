@@ -37,15 +37,37 @@ export class ProactiveContextBuilder {
     signal: ProactiveSignal,
     tenantIdentity: string,
     activeKnowledge: any,
-    conversationMemory: any[] = []
+    conversationMemory: any[] = [],
+    policyOverride?: Partial<ProactivePolicy>
   ): Promise<ProactiveContext> {
     
+    // El preset del tenant manda sobre el default. Sin override, el default es
+    // fail-closed (`requireApproval: true`): Hermes propone, un humano aprueba.
+    const baseQuietHours = DEFAULT_PROACTIVE_POLICY.quietHours;
+    const policy: ProactivePolicy = {
+      ...DEFAULT_PROACTIVE_POLICY,
+      ...policyOverride,
+      ...(baseQuietHours || policyOverride?.quietHours
+        ? {
+            quietHours: {
+              ...(baseQuietHours as NonNullable<ProactivePolicy['quietHours']>),
+              ...(policyOverride?.quietHours ?? {}),
+            },
+          }
+        : {}),
+      maxOutboundPerContact: {
+        ...DEFAULT_PROACTIVE_POLICY.maxOutboundPerContact,
+        ...(policyOverride?.maxOutboundPerContact ?? {}),
+      },
+      cooldown: { ...DEFAULT_PROACTIVE_POLICY.cooldown, ...(policyOverride?.cooldown ?? {}) },
+    };
+
     const tenantContext: TenantContext = {
       organizationId: signal.organizationId,
       identity: tenantIdentity,
       soul: 'You are Hermes',
       knowledge: activeKnowledge,
-      policy: DEFAULT_PROACTIVE_POLICY,
+      policy,
       governance: "Hermes may detect, reason and propose. Governance decides. Execution OS acts. Proactivity does not grant authority."
     };
 
