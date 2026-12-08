@@ -127,7 +127,26 @@ export async function GET(req: NextRequest) {
       roles: ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS", "ADMIN_MARKETING"],
     });
 
-    return NextResponse.json({ ok: true, sent, orgId });
+    // Copia al Discord de S'Narai, donde ya vive la operación del tenant.
+    let discord = false;
+    const webhook = process.env.DISCORD_WEBHOOK_NARAI_BUCERIAS;
+    if (webhook) {
+      try {
+        const plain = text
+          .replace(/<\/?b>/g, "**")
+          .replace(/<\/?i>/g, "_");
+        const res = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: plain.slice(0, 1900), allowed_mentions: { parse: [] } }),
+        });
+        discord = res.ok;
+      } catch (err) {
+        console.warn("[cron/weekly-digest] discord falló:", err instanceof Error ? err.message : err);
+      }
+    }
+
+    return NextResponse.json({ ok: true, sent, discord, orgId });
   } catch (err) {
     const message = err instanceof Error ? err.message : "error";
     console.error("[cron/weekly-digest]", message);
