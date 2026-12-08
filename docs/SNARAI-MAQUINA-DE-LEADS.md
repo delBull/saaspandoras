@@ -77,7 +77,7 @@ Correcciones concretas:
 
 | Ajuste | Por qué |
 |---|---|
-| `BRAVE_SEARCH_API_KEY` | la fuente `search` es la única que encuentra "family office" en la web abierta; hoy está apagada |
+| `BRAVE_SEARCH_API_KEY` **o** URLs semilla en `targetUrls` | la fuente `search` es la única que encuentra "family office" en la web abierta; hoy está apagada. Alternativa sin llave en 5.1 |
 | `rules.requireEmail: true` | sin correo, un prospecto no sirve para acercarse |
 | `excludeDomains` + exclusión de cotizadas (SEC) para la puerta `MX_FAMILY` | una family office no cotiza |
 | `doors: ["MX_FAMILY","PATIENT_CAPITAL"]` y keywords en español | el mercado objetivo es México y LATAM |
@@ -107,10 +107,56 @@ que exista la llave.
 - Sin consentimiento registrado no hay secuencia. Es la tabla que está vacía.
 - La baja en un clic va en todos los correos: hoy el pie no la tiene.
 
+## 5.1 Buscar sin pagar Brave
+
+La pregunta era si hay otra forma. Sí, y la primera no necesita ni llave.
+
+| Opción | Costo | Estado | Veredicto |
+|---|---|---|---|
+| **`targetUrls` + fuente `corporate`** | $0 | **ya implementado** | empezar por aquí |
+| **SEC EDGAR full-text** | $0 | **ya implementado** | el mejor para cotizadas y consolidadores |
+| Google News RSS | $0 | **ya implementado** | sirve para detectar, no para extraer (sólo titular) |
+| **Brave Search API** | 1,000 consultas/mes gratis (crédito de $5 que no se acumula) | falta la llave | suficiente para prospección |
+| **SearXNG en el Mac Mini** | $0, sin cuota | no instalado | bueno para lotes nocturnos |
+| Google Custom Search JSON | 100/día gratis | — | **descartado**: cierra el 1 ene 2027 y no acepta clientes nuevos |
+| DuckDuckGo HTML | $0 | — | **descartado**: sin API oficial, se rompe y va contra sus términos |
+
+### Lo que se puede hacer hoy, sin llave y sin código
+
+La fuente `corporate` recolecta **exactamente** las URLs que el operador declare
+en `targetUrls`, sigue hasta 2 páginas de equipo/contacto por sitio y respeta
+`robots.txt`. Con eso, un job apuntado a directorios públicos y agendas de
+conferencias da nombres con cargo **sin una sola consulta de búsqueda**:
+
+```text
+AMEXCAP            directorio de fondos de capital privado en México
+IHIF / ALIS        listas de ponentes y asistentes de conferencias hoteleras
+Meet the Money     agenda con cargos de corporate development
+SEC EDGAR          full-text search, ya integrado
+```
+
+Límite real del código: `MAX_SITES = 5` por corrida. Para usar 20 URLs semilla hay
+que subir el tope o partir el trabajo en cuatro jobs. Es un cambio de una línea.
+
+### Cuando se quiera búsqueda abierta
+
+Dos caminos, y conviene elegir uno:
+
+1. **Brave gratis.** El crédito mensual de $5 cubre 1,000 consultas. Con
+   `maxItemsPerSource` bajo y un job diario, sobra. No cuesta nada mientras no se
+   pase de ahí.
+2. **SearXNG en el Mac Mini.** Metamotor autoalojado: cero cuota y cero llave.
+   Encaja con el uso nocturno del Mini (`MAC-MINI-VIABILIDAD.md`). Contra: hay que
+   mantenerlo y los motores de arriba limitan por IP.
+
+La fuente `search` hoy habla sólo con Brave. Añadir SearXNG es un adaptador de
+unas 40 líneas detrás de `searchConfigured()`, sin tocar el runner.
+
 ## 6. Decisiones que necesito
 
-1. **Llave de Brave Search** (`BRAVE_SEARCH_API_KEY`). Sin ella, la prospección
-   se queda en SEC y prensa, que es donde salieron los REITs.
+1. **Búsqueda**: ¿empezamos con `targetUrls` y SEC (gratis, hoy) o pides la llave
+   de Brave (1,000/mes gratis)? En ambos casos hace falta corregir el spec de
+   family offices.
 2. **Dominio de envío**: hoy todo sale de `noreply@pandoras.finance`. ¿Se usa un
    subdominio de S'Narai (`correo@snarai...`) o se queda en Pandora's?
 3. **Quién aprueba** los prospectos y los envíos institucionales: ¿tú, o el
