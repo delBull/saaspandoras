@@ -114,3 +114,50 @@ Cada registro guarda **de dónde salió**. Sin fuente, no entra.
 - El registro de origen de cada lead.
 
 Lo que no se hereda: la cuenta y la reputación, que son de cada marca.
+
+
+---
+
+## 10. Scraping: la primera lista
+
+No se empieza con family offices: se empieza con **brokers de la zona**, porque
+son decenas, están publicados y su contacto es de negocio.
+
+### Fuentes legales, en orden
+
+| Fuente | Qué se extrae | Por qué es legítima |
+|---|---|---|
+| **AMPI** (asociación de profesionales inmobiliarios) | nombre, oficina, teléfono corporativo | directorio de socios, publicado para ser contactado |
+| **Cámaras de comercio locales** | empresas y contacto | registro público de negocios |
+| **Directorios de Riviera Nayarit** | inmobiliarias y servicios | listados comerciales |
+| **Sitios de desarrolladores** | correo de contacto | publicado con ese fin |
+
+### Lo que se guarda por registro
+
+```text
+nombre_comercial
+sitio
+correo_de_contacto
+telefono_de_oficina
+ciudad
+fuente_url
+fecha_de_extraccion
+```
+
+Sin `fuente_url`, el registro no entra. Así se puede responder a "¿de dónde
+salieron estos datos?" en cualquier momento.
+
+### Lo que no se hace
+
+- No se scrapea LinkedIn, Google Maps ni portales que lo prohíben en sus términos.
+- No se extraen personas físicas ni correos personales.
+- No se compra ninguna lista.
+- No se envía nada sin consentimiento o sin ser contacto de negocio.
+
+### Primer entregable
+
+Un archivo CSV de 50 brokers de Riviera con procedencia, para una secuencia de
+presentación de una sola pieza: "somos Pandora's, tenemos S'Narai en Bucerías,
+¿te interesa la ficha para tus clientes?".
+
+Eso no es spam: es una propuesta de canal.

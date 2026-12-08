@@ -84,3 +84,34 @@ El enlace al repo o a la demo va en el primer comentario, no en el post.
 Martes o miércoles, 08:00–10:00 hora del Este. Es cuando hay más tráfico de
 lectores. Si no sube en la primera hora, no se insiste: se guarda para otro mes
 con otro ángulo.
+
+
+---
+
+## 10. Para enviar (copiar y pegar)
+
+**Campo título:**
+
+```
+We spent 79 CPU-hours in a week because one build flag was a workaround
+```
+
+**Campo URL:** vacío.
+
+**Campo texto:** pegar el cuerpo de §"Cuerpo" tal cual.
+
+**Primer comentario, tuyo, al publicar:**
+
+```
+Two things I left out of the post because they were tangential:
+
+- The measurement came from Vercel's API, not the dashboard: 202
+  deployments in 7 days, 261 minutes of wall build time.
+- The cron delay was invisible because GitHub returns success. We only
+  noticed when a scheduled post went out the next day.
+
+Happy to answer anything about the prebuilt flow or the Neon side.
+```
+
+**Después de publicar:** quédate 90 minutos respondiendo. Sin respuestas, el post
+muere. Si en la primera hora no pasa de 5 puntos, se deja; no se reenvía.
