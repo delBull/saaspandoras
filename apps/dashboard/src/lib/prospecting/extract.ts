@@ -141,7 +141,9 @@ async function llmExtract(input: {
   const client = llmClient();
   if (!client) return null;
 
-  const model = process.env.PROSPECTING_MODEL ?? process.env.HERMES_COGNITIVE_MODEL ?? "gpt-4o-mini";
+  // Modelo explícito: NO se hereda `HERMES_COGNITIVE_MODEL`, que apunta a otro
+  // proveedor (Ollama Cloud) y hace que el cliente de OpenAI devuelva 404.
+  const model = process.env.PROSPECTING_MODEL ?? "gpt-4o-mini";
   const system = [
     "Eres un extractor de datos de prospección B2B. Devuelves sólo JSON válido.",
     "Reglas absolutas:",

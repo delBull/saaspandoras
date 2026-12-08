@@ -157,7 +157,8 @@ export async function generateXDrafts(input: {
 
     try {
       const response = await model.chat.completions.create({
-        model: process.env.PROSPECTING_MODEL ?? process.env.HERMES_COGNITIVE_MODEL ?? "gpt-4o-mini",
+        // Modelo explícito, nunca `HERMES_COGNITIVE_MODEL` (otro proveedor).
+        model: process.env.CONTENT_DRAFT_MODEL ?? process.env.PROSPECTING_MODEL ?? "gpt-4o-mini",
         temperature: 0.4,
         response_format: { type: "json_object" },
         messages: [
