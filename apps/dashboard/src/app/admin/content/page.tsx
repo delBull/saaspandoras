@@ -107,7 +107,10 @@ export default async function AdminContentPage({
   }
 
   const params = await searchParams;
-  const org = normalizeOrgSlug(params.org ?? 'snarai');
+  // El contenido de S'Narai vive hoy bajo `canonical_org_id = 'pandoras'`
+  // (así lo sembró el estudio). Hasta que se migre a `snarai`, el default es
+  // `pandoras`; de lo contrario la bandeja aparecería vacía.
+  const org = normalizeOrgSlug(params.org ?? 'pandoras');
   const { ig, x, error } = await loadItems(org);
   const pendingWithoutApproval = [...ig, ...x].filter((item) => !item.approved).length;
 

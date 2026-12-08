@@ -156,6 +156,22 @@ export async function runDue(limit = 3) {
       await db`update content_publications
                set status = 'failed', error = ${message.slice(0, 300)}, locked_until = null
                where id = ${row.id}`;
+      // Una pieza fallida es una hora de publicación perdida: se avisa.
+      // El helper nunca lanza; si Telegram falla, el estado ya quedó en base.
+      void import("@/lib/nexus/telegram-notify")
+        .then(({ notifyTeamTelegram }) =>
+          notifyTeamTelegram(
+            [
+              "<b>Pieza fallida en Instagram</b>",
+              `${row.series} · ${String(row.title ?? "").slice(0, 60)}`,
+              `<code>${String(message).slice(0, 180)}</code>`,
+              "",
+              '<a href="https://dash.pandoras.finance/admin/content">Revisar la cola</a>',
+            ].join("\n"),
+            { roles: ["SUPER_ADMIN", "ADMIN_OPERATIONS"] },
+          ),
+        )
+        .catch(() => undefined);
       results.push({ series: row.series, ok: false, error: message.slice(0, 200) });
     }
   }

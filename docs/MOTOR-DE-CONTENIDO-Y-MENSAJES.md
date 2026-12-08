@@ -102,14 +102,26 @@ generador dejó el viernes. Si un borrador no sirve, se rechaza y no gasta nada.
 - **Tope por corrida** (`maxItemsPerSource` equivalente): 5 borradores por día.
 - **Marcado**: `approved = false` siempre, sin excepción.
 
-### Lo que falta para encenderlo
+### Lo que ya existe para encenderlo
+
+| Pieza | Dónde |
+|---|---|
+| Banco de temas de S'Narai (18 tesis con evidencia y vetos) | `lib/content/topic-bank.ts` |
+| Generador de borradores | `lib/content/draft-generator.ts` |
+| Endpoint diario | `GET /api/cron/content-draft` (14:00 UTC = 08:00 CDMX) |
+| Compuerta | `approved = false` + `/admin/content` |
+
+El generador no decide el tema: toma una tesis del banco, escribe el texto, lo
+valida contra los términos prohibidos y lo deja pendiente. Si no hay banco para
+la organización, **no genera nada** — no improvisa.
+
+### Lo que falta
 
 | Falta | Por qué |
 |---|---|
-| Banco de temas por tenant | sin él, el generador improvisa y se nota |
-| Endpoint `POST /api/cron/content-draft` | genera y encola; hoy no existe |
-| Integración con el estudio | para que el brief se convierta en media |
-| Criterio de "buena pieza" | mínimos de longitud, formato y tema por carril |
+| Integración con el estudio | que el brief de media se convierta en video/imagen |
+| Criterio de "buena pieza" | mínimos por carril, más allá de longitud y vetos |
+| Banco de temas para otros tenants | hoy sólo S'Narai lo tiene (ver §5) |
 
 ## 4. Cómo se opera la semana
 
@@ -131,8 +143,24 @@ existe.
 
 | # | Pieza | Estado |
 |---|---|---|
-| 1 | Banco de temas + generador de borradores | **falta** |
-| 2 | Pantalla de sugerencia de mensajes en el portal | **falta** |
-| 3 | Igualar X a enero con el generador | depende de 1 |
-| 4 | Aviso de pieza fallida al publicar | falta (una línea en el publisher) |
-| 5 | Retirar el publicador local del estudio | falta (decisión) |
+| 1 | Banco de temas + generador de borradores | **hecho** (S'Narai) |
+| 2 | Pantalla de mensajes en el portal con sugerencias | **hecho** (`/portal/[slug]/messages`) |
+| 3 | Igualar X a enero con el generador | **listo para correr**; el cron diario lo llena |
+| 4 | Aviso de pieza fallida al publicar | **hecho** (Telegram al fallar) |
+| 5 | Publicador local del estudio | **no se retira**; ahora avisa y exige `--confirm-duplicate-risk` |
+
+### Pendiente documentado: banco de temas para tenants
+
+Hoy el banco es un dato curado de S'Narai (`topicsFor(org)` devuelve vacío para
+cualquier otra organización). Cuando toque heredarlo:
+
+1. El banco pasa a ser **dato del tenant**, no código: una tabla o
+   `tenantRuntimeConfig.topics`, con tesis, evidencia y vetos.
+2. **Hermes propone temas en el portal** a partir de `hermes_knowledge` y de las
+   piezas ya publicadas; el tenant aprueba o edita.
+3. El generador sigue igual: sólo consume lo aprobado y nunca decide el tema.
+4. Un tenant sin banco **no genera** — la ausencia de datos no se rellena con
+   improvisación del modelo.
+
+Esa pantalla es la misma que la de mensajes: propuesta → elección → guardado.
+

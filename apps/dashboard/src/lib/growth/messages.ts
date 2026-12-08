@@ -108,3 +108,81 @@ export function whatsappLink(phone: string | null | undefined, text: string): st
   if (digits.length < 8) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+export type MessageField = keyof TenantMessages;
+
+export interface MessageSuggestion {
+  label: string;
+  value: string;
+}
+
+/**
+ * Variantes que Hermes propone. Son propuestas deterministas, no generadas en
+ * el momento: el tenant elige o edita y **él** guarda. Ninguna promete precios,
+ * rendimientos ni disponibilidad.
+ */
+export const MESSAGE_SUGGESTIONS: Record<MessageField, MessageSuggestion[]> = {
+  firstResponse: [
+    {
+      label: 'Directo',
+      value:
+        'Hola {{nombre}}, soy del equipo de {{proyecto}}. Gracias por escribir. Te comparto el dossier y el contrato tipo para que los revises con calma.',
+    },
+    {
+      label: 'Cálido',
+      value:
+        'Hola {{nombre}}, qué gusto saludarte. Soy del equipo de {{proyecto}}. Cuéntame qué te interesa y te paso la información exacta, sin rodeos.',
+    },
+    {
+      label: 'Institucional',
+      value:
+        'Hola {{nombre}}, le saluda el equipo de {{proyecto}}. Con gusto le compartimos el expediente completo y el calendario del titular.',
+    },
+  ],
+  followUp: [
+    {
+      label: 'Suave',
+      value:
+        'Hola {{nombre}}, ¿pudiste revisar lo que te envié? Si te sirve, te comparto el calendario del titular y las preguntas frecuentes.',
+    },
+    {
+      label: 'Concreto',
+      value:
+        'Hola {{nombre}}, retomo tu consulta. ¿Te mando el detalle por aquí o prefieres que lo veamos por WhatsApp?',
+    },
+    {
+      label: 'Pregunta abierta',
+      value:
+        'Hola {{nombre}}, ¿qué parte te gustaría revisar primero: el contrato, el calendario o la operación del inmueble?',
+    },
+  ],
+  closeWhatsApp: [
+    {
+      label: 'Puente',
+      value:
+        'Hola {{nombre}}, soy del equipo de {{proyecto}}. Te escribo para dar seguimiento a tu consulta. ¿Seguimos por aquí o prefieres que te llame?',
+    },
+    {
+      label: 'Sin presión',
+      value:
+        'Hola {{nombre}}, te dejo mi contacto directo del equipo de {{proyecto}}. Cuando quieras retomamos, sin compromiso.',
+    },
+    {
+      label: 'Con documento',
+      value:
+        'Hola {{nombre}}, del equipo de {{proyecto}}. Si ya revisaste el documento, puedo resolver dudas puntuales por aquí.',
+    },
+  ],
+  signature: [
+    { label: 'Equipo', value: 'Equipo de {{proyecto}}' },
+    { label: 'Personal', value: 'Hermes · Equipo de {{proyecto}}' },
+    { label: 'Marca', value: '{{proyecto}}' },
+  ],
+};
+
+export function suggestMessages(org: string | null | undefined): Record<MessageField, MessageSuggestion[]> {
+  // Las propuestas son las mismas; el nombre del proyecto se resuelve al
+  // renderizar, para que sirvan a cualquier tenant sin reescribirlas.
+  void org;
+  return MESSAGE_SUGGESTIONS;
+}
