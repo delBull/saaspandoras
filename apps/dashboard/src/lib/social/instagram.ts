@@ -571,10 +571,100 @@ export async function sendInstagramReply(input: {
 }
 
 /**
+ * Responde en público al comentario (visible bajo el post).
+ *
+ * Es el acuse de recibo: quien comentó ve que la cuenta le contestó, y el DM
+ * llega después. Si el tenant lo apaga o no hay credenciales, no se hace nada.
+ */
+export async function sendPublicCommentReply(input: {
+  apiBase: string;
+  accessToken: string;
+  commentId: string;
+  message: string;
+  timeoutMs?: number;
+}): Promise<void> {
+  const res = await fetch(`${input.apiBase}/${input.commentId}/replies`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${input.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ message: input.message }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(input.timeoutMs ?? 8000),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Instagram reply ${res.status}: ${body.slice(0, 180)}`);
+  }
+}
+
+/**
+ * Texto del acuse público. Configurable por tenant en
+ * `extra_config.community.commentReply` (`false` lo apaga). Sin configuración,
+ * se usa el mensaje de la marca.
+ */
+export async function resolveCommentReply(tenantSlug: string): Promise<string | null> {
+  const rows = await loadProjects();
+  const row = rows.find((item) => item.slug === String(tenantSlug || '').toLowerCase());
+  const configured = (row?.extraConfig as any)?.community?.commentReply;
+
+  if (configured === false) return null;
+  if (typeof configured === 'string' && configured.trim()) return configured.trim();
+  if (configured && typeof configured === 'object' && configured.enabled === false) return null;
+
+  const slug = String(tenantSlug || '').toLowerCase();
+  return slug === 'snarai'
+    ? '¡Gracias por escribir! Te acabo de enviar un mensaje directo. Si no lo ves, revisa «Solicitudes» en tu bandeja. — Equipo de S\'Narai'
+    : '¡Gracias por escribir! Te enviamos un mensaje directo en un momento.';
+}
+/**
+ * Acuse público del comentario: se responde bajo el post con un mensaje corto
+ * y se marca el evento para no repetirlo si Meta reentrega el webhook.
+ */
+async function ackCommentPublicly(
+  identity: InstagramIdentity,
+  event: InstagramEvent,
+): Promise<boolean> {
+  const claimKey = `${event.externalId}:reply`;
+  const ownerKey = identity.canonicalOrgId || identity.tenantSlug;
+
+  const claimed = await claimEvent({
+    canonicalOrgId: ownerKey,
+    externalId: claimKey,
+    kind: 'comment',
+  });
+  if (!claimed) return false;
+
+  const text = await resolveCommentReply(identity.tenantSlug);
+  if (!text) {
+    await finishEvent(claimKey, 'SKIPPED_DISABLED', 'acuse público desactivado');
+    return false;
+  }
+
+  const credentials = await resolveInstagramCredentials(identity);
+  if (!credentials) {
+    await finishEvent(claimKey, 'SKIPPED_NO_CREDENTIALS', 'sin token de Instagram');
+    return false;
+  }
+
+  try {
+    await sendPublicCommentReply({ ...credentials, commentId: event.externalId, message: text });
+    await finishEvent(claimKey, 'SENT', 'acuse público');
+    return true;
+  } catch (err: any) {
+    await finishEvent(claimKey, 'FAILED', err?.message);
+    return false;
+  }
+}
+
+/**
  * Procesa un evento: keyword → respuesta privada con el enlace de WhatsApp.
  *
- * No responde nada si el texto no trae la palabra clave: responder a todos los
- * comentarios convertiría la cuenta en spam y Meta lo penaliza.
+ * En comentarios se deja primero un **acuse público** (siempre), aunque el texto
+ * no traiga la palabra clave: quien comentó tiene que ver que le contestaron.
+ * El DM con el enlace sólo sale cuando la palabra clave está presente.
  */
 export async function handleInstagramEvent(input: {
   identity: InstagramIdentity;
@@ -584,6 +674,12 @@ export async function handleInstagramEvent(input: {
 
   const keyword = await resolveCommunityKeyword(identity.tenantSlug);
   const match = parseDmKeyword(event.text, keyword);
+
+  // Comentarios: acuse público siempre, antes de decidir si hay DM.
+  if (event.kind === 'comment') {
+    await ackCommentPublicly(identity, event);
+  }
+
   if (!match.matched) return 'SKIPPED_NO_KEYWORD';
 
   const ownerKey = identity.canonicalOrgId || identity.tenantSlug;

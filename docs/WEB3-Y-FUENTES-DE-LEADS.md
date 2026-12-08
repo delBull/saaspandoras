@@ -80,10 +80,12 @@ explícito; escribir a un prospecto institucional sigue siendo una decisión hum
 aprobada. Automatizar el envío a un ADV es la forma más rápida de quemar el
 dominio que acabamos de ordenar.
 
-## 6. Qué falta decidir
+## 6. Decisiones tomadas (8 dic 2026)
 
-1. ¿Farcaster ahora o después de que el correo esté corriendo? (recomiendo después:
-   primero cerrar el embudo actual).
-2. ¿Se suma la llave de Brave para búsqueda abierta, o se va con `targetUrls` +
-   ADV + AMEXCAP?
-3. ¿La cuenta de Farcaster usa la marca S'Narai o Pandora's?
+```text
+Farcaster        después, cuando el correo esté corriendo
+búsqueda        targetUrls + SEC ADV + AMEXCAP (sin llave de Brave por ahora)
+```
+
+Siguiente pieza de código: el colector `adv` (SEC Form ADV) reutilizando el
+contrato de `RawCandidate`; después `directory` (AMEXCAP + agendas).
