@@ -43,6 +43,11 @@ const DOOR_PATTERNS: Array<{ door: Door; re: RegExp }> = [
 const SOURCE_PATTERNS: Array<{ source: SourceType; re: RegExp }> = [
   { source: "press", re: /prensa|noticias|news|medios|comunicados?|press releases?/i },
   { source: "sec", re: /\bsec\b|edgar|8-?k|10-?k|filings?|regulatori/i },
+  { source: "adv", re: /form\s*adv|\badv\b|asesor(?:es)? de inversi[oó]n|investment advis|ria\b/i },
+  {
+    source: "directory",
+    re: /directorio|amexcap|agenda|ponentes|speakers|conferencistas|miembros|asociaci[oó]n|gremio/i,
+  },
   { source: "corporate", re: /sitios? web|p[aá]ginas? oficiales|webs? corporativ|portafolios?/i },
   { source: "search", re: /busca(r)? en (la )?web|google|b[uú]squeda web|search/i },
 ];

@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/content-draft",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/prospects",
+      "schedule": "30 14 * * *"
     }
   ]
 }

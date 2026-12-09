@@ -1,0 +1,137 @@
+import { WebExtractTool } from "@saasfly/hermes-core";
+import { decodeEntities, politeFetch, RobotsBlockedError } from "../http";
+import type { JobSpec, RawCandidate, SourceResult } from "../types";
+
+/**
+ * Fuente `directory` — directorios de asociaciones y agendas de conferencias
+ * (p. ej. AMEXCAP, gremios de capital privado, listas de ponentes).
+ *
+ * Se recolecta exactamente lo que el operador declara en `targetUrls` (máximo 8)
+ * y, como `corporate`, se siguen hasta 2 páginas del mismo host cuyo patrón sea
+ * de directorio/ponentes/equipo. Todo pasa por `robots.txt` y rate limit de
+ * 1 req/s; si una página falla se anota el motivo, nunca se simula contenido.
+ */
+
+const DIRECTORY_RE =
+  /(directorio|directory|miembros|members|asociados|affiliates|ponentes|speakers|conferencistas|panelist|panelistas|agenda|programa|equipo|team|staff|leadership|advisors|advisers|consejo|comit[eé]|board|nosotros|qui[eé]nes-somos|who-we-are)/i;
+
+/** Nunca se sigue lo que no aporta personas: blog, prensa, empleo, legales. */
+const EXCLUDE_RE =
+  /(blog|noticias|news|prensa|press|comunicados|careers|empleo|jobs|vacantes|login|sign-?in|registro|privacy|privacidad|terminos|t[eé]rminos|cookies|aviso-de-privacidad)/i;
+
+const MAX_TARGETS = 8;
+const MAX_FOLLOW_PER_SITE = 2;
+const MAX_TEXT = 24_000;
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function sameHost(a: string, b: string): boolean {
+  const hostA = hostOf(a);
+  const hostB = hostOf(b);
+  return Boolean(hostA) && hostA === hostB;
+}
+
+/** Descarta anclas, correo y javascript que no son páginas de directorio. */
+function usableLink(link: string, base: string): string | null {
+  try {
+    const url = new URL(link, base);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!sameHost(url.toString(), base)) return null;
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPage(url: string): Promise<{ title: string; text: string; links: string[] }> {
+  const response = await politeFetch(url, {
+    accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const html = await response.text();
+  const extracted = WebExtractTool.parseHtml(html, url);
+  return {
+    title: decodeEntities(extracted.title),
+    text: extracted.text.slice(0, MAX_TEXT),
+    links: extracted.links,
+  };
+}
+
+export async function collectDirectory(spec: JobSpec, limit: number): Promise<SourceResult> {
+  const started = Date.now();
+  const warnings: string[] = [];
+  const candidates: RawCandidate[] = [];
+  const visited = new Set<string>();
+
+  const targets = spec.targetUrls.slice(0, MAX_TARGETS);
+  if (targets.length === 0) {
+    return {
+      source: "directory",
+      candidates: [],
+      warning: "sin targets: agrega al menos una URL de directorio o agenda",
+      ms: 0,
+    };
+  }
+
+  const push = (url: string, title: string, text: string): void => {
+    candidates.push({
+      sourceType: "directory",
+      sourceUrl: url,
+      sourceTitle: title || null,
+      publisher: hostOf(url) || null,
+      text,
+      note: "directorio/agenda pública: verificar la persona en la fuente antes de contactar",
+    });
+  };
+
+  for (const target of targets) {
+    if (candidates.length >= limit) break;
+    if (visited.has(target)) continue;
+    visited.add(target);
+
+    let followUrls: string[] = [];
+    try {
+      const page = await fetchPage(target);
+      push(target, page.title, page.text);
+      followUrls = page.links
+        .map((link) => usableLink(link, target))
+        .filter((link): link is string => Boolean(link))
+        .filter((link) => link !== target && !visited.has(link))
+        .filter((link) => DIRECTORY_RE.test(link) && !EXCLUDE_RE.test(link))
+        .slice(0, MAX_FOLLOW_PER_SITE);
+    } catch (error) {
+      const message =
+        error instanceof RobotsBlockedError ? error.message : (error as Error).message ?? "error";
+      warnings.push(`${target}: ${message}`);
+      continue;
+    }
+
+    for (const follow of followUrls) {
+      if (candidates.length >= limit) break;
+      if (visited.has(follow)) continue;
+      visited.add(follow);
+      try {
+        const page = await fetchPage(follow);
+        push(follow, page.title, page.text);
+      } catch (error) {
+        const message =
+          error instanceof RobotsBlockedError ? error.message : (error as Error).message ?? "error";
+        warnings.push(`${follow}: ${message}`);
+      }
+    }
+  }
+
+  return {
+    source: "directory",
+    candidates,
+    warning: warnings.length ? warnings.join(" · ") : undefined,
+    ms: Date.now() - started,
+  };
+}

@@ -221,7 +221,9 @@ async function llmExtract(input: {
 
 const BASE_SCORE: Record<SourceType, number> = {
   corporate: 45,
+  adv: 42,
   sec: 40,
+  directory: 35,
   press: 28,
   search: 25,
 };
@@ -283,7 +285,9 @@ export async function extractCandidate(args: ExtractArgs): Promise<ExtractedCand
   const personName = llm?.personName ?? regex.personName;
   const role = llm?.role ?? regex.role;
   const company =
-    llm?.company ?? (candidate.sourceType === "sec" ? candidate.publisher ?? null : null);
+    llm?.company ??
+    candidate.company ??
+    (candidate.sourceType === "sec" ? candidate.publisher ?? null : null);
   const email = llm?.email ?? regexEmail;
   const door = llm?.door ?? inferDoor(text, spec.doors);
 

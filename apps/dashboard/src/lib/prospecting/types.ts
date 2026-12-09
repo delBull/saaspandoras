@@ -16,7 +16,14 @@ export const DOORS = [
 ] as const;
 export type Door = (typeof DOORS)[number];
 
-export const SOURCE_TYPES = ["press", "corporate", "sec", "search"] as const;
+export const SOURCE_TYPES = [
+  "press",
+  "corporate",
+  "sec",
+  "adv",
+  "directory",
+  "search",
+] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
 export const SCHEDULES = ["MANUAL", "HOURLY", "DAILY", "WEEKLY"] as const;
@@ -79,6 +86,12 @@ export interface RawCandidate {
   sourceUrl: string;
   sourceTitle: string | null;
   publisher?: string | null;
+  /**
+   * Empresa cuando la fuente la publica como campo propio y no debe confundirse
+   * con `publisher` (p. ej. un feed regulatorio cuyo editor es la SEC).
+   * Sólo se usa si el extractor no obtiene una empresa del texto.
+   */
+  company?: string | null;
   /** ISO date si la fuente la publica. */
   publishedAt?: string | null;
   /** Texto ya limpio (puede venir vacío: hay fuentes que sólo permiten titular). */
