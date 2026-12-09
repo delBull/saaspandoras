@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import OpenAI from "openai";
+import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
 import type { Door, ExtractedCandidate, JobSpec, RawCandidate, SourceType } from "./types";
 import { DOORS } from "./types";
 
@@ -114,21 +114,9 @@ interface LlmExtract {
   discarded: string[];
 }
 
-let cachedClient: OpenAI | null = null;
-function llmClient(): OpenAI | null {
-  if (!process.env.OPENAI_API_KEY) return null;
-  if (!cachedClient) {
-    cachedClient = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      timeout: 20000,
-      maxRetries: 1,
-    });
-  }
-  return cachedClient;
-}
-
 export function llmAvailable(): boolean {
-  return Boolean(process.env.OPENAI_API_KEY);
+  // El ecosistema razona con Ollama Cloud; no hay respaldo a OpenAI.
+  return Boolean(ollamaConfig());
 }
 
 async function llmExtract(input: {
@@ -137,13 +125,9 @@ async function llmExtract(input: {
   url: string;
   query: string;
   doors: Door[];
+  org?: string;
 }): Promise<LlmExtract | null> {
-  const client = llmClient();
-  if (!client) return null;
-
-  // Modelo explícito: NO se hereda `HERMES_COGNITIVE_MODEL`, que apunta a otro
-  // proveedor (Ollama Cloud) y hace que el cliente de OpenAI devuelva 404.
-  const model = process.env.PROSPECTING_MODEL ?? "gpt-4o-mini";
+  if (!ollamaConfig(input.org)) return null;
   const system = [
     "Eres un extractor de datos de prospección B2B. Devuelves sólo JSON válido.",
     "Reglas absolutas:",
@@ -164,17 +148,16 @@ async function llmExtract(input: {
   ].join("\n");
 
   try {
-    const response = await client.chat.completions.create({
-      model,
+    const rawResponse = await ollamaChat({
+      org: input.org,
+      system,
+      user,
       temperature: 0,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
+      json: true,
+      timeoutMs: 25_000,
     });
-    const raw = response.choices[0]?.message?.content ?? "{}";
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!rawResponse) return null;
+    const parsed = JSON.parse(stripJsonFences(rawResponse)) as Record<string, unknown>;
     const text = normalizeForMatch(input.text);
     const discarded: string[] = [];
 
@@ -266,6 +249,8 @@ function scoreCandidate(params: {
 export interface ExtractArgs {
   candidate: RawCandidate;
   spec: JobSpec;
+  /** Organización dueña del job: decide la llave de Ollama. */
+  org?: string;
   /** Fecha de referencia para "frescura". */
   now?: Date;
 }
@@ -290,6 +275,7 @@ export async function extractCandidate(args: ExtractArgs): Promise<ExtractedCand
     url: candidate.sourceUrl,
     query: spec.query,
     doors: spec.doors,
+    org: args.org,
   }) : null;
   if (llm?.discarded.length) evidence.push(...llm.discarded);
 

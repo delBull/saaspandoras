@@ -174,7 +174,7 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
         continue;
       }
 
-      const extracted = await extractCandidate({ candidate, spec, now });
+      const extracted = await extractCandidate({ candidate, spec, now, org: args.orgId });
       extractedCount += 1;
 
       if (spec.rules.requireEmail && !extracted.email) {

@@ -1,6 +1,6 @@
-import OpenAI from "openai";
 import postgres from "postgres";
 import { ensureXPosts } from "@/lib/content/x-publisher";
+import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
 import { FORBIDDEN_TERMS, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 
@@ -41,11 +41,6 @@ function sql() {
     client = postgres(url, { ssl: "require", max: 2, idle_timeout: 20 });
   }
   return client;
-}
-
-function llm(): OpenAI | null {
-  if (!process.env.OPENAI_API_KEY) return null;
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 1 });
 }
 
 function violated(text: string): string | null {
@@ -105,9 +100,9 @@ export async function generateXDrafts(input: {
     return summary;
   }
 
-  const model = llm();
-  if (!model) {
-    summary.reason = "NOT_CONFIGURED: falta OPENAI_API_KEY";
+  if (!ollamaConfig(org)) {
+    summary.reason =
+      "NOT_CONFIGURED: falta OLLAMA_BASE_URL / OLLAMA_API_KEY / OLLAMA_MODEL (no hay respaldo a OpenAI)";
     return summary;
   }
 
@@ -156,19 +151,19 @@ export async function generateXDrafts(input: {
     if (summary.generated >= wanted) break;
 
     try {
-      const response = await model.chat.completions.create({
-        // Modelo explícito, nunca `HERMES_COGNITIVE_MODEL` (otro proveedor).
-        model: process.env.CONTENT_DRAFT_MODEL ?? process.env.PROSPECTING_MODEL ?? "gpt-4o-mini",
+      const raw = await ollamaChat({
+        org,
+        system: systemPrompt(candidate.topic),
+        user: userPrompt(candidate.topic, igContext),
         temperature: 0.4,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: systemPrompt(candidate.topic) },
-          { role: "user", content: userPrompt(candidate.topic, igContext) },
-        ],
+        json: true,
+        timeoutMs: 45_000,
       });
-
-      const raw = response.choices[0]?.message?.content ?? "{}";
-      const parsed = JSON.parse(raw) as { text?: unknown; format?: unknown };
+      if (!raw) {
+        summary.rejected++;
+        continue;
+      }
+      const parsed = JSON.parse(stripJsonFences(raw)) as { text?: unknown; format?: unknown };
       const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
       const requestedFormat = String(parsed.format ?? "").toLowerCase();
       const format = (FORMATS as string[]).includes(requestedFormat)
