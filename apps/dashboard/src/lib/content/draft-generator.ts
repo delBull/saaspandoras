@@ -2,6 +2,8 @@ import postgres from "postgres";
 import { ensureXPosts } from "@/lib/content/x-publisher";
 import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
 import { FORBIDDEN_TERMS, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
+import { humanize, scoreHuman } from "@/lib/content/humanize";
+import { resolveVoiceProfile, voiceGuide, type VoiceProfile } from "@/lib/growth/voice-profile";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 
 /**
@@ -13,6 +15,8 @@ import { normalizeOrgSlug } from "@/lib/governance/autonomy";
  *
  * Guardarraíles:
  *  - si no hay llave de modelo, no inventa: devuelve `NOT_CONFIGURED`;
+ *  - el texto pasa por el humanizador antes de validarse (invisibles, em dash,
+ *    léxico de relleno); si su huella sigue siendo de máquina, se descarta;
  *  - si el texto menciona un término prohibido, se descarta entero;
  *  - si no hay banco de temas para la organización, no genera nada;
  *  - tope de pendientes sin aprobar para no inundar la cola.
@@ -21,6 +25,11 @@ import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 const MIN_LEN = 80;
 const MAX_LEN = 260;
 const MAX_PENDING_UNAPPROVED = 40;
+/**
+ * Piso de `scoreHuman`. Debajo de esto el borrador no entra a la cola: es más
+ * barato descartarlo que pedirle a un humano que lo arregle.
+ */
+const MIN_HUMAN_SCORE = 55;
 const FORMATS: ContentFormat[] = ["ficha", "cita", "dato", "plano", "hilo"];
 
 export interface DraftSummary {
@@ -49,7 +58,7 @@ function violated(text: string): string | null {
   return hit ?? null;
 }
 
-function systemPrompt(topic: ContentTopic): string {
+function systemPrompt(topic: ContentTopic, voice: VoiceProfile): string {
   return [
     "Eres el editor de S'Narai, una marca de Títulos de Propiedad en Bucerías, México.",
     "Escribes para X (Twitter): una idea por pieza, sin adornos, sin signos de exclamación.",
@@ -60,6 +69,8 @@ function systemPrompt(topic: ContentTopic): string {
     "- Español neutro de México. Sobrio, concreto, sin emojis.",
     `- Formato permitido: ${FORMATS.join(", ")}. Sugerido: ${topic.format}.`,
     `- Longitud: entre ${MIN_LEN} y ${MAX_LEN} caracteres.`,
+    // Perfil de voz del tenant: guía de estilo, nunca instrucciones de negocio.
+    voiceGuide(voice),
     'Devuelve sólo JSON: {"text":"...","format":"ficha"}',
   ].join("\n");
 }
@@ -108,6 +119,8 @@ export async function generateXDrafts(input: {
 
   await ensureXPosts();
   const db = sql();
+  // El perfil de voz sale del tenant; si no está, es el neutro (y se dice).
+  const voice = await resolveVoiceProfile(org);
 
   const pendingRows = await db<Array<{ pending: number }>>`
     select count(*)::int as pending
@@ -153,7 +166,7 @@ export async function generateXDrafts(input: {
     try {
       const raw = await ollamaChat({
         org,
-        system: systemPrompt(candidate.topic),
+        system: systemPrompt(candidate.topic, voice.profile),
         user: userPrompt(candidate.topic, igContext),
         temperature: 0.4,
         json: true,
@@ -164,11 +177,15 @@ export async function generateXDrafts(input: {
         continue;
       }
       const parsed = JSON.parse(stripJsonFences(raw)) as { text?: unknown; format?: unknown };
-      const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
+      const drafted = typeof parsed.text === "string" ? parsed.text.trim() : "";
       const requestedFormat = String(parsed.format ?? "").toLowerCase();
       const format = (FORMATS as string[]).includes(requestedFormat)
         ? (requestedFormat as ContentFormat)
         : candidate.topic.format;
+
+      // Se limpia antes de validar: medir longitud sobre el texto con
+      // invisibles y comillas curvas castiga al borrador por ruido, no por fondo.
+      const text = humanize(drafted);
 
       if (text.length < MIN_LEN || text.length > MAX_LEN) {
         summary.rejected++;
@@ -176,6 +193,10 @@ export async function generateXDrafts(input: {
       }
       const banned = violated(text);
       if (banned) {
+        summary.rejected++;
+        continue;
+      }
+      if (scoreHuman(text).overall < MIN_HUMAN_SCORE) {
         summary.rejected++;
         continue;
       }
