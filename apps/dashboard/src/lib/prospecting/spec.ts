@@ -4,6 +4,7 @@ import {
   SCHEDULES,
   SOURCE_TYPES,
   type Door,
+  type IssuerException,
   type JobSpec,
   type ProspectRules,
   type Schedule,
@@ -84,6 +85,9 @@ function normalizeRules(value: unknown): ProspectRules {
     ),
     excludeKeywords: asStringList(raw.excludeKeywords, 30, 60),
     sourceRelevance: asSourceRelevance(raw.sourceRelevance),
+    targetDoors: asTargetDoors(raw.targetDoors),
+    issuerAllowlist: asIssuerExceptions(raw.issuerAllowlist),
+    issuerBlocklist: asIssuerExceptions(raw.issuerBlocklist),
   };
 }
 
@@ -95,6 +99,45 @@ function asSourceRelevance(value: unknown): Partial<Record<SourceType, string[]>
     if (!(SOURCE_TYPES as readonly string[]).includes(key)) continue;
     const parsed = asStringList(terms, 20, 80);
     if (parsed.length > 0) out[key as SourceType] = parsed;
+  }
+  return out;
+}
+
+/**
+ * `{ "https://evento/agenda": "CONSOLIDATOR" }` saneado.
+ *
+ * La clave tiene que ser una URL http(s) y el valor una puerta del catálogo; lo
+ * que no cumpla se descarta en silencio (el job sigue siendo válido).
+ */
+function asTargetDoors(value: unknown): Record<string, Door> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, Door> = {};
+  for (const [key, door] of Object.entries(value as Record<string, unknown>)) {
+    const url = safeUrl(key);
+    if (!url) continue;
+    if (typeof door !== "string" || !(DOORS as readonly string[]).includes(door)) continue;
+    out[url] = door as Door;
+  }
+  return out;
+}
+
+/** Lista blanca / exclusiones por emisor: `match` y `reason` son obligatorios. */
+function asIssuerExceptions(value: unknown): IssuerException[] {
+  if (!Array.isArray(value)) return [];
+  const out: IssuerException[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as Record<string, unknown>;
+    const match = asString(raw.match, 120);
+    const reason = asString(raw.reason, 300);
+    if (!match || !reason) continue;
+    if (out.some((entry) => entry.match.toLowerCase() === match.toLowerCase())) continue;
+    const door =
+      typeof raw.door === "string" && (DOORS as readonly string[]).includes(raw.door)
+        ? (raw.door as Door)
+        : undefined;
+    out.push(door ? { match, reason, door } : { match, reason });
+    if (out.length >= 50) break;
   }
   return out;
 }
@@ -148,6 +191,16 @@ export function describeSpec(spec: JobSpec): string[] {
   const scoped = Object.entries(spec.rules.sourceRelevance ?? {});
   for (const [source, terms] of scoped) {
     if (terms.length) notes.push(`Relevancia en ${source}: ${terms.join(" · ")}`);
+  }
+  const declaredDoors = Object.entries(spec.rules.targetDoors ?? {});
+  for (const [url, door] of declaredDoors) {
+    notes.push(`Puerta declarada para ${url}: ${door}`);
+  }
+  for (const entry of spec.rules.issuerAllowlist ?? []) {
+    notes.push(`Lista blanca: ${entry.match} — ${entry.reason}`);
+  }
+  for (const entry of spec.rules.issuerBlocklist ?? []) {
+    notes.push(`Excluido: ${entry.match} — ${entry.reason}`);
   }
   return notes;
 }

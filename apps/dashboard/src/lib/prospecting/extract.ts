@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
+import { resolveDoor } from "./doors";
 import type { Door, ExtractedCandidate, JobSpec, RawCandidate, SourceType } from "./types";
 import { DOORS } from "./types";
 
@@ -49,7 +50,7 @@ const PERSON_ROLE_RE = new RegExp(
 );
 
 /**
- * Puertas inferidas del texto, con dos reglas duras:
+ * Pista de puerta a partir del texto, con dos reglas duras:
  *
  *  1. **Palabra completa**: nunca la raíz suelta. `consolidat` marcaba
  *     CONSOLIDATOR a cualquier estado financiero que dijera «consolidated»
@@ -58,7 +59,10 @@ const PERSON_ROLE_RE = new RegExp(
  *  2. **Contexto de negocio**: la palabra debe ir acompañada del objeto del
  *     negocio (`hotel consolidator`, `consolidation of hotels`, `roll-up`…).
  *
- * El orden importa: gana la primera puerta que tenga evidencia. Por eso lo más
+ * Es una **pista**, no la autoridad: sólo se usa en fuentes que no pueden saber
+ * la puerta por sí mismas (`sec`, `press`, `corporate`, `search`). `adv`, `formd`
+ * y `directory` la asignan por su semántica en `doors.ts` y el texto no la
+ * cambia. El orden importa: gana la primera puerta con evidencia, por eso lo más
  * específico (patrimonio familiar) va antes que lo genérico (asesor).
  */
 const DOOR_HINTS: Array<{ door: Door; re: RegExp }> = [
@@ -334,7 +338,18 @@ export async function extractCandidate(args: ExtractArgs): Promise<ExtractedCand
     candidate.company ??
     (candidate.sourceType === "sec" ? candidate.publisher ?? null : null);
   const email = llm?.email ?? regexEmail;
-  const door = llm?.door ?? inferDoor(text, spec.doors);
+  // La puerta la decide la fuente. El texto (y el modelo) sólo aportan evidencia
+  // cuando la fuente no puede saberla; ver `SOURCE_DOOR_AUTHORITY` en `doors.ts`.
+  const resolved = resolveDoor({
+    candidate,
+    evidenceDoor: llm?.door ?? inferDoor(text, spec.doors),
+  });
+  const { door, basis: doorBasis } = resolved;
+  if (candidate.doorBasis) {
+    evidence.push(`puerta ${door ?? "sin puerta"} por la fuente (${candidate.doorBasis})`);
+  } else if (doorBasis === "TEXT_EVIDENCE") {
+    evidence.push(`puerta ${door} por mención literal en el texto (evidencia, no autoridad)`);
+  }
 
   let fresh = true;
   if (candidate.publishedAt && spec.rules.maxAgeDays > 0) {
@@ -364,6 +379,7 @@ export async function extractCandidate(args: ExtractArgs): Promise<ExtractedCand
     role,
     email,
     door,
+    doorBasis,
     confidence,
     extraction: llm ? "llm" : fromFeedOnly ? "feed" : "regex",
     evidence,

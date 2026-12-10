@@ -37,6 +37,7 @@ import {
   ClipboardList,
   GraduationCap,
   Activity,
+  MailCheck,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -144,6 +145,20 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       icon: Sparkles,
       active: currentTab === 'marketing',
       allowedRoles: ['SUPER_ADMIN', 'ADMIN_MARKETING', 'MARKETING', 'ADMIN'] as PlatformRole[],
+    },
+    {
+      id: 'outreach',
+      label: 'Contacto (un clic)',
+      href: '/admin/outreach',
+      icon: MailCheck,
+      active: pathname.startsWith('/admin/outreach'),
+      allowedRoles: [
+        'SUPER_ADMIN',
+        'ADMIN',
+        'ADMIN_OPERATIONS',
+        'ADMIN_MARKETING',
+        'MARKETING',
+      ] as PlatformRole[],
     },
     {
       id: 'growth',

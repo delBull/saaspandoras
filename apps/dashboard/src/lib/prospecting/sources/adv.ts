@@ -1,4 +1,5 @@
 import { gunzipSync } from "node:zlib";
+import { advDoor } from "../doors";
 import { politeFetch } from "../http";
 import { matchesRelevanceTerms, relevanceTerms } from "../spec";
 import type { JobSpec, RawCandidate, SourceResult } from "../types";
@@ -232,6 +233,10 @@ interface XmlFirm {
   firmType: string;
   status: string;
   location: string;
+  /** `Cntry` de `<MainAddr>`: decide la puerta, no el texto. */
+  country: string;
+  /** `State` de `<MainAddr>`. */
+  state: string;
   phone: string;
   website: string;
   filingDate: string;
@@ -284,6 +289,8 @@ function parseXmlFirms(xml: string, maxFirms: number): { firms: XmlFirm[]; scann
       location: [attr(address, "City"), attr(address, "State"), attr(address, "Cntry")]
         .filter(Boolean)
         .join(", "),
+      country: attr(address, "Cntry"),
+      state: attr(address, "State"),
       phone: attr(address, "PhNb"),
       website: textTag(block, "WebAddr"),
       filingDate: attr(filing, "Dt"),
@@ -307,6 +314,10 @@ interface AdvFields {
   firmType?: string;
   status?: string;
   location?: string;
+  /** País de la oficina principal tal como lo publica el feed. */
+  country?: string;
+  /** Estado/provincia de la oficina principal (`TX`, `MX`…). */
+  state?: string;
   website?: string;
   phone?: string;
   personName?: string;
@@ -360,6 +371,11 @@ function toCandidate(fields: AdvFields): RawCandidate {
 
   // URL del registro público sólo si el CRD permite construirla sin adivinar.
   const registry = /^\d{1,7}$/.test(fields.crd ?? "");
+  // La puerta la decide el **domicilio**, no el texto: un asesor con oficina
+  // principal en México o LATAM es oficina de familia (MX_FAMILY); fuera de esa
+  // región es capital paciente. Sin país determinable no se supone México: la
+  // fila entra sin puerta y el motivo queda escrito.
+  const door = advDoor({ country: fields.country, state: fields.state });
   return {
     sourceType: "adv",
     sourceUrl: registry ? `${ADVISER_PROFILE_URL}/${fields.crd}` : fields.fallbackUrl,
@@ -368,6 +384,8 @@ function toCandidate(fields: AdvFields): RawCandidate {
     company,
     publishedAt: fields.publishedAt,
     text,
+    door: door.door,
+    doorBasis: door.basis,
     note: registry
       ? "registro Form ADV: sin persona ni correo salvo que el feed los publique"
       : "fila de feed ADV sin CRD numérico: la URL apunta a la procedencia, no al registro",
@@ -586,6 +604,8 @@ export async function collectAdv(
           firmType: firm.firmType,
           status: firm.status,
           location: firm.location,
+          country: firm.country,
+          state: firm.state,
           website: firm.website,
           phone: firm.phone,
           publishedAt: isoDate(firm.filingDate),
@@ -677,6 +697,8 @@ export async function collectAdv(
         firmType: cell(row, columns.firmType),
         status: cell(row, columns.status),
         phone: cell(row, columns.phone),
+        country: cell(row, columns.country),
+        state: cell(row, columns.state),
         location: [cell(row, columns.city), cell(row, columns.state), cell(row, columns.country)]
           .filter(Boolean)
           .join(", "),

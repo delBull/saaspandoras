@@ -16,6 +16,39 @@ export const DOORS = [
 ] as const;
 export type Door = (typeof DOORS)[number];
 
+/**
+ * De dónde salió la puerta de una fila.
+ *
+ * La regla del módulo es que la **fuente manda**: la puerta se asigna por la
+ * semántica de la fuente (`adv` = asesor registrado, `formd` = emisor
+ * levantando capital, `directory` = agenda de un evento) y no por palabras del
+ * texto. `TEXT_EVIDENCE` queda reservado a menciones literales y nunca sustituye
+ * a lo que la fuente declara.
+ */
+export const DOOR_BASES = [
+  /** `adv`: la oficina principal está en México o LATAM. */
+  "SOURCE_ADDRESS_MX",
+  /** `adv`: la oficina principal está fuera de México y LATAM. */
+  "SOURCE_ADDRESS_OTHER",
+  /** `adv`: el feed no publica país determinable; no se supone México. */
+  "SOURCE_ADDRESS_UNKNOWN",
+  /** `formd`: emisor que acaba de abrir una oferta privada de capital. */
+  "SOURCE_FUNDRAISING",
+  /** `directory`: puerta que el job declara para ese evento/directorio. */
+  "SOURCE_EVENT_DECLARED",
+  /** La fuente asigna puerta por su semántica, sin base más específica. */
+  "SOURCE_SEMANTICS",
+  /** Excepción por emisor declarada en el job (lista blanca con puerta). */
+  "JOB_ISSUER_RULE",
+  /** La fuente no asigna puerta a esta fila (y no se infiere del texto). */
+  "SOURCE_NO_DOOR",
+  /** Mención literal en el texto: pista, nunca autoridad de la fuente. */
+  "TEXT_EVIDENCE",
+  /** Sin evidencia de ningún tipo. */
+  "NONE",
+] as const;
+export type DoorBasis = (typeof DOOR_BASES)[number];
+
 export const SOURCE_TYPES = [
   "press",
   "corporate",
@@ -54,6 +87,26 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const PROSPECT_STATUSES = ["NEW", "APPROVED", "REJECTED", "CONTACTED"] as const;
 export type ProspectStatus = (typeof PROSPECT_STATUSES)[number];
 
+/** Excepción por emisor declarada en el job (lista blanca o exclusión). */
+export interface IssuerException {
+  /**
+   * Fragmento del nombre del emisor. Se compara sin acentos, sin mayúsculas y
+   * por palabra completa: `"diamondrock"` coincide con «DiamondRock Hospitality
+   * Co» y no con «Diamondrockville».
+   */
+  match: string;
+  /** Motivo, obligatorio y visible: se copia a la evidencia de la fila. */
+  reason: string;
+  /**
+   * Puerta que el operador declara para ese emisor, opcional.
+   *
+   * Es la vía declarada para que un emisor entre con puerta sin depender de una
+   * mención literal en el texto (útil en `sec`, donde el 8-K nunca la dirá). Sólo
+   * se aplica si la fuente no asignó ninguna: la semántica de la fuente manda.
+   */
+  door?: Door;
+}
+
 /** Reglas duras del job: qué entra y qué se descarta. */
 export interface ProspectRules {
   /** Confianza mínima (0–100). */
@@ -78,6 +131,24 @@ export interface ProspectRules {
    * Ejemplo: `{ adv: ["family office", "family wealth", "private capital"] }`.
    */
   sourceRelevance: Partial<Record<SourceType, string[]>>;
+  /**
+   * Puerta que el operador declara para un evento o directorio concreto:
+   * `{ "https://www.alisconference.com/program": "CONSOLIDATOR" }`.
+   *
+   * Sólo aplica a la fuente `directory`. Si el evento no está declarado, sus
+   * filas entran sin puerta (`null`): la agenda de un congreso mezcla asesores,
+   * operadores y compradores, y adivinarla por el texto era exactamente el error
+   * que este campo cierra.
+   */
+  targetDoors: Record<string, Door>;
+  /**
+   * Lista blanca de emisores que sí entran aunque la regla general del encargo
+   * los excluya (p. ej. un REIT hotelero cotizado con mandato de compra). La
+   * excepción la declara el operador en el job, con motivo, y queda auditable.
+   */
+  issuerAllowlist: IssuerException[];
+  /** Exclusiones declaradas por el operador; el motivo se copia a `reject_reason`. */
+  issuerBlocklist: IssuerException[];
 }
 
 /** Job normalizado. Es el contrato que consume el runner. */
@@ -100,6 +171,9 @@ export const DEFAULT_RULES: ProspectRules = {
   excludeDomains: ["linkedin.com", "facebook.com", "instagram.com", "twitter.com", "x.com"],
   excludeKeywords: [],
   sourceRelevance: {},
+  targetDoors: {},
+  issuerAllowlist: [],
+  issuerBlocklist: [],
 };
 
 export const DEFAULT_SPEC: JobSpec = {
@@ -130,6 +204,18 @@ export interface RawCandidate {
   text?: string;
   /** Nota de por qué no hay texto (p. ej. "feed sin cuerpo"). */
   note?: string;
+  /**
+   * Puerta que asigna **la fuente por su semántica**, no el texto.
+   *
+   *  - `door` ausente (`undefined`): la fuente no opina y el texto puede aportar
+   *    evidencia literal (sólo en fuentes de tipo `EVIDENCE`, ver `doors.ts`).
+   *  - `door: null`: la fuente declara que esa fila no tiene puerta y **no** se
+   *    infiere ninguna del texto.
+   *  - `door: "MX_FAMILY"`: la fuente la determina por un hecho propio
+   *    (domicilio, tipo de registro, evento declarado en el job).
+   */
+  door?: Door | null;
+  doorBasis?: DoorBasis;
 }
 
 /** Resultado de extracción sobre un candidato. */
@@ -139,6 +225,8 @@ export interface ExtractedCandidate {
   role: string | null;
   email: string | null;
   door: Door | null;
+  /** Quién decidió la puerta: la fuente o una mención literal del texto. */
+  doorBasis: DoorBasis;
   confidence: number;
   extraction: "llm" | "regex" | "feed";
   evidence: string[];

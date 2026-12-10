@@ -486,3 +486,159 @@ correo: buscar en la fuente».
 | Los 2 objetivos sin correo | `BLOCKED` hasta el paso de §6.1 |
 | Corregir `door` y limpiar las filas de §6.3 | `SPECIFICATION ONLY` |
 | Descripción del activo más allá de la landing | `BLOCKED` (falta autorización escrita del dueño) |
+
+---
+
+## 7. Compradores hoteleros cotizados · DiamondRock y Sunstone
+
+> **Estado: preparación. Nada enviado, nada aprobado, nada en cola.**
+> Añadido el 10 dic 2026. Las dos filas siguen en `NEW`: no hay buzón del
+> destinatario localizable en su fuente. La excepción está declarada **en el job**
+> (`rules.issuerAllowlist`), no en el criterio global de §3, que no se tocó.
+
+### 7.1 Por qué entran ahora y Braemar no
+
+La regla del encargo excluye REIT cotizados (§3.4). El dueño abrió una excepción
+por escrito en los dos jobs del pod `village` (`8971c582` y `ddc3bc15`), con
+motivo y puerta declarada:
+
+| Emisor | Decisión declarada en el job | Motivo |
+| --- | --- | --- |
+| `DiamondRock` | lista blanca · puerta `CONSOLIDATOR` | comprador hotelero con mandato activo |
+| `Sunstone` | lista blanca · puerta `CONSOLIDATOR` | comprador hotelero con mandato activo |
+| `Braemar` | exclusión · `REJECTED` | proceso de venta en curso: excluida del primer contacto hasta que cierre la operación |
+
+Braemar tenía el correo más valioso del lote anterior (`jcoe@ashfordinc.com`,
+verificado en su comunicado del 26 oct 2026). Ese correo **no se usa**: la fila
+quedó `REJECTED` con el motivo escrito. El «proceso de venta en curso» es la
+razón declarada por el dueño; en los dos comunicados de Braemar que están en la
+base (`tm2628258d1_ex99-1.htm` del 26 oct 2026 y `ex991portfolioupdatepressr.htm`
+del 8 oct 2026) lo que consta es una campaña con accionistas, un acuerdo
+definitivo para vender el Four Seasons Resort Scottsdale por USD 372 M y la
+transición a REIT autogestionada. No hay en esas fuentes un anuncio de venta de
+la compañía: por eso el motivo se registra como **decisión del operador**, no
+como hecho verificado.
+
+### 7.2 Las dos filas
+
+| Emisor | Persona | Puerta | Correo | Estado | Conf. | `source_url` |
+| --- | --- | --- | --- | --- | --: | --- |
+| DiamondRock Hospitality Co (NYSE: DRH) | falta | `CONSOLIDATOR` | falta | `NEW` | 51 | `sec.gov/Archives/edgar/data/1298946/000129894626000041/september2026finalinvest.htm` |
+| Sunstone Hotel Investors, Inc. (NYSE: SHO) | falta | `CONSOLIDATOR` | falta | `NEW` | 35 | `sec.gov/Archives/edgar/data/1295810/000129581026000011/sho-ex99_1.htm` |
+
+Las dos filas están en jobs distintos: DiamondRock en `ddc3bc15` y Sunstone en
+`8971c582`. La puerta se la asignó la lista blanca del job, no el texto del 8-K
+(§7.5).
+
+### 7.3 Mensaje base · DiamondRock Hospitality Co (inglés, 112 palabras)
+
+**Asunto:** Single-asset resort, Pacific Mexico — owner direct
+
+**Hecho verificado, de su propia presentación (`source_url`):** la presentación
+de inversionistas de septiembre de 2026 describe el portafolio como «34
+properties», 9,400 habitaciones y 26 mercados, y presenta el reciclaje de capital
+junto con las adquisiciones como vía de creación de valor.
+
+> Hello {name},
+>
+> Your September 2026 investor presentation lists DiamondRock at 34 properties,
+> 9,400 rooms and 26 markets, and sets capital recycling alongside acquisition as
+> the way you create value. We represent the owner of a hospitality asset in
+> operation on Mexico's Pacific coast: team, licences and operating contracts
+> already installed, so diligence starts on an existing record rather than on a
+> construction plan. The mandate is owner-direct and off-market; no process is
+> open and nothing that identifies the asset is published. No documents are
+> attached to this note. We would rather ask first whether a single-asset resort
+> fits the acquisition characteristics you screen for 2027. A one-line yes or no
+> is enough.
+>
+> Equipo de S'Narai
+
+**Línea personalizada (primer párrafo, ya sustituida):** «Your September 2026
+investor presentation lists DiamondRock at 34 properties, 9,400 rooms and 26
+markets, and sets capital recycling alongside acquisition as the way you create
+value.»
+
+### 7.4 Mensaje base · Sunstone Hotel Investors, Inc. (inglés, 113 palabras)
+
+**Asunto:** Single-asset resort, Pacific Mexico — owner direct
+
+**Hecho verificado, de su propia presentación (`source_url`):** la presentación
+de la compañía de diciembre de 2026 dice que retiene «investment capacity» para
+desplegar en adquisiciones hoteleras, y muestra el portafolio en 13 hoteles y
+6,200 habitaciones (cifra pro forma de su propio material).
+
+> Hello {name},
+>
+> Your December 2026 company presentation states that you retain investment
+> capacity to deploy into hotel acquisitions, with the portfolio shown at 13
+> hotels and roughly 6,200 rooms. We represent the owner of a hospitality asset
+> in operation on Mexico's Pacific coast: team, licences and operating contracts
+> already installed, so diligence starts on an existing record. The mandate is
+> owner-direct and off-market; no process is open and nothing that identifies the
+> asset is published. Nothing is attached to this first note. Before sending
+> more, we would like to know whether a single-asset resort in that region falls
+> inside the profile you are reviewing for 2027. A one-line yes or no is enough.
+>
+> Equipo de S'Narai
+
+**Línea personalizada (primer párrafo, ya sustituida):** «Your December 2026
+company presentation states that you retain investment capacity to deploy into
+hotel acquisitions, with the portfolio shown at 13 hotels and roughly 6,200
+rooms.»
+
+### 7.5 Reglas que siguen aplicando
+
+1. **Sin correo verificado no hay envío.** Ninguna de las dos filas tiene buzón
+   en su fuente. La vía correcta es la página de relación con inversionistas o
+   el folleto Form ADV del asesor de la firma, y el buzón tiene que aparecer
+   escrito en una fuente propia del destinatario (§6.2). Las dos filas quedan en
+   `NEW` con `reject_reason` = «lista blanca del job (“DiamondRock”/“Sunstone”):
+   falta correo del destinatario; la fuente no publica buzón, no se inventa».
+2. **Un mensaje por empresa, uno por persona.** DiamondRock tiene una fila y
+   Sunstone otra: no hay duplicados que unificar, pero tampoco se envía dos veces
+   si aparece una segunda fila en la próxima corrida.
+3. **Sin adjuntos, sin cifras, sin estructura, sin plazo** (§5, lista cerrada).
+   El único número del mensaje es el dato del propio destinatario, citado de su
+   documento; del activo no se da ninguno.
+4. **Baja visible y firma**, igual que en §4: el cuerpo mide 112 y 113 palabras y
+   no incluye asunto, línea de baja ni firma.
+5. **La puerta no la pone el texto.** `DiamondRock` y `Sunstone` son filas `sec`:
+   por sí solas entrarían sin puerta. La puerta `CONSOLIDATOR` viene de la
+   excepción declarada por el dueño en el job, con el motivo «comprador hotelero
+   con mandato activo», y así queda escrito en `raw.doorBasis`
+   (`JOB_ISSUER_RULE`). La lista blanca sólo rellena el hueco cuando la fuente no
+   asignó puerta: nunca la sustituye.
+6. **Nota de consistencia.** El job `ddc3bc15` no declara `CONSOLIDATOR` entre sus
+   puertas objetivo (`MX_FAMILY`, `PATIENT_CAPITAL`). La excepción por emisor es
+   más específica y por eso prevalece, pero si se quiere que ese job busque
+   compradores hoteleros de forma general, hay que añadir la puerta al job, no
+   depender de la excepción.
+
+### 7.6 Qué falta para que estas dos filas se puedan enviar
+
+| Falta | Vía concreta | Estado |
+| --- | --- | --- |
+| Buzón de adquisiciones de DiamondRock | página de relación con inversionistas de `diamondrockhospitality.com` o folleto ADV de su asesor; el buzón debe aparecer escrito | `BLOCKED` |
+| Buzón de adquisiciones de Sunstone | misma vía: `sunstonehotels.com` (relación con inversionistas) o folleto ADV del asesor | `BLOCKED` |
+| Persona con nombre y cargo | las dos filas no traen `person_name`; sin nombre verificado el saludo queda en «Hello» y el mensaje pierde fuerza | `BLOCKED` |
+
+**Evidencia de esta sección**
+
+| Afirmación | Evidencia | Sello | Estado |
+| --- | --- | --- | --- |
+| DiamondRock: 34 propiedades, 9,400 habitaciones, 26 mercados | texto de `september2026finalinvest.htm`, bloque «DIAMONDROCK AT A GLANCE» | [INSPECCIÓN] | Verificado 10 dic 2026 |
+| Sunstone: capacidad de inversión para adquisiciones; 13 hoteles, 6,200 habitaciones | texto de `sho-ex99_1.htm`, bloques «Investment Capacity» y «HIGH-QUALITY PORTFOLIO» | [INSPECCIÓN] | Verificado |
+| Ninguna de las dos fuentes publica correo | `grep` de direcciones sobre los dos documentos: cero coincidencias | [INSPECCIÓN] | Verificado |
+| Braemar: acuerdo para vender Four Seasons Scottsdale por USD 372 M | `ex991portfolioupdatepressr.htm`, titular del 8 oct 2026 | [INSPECCIÓN] | Verificado |
+| Braemar: proceso de venta de la compañía | no aparece en las dos fuentes de la base | — | **UNKNOWN** (motivo declarado por el dueño) |
+| Los dos cuerpos: 112 y 113 palabras | conteo por script sobre los bloques de §7.3 y §7.4, con el hecho ya sustituido | [NUEVO] | Verificado |
+| Ningún mensaje se envió | esta sección no ejecuta correo | [NUEVO] | Nada enviado |
+
+| Elemento | Clase |
+| --- | --- |
+| Excepción por emisor declarada en el job (lista blanca, exclusión, puerta) | `IMPLEMENTED + WIRED` (jsonb del job + runner + pruebas) |
+| Puertas recalculadas de las filas de los dos jobs | `IMPLEMENTED + WIRED` (script `prospecting-recompute-doors.ts`, aplicado) |
+| Los dos mensajes de §7.3 y §7.4 | `SPECIFICATION ONLY` (texto listo; no hay destinatario) |
+| Enviar a DiamondRock o Sunstone | `BLOCKED` hasta tener buzón verificado (§7.6) |
+

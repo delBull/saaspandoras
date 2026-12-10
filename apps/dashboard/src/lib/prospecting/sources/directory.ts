@@ -1,4 +1,5 @@
 import { WebExtractTool } from "@saasfly/hermes-core";
+import { directoryDoor } from "../doors";
 import { decodeEntities, politeFetch, RobotsBlockedError } from "../http";
 import type { JobSpec, RawCandidate, SourceResult } from "../types";
 import { segmentSpeakers } from "./speakers";
@@ -92,12 +93,18 @@ export async function collectDirectory(spec: JobSpec, limit: number): Promise<So
 
   const push = (url: string, title: string, text: string): void => {
     if (candidates.length >= limit) return;
+    // Puerta del **evento**: la que el job declara para esa URL. Sin
+    // declaración, la fila entra sin puerta: una agenda de congreso mezcla
+    // asesores, operadores y compradores y no se adivina por el texto.
+    const door = directoryDoor(spec, url);
     candidates.push({
       sourceType: "directory",
       sourceUrl: url,
       sourceTitle: title || null,
       publisher: hostOf(url) || null,
       text,
+      door: door.door,
+      doorBasis: door.basis,
       note: "directorio/agenda pública: verificar la persona en la fuente antes de contactar",
     });
   };

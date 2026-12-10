@@ -24,6 +24,9 @@ producto viven en `apps/dashboard/DOCUMENTACIÓN/` (gitignoreados por política)
 - [Auditoría de aprovisionamiento Pandora's / Sofía](./AUDITORIA_APROVISIONAMIENTO_PANDORAS_SOFIA.md)
 - [Contrato de integración v1.2](./integration_contract_v1.2.md)
 - [OpenAPI de acceso de desarrollo](./dev_access_openapi.yaml)
+- [Contacto automatizado con aprobación de un clic](./OUTREACH-AUTOMATIZADO.md) —
+  propuestas (`outreach_proposals`), calidad del lead, envío tras un clic humano
+  y herencia a tenants.
 
 ## Hermes / canales
 

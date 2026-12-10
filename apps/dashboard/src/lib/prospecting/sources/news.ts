@@ -84,6 +84,9 @@ export async function collectPress(spec: JobSpec, limit: number): Promise<Source
         publisher: item.source,
         publishedAt: published && Number.isFinite(published.getTime()) ? published.toISOString() : null,
         text: [item.title, item.description, item.source].filter(Boolean).join(" \n"),
+        // Un titular sindicado no basta para decidir puerta: se deja sin asignar
+        // y sólo una mención literal del texto puede aportarla (`doors.ts`).
+        door: undefined,
         note: "sindicación sin cuerpo: abrir el enlace para leer la nota",
       });
       if (candidates.length >= limit) break;

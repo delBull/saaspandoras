@@ -135,6 +135,10 @@ export async function collectSec(spec: JobSpec, limit: number): Promise<SourceRe
       publisher: company,
       publishedAt: filedAt && Number.isFinite(filedAt.getTime()) ? filedAt.toISOString() : null,
       text,
+      // La fuente no asigna puerta: un 8-K de una cotizada no dice por sí mismo
+      // qué clase de comprador es. Sólo una mención literal del documento puede
+      // asignarla (`doors.ts`), y nunca basta con «consolidated statements».
+      door: undefined,
       note: text ? undefined : "documento sin cuerpo recuperado",
     });
   }

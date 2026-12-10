@@ -62,6 +62,9 @@ export async function collectCorporate(spec: JobSpec, limit: number): Promise<So
         sourceUrl: site,
         sourceTitle: page.title || null,
         text: page.text,
+        // La web del operador describe su negocio: si dice literalmente que
+        // consolida hoteles, es evidencia; el texto no decide por sí solo.
+        door: undefined,
       });
       followUrls = page.links
         .filter((link) => sameHost(link, site) && FOLLOW_RE.test(link))
@@ -83,6 +86,7 @@ export async function collectCorporate(spec: JobSpec, limit: number): Promise<So
           sourceUrl: follow,
           sourceTitle: page.title || null,
           text: page.text,
+          door: undefined,
         });
       } catch (error) {
         const message =

@@ -57,6 +57,10 @@
       "schedule": "30 14 * * *"
     },
     {
+      "path": "/api/cron/outreach-proposals",
+      "schedule": "45 14 * * *"
+    },
+    {
       "path": "/api/cron/launches",
       "schedule": "0 * * * *"
     }

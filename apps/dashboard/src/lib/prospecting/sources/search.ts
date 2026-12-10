@@ -36,6 +36,9 @@ export async function collectSearch(spec: JobSpec, limit: number): Promise<Sourc
       sourceUrl: item.url,
       sourceTitle: item.title || null,
       text: [item.title, item.snippet].filter(Boolean).join(" \n"),
+      // Sin puerta: un snippet no es evidencia suficiente. Sólo una mención
+      // literal del documento puede asignarla (ver `doors.ts`).
+      door: undefined,
       note: "resultado de búsqueda: verificar en la fuente antes de contactar",
     }));
     return {

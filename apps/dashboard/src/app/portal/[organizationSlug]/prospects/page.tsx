@@ -3,6 +3,12 @@ import { notFound } from 'next/navigation';
 import postgres from 'postgres';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import {
+  averageQuality,
+  ensureOutreachSchema,
+  proposalCounts,
+  type OutreachCounts,
+} from '@/lib/outreach/repo';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +24,7 @@ export const dynamic = 'force-dynamic';
  * job). Nunca se amplía el filtro para "hacer aparecer" filas.
  */
 
-type ProspectRow = {
+interface ProspectRow {
   id: string;
   company: string | null;
   person_name: string | null;
@@ -29,9 +35,20 @@ type ProspectRow = {
   source_url: string;
   status: string;
   created_at: string;
-};
+}
 
-type StatusCountRow = { status: string; total: number };
+interface StatusCountRow {
+  status: string;
+  total: number;
+}
+interface DoorCountRow {
+  door: string | null;
+  total: number;
+}
+interface ReachRow {
+  total: number;
+  with_email: number;
+}
 
 const STATUS_ORDER = ['NEW', 'APPROVED', 'CONTACTED', 'REJECTED'] as const;
 
@@ -53,6 +70,17 @@ function sqlClient() {
   const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
   if (!url) throw new Error('NOT_CONFIGURED: falta DATABASE_URL');
   return postgres(url, { ssl: 'require', max: 1, idle_timeout: 10 });
+}
+
+/** Cifra de la cabecera. Sin dato no se pinta un cero: se pinta `—`. */
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div>
+      <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500">{label}</p>
+      <p className="text-sm font-semibold text-zinc-100 mt-1">{value}</p>
+      {hint && <p className="text-[10px] font-mono text-zinc-600 mt-0.5">{hint}</p>}
+    </div>
+  );
 }
 
 const fmt = (iso: string) =>
@@ -82,6 +110,8 @@ export default async function ProspectsPage({
   const db = sqlClient();
   let prospects: ProspectRow[] = [];
   let counts: StatusCountRow[] = [];
+  let doorCounts: DoorCountRow[] = [];
+  let reach: ReachRow | null = null;
   let otherOrgTotal = 0;
   let error: string | null = null;
 
@@ -110,6 +140,22 @@ export default async function ProspectsPage({
       group by 1
     `;
 
+    doorCounts = await db<DoorCountRow[]>`
+      select nullif(door, '') as door, count(*)::int as total
+      from nexus_prospects
+      where canonical_org_id in ${db(orgCandidates)}
+      group by 1
+      order by 2 desc
+    `;
+
+    const [reachRow] = await db<ReachRow[]>`
+      select count(*)::int as total,
+             count(*) filter (where email is not null and email <> '')::int as with_email
+      from nexus_prospects
+      where canonical_org_id in ${db(orgCandidates)}
+    `;
+    reach = reachRow ?? null;
+
     if (prospects.length === 0) {
       // Diagnóstico honesto: ¿la tabla tiene filas bajo OTRA organización?
       // Se informa el total, no los identificadores de otros tenants.
@@ -126,6 +172,25 @@ export default async function ProspectsPage({
     await db.end({ timeout: 5 });
   }
 
+  /**
+   * Alcance del contacto: propuestas creadas, aprobadas y enviadas.
+   *
+   * Se lee aparte del bloque anterior porque es otra tabla (`outreach_proposals`)
+   * y su fallo no debe tumbar la bandeja de prospectos. Si falla o la tabla no
+   * existe, los contadores se muestran como `—`: nunca se pintan ceros que
+   * parezcan «no hay nada» cuando en realidad no se pudo leer.
+   */
+  let outreach: OutreachCounts | null = null;
+  let quality: number | null = null;
+  let outreachError: string | null = null;
+  try {
+    await ensureOutreachSchema();
+    outreach = await proposalCounts(orgCandidates);
+    quality = await averageQuality(orgCandidates);
+  } catch (err) {
+    outreachError = err instanceof Error ? err.message : 'error';
+  }
+
   const countByStatus = new Map<string, number>();
   for (const row of counts) countByStatus.set(row.status, Number(row.total));
   const total = prospects.length;
@@ -135,8 +200,10 @@ export default async function ProspectsPage({
       <div>
         <h1 className="text-3xl font-black text-white tracking-tight">Prospectos</h1>
         <p className="text-sm text-zinc-400 mt-2">
-          Bandeja de {portalCtx.organization.name}. Sólo lectura: la aprobación la hace el operador
-          sobre cada prospecto. Esta pantalla no envía nada ni cambia estados.
+          Bandeja de {portalCtx.organization.name}. Sólo lectura desde aquí: la propuesta de primer
+          contacto se prepara sola y la aprueba el operador en{' '}
+          <span className="font-mono text-zinc-300">/admin/outreach</span>. Esta pantalla no envía
+          nada ni cambia estados.
         </p>
         <p className="text-[11px] font-mono text-zinc-600 mt-1">
           org: {slug}
@@ -170,6 +237,66 @@ export default async function ProspectsPage({
             </span>
           ))}
         </div>
+      )}
+
+      {!error && (
+        <section className="rounded-3xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Stat label="prospectos" value={reach ? String(reach.total) : String(total)} />
+            <Stat label="con correo" value={reach ? String(reach.with_email) : '—'} />
+            <Stat
+              label="calidad media"
+              value={quality === null ? '—' : String(Math.round(quality))}
+              hint="propuestas 0–100"
+            />
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500">contacto</p>
+              <p className="text-sm font-semibold text-zinc-100 mt-1">
+                {outreach
+                  ? `${outreach.sent} enviados · ${outreach.approved} aprobados · ${outreach.draft} pendientes`
+                  : '—'}
+              </p>
+              {outreach && outreach.failed > 0 && (
+                <p className="text-[10px] font-mono text-rose-300 mt-0.5">
+                  {outreach.failed} fallidos · revisar antes de reintentar
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500 mb-2">
+              por puerta
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {doorCounts.length === 0 && <span className="text-xs text-zinc-500">—</span>}
+              {doorCounts.map((row) => (
+                <span
+                  key={row.door ?? 'sin-puerta'}
+                  className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                    row.door
+                      ? 'border-amber-500/20 bg-amber-500/10 text-amber-200'
+                      : 'border-white/10 bg-white/[0.04] text-zinc-500'
+                  }`}
+                >
+                  {row.door ?? 'sin puerta'} · {Number(row.total)}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {outreachError && (
+            <p className="text-[11px] font-mono text-rose-300">
+              propuestas no legibles: {outreachError}
+            </p>
+          )}
+
+          <p className="text-[10px] font-mono text-zinc-600">
+            La propuesta se prepara sola; aprobar y enviar es un clic humano en{' '}
+            <span className="text-zinc-500">/admin/outreach</span>. Un mensaje por prospecto, sin
+            seguimiento automático.
+          </p>
+        </section>
       )}
 
       <div className="rounded-3xl border border-white/10 bg-white/[0.02] overflow-hidden">

@@ -2,11 +2,12 @@ import { db } from "@saasfly/db";
 import { nexusProspectJobs, nexusProspects } from "@saasfly/db/schema";
 import { and, eq, sql } from "@saasfly/db-core";
 import { collectFromSource, sourcesInOrder } from "./sources";
+import { issuerDecision } from "./doors";
 import { dedupeKey, extractCandidate, llmAvailable, normalizeForMatch } from "./extract";
 import { recordRun } from "./health";
 import { getJob, jobSpec, nextRunFor } from "./repo";
 import { asSchedule, matchesRelevanceTerms, relevanceTerms } from "./spec";
-import type { JobSpec, RawCandidate, RunSummary, SourceResult } from "./types";
+import type { DoorBasis, JobSpec, RawCandidate, RunSummary, SourceResult } from "./types";
 /**
  * Runner del módulo de prospección.
  *
@@ -214,6 +215,27 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
       }
       seen.add(key);
 
+      // Excepción declarada por el job (lista blanca / exclusión por emisor).
+      // Es política escrita del operador, no una decisión del colector ni del
+      // modelo: sin entrada en el job, la fila entra en `NEW` como siempre.
+      const issuer = issuerDecision({
+        company: extracted.company,
+        allowlist: spec.rules.issuerAllowlist,
+        blocklist: spec.rules.issuerBlocklist,
+        email: extracted.email,
+      });
+
+      // La semántica de la fuente manda. La puerta declarada por el operador en la
+      // lista blanca sólo rellena el hueco cuando la fuente no asignó ninguna
+      // (`sec`, `press`), nunca la sustituye.
+      const door = extracted.door ?? issuer?.door ?? null;
+      const doorBasis: DoorBasis =
+        extracted.door !== null
+          ? extracted.doorBasis
+          : issuer?.door
+            ? "JOB_ISSUER_RULE"
+            : extracted.doorBasis;
+
       try {
         const rows = await db
           .insert(nexusProspects)
@@ -225,7 +247,7 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
             personName: extracted.personName,
             role: extracted.role,
             email: extracted.email,
-            door: extracted.door,
+            door,
             sourceType: candidate.sourceType,
             sourceUrl: candidate.sourceUrl,
             sourceTitle: candidate.sourceTitle,
@@ -233,9 +255,13 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
             publishedAt: candidate.publishedAt ? new Date(candidate.publishedAt) : null,
             confidence: extracted.confidence,
             extraction: extracted.extraction,
+            status: issuer?.status ?? "NEW",
+            rejectReason: issuer?.rejectReason ?? null,
             dedupeKey: key,
             raw: {
               evidence: extracted.evidence,
+              doorBasis,
+              issuer: issuer?.evidence ?? null,
               note: candidate.note ?? null,
               query: spec.query,
             },

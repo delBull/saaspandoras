@@ -1,3 +1,4 @@
+import { FORMD_DOOR } from "../doors";
 import { politeFetch } from "../http";
 import { matchesRelevanceTerms, relevanceTerms } from "../spec";
 import type { JobSpec, RawCandidate, SourceResult } from "../types";
@@ -455,6 +456,10 @@ function toCandidate(row: IndexRow, fields: FormDFields): RawCandidate {
     company: fields.issuer,
     publishedAt: isoFromDayKey(row.filedAt),
     text,
+    // Un Form D es un emisor que acaba de abrir una oferta privada: capital de
+    // largo plazo por construcción. No se decide por lo que diga el texto.
+    door: FORMD_DOOR.door,
+    doorBasis: FORMD_DOOR.basis,
     note:
       fields.stateSource === "header"
         ? "estado tomado de la cabecera del filing (el XML no lo publicó)"
