@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
-import { accessRequests, marketingLeads, marketingIdentities } from "@saasfly/db-core";
+import {
+  accessRequests,
+  marketingLeads,
+  marketingIdentities,
+  normalizeLeadSource,
+  recordMissingLeadSource,
+} from "@saasfly/db-core";
 import { eq, and } from "@saasfly/db-core";
 import { processGrowthEvent } from "@/lib/marketing/growth-engine/engine-service";
 
@@ -124,12 +130,20 @@ export async function POST(request: Request) {
                 walletAddress: walletAddress || null,
                 intent: (intent || 'explore') as any,
                 origin: source || 'waitlist',
+                // Sin origen declarado el lead no se rechaza: se guarda como desconocido.
+                source: normalizeLeadSource(source),
                 metadata: {
                     source_api: '/api/access-requests',
                     ...(metadata || {})
                 }
             }).returning();
             lead = newLead;
+            await recordMissingLeadSource(db, {
+                leadId: newLead?.id,
+                source,
+                projectId: GENESIS_PROJECT_ID,
+                origin: source || 'waitlist',
+            });
         }
 
         // 3. Fire WAITLIST_JOIN Event (This triggers the New Email Sequence)

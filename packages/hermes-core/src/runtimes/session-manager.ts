@@ -1,6 +1,6 @@
 import { db } from '@saasfly/db-core';
 import { conversationSessions, marketingLeads } from '@saasfly/db-core/schema';
-import { eq } from "@saasfly/db-core";
+import { eq, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import { ContactContext } from './types';
 
 export class SessionManager {
@@ -15,12 +15,21 @@ export class SessionManager {
       const [newLead] = await db.insert(marketingLeads).values({
         projectId: tenantId, // Project ID maps to Tenant ID
         origin: contactContext.entrypoint,
+        // Un lead anónimo no tiene atribución: se dice, no se deja en nulo.
+        source: normalizeLeadSource(null),
         contactContext: contactContext,
         leadType: 'anonymous', // Explicitly anonymous until merged
       }).returning({ id: marketingLeads.id });
-      
+
       if (!newLead) throw new Error('Failed to create new lead');
       currentLeadId = newLead.id;
+
+      await recordMissingLeadSource(db, {
+        leadId: newLead.id,
+        source: null,
+        projectId: tenantId,
+        origin: contactContext.entrypoint ?? null,
+      });
     } else {
       // Update existing lead context with the latest campaign context
       await db.update(marketingLeads)

@@ -109,10 +109,21 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
  * Se elige por el id del post que llega en el webhook (`value.media.id`).
  */
 export interface DmTemplate {
-  /** Texto del mensaje. Admite {{project}} y {{wa}}. */
+  /** Texto del mensaje. Admite {{project}}, {{wa}} y {{captureUrl}}. */
   text: string;
   /** `link` agrega el enlace de WhatsApp; `none` deja la conversación en IG. */
   cta?: 'link' | 'none';
+  /** Enlace de captura de correo del tenant (`extra_config.community.captureUrl`). */
+  captureUrl?: string | null;
+}
+
+/** Renglón de captura de correo dentro de la plantilla. */
+const CAPTURE_LINE = 'o si prefieres, deja tu correo aquí y te lo mando:';
+
+/** Sólo se acepta un enlace absoluto http(s); cualquier otra cosa cuenta como ausente. */
+function safeCaptureUrl(value: unknown): string | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return /^https?:\/\/\S+$/i.test(text) ? text : null;
 }
 
 export async function resolveDmTemplate(
@@ -131,6 +142,7 @@ export async function resolveDmTemplate(
   return {
     text: chosen.text,
     cta: chosen.cta === 'none' ? 'none' : 'link',
+    captureUrl: safeCaptureUrl((row?.extraConfig as any)?.community?.captureUrl),
   };
 }
 
@@ -145,22 +157,48 @@ function prettyNumber(digits: string): string {
 
 export function renderDmTemplate(
   template: DmTemplate,
-  context: {projectTitle: string; whatsappNumber: string; keyword: string; code?: string | null},
+  context: {
+    projectTitle: string;
+    whatsappNumber: string;
+    keyword: string;
+    code?: string | null;
+    captureUrl?: string | null;
+  },
 ): string {
   const number = String(context.whatsappNumber || '').replace(/[^\d]/g, '');
   const link = `https://api.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(
     [context.keyword, context.code].filter(Boolean).join(' '),
   )}`;
 
-  let text = template.text
+  const captureUrl = safeCaptureUrl(context.captureUrl ?? template.captureUrl);
+
+  /**
+   * El correo es la segunda puerta: el renglón de captura se separa del texto y
+   * se coloca al final, para que el enlace de WhatsApp siempre vaya primero.
+   * Si el tenant no tiene enlace de captura, el renglón se omite en lugar de
+   * quedar cojo.
+   */
+  const rawLines = template.text.split('\n');
+  const captureLine = rawLines.find((line) => line.includes(CAPTURE_LINE)) ?? null;
+  const bodyText = rawLines
+    .filter((line) => !line.includes(CAPTURE_LINE))
+    .join('\n')
+    .replace(/\n+$/, '');
+
+  let text = bodyText
     .replace(/\{\{project\}\}/g, context.projectTitle)
-    .replace(/\{\{wa\}\}/g, link);
+    .replace(/\{\{wa\}\}/g, link)
+    .replace(/\{\{captureUrl\}\}/g, captureUrl ?? '');
 
   if (template.cta === 'link' && !text.includes(link)) {
     text += `\n\n${link}\n\nSi no abre, guarda el número: ${prettyNumber(number)}`;
   }
 
-  return text;
+  if (captureLine && captureUrl) {
+    text += `\n\n${captureLine.replace(/\{\{captureUrl\}\}/g, captureUrl).trim()}`;
+  }
+
+  return text.trimEnd();
 }
 
 export function buildDmText(input: {
@@ -722,6 +760,7 @@ export async function handleInstagramEvent(input: {
         whatsappNumber,
         keyword: match.keyword,
         code: match.code,
+        captureUrl: template.captureUrl,
       })
     : buildDmText({
         projectTitle,

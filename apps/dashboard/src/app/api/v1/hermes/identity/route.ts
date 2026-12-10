@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { projects, marketingLeads } from '@saasfly/db/schema';
-import { eq, or, and } from "@saasfly/db-core";
+import { eq, or, and, recordMissingLeadSource } from "@saasfly/db-core";
 import { validatePortalSession } from '@saasfly/shared';
 import { OrganizationSDK } from '@saasfly/shared';
 import { SessionTokenService } from '@saasfly/hermes-core';
@@ -184,10 +184,19 @@ export async function POST(req: NextRequest) {
         email: email.trim().toLowerCase(),
         leadType: 'team_member',
         origin: 'portal_invite',
+        // Una invitación al portal no trae origen comercial: se dice, no se inventa.
+        source: 'unknown',
         createdAt: new Date(),
         updatedAt: new Date(),
       })
       .returning();
+
+    await recordMissingLeadSource(db, {
+      leadId: lead?.id,
+      source: 'unknown',
+      projectId: project.id,
+      origin: 'portal_invite',
+    });
 
     return NextResponse.json({ success: true, member: lead });
   } catch (err: any) {

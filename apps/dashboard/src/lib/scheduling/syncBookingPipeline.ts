@@ -19,7 +19,7 @@
 import { shortMeetingUrl } from '@/lib/meet/meeting-links';
 import { db } from '@saasfly/db';
 import { marketingLeads, clients, projects, nexusCollaborators, users } from '@saasfly/db/schema';
-import { eq, sql } from "@saasfly/db-core";
+import { eq, sql, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import { sendBookingConfirmedEmail } from '@/lib/email/scheduler-mailer';
 import { sendSchedulerTelegramAlert } from '@/lib/scheduling/scheduler-telegram-notifier';
 import { sendSchedulerNotification } from '@/lib/discord/scheduler-notifier';
@@ -169,7 +169,7 @@ export async function syncBookingToPipeline(params: SyncBookingPipelineParams): 
     const { IdentityService } = await import('@/lib/marketing/identity-service');
     const identityHash = IdentityService.getIdentityHash(normalizedEmail, null, leadData.fingerprint);
 
-    await db
+    const [bookingLead] = await db
       .insert(marketingLeads)
       .values({
         projectId: effectiveProjectId,
@@ -183,6 +183,9 @@ export async function syncBookingToPipeline(params: SyncBookingPipelineParams): 
         scope: 'b2b',
         fingerprint: leadData.fingerprint || null,
         identityHash: identityHash as string,
+        // Una cita no declara canal comercial. Si el lead ya existía con origen,
+        // el `set` de abajo no lo toca; si es nuevo, queda marcado como tal.
+        source: normalizeLeadSource(null),
       })
       .onConflictDoUpdate({
         target: [marketingLeads.projectId, marketingLeads.identityHash],
@@ -199,7 +202,15 @@ export async function syncBookingToPipeline(params: SyncBookingPipelineParams): 
           name: leadData.name,
           phoneNumber: leadData.phone || null,
         },
-      });
+      })
+      .returning({ id: marketingLeads.id, source: marketingLeads.source });
+
+    await recordMissingLeadSource(db, {
+      leadId: bookingLead?.id,
+      source: bookingLead?.source,
+      projectId: effectiveProjectId,
+      origin: 'agenda',
+    });
   } catch (leadErr) {
     console.error('[SyncBookingPipeline] Marketing lead sync error (non-blocking):', leadErr);
   }

@@ -71,8 +71,10 @@ export async function GET(req: NextRequest) {
       from x_metrics
     `;
 
-    const [leads] = await db<Array<{ total: number; withSource: number }>>`
-      select count(*)::int as total, count(*) filter (where source is not null)::int as "withSource"
+    const [leads] = await db<Array<{ total: number; withSource: number; unknownSource: number }>>`
+      select count(*)::int as total,
+             count(*) filter (where source is not null and source <> 'unknown')::int as "withSource",
+             count(*) filter (where source is null or source = 'unknown')::int as "unknownSource"
       from marketing_leads
       where is_deleted = false and created_at > now() - interval '7 days'
     `;
@@ -142,6 +144,7 @@ export async function GET(req: NextRequest) {
       `X · ${xMetrics?.pieces ?? 0} piezas medidas · impresiones ${fmt(xMetrics?.impressions)} · me gusta ${fmt(xMetrics?.likes)}`,
       "",
       `<b>Leads</b> · ${leads?.total ?? 0} nuevos (${leads?.withSource ?? 0} con origen)`,
+      `<b>Atribución</b> · ${leads?.unknownSource ?? 0} leads llegaron sin origen en la semana (source nulo o 'unknown')`,
       `<b>Credenciales</b> · ${visitors?.total ?? 0} visitantes (${visitors?.conCorreo ?? 0} con correo)`,
     ];
 

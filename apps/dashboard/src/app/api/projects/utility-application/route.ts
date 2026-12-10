@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { db } from '@saasfly/db';
 import { projects, marketingLeads, marketingIdentities } from '@saasfly/db/schema';
-import { eq, and } from "@saasfly/db-core";
+import { eq, and, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import { withRetry } from '@saasfly/db-core';
 import crypto from 'crypto';
 import { processGrowthEvent } from '@/lib/marketing/growth-engine/engine-service';
@@ -221,12 +221,20 @@ export async function POST(request: NextRequest) {
                   scope: 'b2b',
                   intent: 'explore',
                   origin: 'utility_application',
+                  // La postulación no declara canal comercial: se registra así, sin inventarlo.
+                  source: normalizeLeadSource(body.source),
                   metadata: {
                       source_api: '/api/projects/utility-application',
                       application_id: newProject.id
                   }
               }).returning();
               lead = newLead;
+              await recordMissingLeadSource(db, {
+                  leadId: newLead?.id,
+                  source: body.source,
+                  projectId: GENESIS_PROJECT_ID,
+                  origin: 'utility_application',
+              });
           }
 
           // 3. Fire LEAD_CAPTURED Event (This triggers the B2B Welcome Flow)

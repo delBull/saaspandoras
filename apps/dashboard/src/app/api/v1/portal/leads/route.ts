@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validatePortalSession } from '@saasfly/shared';
 import { db } from '@saasfly/db';
 import { marketingLeads } from '@saasfly/db/schema';
-import { eq, desc } from "@saasfly/db-core";
+import {
+  eq,
+  desc,
+  normalizeLeadSource,
+  recordMissingLeadSource,
+} from "@saasfly/db-core";
 
 export const dynamic = 'force-dynamic';
 
@@ -78,12 +83,16 @@ export async function POST(req: NextRequest) {
       phoneNumber: cleanPhone,
       intent: 'revenue_closer' as any,
       origin: source,
+      source: normalizeLeadSource(source),
       metadata: {
         source_api: '/api/v1/portal/leads',
         capturedAt: new Date().toISOString(),
         ...(metadata || {})
       }
     }).returning({ id: marketingLeads.id });
+
+    // El lead ya existe: si entró sin atribución, se marca para poder contarlo.
+    await recordMissingLeadSource(db, { leadId: lead?.id, source, projectId: 1, origin: source });
 
     return NextResponse.json({
       success: true,

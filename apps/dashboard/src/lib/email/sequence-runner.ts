@@ -1,14 +1,20 @@
 import crypto from "crypto";
 import postgres from "postgres";
-import { SECUENCIA_BASE, sendEmail, type ProgramaEmail } from "@saasfly/shared";
+import {
+  selectEmailProgram,
+  sendEmail,
+  type ProgramaEmail,
+  type ProgramaEmailSecuencia,
+} from "@saasfly/shared";
 import { resolveEmailIdentity } from "@/lib/email/identity";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 
 /**
  * 📧 Runner de la secuencia de email
  *
- * Consume el programa de S'Narai (`SECUENCIA_BASE`) y lo convierte en envíos
- * reales, con las tres garantías que el documento de email exigía:
+ * Consume el programa de email de la organización (`PROGRAMAS_EMAIL`: S'Narai y
+ * Pandoras Growth OS) y lo convierte en envíos reales, con las tres garantías
+ * que el documento de email exigía:
  *
  *  - **consentimiento**: sólo se escribe a quien tiene fila en `email_consents`
  *    y no la revocó;
@@ -17,12 +23,19 @@ import { normalizeOrgSlug } from "@/lib/governance/autonomy";
  *  - **idempotencia**: `unique (consent_id, sequence, step)`; reintentar el cron
  *    no duplica nada.
  *
+ * El programa se elige por organización en
+ * `projects.tenantRuntimeConfig.emailProgram`; por defecto `narai_base`. Un
+ * programa configurado que no existe, o un fallo al leer la configuración, no
+ * se sustituye por otro: no se envía y se reporta.
+ *
  * Además: nunca dos correos en la misma semana (separación mínima de 3 días) y
  * ventana de envío 09:00–19:00 CDMX.
  */
 
 export interface SequenceSummary {
   org: string;
+  /** Programa aplicado; `null` si no se pudo resolver. */
+  program: string | null;
   checked: number;
   sent: number;
   skipped: number;
@@ -146,10 +159,50 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function nextDueStep(daysSince: number, sentSteps: Set<string>): ProgramaEmail | null {
-  const candidates = SECUENCIA_BASE.filter((step) => (step.day ?? 0) <= daysSince && !sentSteps.has(step.id));
+function nextDueStep(
+  daysSince: number,
+  sentSteps: Set<string>,
+  steps: ProgramaEmail[],
+): ProgramaEmail | null {
+  const candidates = steps.filter((step) => (step.day ?? 0) <= daysSince && !sentSteps.has(step.id));
   if (!candidates.length) return null;
   return candidates.sort((a, b) => (a.day ?? 0) - (b.day ?? 0))[0] ?? null;
+}
+
+/**
+ * Programa de email de la organización.
+ *
+ * Lo manda `projects.tenantRuntimeConfig.emailProgram`. Si la lectura falla o el
+ * programa no existe, devuelve el motivo y **no** se envía: mandar el programa
+ * de otro tenant es peor que no mandar nada.
+ */
+export async function resolveOrgEmailProgram(org: string): Promise<{
+  selection: ReturnType<typeof selectEmailProgram>;
+  configured: string | null;
+  error: string | null;
+}> {
+  const db = sql();
+  try {
+    const rows = await db<Array<{ program: string | null }>>`
+      select tenant_runtime_config->>'emailProgram' as program
+      from projects
+      where slug = ${org}
+      limit 1
+    `;
+    const configured = rows[0]?.program ? String(rows[0].program).trim() : null;
+    return { selection: selectEmailProgram(configured), configured, error: null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "error";
+    return {
+      selection: {
+        program: null,
+        source: "missing",
+        reason: `no se pudo leer projects.tenantRuntimeConfig.emailProgram: ${message}`,
+      },
+      configured: null,
+      error: `NOT_CONFIGURED: ${message}`,
+    };
+  }
 }
 
 export async function runEmailSequence(input: {
@@ -159,7 +212,15 @@ export async function runEmailSequence(input: {
   limit?: number;
 }): Promise<SequenceSummary> {
   const org = normalizeOrgSlug(input.org);
-  const summary: SequenceSummary = { org, checked: 0, sent: 0, skipped: 0, failed: 0, errors: [] };
+  const summary: SequenceSummary = {
+    org,
+    program: null,
+    checked: 0,
+    sent: 0,
+    skipped: 0,
+    failed: 0,
+    errors: [],
+  };
 
   if (!input.forceWindow && (cdmxHour() < 9 || cdmxHour() >= 19)) {
     summary.errors.push("fuera de ventana (09:00–19:00 CDMX)");
@@ -174,6 +235,17 @@ export async function runEmailSequence(input: {
   }
 
   await ensureEmailSchema();
+
+  const resolved = await resolveOrgEmailProgram(org);
+  if (!resolved.selection.program) {
+    // Sin programa válido no hay secuencia que ejecutar; se dice, no se adivina.
+    summary.errors.push(`NOT_CONFIGURED: ${resolved.selection.reason}`);
+    if (resolved.error) summary.errors.push(resolved.error);
+    return summary;
+  }
+  const program: ProgramaEmailSecuencia = resolved.selection.program;
+  summary.program = program.id;
+
   const db = sql();
 
   const consents = await db<Array<{ id: string; email: string; granted_at: string }>>`
@@ -206,7 +278,7 @@ export async function runEmailSequence(input: {
       }
 
       const daysSince = Math.floor((Date.now() - new Date(consent.granted_at).getTime()) / DAY_MS);
-      const step = nextDueStep(daysSince, sentSteps);
+      const step = nextDueStep(daysSince, sentSteps, program.steps);
       if (!step) {
         summary.skipped++;
         continue;
@@ -219,7 +291,7 @@ export async function runEmailSequence(input: {
 
       const claimed = await db<Array<{ id: string }>>`
         insert into email_sends (consent_id, sequence, step, template_id, scheduled_at, status)
-        values (${consent.id}::uuid, 'narai_base', ${step.id}, ${step.id}, now(), 'SENDING')
+        values (${consent.id}::uuid, ${program.id}, ${step.id}, ${step.id}, now(), 'SENDING')
         on conflict (consent_id, sequence, step) do nothing
         returning id
       `;
@@ -245,7 +317,7 @@ export async function runEmailSequence(input: {
           "List-Unsubscribe": `<${unsubscribeUrl(consent.id, secret)}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
-        tags: [{ name: "sequence", value: "narai_base" }],
+        tags: [{ name: "sequence", value: program.id }],
       });
 
       if (result.success) {

@@ -37,5 +37,6 @@ export const db = globalForDrizzle.dbInstance!;
 
 
 export * from "./schema";
+export * from "./lead-source";
 export { sql, eq, and, or, inArray, notInArray, desc, asc, sum, count, ilike, like, gte, gt, lt, lte, isNull, isNotNull, ne } from "drizzle-orm";
 export * from './retry';

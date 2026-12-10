@@ -1,6 +1,15 @@
 import { db } from '@saasfly/db';
 import { marketingLeadEvents, marketingLeads, marketingIdentities, projects } from '@saasfly/db/schema';
-import { eq, and, gt, sql, or, ilike } from "@saasfly/db-core";
+import {
+    eq,
+    and,
+    gt,
+    sql,
+    or,
+    ilike,
+    normalizeLeadSource,
+    recordMissingLeadSource,
+} from "@saasfly/db-core";
 import { createHash } from 'crypto';
 import { IdentityService } from '@/lib/marketing/identity-service';
 import { resolveProjectSlug } from '@saasfly/shared';
@@ -121,6 +130,10 @@ export class TelemetryDomainService {
                 }
             }
 
+            // El widget puede mandar `source`; si no lo hace, el lead no se pierde:
+            // se guarda como desconocido y se marca para contarlo.
+            const declaredSource = body.source || metadata?.source || null;
+
             const [newLead] = await db.insert(marketingLeads).values({
                 projectId: parsedProjectId,
                 identityId: resolvedIdentityId,
@@ -130,12 +143,20 @@ export class TelemetryDomainService {
                 fingerprint: effectiveFingerprint,
                 identityHash: identityHash,
                 origin: origin || referer,
+                source: normalizeLeadSource(declaredSource),
                 scope: "b2c",
                 intent: "explore",
                 status: "active",
                 metadata: { source: "events_api_anonymous" }
             }).returning();
-            
+
+            await recordMissingLeadSource(db, {
+                leadId: newLead?.id,
+                source: declaredSource,
+                projectId: parsedProjectId,
+                origin: origin || referer,
+            });
+
             leadRecord = { ...newLead, project };
         }
 

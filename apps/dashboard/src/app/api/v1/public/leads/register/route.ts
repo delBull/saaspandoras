@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { publicIntegrations, marketingLeads, projects } from '@saasfly/db/schema';
-import { eq, and, or } from "@saasfly/db-core";
+import { eq, and, or, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import crypto from 'crypto';
 import { IdentityResolver } from '@saasfly/shared';
 import { IdentityService } from '@/lib/marketing/identity-service';
@@ -53,6 +53,7 @@ export async function POST(req: Request) {
       fingerprint, 
       walletAddress, 
       consent = true,
+      source = null,
       metadata = {} 
     } = body;
 
@@ -118,6 +119,8 @@ export async function POST(req: Request) {
       fingerprint: fingerprint || ip,
       identityHash,
       origin,
+      // Atribución obligatoria: si la integración no manda `source`, se marca.
+      source: normalizeLeadSource(source),
       intent: 'explore' as const,
       consent: true,
       metadata: finalMetadata,
@@ -136,6 +139,13 @@ export async function POST(req: Request) {
       [result] = await db.insert(marketingLeads)
         .values({ ...leadData, createdAt: new Date() })
         .returning();
+
+      await recordMissingLeadSource(db, {
+        leadId: result?.id,
+        source,
+        projectId: targetProjectId,
+        origin: typeof origin === 'string' ? origin : null,
+      });
     }
 
     if (!result) {

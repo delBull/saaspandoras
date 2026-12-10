@@ -11,7 +11,7 @@ import {
   partnerReputationEvents,
   ambassadors
 } from '@saasfly/db/schema';
-import { eq, and, or, sql, ilike } from "@saasfly/db-core";
+import { eq, and, or, sql, ilike, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import { IntegrationKeyService } from '@/lib/integrations/auth';
 import { IdentityService } from '@/lib/marketing/identity-service';
 import { resolveGrowthAction } from '@/lib/marketing/growth-engine/engine';
@@ -395,7 +395,7 @@ export async function POST(req: NextRequest) {
       origin: origin || (existingLead as any)?.origin || null,
       // El utm_source (= código de la publicación, p. ej. `god2f7wy`) es el origen
       // real y es lo que agrupan los reportes del embudo. Antes quedaba null.
-      source: attributionContext.source || (existingLead as any)?.source || null,
+      source: normalizeLeadSource(attributionContext.source || (existingLead as any)?.source),
       referrer: processedMetadata.ref || processedMetadata.referrer || body.ref || (existingLead as any)?.referrer || null,
       intent: (['invest', 'explore', 'whitelist', 'earn', 'other'].includes(intent) ? intent : 'explore') as any,
       // Un formulario marca consent=true; un mensaje entrante (DM) NO es opt-in de marketing.
@@ -427,6 +427,16 @@ export async function POST(req: NextRequest) {
         throw dbErr;
       }
     })();
+
+    // 4.4. Atribución obligatoria: un lead nuevo sin origen se marca para contarlo.
+    if (result && !existingLead) {
+      await recordMissingLeadSource(db, {
+        leadId: result.id,
+        source: attributionContext.source,
+        projectId: targetProjectId,
+        origin: typeof result.origin === 'string' ? result.origin : null,
+      });
+    }
 
     // 4.5. Log Attribution Touch (Foundational SaaS)
     if (result) {

@@ -2,7 +2,7 @@
 
 import { db } from "@saasfly/db-core";
 import { clients, marketingLeads } from "@saasfly/db-core";
-import { eq, and, or } from "@saasfly/db-core";
+import { eq, and, or, normalizeLeadSource, recordMissingLeadSource } from "@saasfly/db-core";
 import { notifyNewLead } from "@/lib/discord";
 
 /**
@@ -109,16 +109,24 @@ export async function syncLeadAsClient(data: {
                     updatedAt: new Date(),
                 }).where(eq(marketingLeads.id, existingLead.id));
             } else {
-                await db.insert(marketingLeads).values({
+                const [createdLead] = await db.insert(marketingLeads).values({
                     projectId: projectId,
                     name: name || 'WhatsApp Lead',
                     email: email || null,
                     phoneNumber: whatsapp || null,
                     origin: source || 'whatsapp',
+                    source: normalizeLeadSource(source),
                     status: 'active',
                     scope: 'b2c',
                     intent: 'explore',
                     metadata: { ...(metadata || {}), syncedFrom: 'syncLeadAsClient' }
+                }).returning({ id: marketingLeads.id });
+
+                await recordMissingLeadSource(db, {
+                    leadId: createdLead?.id,
+                    source,
+                    projectId,
+                    origin: source || 'whatsapp',
                 });
             }
         } catch (marketingError) {

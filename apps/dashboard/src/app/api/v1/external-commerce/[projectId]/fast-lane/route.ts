@@ -48,6 +48,9 @@ async function handler(
         intent: 'invest' as const,
         score: isWhale ? 98 : 75,
         origin: 'Fastlane Checkout Hub',
+        // El origen ya se conocía (venía en metadata): se guarda también en la
+        // columna que usan los reportes, en lugar de dejarla nula.
+        source: source || 'checkout_hub',
         metadata: {
            tierTarget: tier,
            amountTarget: safeAmount,
