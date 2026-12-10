@@ -23,8 +23,8 @@ aprobación humana.
    Instagram no nos aplica; la que sí nos aplica es la de **spam por contenido
    repetitivo** (§1.3, §4).
 3. El estudio ya aguanta el modelo: **18 reels, 17 historias, 4 carruseles, 8
-   tarjetas de X y 3,703 caracteres de voz ya pagados** que se pueden reusar sin
-   volver a gastar voz (§2).
+   tarjetas de X y 4,085 caracteres de voz ya pagados** (12 reels de la serie,
+   128 líneas) que se pueden reusar sin volver a gastar voz (§2).
 4. De una pieza madre salen **9 superficies con 0 caracteres de voz nueva** y un
    solo derivado que exige voz (§3). El costo de un derivado es **1.2–1.6 s de
    ffmpeg** frente a **84 s** de un re-render completo de Remotion (§7).
@@ -70,7 +70,7 @@ aprobación humana.
 
 No hay documento oficial que describa su operación — es práctica observada, así
 que va marcada. Lo que sí está documentado es qué **recompensa** la plataforma
-(§1.3), y las seis tácticas que siguen se alinean con eso:
+(§1.3), y las siete tácticas que siguen se alinean con eso:
 
 | Táctica | Qué cambia de verdad | Sello |
 |---|---|---|
@@ -199,9 +199,10 @@ Todo lo de esta sección salió de comandos ejecutados hoy sobre el estudio real
 
 | Activo | Cantidad | Dónde | Estado |
 |---|---|---|---|
-| Guiones de reel con voz pagada | **11** (`p07`, `p09`, `p11`–`p19`) | `scripts/lines/*.json` | listo |
-| Líneas de voz | **118** | idem | una por escena, WAV propio |
-| Caracteres de guion ya sintetizados | **3,703** | idem | costo hundido: reusar es gratis |
+| Guiones de reel en JSON | **11** (`p07`, `p09`, `p11`–`p19`) | `scripts/lines/*.json` | listo |
+| Reeles de la serie **con voz pagada** | **12** (`p07`–`p19`; `p08` tiene su script propio `voice_p08.py`) | — | listo |
+| Líneas de voz | **128** (118 en JSON + 10 en `voice_p08.py`) | — | una por escena, WAV propio |
+| Caracteres de guion ya sintetizados | **4,085** (3,703 + 382 de `p08`) | — | costo hundido: reusar es gratis |
 | WAV de voz en disco | **333** | `public/audio/` | reusables por línea |
 | MP4 totales en `out/` | **95** (93 útiles + 2 obsoletos) | `out/` | 2,233 s de video, 437 MB |
 | Reels finales en `out/entrega` | **18** | `out/entrega/*` | P07–P19, IG-Post-02..06, M10, M1 |
@@ -209,12 +210,12 @@ Todo lo de esta sección salió de comandos ejecutados hoy sobre el estudio real
 | Carruseles | **4** × 8 slides = **32 PNG** | `out/carruseles/` | c2, c3, c4, c5 |
 | Portadas | **29** | `out/portadas/` | 4:5 y 1:1, numeradas |
 | Tarjetas de X | **8** | `out/x/` | pandoras-01..04, snarai-01..04 |
-| Composiciones Remotion | 60+ | `src/Root.tsx` | `ReelSerie`, `CarouselSlide`, `StorySlide`, `X-Card` son **parametrizadas** |
+| Composiciones Remotion | más de 50 | `src/Root.tsx` | `ReelSerie`, `CarouselSlide`, `StorySlide`, `X-Card` son **parametrizadas** |
 
 Nota de honestidad: el encargo decía "11 reels, 24 placas, 16 historias". Lo
-medido es **11 guiones de reel** (coincide exacto), **32 slides de carrusel en 4
-carruseles** + **29 portadas** (no 24 placas) y **22 historias** (17 + 5), no 16.
-Se usa lo medido.
+medido es **12 reels de serie con voz** (11 con guion en `scripts/lines/` + `p08`
+con script propio), **32 slides de carrusel en 4 carruseles** + **29 portadas**
+(no 24 placas) y **22 historias** (17 + 5), no 16. Se usa lo medido.
 
 ### 2.2 La pieza madre, en números reales
 
@@ -259,8 +260,8 @@ Madre = un reel de la serie (≈30 s, 10 beats, 275 caracteres de voz).
 | 9 | Versión en inglés **subtitulada** | idioma en pantalla | voz en español | **0** | 1 render |
 | 10 | Versión en inglés **narrada** | idioma en voz | — | **~275 car.** | render + voz |
 
-**Totales por pieza madre: 9 derivados con 0 caracteres de voz, 1 que exige voz
-nueva.**
+**Totales por pieza madre: 9 piezas (la madre + 8 derivados) con 0 caracteres de
+voz, y 1 derivado que exige voz nueva.**
 
 ### 3.2 Qué cambia y qué se conserva, en una regla
 
@@ -282,10 +283,11 @@ nueva.**
 | Intro/outro nuevos | costo único, no por derivado |
 
 El saldo de ElevenLabs (~4,000 caracteres, dato **`SUPUESTO`**: lo aportó el
-usuario, no se puede leer desde el repo) equivale a **una tanda más de la serie:
-11 reels, 3,703 caracteres**, o a **~114 ganchos hablados sueltos**. No a las dos
-cosas. Con ese saldo, la decisión racional es: **cero caracteres en derivados** y
-reservar todo para la siguiente tanda hablada.
+usuario, no se puede leer desde el repo) equivale a **una serie completa**: los 12
+reels ya producidos consumieron 4,085 caracteres. O a **~114 ganchos hablados
+sueltos** (35 caracteres cada uno, medido sobre los ganchos de `p12` y `p19`). No
+a las dos cosas. Con ese saldo, la decisión racional es: **cero caracteres en
+derivados** y reservar todo para la siguiente serie hablada.
 
 ---
 
@@ -294,10 +296,10 @@ reservar todo para la siguiente tanda hablada.
 ### 4.1 La aritmética que engaña
 
 Con 10 beats hay **36 ventanas contiguas de 3 beats o más** (calculado:
-`(n−2)(n−1)/2`). En los 11 reels de la serie eso da **517 ventanas posibles**, y
-con las 22 historias y 4 carruseles, más. Un script puede emitir 517 archivos en
-menos de 15 minutos — a 1.21 s por corte. **Ese script sería el problema, no la
-solución.**
+`(n−2)(n−1)/2`). En los 12 reels de la serie eso da **479 ventanas posibles**
+(p07: 78, p09: 66, p11: 55, el resto entre 28 y 36). Un script puede emitir 479
+archivos en menos de 10 minutos, a 1.21 s por corte. **Ese script sería el
+problema, no la solución.**
 
 ### 4.2 El límite defendible
 
@@ -390,11 +392,11 @@ el lunes y "reel corto" el martes son el mismo video dos veces.
 
 | Situación | Acción |
 |---|---|
-| 18 reels ya renderizados y **no publicados** | son 18 madres: a 1/semana cubren **4.5 meses**; a 2/semana, **9 semanas**. No hay que producir reels nuevos para tener volumen |
+| 18 reels renderizados, con el calendario corriendo del 5 dic al 14 ene | son 18 madres: a 1/semana cubren **4.5 meses**; a 2/semana, **9 semanas**. No hay que producir reels nuevos para tener volumen (cuántos están ya publicados: `UNKNOWN` desde el repo) |
 | 17 historias ya renderizadas | publicar como historias **sin volver a derivarlas** |
 | 4 carruseles ya renderizados | uno por semana durante un mes |
 | 8 tarjetas de X | una por semana, dos meses |
-| 3,703 car. de voz pagados | **no se tocan en derivados**; quedan íntegros para la siguiente tanda hablada |
+| 4,085 car. de voz pagados | **no se tocan en derivados**; quedan íntegros para la siguiente serie hablada |
 
 Corolario incómodo y útil: **el cuello de botella no es producción, es
 publicación y respuesta**. Hoy `publisher.ts` publica por API solo lo que tiene
@@ -473,7 +475,7 @@ Remotion.
 | Columna `derived_from uuid` en `content_publications` | medir alcance del derivado contra el de la madre; hoy `series` no distingue | migración aditiva de 1 columna |
 | Cablear `follows`, `profile_visits`, `retention_pct` en `collectIgDue` | sin eso el riesgo de fatiga no es medible (§6.2) | 1 archivo, `ig-metrics.ts` |
 | Escribir en `content_decisions` cuando el umbral se cruza | la tabla existe y está vacía | 1 función + 1 cron |
-| Composiciones 4:5 nativas | el recorte 4:5 de un 9:16 **corta 285 px arriba y abajo** y deja el subtítulo (banda 316–532) pegado al borde superior | usar `IG-Cover-4x5` / `CarouselSlide`, no crop |
+| Composiciones 4:5 nativas | el recorte 4:5 de un 9:16 corta 285 px arriba y abajo y deja el subtítulo (banda 316–532) pegado al borde superior | usar `IG-Cover-4x5` / `CarouselSlide`, no `crop` |
 | Voz local para el catálogo | `voice.config.json` ya define `local` (Qwen3-TTS). Es `$0` y calidad distinta: sirve para variantes, no para la serie | ya existe, sin cablear al flujo de reels |
 
 **Advertencia medida sobre el 4:5:** medí el recorte (1.64 s, funciona
@@ -518,8 +520,8 @@ Reglas duras que el automatismo **no** cruza:
 
 | Claim | Evidencia / comando | Sello | Estado |
 |---|---|---|---|
-| 11 guiones de reel con voz | `ls scripts/lines` → 11 archivos (`p07,p09,p11..p19`) | MEDIDO | verificado |
-| 118 líneas / 3,703 caracteres de guion | suma sobre `scripts/lines/*.json` | MEDIDO | verificado |
+| 11 guiones de reel en JSON (+ `p08` aparte) | `ls scripts/lines` → 11 archivos (`p07,p09,p11..p19`); `scripts/voice_p08.py` tiene los otros 10 versos | MEDIDO | verificado |
+| 128 líneas / 4,085 caracteres de guion | suma sobre `scripts/lines/*.json` (3,703 car. en 118 líneas) más `voice_p08.py` (382 car. en 10 líneas) | MEDIDO | verificado |
 | 333 WAV de voz | `find public/audio -name "*.wav" \| wc -l` → 333 | MEDIDO | verificado |
 | 95 MP4, 2,233 s, 437 MB | `find out -name "*.mp4"` + `ffprobe` por archivo | MEDIDO | verificado |
 | 18 reels y 17 historias finales en `out/entrega` | `find out/entrega -name "*.mp4"` + filtro por nombre | MEDIDO | verificado |
