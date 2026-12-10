@@ -14,6 +14,12 @@ import {
   rejectProposal,
   sql,
 } from "@/lib/outreach/repo";
+import {
+  resolveOutreachWeekendPolicy,
+  WEEKEND_HOLD_CODE,
+  weekendDecision,
+  weekendHoldMessage,
+} from "@/lib/outreach/weekend";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +46,11 @@ export const maxDuration = 60;
  *  - el evento en `marketing_lead_events` es best-effort **reportado**: si no se
  *    pudo escribir, la respuesta lo dice (`leadEvent: 'FAILED: …'`); el correo
  *    ya salió y eso no se puede deshacer.
+ *
+ * Fin de semana:
+ *  - aprobar un sábado o domingo con `outreach.allowWeekend = false` **no
+ *    envía**: responde `409 WEEKEND_HOLD` («se enviará el lunes») y la propuesta
+ *    sigue en `draft`, sin perder nada. Rechazar nunca se bloquea.
  */
 
 const DECISIONS = ["APPROVE", "REJECT"] as const;
@@ -144,6 +155,38 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         );
       }
       return NextResponse.json({ ok: true, decision, proposal: rejected, sent: false });
+    }
+
+    /*
+     * 3.b Candado de fin de semana.
+     *
+     * Aprobar implica enviar, y un correo institucional en sábado o domingo
+     * delata automatización. La guarda va **antes** del reclamo transaccional y
+     * sólo aplica a propuestas todavía en `draft`: la fila no cambia de estado,
+     * no se pierde y el lunes el operador la aprueba (o el cron no la duplica).
+     *
+     * Es por tenant (`tenantRuntimeConfig.outreach.allowWeekend`, default
+     * `false`). Un `REJECT` no se bloquea: rechazar no escribe a nadie.
+     */
+    if (existing.status === "draft") {
+      const policy = await resolveOutreachWeekendPolicy(existing.canonical_org_id);
+      const weekend = weekendDecision({ policy, now: new Date() });
+      if (weekend.held) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: WEEKEND_HOLD_CODE,
+            error: weekendHoldMessage(weekend.resumeAt, weekend.timeZone),
+            // La propuesta sigue siendo la misma: nada se envió ni se consumió.
+            proposal: { id: existing.id, status: existing.status },
+            sent: false,
+            resumeAt: weekend.resumeAt,
+            date: weekend.date,
+            timeZone: weekend.timeZone,
+          },
+          { status: 409 },
+        );
+      }
     }
 
     // 4. Reclamo transaccional: sólo un llamador pasa de draft a approved.

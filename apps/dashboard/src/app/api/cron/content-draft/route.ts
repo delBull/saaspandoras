@@ -25,8 +25,22 @@ export async function GET(req: NextRequest) {
   const count = Number(req.nextUrl.searchParams.get("count") ?? 5) || 5;
   const dryRun = req.nextUrl.searchParams.get("dry") === "1";
 
+  /*
+   * `?at=<ISO>` permite la corrida en seco de un sábado concreto. Sólo existe
+   * fuera de producción: en producción el reloj es el del servidor.
+   */
+  let now: Date | undefined;
+  const at = req.nextUrl.searchParams.get("at");
+  if (at && process.env.NODE_ENV !== "production") {
+    const parsed = new Date(at);
+    if (Number.isNaN(parsed.getTime())) {
+      return NextResponse.json({ ok: false, error: "parámetro 'at' inválido" }, { status: 400 });
+    }
+    now = parsed;
+  }
+
   try {
-    const summary = await generateXDrafts({ org, count, dryRun });
+    const summary = await generateXDrafts({ org, count, dryRun, ...(now ? { now } : {}) });
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {
     const message = error instanceof Error ? error.message : "error";

@@ -31,6 +31,15 @@ export const LAUNCH_KINDS = [
   "pr",
   "newsletter",
   "community",
+  /**
+   * LinkedIn es manual por diseño: no hay API para publicar como una persona y
+   * automatizar comentarios o invitaciones rompe su acuerdo de usuario. El
+   * sistema **avisa y entrega el copy**; publica el dueño desde su perfil.
+   * Ver `docs/LINKEDIN-ESTRATEGIA-MANUAL.md`.
+   */
+  "linkedin_post",
+  "linkedin_comment",
+  "linkedin_dm",
   "custom",
 ] as const;
 
@@ -52,6 +61,17 @@ export type NoticeKey = ReminderKey | "overdue";
 export type LaunchPayload = {
   /** Pasos concretos a repasar antes de publicar. Se imprimen en el aviso. */
   checklist?: string[];
+  /** Texto final listo para pegar. El aviso lo incluye; el portal lo deja copiar. */
+  copy?: string;
+  /** Qué hace la persona: publicar, comentar en tal publicación, enviar invitación. */
+  action?: string;
+  /** A quién o en qué publicación. Criterio de selección, no una URL inventada. */
+  target?: string;
+  /**
+   * Ruta del portal donde vive el copy completo, para cuando el aviso se queda
+   * en resumen. Se escribe sólo si la ruta existe; el aviso no inventa enlaces.
+   */
+  portal_path?: string;
   notified_at?: Partial<Record<NoticeKey, string>>;
   published_at?: string;
   published_url?: string;
@@ -84,13 +104,16 @@ export type LaunchEventInput = {
   payload?: LaunchPayload;
 };
 
-const KIND_LABEL: Record<LaunchKind, string> = {
+export const LAUNCH_KIND_LABELS: Record<LaunchKind, string> = {
   hn: "Hacker News",
   product_hunt: "Product Hunt",
   directory: "Directorio",
   pr: "Prensa",
   newsletter: "Newsletter",
   community: "Comunidad",
+  linkedin_post: "LinkedIn · publicación",
+  linkedin_comment: "LinkedIn · comentario",
+  linkedin_dm: "LinkedIn · invitación",
   custom: "Canal propio",
 };
 
@@ -107,6 +130,9 @@ const KIND_NOTICE: Record<LaunchKind, string> = {
   pr: "Hoy toca enviar la nota a prensa.",
   newsletter: "Hoy toca enviar el newsletter.",
   community: "Hoy toca publicar en la comunidad.",
+  linkedin_post: "Hoy toca publicar desde el perfil personal. El sistema no publica por ti.",
+  linkedin_comment: "Hoy toca comentar (no publicar): un comentario con criterio propio.",
+  linkedin_dm: "Hoy toca enviar la invitación de conexión con nota, sin adjuntos.",
   custom: "Hoy toca publicar en el canal externo.",
 };
 
@@ -131,6 +157,10 @@ let ready: Promise<unknown> | null = null;
  * `owner_collaborator_id` es una referencia blanda a `nexus_collaborators(id)`
  * a propósito: el calendario debe poder cargarse antes de que existan
  * colaboradores y no debe bloquear un tenant cuyo esquema aún no los tenga.
+ *
+ * Si añades un `kind`, tócalo en los **tres** sitios de este archivo:
+ * `LAUNCH_KINDS`, el `create table` y el bloque `do $$` que rehace el `check`.
+ * (El `Record<LaunchKind, …>` de las etiquetas obliga a pasar por el segundo.)
  */
 export async function ensureLaunchSchema(): Promise<void> {
   if (!ready) {
@@ -139,7 +169,7 @@ export async function ensureLaunchSchema(): Promise<void> {
         id                    uuid primary key default gen_random_uuid(),
         canonical_org_id      text not null,
         kind                  text not null
-                              check (kind in ('hn','product_hunt','directory','pr','newsletter','community','custom')),
+                              check (kind in ('hn','product_hunt','directory','pr','newsletter','community','linkedin_post','linkedin_comment','linkedin_dm','custom')),
         title                 text not null,
         channel               text,
         url                   text,
@@ -154,6 +184,28 @@ export async function ensureLaunchSchema(): Promise<void> {
         unique (canonical_org_id, kind, title)
       )
     `
+      // La tabla existe desde antes de LinkedIn: `create table if not exists`
+      // no toca el `check` ya creado. Se rehace sólo si le falta algún kind —
+      // la comparación es literal para que correr esto dos veces no haga nada.
+      .then(
+        () => sql()`
+          do $migrate$
+          declare current_def text;
+          begin
+            select pg_get_constraintdef(c.oid) into current_def
+              from pg_constraint c
+             where c.conrelid = 'launch_events'::regclass
+               and c.conname = 'launch_events_kind_check';
+            if current_def is null or position('linkedin_post' in current_def) = 0 then
+              alter table launch_events drop constraint if exists launch_events_kind_check;
+              alter table launch_events add constraint launch_events_kind_check check (
+                kind in ('hn','product_hunt','directory','pr','newsletter','community','linkedin_post','linkedin_comment','linkedin_dm','custom')
+              );
+            end if;
+          end
+          $migrate$
+        `,
+      )
       .then(() => sql()`create index if not exists launch_events_org_scheduled_idx on launch_events (canonical_org_id, scheduled_at)`)
       .then(() => sql()`create index if not exists launch_events_pending_idx on launch_events (status, scheduled_at) where status in ('planned','ready')`)
       .catch((err) => {
@@ -377,8 +429,24 @@ function formatWhen(iso: string): string {
 /**
  * Texto del aviso. Telegram con `parse_mode: HTML`: todo lo dinámico se escapa.
  * Sin enlaces inventados: si el evento no trae `url`, no hay botón al canal.
+ *
+ * Incluye **acción y copy**: el aviso es el entregable, no un recordatorio de
+ * que existe un evento. Si el copy no cabe en un mensaje de Telegram, el cron
+ * manda el resumen (`buildLaunchNotice` con `includeCopy: false`) y el copy
+ * completo sigue en `payload.copy`, visible en el portal.
  */
-export function buildLaunchNotice(event: LaunchEvent, notice: NoticeKey): string {
+export function buildLaunchNotice(
+  event: LaunchEvent,
+  notice: NoticeKey,
+  options: { includeCopy?: boolean } = {},
+): string {
+  const includeCopy = options.includeCopy !== false;
+  const action = typeof event.payload?.action === "string" ? event.payload.action.trim() : "";
+  const target = typeof event.payload?.target === "string" ? event.payload.target.trim() : "";
+  const copy = typeof event.payload?.copy === "string" ? event.payload.copy.trim() : "";
+  const portalPath =
+    typeof event.payload?.portal_path === "string" ? event.payload.portal_path.trim() : "";
+
   const lines: string[] = [`<b>${NOTICE_HEADING[notice]}</b>`];
 
   if (notice === "overdue") {
@@ -388,22 +456,40 @@ export function buildLaunchNotice(event: LaunchEvent, notice: NoticeKey): string
     );
     const days = Math.floor(hours / 24);
     lines.push(
-      `${escapeHtml(KIND_LABEL[event.kind])} · ${escapeHtml(event.title)}`,
+      `${escapeHtml(LAUNCH_KIND_LABELS[event.kind])} · ${escapeHtml(event.title)}`,
       `Pasó hace ${days >= 1 ? `${days} día${days === 1 ? "" : "s"}` : `${hours} h`} y sigue como <code>${event.status}</code>.`,
       "Si ya salió, márcalo con <code>launch-events publish</code>; si se cayó, ponlo en <code>skipped</code> con una nota.",
     );
   } else {
     lines.push(
-      `${escapeHtml(KIND_LABEL[event.kind])} · ${escapeHtml(event.title)}`,
+      `${escapeHtml(LAUNCH_KIND_LABELS[event.kind])} · ${escapeHtml(event.title)}`,
       formatWhen(event.scheduled_at),
     );
     if (event.channel) lines.push(`Canal: ${escapeHtml(event.channel)}`);
+
+    if (action) lines.push("", "<b>Acción</b>", escapeHtml(action));
+    if (target) lines.push(`<b>Para</b> ${escapeHtml(target)}`);
+
+    if (copy) {
+      if (includeCopy) {
+        lines.push("", "<b>Copy</b>", `<pre>${escapeHtml(copy)}</pre>`);
+      } else {
+        lines.push(
+          "",
+          "El copy completo está en el evento" +
+            (portalPath ? ` y en <code>${escapeHtml(portalPath)}</code>` : "") +
+            " (botón «copiar»).",
+        );
+      }
+    }
+
     const checklist = event.payload?.checklist ?? [];
     if (checklist.length) {
       lines.push("", "<b>Checklist</b>");
       for (const item of checklist.slice(0, 10)) lines.push(`• ${escapeHtml(item)}`);
     }
-    lines.push("", escapeHtml(KIND_NOTICE[event.kind]));
+
+    if (!action) lines.push("", escapeHtml(KIND_NOTICE[event.kind]));
   }
 
   if (event.url) lines.push("", `<a href="${escapeHtml(event.url)}">Abrir el canal</a>`);
@@ -412,13 +498,31 @@ export function buildLaunchNotice(event: LaunchEvent, notice: NoticeKey): string
   return lines.join("\n");
 }
 
+/** Límite de Telegram para un mensaje: 4096. Se deja margen para no cortar. */
+const TELEGRAM_BUDGET = 3900;
+
+/**
+ * Aviso ajustado al límite de Telegram: completo si cabe, resumen si no.
+ * `summarized` es la verdad de lo que salió, no una estimación.
+ */
+export function fitLaunchNotice(
+  event: LaunchEvent,
+  notice: NoticeKey,
+): { text: string; summarized: boolean } {
+  const full = buildLaunchNotice(event, notice, { includeCopy: true });
+  if (full.length <= TELEGRAM_BUDGET) return { text: full, summarized: false };
+  return { text: buildLaunchNotice(event, notice, { includeCopy: false }), summarized: true };
+}
+
 export type LaunchReminderRun = {
   dryRun: boolean;
   orgId: string;
   evaluated: number;
-  notices: Array<{ id: string; notice: NoticeKey; title: string; text: string }>;
+  notices: Array<{ id: string; notice: NoticeKey; title: string; text: string; summarized: boolean }>;
   /** Avisos entregados a Telegram. */
   sent: number;
+  /** Avisos que salieron como resumen porque el copy no cabía en un mensaje. */
+  summarized: number;
   /** Avisos sin destinatario o con el proveedor caído: se reintentan al siguiente tick. */
   unmarked: number;
   /** Avisos que otra corrida ya había marcado (carrera real, no el cron normal). */
@@ -447,26 +551,45 @@ export async function runLaunchReminders(
     queue.push({ event, notice: "overdue" });
   }
 
-  const notices = queue.map(({ event, notice }) => ({
+  // Se redacta una sola vez y se envía exactamente lo que se redactó: el
+  // mensaje del `dry=1` es el que saldría de verdad.
+  const fitted = queue.map(({ event, notice }) => ({
     id: event.id,
     notice,
     title: event.title,
-    text: buildLaunchNotice(event, notice),
+    orgId: event.canonical_org_id,
+    ...fitLaunchNotice(event, notice),
+  }));
+
+  const notices = fitted.map(({ id, notice, title, text, summarized }) => ({
+    id,
+    notice,
+    title,
+    text,
+    summarized,
   }));
 
   if (dryRun) {
-    return { dryRun: true, orgId, evaluated: queue.length, notices, sent: 0, unmarked: 0, duplicates: 0 };
+    return {
+      dryRun: true,
+      orgId,
+      evaluated: queue.length,
+      notices,
+      sent: 0,
+      summarized: notices.filter((notice) => notice.summarized).length,
+      unmarked: 0,
+      duplicates: 0,
+    };
   }
 
   let sent = 0;
   let unmarked = 0;
   let duplicates = 0;
 
-  for (const item of queue) {
-    const text = buildLaunchNotice(item.event, item.notice);
+  for (const item of fitted) {
     // `notifyTenantTelegram` filtra por `canonical_org_id`: el aviso nunca cruza
     // de organización, aunque el evento sea del equipo central.
-    const delivered = await notifyTenant(item.event.canonical_org_id, text);
+    const delivered = await notifyTenant(item.orgId, item.text);
     if (delivered === 0) {
       // Sin destinatario o proveedor caído: no se marca, el siguiente tick
       // reintenta. Un aviso perdido es peor que un aviso repetido.
@@ -474,14 +597,23 @@ export async function runLaunchReminders(
       continue;
     }
     sent += 1;
-    if (!(await markNotified(item.event.canonical_org_id, item.event.id, item.notice))) {
+    if (!(await markNotified(item.orgId, item.id, item.notice))) {
       // Otra corrida ya había escrito la marca mientras esta enviaba: la
       // entrega fue at-least-once y este tick sobró.
       duplicates += 1;
     }
   }
 
-  return { dryRun: false, orgId, evaluated: queue.length, notices, sent, unmarked, duplicates };
+  return {
+    dryRun: false,
+    orgId,
+    evaluated: queue.length,
+    notices,
+    sent,
+    summarized: notices.filter((notice) => notice.summarized).length,
+    unmarked,
+    duplicates,
+  };
 }
 
 async function notifyTenant(orgId: string, text: string): Promise<number> {

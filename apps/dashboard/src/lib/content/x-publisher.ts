@@ -49,6 +49,17 @@ export async function ensureXPosts() {
           add column if not exists approved_by text,
           add column if not exists approved_at timestamptz
       `)
+      .then(() =>
+        // La pregunta abierta del sábado es un formato propio: se amplía el
+        // dominio del check en vez de disfrazarla de ficha. Va en una sola
+        // sentencia (simple query) para que el drop y el add sean atómicos: si
+        // algo falla, la tabla conserva la restricción anterior.
+        sql().unsafe(
+          `alter table x_posts drop constraint if exists x_posts_format_check;
+           alter table x_posts add constraint x_posts_format_check
+             check (format in ('ficha','cita','dato','plano','hilo','open_question'))`,
+        ),
+      )
       .then(() => sql()`
         -- Las piezas que ya estaban en cola **antes de la compuerta** se
         -- consideran aprobadas (su publicación ya estaba decidida). El corte es

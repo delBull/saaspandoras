@@ -105,6 +105,53 @@ sáb  carrusel pilar 2    · X cita
 dom  descanso            · X ficha
 ```
 
+### 5.1 Fin de semana
+
+El fin de semana no es «menos contenido»: es **otro lector**. Entre semana el
+lector está en la oficina; el sábado por la noche está revisando el año. Y un
+correo institucional en domingo delata automatización, así que ese día no se
+escribe a nadie.
+
+**Qué sale**
+
+| Día | Franja | Pieza | Por qué |
+|---|---|---|---|
+| Sábado | 09:00 | Carrusel 6 placas (pilar 2, «el costo de no decidir») | se guarda y se relee; el sábado hay tiempo de leer seis placas |
+| Sábado | 09:00 | Post de X · banco «emprendedor» (6 tesis) | el ángulo es el dueño de negocio con capital concentrado, no el comprador de segunda casa |
+| Sábado | **21:00** | **Pregunta abierta** (`open_question`) | una sola pregunta, sin CTA: se contesta en la cabeza, no en el comentario |
+| Domingo | 10:00 | Post de X · banco «emprendedor» | cierre del ciclo sin pedir nada; domingo no se manda correo |
+| Domingo | — | Sin historias de venta, sin correo, sin propuestas | el domingo es del lector, no del embudo |
+
+**Qué se implementa (y qué no)**
+
+| Regla | Dónde vive | Estado |
+|---|---|---|
+| Temas «emprendedor» sólo sábado/domingo | `SNARAI_WEEKEND_TOPICS` en `lib/content/topic-bank.ts` + `selectTopicsForRun` | implementado |
+| Pregunta abierta semanal, 6 variantes rotativas, sin CTA | `SNARAI_OPEN_QUESTION` + `lib/content/open-question.ts` | implementado |
+| Franja del sábado 21:00 (zona de negocio) | `nextWeekdayAt(…, 6, 21, 0)` en `lib/time/business-week.ts` | implementado |
+| Sin propuestas de contacto en sábado/domingo | candado en `/api/cron/outreach-proposals` | implementado |
+| Sin envío institucional en sábado/domingo | `409 WEEKEND_HOLD` en `/api/v1/admin/outreach/[id]` | implementado |
+
+**Los seis temas del dueño de negocio.** El excedente parado · el dinero que no
+trabaja · local comercial vs. derecho · el negocio como activo concentrado · la
+decisión que se posterga cada año · no es lo mismo caja que patrimonio. Cada uno
+carga su `evidence`: una pieza de X ya existente o un documento del repo. No hay
+cifras nuevas; los números usables (52 semanas, 4 niveles, 6 puntos) ya están en
+el calendario del titular y en el Deal Room.
+
+**La pregunta abierta.** Va al final del sábado porque es la única pieza del
+sistema que **no pide nada**: no pide comentario, no manda a un enlace, no
+vende. Se rota del banco (nunca la escribe el modelo, que añadiría un CTA sin
+querer) y cambia cada semana ISO. Si una variante llegara a pedir algo, el
+generador la rechaza antes de encolarla.
+
+**El candado del correo.** Aprobar una propuesta institucional un sábado no
+envía: el endpoint responde `409 WEEKEND_HOLD` («se enviará el lunes») y la
+propuesta sigue en `draft`, sin perder nada. El cron de propuestas responde
+`{ ok: true, skipped: 'WEEKEND' }` y no escribe una sola fila. Se abre por
+tenant en `tenantRuntimeConfig.outreach.allowWeekend` (default `false`: no
+configurar nunca autoriza escribir a una institución en domingo).
+
 ## 6. PIEZA DE EJEMPLO (para tu revisión)
 
 ### 6.1 Reel · "La propiedad completa ya no cierra" · 42 s

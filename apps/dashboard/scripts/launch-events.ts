@@ -3,21 +3,29 @@
  *
  *   bun scripts/launch-events.ts list
  *   bun scripts/launch-events.ts seed-hn
+ *   bun scripts/launch-events.ts seed-linkedin
+ *   bun scripts/launch-events.ts dry [ISO]
  *   bun scripts/launch-events.ts publish "<uuid o título exacto>" [url-publicada]
  *   bun scripts/launch-events.ts skip "<uuid o título exacto>" "motivo"
  *
- * `seed-hn` es idempotente: la clave natural es `(org, kind, title)` y no
- * reescribe el `status` de un evento ya marcado. Marcar publicado es una
- * decisión humana: este script no publica nada en Hacker News.
+ * `seed-hn` y `seed-linkedin` son idempotentes: la clave natural es
+ * `(org, kind, title)` y no reescriben el `status` de un evento ya marcado.
+ * Marcar publicado es una decisión humana: este script no publica nada en
+ * Hacker News ni en LinkedIn.
  *
- * Contexto del primer evento: `docs/HN-POST-FINAL.md`.
+ * `dry [ISO]` redacta los avisos del cron (`runLaunchReminders` con `dryRun`) y
+ * no envía ni marca nada. Con `ISO` se ensaya otra fecha.
+ *
+ * Contexto: `docs/HN-POST-FINAL.md` y `docs/LINKEDIN-ESTRATEGIA-MANUAL.md`.
  */
 import {
   listUpcoming,
   markPublished,
+  runLaunchReminders,
   upsertLaunchEvent,
   type LaunchEventInput,
 } from "@/lib/marketing/launches";
+import { buildLinkedInEvents } from "@/lib/marketing/linkedin-calendar";
 
 const ORG = process.env.LAUNCH_ORG || "pandoras";
 
@@ -89,6 +97,35 @@ async function main() {
       return;
     }
 
+    case "seed-linkedin": {
+      const events = buildLinkedInEvents(ORG);
+      for (const input of events) {
+        const event = await upsertLaunchEvent(ORG, input);
+        console.log(`OK · ${event.kind} · ${event.status} · ${fmt(event.scheduled_at)}`);
+        console.log(`  ${event.title}`);
+      }
+      console.log(`\n${events.length} evento(s) de LinkedIn en ${ORG}`);
+      return;
+    }
+
+    case "dry": {
+      const at = args[0] ? new Date(args[0]) : undefined;
+      if (at && Number.isNaN(at.getTime())) throw new Error(`fecha inválida: ${args[0]}`);
+      const summary = await runLaunchReminders(ORG, { dryRun: true, now: at });
+      if (!summary.notices.length) {
+        console.log(`Sin avisos para ${ORG} en esa fecha.`);
+        return;
+      }
+      for (const notice of summary.notices) {
+        console.log(`──── ${notice.notice} · ${notice.summarized ? "resumen" : "completo"} · ${notice.title}`);
+        console.log(notice.text);
+      }
+      console.log(
+        `\n${summary.notices.length} aviso(s) redactado(s) · 0 enviados · 0 marcados · org ${ORG}`,
+      );
+      return;
+    }
+
     case "publish":
     case "skip":
     case "failed": {
@@ -111,6 +148,8 @@ async function main() {
           "uso:",
           "  bun scripts/launch-events.ts list [días]",
           "  bun scripts/launch-events.ts seed-hn",
+          "  bun scripts/launch-events.ts seed-linkedin",
+          "  bun scripts/launch-events.ts dry [ISO]",
           '  bun scripts/launch-events.ts publish "<id|título>" [url]',
           '  bun scripts/launch-events.ts skip "<id|título>" "motivo"',
         ].join("\n"),

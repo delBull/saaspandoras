@@ -1,7 +1,15 @@
 import postgres from "postgres";
 import { ensureXPosts } from "@/lib/content/x-publisher";
 import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
-import { FORBIDDEN_TERMS, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
+import { FORBIDDEN_TERMS, selectTopicsForRun, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
+import {
+  findSalesCta,
+  openQuestionPiece,
+  OPEN_QUESTION_MAX_LEN,
+  OPEN_QUESTION_MIN_LEN,
+  type OpenQuestionPiece,
+} from "@/lib/content/open-question";
+import { isWeekendIn } from "@/lib/time/business-week";
 import {
   applyHumanizer,
   HumanizerBlockedError,
@@ -22,6 +30,10 @@ import { normalizeOrgSlug } from "@/lib/governance/autonomy";
  *
  * Guardarraíles:
  *  - si no hay llave de modelo, no inventa: devuelve `NOT_CONFIGURED`;
+ *  - el día manda el banco: `selectTopicsForRun` pone primero las tesis
+ *    `weekendOnly` en sábado y domingo y las excluye entre semana; la pregunta
+ *    abierta del sábado no la escribe el modelo, sale rotada del banco
+ *    (`lib/content/open-question.ts`) y no lleva CTA de venta;
  *  - el texto pasa por la puerta del humanizador (`applyHumanizer`): invisibles,
  *    em dash y léxico de relleno; si su score queda por debajo de 55, se descarta
  *    (el umbral del tenant marca `REVIEW` y se registra);
@@ -42,7 +54,7 @@ const MAX_PENDING_UNAPPROVED = 40;
  * siquiera llega a 55. Un texto `REVIEW` entre 55 y el umbral entra marcado.
  */
 const MIN_HUMAN_SCORE = 55;
-const FORMATS: ContentFormat[] = ["ficha", "cita", "dato", "plano", "hilo"];
+const FORMATS: ContentFormat[] = ["ficha", "cita", "dato", "plano", "hilo", "open_question"];
 
 export interface DraftSummary {
   org: string;
@@ -50,6 +62,8 @@ export interface DraftSummary {
   skipped: number;
   rejected: number;
   reason?: string;
+  /** Día de la corrida según la zona de negocio; decide qué temas entran. */
+  weekend: boolean;
   drafts: Array<{
     series: string;
     topic: string;
@@ -57,6 +71,8 @@ export interface DraftSummary {
     text: string;
     score: number;
     verdict: HumanizerVerdict;
+    /** Sólo en la pregunta abierta: qué variante de la rotación salió. */
+    variant?: number;
   }>;
 }
 
@@ -113,17 +129,69 @@ function nextSlot(previous: Date | null): Date {
   return next;
 }
 
+export interface DraftCandidate {
+  topic: ContentTopic;
+  series: string;
+  /** Presente en la pregunta abierta: no pasa por el modelo. */
+  piece?: OpenQuestionPiece;
+}
+
+/**
+ * Candidatos del lote, en el orden en que el día los pide.
+ *
+ * Es la parte del generador que **sí** se puede probar sin base ni modelo: la
+ * pregunta abierta va primero con su franja de sábado y las series ya usadas se
+ * descartan. Si mañana alguien reordena el banco o cambia el día, esto falla.
+ */
+export function draftCandidatesFor(
+  runTopics: ContentTopic[],
+  input: { now: Date; usedSeries: ReadonlySet<string> },
+): DraftCandidate[] {
+  const candidates: DraftCandidate[] = [];
+  for (const topic of runTopics) {
+    if (topic.format === "open_question") {
+      // Una sola pieza por semana y franja: no se genera texto con el modelo.
+      const piece = openQuestionPiece(topic, input.now);
+      if (piece && !input.usedSeries.has(piece.series)) {
+        candidates.push({ topic, series: piece.series, piece });
+      }
+      continue;
+    }
+    for (const variant of ["a", "b"] as const) {
+      const series = `x-${topic.id}-${variant}`;
+      if (!input.usedSeries.has(series)) candidates.push({ topic, series });
+    }
+  }
+  return candidates;
+}
+
 export async function generateXDrafts(input: {
   org: string;
   count?: number;
   dryRun?: boolean;
+  /**
+   * Instante de la corrida. Entra como parámetro para poder correr un sábado
+   * en seco; en producción es el reloj del servidor.
+   */
+  now?: Date;
 }): Promise<DraftSummary> {
   const org = normalizeOrgSlug(input.org);
-  const summary: DraftSummary = { org, generated: 0, skipped: 0, rejected: 0, drafts: [] };
+  const now = input.now ?? new Date();
+  // El día se lee en la zona de negocio, no en UTC: un sábado 20:00 en CDMX ya
+  // es domingo en UTC y la pieza saldría con el ángulo equivocado.
+  const weekend = isWeekendIn(now);
+  const summary: DraftSummary = { org, generated: 0, skipped: 0, rejected: 0, weekend, drafts: [] };
 
   const topics = topicsFor(org);
   if (!topics.length) {
     summary.reason = `sin banco de temas para ${org}`;
+    return summary;
+  }
+  // Entre semana los temas `weekendOnly` no se usan; el fin de semana van
+  // primero. La decisión es del día, no del modelo.
+  const runTopics = selectTopicsForRun(topics, { weekend });
+  if (!runTopics.length) {
+    summary.reason = `sin temas para ${weekend ? "fin de semana" : "entre semana"} en ${org}`;
     return summary;
   }
 
@@ -182,36 +250,51 @@ export async function generateXDrafts(input: {
   }, null);
 
   const wanted = Math.min(10, Math.max(1, input.count ?? 5));
-  const candidates: Array<{ topic: ContentTopic; series: string }> = [];
-  for (const topic of topics) {
-    for (const variant of ["a", "b"] as const) {
-      const series = `x-${topic.id}-${variant}`;
-      if (!usedSeries.has(series)) candidates.push({ topic, series });
-    }
-  }
+  const candidates = draftCandidatesFor(runTopics, { now, usedSeries });
 
+  // La pieza semanal de franja fija no compite por el presupuesto del lote: si
+  // compitiera, un `count` bajo la dejaría fuera todas las semanas.
+  let produced = 0;
   for (const candidate of candidates) {
-    if (summary.generated >= wanted) break;
+    if (produced >= wanted) break;
 
     try {
-      const raw = await ollamaChat({
-        org,
-        system: systemPrompt(candidate.topic, voice.profile, social),
-        user: userPrompt(candidate.topic, igContext),
-        temperature: 0.4,
-        json: true,
-        timeoutMs: 45_000,
-      });
-      if (!raw) {
-        summary.rejected++;
-        continue;
+      /** Texto, formato y franja: los decide el modelo o el banco rotado. */
+      let drafted: string;
+      let format: ContentFormat;
+      let slot: Date;
+
+      if (candidate.piece) {
+        const cta = findSalesCta(candidate.piece.text);
+        if (cta.length) {
+          summary.rejected++;
+          summary.reason = `pregunta abierta con CTA (${cta.join(", ")}) en ${candidate.series}`;
+          continue;
+        }
+        drafted = candidate.piece.text;
+        format = "open_question";
+        slot = candidate.piece.scheduledAt;
+      } else {
+        const raw = await ollamaChat({
+          org,
+          system: systemPrompt(candidate.topic, voice.profile, social),
+          user: userPrompt(candidate.topic, igContext),
+          temperature: 0.4,
+          json: true,
+          timeoutMs: 45_000,
+        });
+        if (!raw) {
+          summary.rejected++;
+          continue;
+        }
+        const parsed = JSON.parse(stripJsonFences(raw)) as { text?: unknown; format?: unknown };
+        drafted = typeof parsed.text === "string" ? parsed.text.trim() : "";
+        const requestedFormat = String(parsed.format ?? "").toLowerCase();
+        format = (FORMATS as string[]).includes(requestedFormat)
+          ? (requestedFormat as ContentFormat)
+          : candidate.topic.format;
+        slot = nextSlot(cursor);
       }
-      const parsed = JSON.parse(stripJsonFences(raw)) as { text?: unknown; format?: unknown };
-      const drafted = typeof parsed.text === "string" ? parsed.text.trim() : "";
-      const requestedFormat = String(parsed.format ?? "").toLowerCase();
-      const format = (FORMATS as string[]).includes(requestedFormat)
-        ? (requestedFormat as ContentFormat)
-        : candidate.topic.format;
 
       // Puerta única: limpia (invisibles, tipografía, relleno), mide y bloquea
       // términos prohibidos. El piso de cola y la geografía son decisiones de
@@ -241,7 +324,11 @@ export async function generateXDrafts(input: {
         reference: candidate.series,
       });
 
-      if (text.length < MIN_LEN || text.length > MAX_LEN) {
+      // Longitud por formato: una pregunta abierta no tiene el cuerpo de una
+      // ficha, pero tampoco puede quedarse en un titular.
+      const minLen = candidate.topic.format === "open_question" ? OPEN_QUESTION_MIN_LEN : MIN_LEN;
+      const maxLen = candidate.topic.format === "open_question" ? OPEN_QUESTION_MAX_LEN : MAX_LEN;
+      if (text.length < minLen || text.length > maxLen) {
         summary.rejected++;
         continue;
       }
@@ -260,12 +347,14 @@ export async function generateXDrafts(input: {
         continue;
       }
 
-      cursor = nextSlot(cursor);
+      // El cursor diario sólo avanza con las piezas que elige el cursor. La
+      // pregunta abierta tiene franja propia (sábado 21:00) y no la mueve.
+      if (!candidate.piece) cursor = slot;
 
       if (!input.dryRun) {
         const inserted = await db<Array<{ id: string }>>`
           insert into x_posts (canonical_org_id, series, format, text, scheduled_at, approved)
-          values (${org}, ${candidate.series}, ${format}, ${text}, ${cursor.toISOString()}, false)
+          values (${org}, ${candidate.series}, ${format}, ${text}, ${slot.toISOString()}, false)
           on conflict (canonical_org_id, series) do nothing
           returning id
         `;
@@ -277,13 +366,15 @@ export async function generateXDrafts(input: {
 
       usedText.add(normalized);
       summary.generated++;
+      if (!candidate.piece) produced++;
       summary.drafts.push({
         series: candidate.series,
         topic: candidate.topic.id,
-        scheduledAt: cursor.toISOString(),
+        scheduledAt: slot.toISOString(),
         text,
         score: Math.round(gate.score),
         verdict: gate.verdict,
+        ...(candidate.piece ? { variant: candidate.piece.variant } : {}),
       });
     } catch (error) {
       summary.reason = error instanceof Error ? error.message : "error del modelo";

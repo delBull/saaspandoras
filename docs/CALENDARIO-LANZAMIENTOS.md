@@ -37,7 +37,14 @@ no de preparar: preparar es el trabajo de los días anteriores.
 | `pr` | Prensa / boletines de industria | **Mar–jue 09:00–11:00** (antes del cierre de la mañana) | 1–2 semanas: nota, portada, dato único | Operador con nombre y teléfono |
 | `newsletter` | Newsletter propio o de tercero | **Mar o jue 08:00–10:00** | 1 semana: asunto, preview text, un solo CTA | Quien tenga el remitente |
 | `community` | Discord / foro / subreddit | **Lun–jue 10:00–14:00** (cuando la comunidad está despierta) | 2–3 días: leer reglas, preguntar a un moderador | Miembro real de la comunidad |
+| `linkedin_post` | LinkedIn · perfil personal | **Mar–jue 08:30–10:00** | 3–7 días: copy cerrado, sin enlaces | La persona dueña del perfil |
+| `linkedin_comment` | LinkedIn · comentario en publicación de tercero | **Mar–jue 09:00–11:00** | 1 día: encontrar la publicación que cumpla el criterio | La persona dueña del perfil |
+| `linkedin_dm` | LinkedIn · nota de invitación (≤ 200 caracteres) | **Mar–jue 10:00** | 1 día: verificar que el perfil encaja con el criterio | La persona dueña del perfil |
 | `custom` | Cualquier otro canal | La que defina el evento | — | — |
+
+Los tres `kind` de LinkedIn son **manuales por diseño**: el sistema entrega el
+copy y la acción, la persona publica. Ver
+`docs/LINKEDIN-ESTRATEGIA-MANUAL.md`.
 
 Reglas que aplican a todos:
 
@@ -59,7 +66,7 @@ drizzle, igual que `x_posts`):
 |---|---|---|
 | `id` | uuid | PK, `gen_random_uuid()` |
 | `canonical_org_id` | text | organización dueña del evento; **nunca** el slug que manda el cliente |
-| `kind` | text | `hn`, `product_hunt`, `directory`, `pr`, `newsletter`, `community`, `custom` |
+| `kind` | text | `hn`, `product_hunt`, `directory`, `pr`, `newsletter`, `community`, `linkedin_post`, `linkedin_comment`, `linkedin_dm`, `custom` |
 | `title` | text | el título exacto que se va a publicar |
 | `channel` | text | superficie concreta («Hacker News · text post») |
 | `url` | text | URL de envío o del canal |
@@ -67,7 +74,7 @@ drizzle, igual que `x_posts`):
 | `status` | text | `planned`, `ready`, `published`, `skipped`, `failed` |
 | `owner_collaborator_id` | int | referencia blanda a `nexus_collaborators(id)`, sin FK: el calendario debe poder cargarse antes que los colaboradores |
 | `notes` | text | contexto para quien publica |
-| `payload` | jsonb | `checklist[]`, `notified_at{}`, `published_at`, `published_url`, `source_doc` |
+| `payload` | jsonb | `checklist[]`, `copy`, `action`, `target`, `portal_path`, `notified_at{}`, `published_at`, `published_url`, `source_doc` |
 | `created_at` / `updated_at` | timestamptz | |
 
 `unique (canonical_org_id, kind, title)`: la clave natural es el título exacto,
@@ -287,3 +294,4 @@ preexistentes y de otros archivos).
 | Aislamiento por organización | `markPublished("snarai", <id de pandoras>)` → `null`, sin escritura | [NUEVO] | IMPLEMENTED |
 | Herencia a tenants (config, permisos, correo, agenda) | este documento §6 | [INSPECCIÓN] | SPECIFICATION ONLY |
 | Pantalla de calendario en `/nexus` | — | — | ❌ no existe |
+| Agenda externa de sólo lectura en `/portal/<slug>/calendar` | `components/marketing/LaunchAgenda.tsx` en la ruta existente; `tsc` sin errores; no verificada en navegador | [NUEVO] | IMPLEMENTED — NOT VERIFIED IN BROWSER |

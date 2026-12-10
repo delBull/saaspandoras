@@ -15,7 +15,7 @@
  * aprueba (ver `MOTOR-DE-CONTENIDO-Y-MENSAJES.md`, fase 2).
  */
 
-export type ContentFormat = 'ficha' | 'cita' | 'dato' | 'plano' | 'hilo';
+export type ContentFormat = 'ficha' | 'cita' | 'dato' | 'plano' | 'hilo' | 'open_question';
 
 export interface ContentTopic {
   /** clave estable; también nombra la serie en x_posts */
@@ -27,6 +27,22 @@ export interface ContentTopic {
   evidence: string;
   /** qué NO debe aparecer en el texto */
   ban?: string[];
+  /**
+   * Sólo sábado o domingo. Entre semana no se usa: el dueño de negocio no lee
+   * «el costo de no decidir» un martes a las ocho de la mañana, lo lee cuando
+   * por fin se sienta a revisar el año.
+   */
+  weekendOnly?: boolean;
+  /**
+   * Pieza de pregunta abierta: el texto no lo escribe el modelo, se rota de
+   * aquí. Sólo pregunta, sin CTA de venta.
+   */
+  variants?: string[];
+  /**
+   * Franja fija de publicación. `saturday_night` = sábado 21:00 de la zona de
+   * negocio; el cursor diario no la mueve.
+   */
+  slot?: 'saturday_night';
 }
 
 /** Términos que invalidan un borrador completo si aparecen. */
@@ -157,9 +173,144 @@ export const SNARAI_TOPICS: ContentTopic[] = [
   },
 ];
 
+/**
+ * 🧑‍💼 Seis tesis «emprendedor» — sólo fin de semana
+ *
+ * El ángulo no es el comprador de segunda casa: es el dueño de negocio cuyo
+ * capital ya está concentrado y cuyo excedente no tiene destino. Esas tesis no
+ * se sostienen un martes a las 08:00; se leen el sábado, cuando por fin se
+ * sienta a revisar el año.
+ *
+ * Cada `evidence` apunta a una pieza o documento **existente** del repo. No hay
+ * cifras inventadas: los números que se pueden usar (52 semanas, 4 niveles,
+ * 6 puntos) ya están en el calendario del titular y en el Deal Room.
+ */
+export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
+  {
+    id: 'excedente-parado',
+    format: 'cita',
+    weekendOnly: true,
+    thesis: 'El excedente que se queda quieto también es una decisión de negocio, y casi nadie la revisa.',
+    evidence:
+      'Pieza de X «tanda-c-02-dinero-quieto» (docs/content/TANDA-C-X.md §3, pilar 2) y reel «La propiedad completa ya no cierra» (docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md §6.1, beat «El dinero quieto también decide»)',
+    ban: ['rendimiento', 'liquidez diaria', 'ingreso garantizado'],
+  },
+  {
+    id: 'dinero-que-no-trabaja',
+    format: 'dato',
+    weekendOnly: true,
+    thesis: 'El dinero en la cuenta no trabaja: espera. Y esperar también tiene costo.',
+    evidence:
+      'Piezas de X «tanda-c-post-14» (docs/COPY-X-ESPECIFICIDAD.md §4.3) y «tanda-c-02-dinero-quieto», ambas sobre el pilar 2 «El costo de no decidir»',
+    ban: ['rendimiento', 'liquidez diaria', 'ingreso garantizado'],
+  },
+  {
+    id: 'local-comercial-vs-derecho',
+    format: 'hilo',
+    weekendOnly: true,
+    thesis:
+      'Un local comercial y un derecho sobre un inmueble no se comparan por metraje: se comparan por calendario y por quién opera.',
+    evidence:
+      'Pilar 4 «Cómo se compara» (docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md §2) y §03 del Deal Room (docs/SNARAI-DEAL-ROOM.md): no es venta de unidad ni arrendamiento tradicional',
+    ban: ['renta fija', 'rendimiento', 'plusvalía'],
+  },
+  {
+    id: 'negocio-activo-concentrado',
+    format: 'ficha',
+    weekendOnly: true,
+    thesis:
+      'Cuando todo el capital vive en el negocio, el patrimonio depende de un solo inquilino: el dueño.',
+    evidence:
+      'Pilar 1 «El muro» (docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md §2) y pieza de X «tanda-c-post-01» (docs/COPY-X-ESPECIFICIDAD.md §4.6)',
+    ban: ['diversificación garantizada', 'rendimiento'],
+  },
+  {
+    id: 'decision-postergada',
+    format: 'plano',
+    weekendOnly: true,
+    thesis:
+      'La decisión que se posterga cada año no está en ningún calendario; por eso se posterga otra vez.',
+    evidence:
+      'Pieza de X «tanda-c-02-dinero-quieto» («nadie la anota, porque no lleva fecha ni recordatorio») y docs/content/TANDA-C-X.md §3',
+    ban: ['rendimiento', 'liquidez diaria'],
+  },
+  {
+    id: 'caja-no-es-patrimonio',
+    format: 'cita',
+    weekendOnly: true,
+    thesis: 'No es lo mismo caja que patrimonio: la caja se gasta, el patrimonio se lee en un documento.',
+    evidence:
+      'Pilar 5 «Los límites» (docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md §2) y §03 del Deal Room (docs/SNARAI-DEAL-ROOM.md): no es instrumento de renta fija',
+    ban: ['renta fija', 'ingreso garantizado', 'rendimiento'],
+  },
+];
+
+/**
+ * 🌙 Pregunta abierta del sábado por la noche
+ *
+ * Una pieza por semana, sólo pregunta y sin CTA de venta: el cierre de un reel
+ * largo ya deja la pregunta abierta (`docs/SNARAI-CONTENT-SYSTEM-2026-12.md`
+ * §2), y en X esa misma mecánica funciona sin pedir nada.
+ *
+ * El texto **no lo escribe el modelo**: se rota de `variants`. Son seis, una
+ * por semana, y todas caben en 260 caracteres. Ninguna vende, ninguna promete y
+ * ninguna pide comentario.
+ */
+export const SNARAI_OPEN_QUESTION: ContentTopic = {
+  id: 'pregunta-abierta',
+  format: 'open_question',
+  weekendOnly: true,
+  slot: 'saturday_night',
+  thesis:
+    'Una pregunta abierta al dueño de negocio: no vende, sólo lo obliga a mirar su propio balance.',
+  evidence:
+    'Mecánica de cierre con pregunta abierta (docs/SNARAI-CONTENT-SYSTEM-2026-12.md §2) y pilar 2 «El costo de no decidir» (docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md §2)',
+  ban: ['comenta', 'escríbenos', 'rendimiento', 'liquidez diaria'],
+  variants: [
+    '¿En qué se fue el excedente de estos 12 meses? Si la respuesta no está en una hoja, no fue una decisión: fue inercia. El año tiene 52 semanas y ninguna espera.',
+    '¿Cuánto de tu capital está trabajando y cuánto está esperando? En 12 meses una cuenta quieta no cambió de lugar: sólo envejeció un año más.',
+    '¿Cuántos años llevas posponiendo la misma decisión? La que no tiene fecha en el calendario no se toma: se hereda. Son 52 semanas al año las que pasan.',
+    '¿Qué compraste el año pasado que todavía trabaja para ti en 2026? Y de eso, ¿qué ya se gastó sin que lo notaras?',
+    '¿Sabes cuántas semanas del año tienes derecho a usar lo que es tuyo? El Título de Propiedad se lee en 6 puntos y uno de ellos es el calendario.',
+    '¿Caja o patrimonio? Si mañana el negocio se detiene 30 días, ¿qué parte de tu capital sigue siendo tuya sin vender nada?',
+  ],
+};
+
+/** Banco completo de S'Narai: temas de entre semana, de fin de semana y la pieza semanal. */
+export const SNARAI_TOPIC_BANK: ContentTopic[] = [
+  ...SNARAI_TOPICS,
+  ...SNARAI_WEEKEND_TOPICS,
+  SNARAI_OPEN_QUESTION,
+];
+
 export function topicsFor(org: string): ContentTopic[] {
   // Sólo S'Narai tiene banco curado. Otro tenant recibe lista vacía y el
   // generador no inventa temas: se queda esperando su banco.
   const slug = String(org || '').toLowerCase().replace(/^org_/, '');
-  return slug === 'snarai' ? SNARAI_TOPICS : [];
+  return slug === 'snarai' ? SNARAI_TOPIC_BANK : [];
+}
+
+/**
+ * Qué temas entran en la corrida según el día.
+ *
+ * Decisión de producto, no del modelo:
+ *  - entre semana los temas `weekendOnly` **no se usan**;
+ *  - el fin de semana van **primero** (prioridad), y los de entre semana quedan
+ *    detrás por si el lote necesita más piezas;
+ *  - las piezas con `slot` propio (la pregunta abierta del sábado) van antes que
+ *    todo: tienen franja fija y no pueden quedarse fuera porque el lote se llenó
+ *    con los seis temas del día.
+ */
+export function selectTopicsForRun(
+  topics: ContentTopic[],
+  day: { weekend: boolean },
+): ContentTopic[] {
+  if (!day.weekend) return topics.filter((topic) => topic.weekendOnly !== true);
+
+  const slotted = topics.filter((topic) => topic.slot !== undefined);
+  const weekendTopics = topics.filter(
+    (topic) => topic.weekendOnly === true && topic.slot === undefined,
+  );
+  const weekdayTopics = topics.filter((topic) => topic.weekendOnly !== true);
+  return [...slotted, ...weekendTopics, ...weekdayTopics];
 }

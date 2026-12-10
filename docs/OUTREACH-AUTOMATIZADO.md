@@ -130,6 +130,13 @@ dato del operador, no de código; mientras no se haga, la calidad lo refleja.
    visible. Proceso que muere entre `approved` y el envío → fila `approved` con
    `sent_at` NULL, visible como «aprobada · sin envío confirmado». No se
    reintenta sola (evita duplicados) y hoy **no** hay botón de reintento.
+10. **Fin de semana, cerrado.** Sábado y domingo (en `America/Mexico_City`) el
+    cron no prepara propuestas —responde `{ ok: true, skipped: 'WEEKEND' }`— y
+    aprobar no envía: el endpoint responde `409 WEEKEND_HOLD` («se enviará el
+    lunes») y la propuesta sigue en `draft`. Un correo institucional en domingo
+    delata automatización. Se abre por tenant en
+    `projects.tenantRuntimeConfig.outreach.allowWeekend` (default `false`:
+    no configurar nunca autoriza). Rechazar no se bloquea: no escribe a nadie.
 
 ---
 
@@ -179,6 +186,7 @@ configuración mínima. Lo que no configure no se inventa.
 | Remitente | `projects.tenantRuntimeConfig.emailIdentity` (`fromName`, `fromLocal`, `domain`, `replyTo`) | **Heredado**: lo resuelve `resolveEmailIdentity` en el momento del envío; dominio no autorizado cae a plataforma con `NOT_CONFIGURED` |
 | Firma del mensaje | `composeOutreach(prospect, { signature })` | **Heredado y cableado**: el cron resuelve `resolveEmailIdentity(org)` y pasa `fromName`; si el tenant no lo tiene, cierra con la firma del documento |
 | Plantillas por tenant | — | **Falta**: las cinco plantillas son del documento. Un tenant que venda otra cosa necesita su propio banco; el lugar natural es `projects.tenantRuntimeConfig.outreach.templates` (mismo patrón que `messages`) |
+| Fin de semana | `projects.tenantRuntimeConfig.outreach.allowWeekend` | **Heredado y cableado**: `resolveOutreachWeekendPolicy(org)` lo lee en el cron y en el envío. Ausente o inválido ⇒ `false` (`source: 'default'`); no se abre solo |
 | Organización de la fila | `nexus_prospects.canonical_org_id` | **Heredado**: el cron recorre `select distinct canonical_org_id` y cada propuesta se guarda con el de su prospecto |
 
 Regla de ausencia: sin `emailIdentity`, el envío sale con el remitente de

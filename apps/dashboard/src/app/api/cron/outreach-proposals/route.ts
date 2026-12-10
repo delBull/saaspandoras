@@ -11,6 +11,13 @@ import {
   prospectsWithoutProposal,
   type CandidateRow,
 } from "@/lib/outreach/repo";
+import {
+  resolveOutreachWeekendPolicy,
+  WEEKEND_SKIP,
+  weekendDecision,
+  weekendHoldMessage,
+  type WeekendDecision,
+} from "@/lib/outreach/weekend";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +41,13 @@ export const maxDuration = 120;
  *
  * `GET` también responde, porque los crons de Vercel llaman por GET; el
  * parámetro `key` acepta `CRON_SECRET` o `X_BOOTSTRAP_KEY`.
+ *
+ * **Candado de fin de semana.** Sábado y domingo no se prepara primer contacto:
+ * un correo a una oficina de familia en domingo delata automatización. La
+ * corrida responde `{ ok: true, skipped: 'WEEKEND' }` sin crear propuestas. Se
+ * puede abrir por tenant en `tenantRuntimeConfig.outreach.allowWeekend` (default
+ * `false`; ver `lib/outreach/weekend.ts`). El envío real tiene su propia guarda
+ * en `/api/v1/admin/outreach/[id]`.
  */
 
 interface OrgSummary {
@@ -63,6 +77,22 @@ function authorized(req: NextRequest): boolean {
   return false;
 }
 
+/**
+ * Instante de la corrida.
+ *
+ * `?at=<ISO>` permite la corrida en seco de un sábado concreto y **sólo existe
+ * fuera de producción**: en producción el reloj es el del servidor. Devuelve
+ * `null` si el valor no se puede leer, para responder 400 en lugar de asumir
+ * una fecha.
+ */
+function resolveNow(req: NextRequest): Date | null {
+  const at = req.nextUrl.searchParams.get("at");
+  if (!at) return new Date();
+  if (process.env.NODE_ENV === "production") return new Date();
+  const parsed = new Date(at);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 function prospectInput(row: CandidateRow) {
   return {
     id: row.id,
@@ -90,15 +120,61 @@ async function run(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const now = resolveNow(req);
+  if (!now) {
+    return NextResponse.json(
+      { ok: false, error: "parámetro 'at' inválido (ISO-8601)" },
+      { status: 400 },
+    );
+  }
+
   const orgParam = req.nextUrl.searchParams.get("org");
   const limit = Number.parseInt(req.nextUrl.searchParams.get("limit") ?? "25", 10) || 25;
 
   try {
     await ensureOutreachSchema();
     const orgs = orgParam ? [orgParam] : await orgsWithProspects();
+
+    /*
+     * Candado de fin de semana. Se evalúa **antes** de leer candidatos: el
+     * prospecto no se toca, no se compone copy y no se escribe ninguna fila.
+     * La política es por tenant, así que un tenant que la abrió sigue corriendo
+     * mientras los demás quedan en hold; si nadie la abrió, la corrida se
+     * declara `skipped: 'WEEKEND'` sin recorrer la bandeja.
+     */
+    const held: { org: string; source: WeekendDecision["policy"]["source"] }[] = [];
+    const decisions = new Map<string, WeekendDecision>();
+    const targetOrgs: string[] = [];
+    for (const org of orgs) {
+      const policy = await resolveOutreachWeekendPolicy(org);
+      const decision = weekendDecision({ policy, now });
+      decisions.set(org, decision);
+      if (decision.held) held.push({ org, source: decision.policy.source });
+      else targetOrgs.push(org);
+    }
+
+    if (!targetOrgs.length && held.length) {
+      // Una sola decisión para toda la respuesta: todas las organizaciones en
+      // hold comparten zona, día y reapertura (la fecha es la misma corrida).
+      const firstHeld = decisions.get(held[0]!.org)!;
+      return NextResponse.json({
+        ok: true,
+        skipped: WEEKEND_SKIP,
+        sent: 0,
+        timeZone: firstHeld.timeZone,
+        date: firstHeld.date,
+        resumeAt: firstHeld.resumeAt,
+        message: weekendHoldMessage(firstHeld.resumeAt),
+        // Sin bandeja recorrida: no se leyó un prospecto ni se creó una propuesta.
+        orgs: 0,
+        heldOrgs: held.map((item) => item.org),
+        results: [],
+      });
+    }
+
     const results: OrgSummary[] = [];
 
-    for (const org of orgs) {
+    for (const org of targetOrgs) {
       const summary: OrgSummary = {
         org,
         created: 0,
@@ -210,6 +286,9 @@ async function run(req: NextRequest) {
       // Explícito para que nadie confunda este cron con un emisor.
       sent: 0,
       orgs: results.length,
+      // Organizaciones que quedaron en hold por fin de semana (si hubo alguna
+      // con `allowWeekend` abierto, la corrida siguió sólo con las demás).
+      ...(held.length ? { heldOrgs: held.map((item) => item.org) } : {}),
       totals: results.reduce(
         (acc, item) => ({
           created: acc.created + item.created,
