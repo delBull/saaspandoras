@@ -113,6 +113,11 @@ beforeEach(() => {
   integrationRows = [];
   claimed = new Set();
   updates = [];
+  // La configuración del tenant no se filtra entre pruebas: varias la mutan.
+  PROJECT_ROWS[0].extraConfig.community = {
+    igUserId: '17841400000000001',
+    whatsappNumber: '+1 833 652-9213',
+  };
   vi.stubGlobal('fetch', vi.fn(async () =>
     new Response(JSON.stringify({ message_id: 'mid.1' }), {
       status: 200,
@@ -182,7 +187,7 @@ describe('parseInstagramWebhook', () => {
 // ─── Texto del DM ───────────────────────────────────────────────────────────
 
 describe('buildDmText', () => {
-  it('arma el enlace wa.me con la keyword y el código de atribución', () => {
+  it('arma el enlace click-to-chat con la keyword y el código de atribución', () => {
     const text = buildDmText({
       projectTitle: "S'Narai",
       whatsappNumber: '+1 (833) 652-9213',
@@ -190,8 +195,10 @@ describe('buildDmText', () => {
       code: 'god2f7wy',
     });
 
-    expect(text).toContain('https://wa.me/18336529213?text=SNARAI%20god2f7wy');
+    expect(text).toContain('https://api.whatsapp.com/send?phone=18336529213&text=SNARAI%20god2f7wy');
     expect(text).toContain("S'Narai");
+    // El número en claro evita que alguien quede atorado si abre la app equivocada.
+    expect(text).toContain('+1 (833) 652-9213');
   });
 
   it('sin código no deja espacio suelto en el texto precargado', () => {
@@ -201,7 +208,7 @@ describe('buildDmText', () => {
       keyword: 'SNARAI',
       code: null,
     });
-    expect(text).toContain('?text=SNARAI');
+    expect(text).toContain('&text=SNARAI');
     expect(text).not.toContain('SNARAI+');
     expect(text).not.toContain('%20');
   });
@@ -321,39 +328,55 @@ const COMMENT = {
 };
 
 describe('handleInstagramEvent', () => {
-  it('no responde si el comentario no trae la palabra clave', async () => {
+  it('acusa el comentario en público aunque no traiga la palabra clave', async () => {
     const outcome = await handleInstagramEvent({
       identity: IDENTITY,
       event: { ...COMMENT, text: 'qué bonito edificio' },
     });
 
+    // Sin keyword no hay DM, pero el acuse público sí sale: quien comentó ve respuesta.
     expect(outcome).toBe('SKIPPED_NO_KEYWORD');
-    expect(fetch).not.toHaveBeenCalled();
-    expect(claimed.size).toBe(0);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    const [url, init] = (fetch as any).mock.calls[0];
+    expect(url).toBe('https://graph.instagram.com/v21.0/c-100/replies');
+    expect(JSON.parse(init.body).message).toContain("S'Narai");
+
+    expect(claimed.has('c-100:reply')).toBe(true);
+    expect(claimed.has('c-100')).toBe(false);
   });
 
   it('responde en privado al comentario con el puente de WhatsApp', async () => {
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
     expect(outcome).toBe('SENT');
 
-    const [url, init] = (fetch as any).mock.calls[0];
+    const calls = (fetch as any).mock.calls;
+    expect(calls).toHaveLength(2);
+
+    // 1) Acuse público bajo el post.
+    expect(calls[0][0]).toBe('https://graph.instagram.com/v21.0/c-100/replies');
+    expect(JSON.parse(calls[0][1].body).message).toContain("S'Narai");
+
+    // 2) DM con el puente de WhatsApp.
+    const [url, init] = calls[1];
     expect(url).toBe('https://graph.instagram.com/v21.0/17841400000000001/messages');
     expect(init.headers.Authorization).toBe('Bearer token-snarai');
 
     const payload = JSON.parse(init.body);
     expect(payload.recipient).toEqual({ comment_id: 'c-100' });
-    expect(payload.message.text).toContain('wa.me/18336529213');
+    expect(payload.message.text).toContain('api.whatsapp.com/send?phone=18336529213');
     expect(payload.message.text).toContain('SNARAI%20god2f7wy');
     expect(updates.at(-1)?.set.status).toBe('SENT');
   });
 
-  it('un reintento del webhook no envía un segundo DM', async () => {
+  it('un reintento del webhook no envía un segundo DM ni repite el acuse', async () => {
     const first = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
     const second = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
 
     expect(first).toBe('SENT');
     expect(second).toBe('DUPLICATE');
-    expect(fetch).toHaveBeenCalledTimes(1);
+    // Acuse público + DM del primer intento; el reintento no manda nada.
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('usa el DM al remitente cuando el evento es un mensaje', async () => {
@@ -378,7 +401,10 @@ describe('handleInstagramEvent', () => {
       event: { ...COMMENT, externalId: 'c-fb' },
     });
     expect(outcome).toBe('SENT');
-    expect((fetch as any).mock.calls[0][0])
+
+    const calls = (fetch as any).mock.calls;
+    expect(calls[0][0]).toBe('https://graph.facebook.com/v21.0/c-fb/replies');
+    expect(calls[1][0])
       .toBe('https://graph.facebook.com/v21.0/17841400000000001/messages');
 
     delete PROJECT_ROWS[0].extraConfig.community.igApiBase;
@@ -398,8 +424,10 @@ describe('handleInstagramEvent', () => {
     PROJECT_ROWS[0].extraConfig.community.whatsappNumber = '';
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
 
+    // El acuse público no necesita número; el DM sí, y por eso no sale.
     expect(outcome).toBe('SKIPPED_NO_CREDENTIALS');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect((fetch as any).mock.calls[0][0]).toBe('https://graph.instagram.com/v21.0/c-100/replies');
     expect(String(updates.at(-1)?.set.detail)).toContain('sin número de WhatsApp');
 
     PROJECT_ROWS[0].extraConfig.community.whatsappNumber = '+1 833 652-9213';
@@ -410,6 +438,8 @@ describe('handleInstagramEvent', () => {
 
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
     expect(outcome).toBe('FAILED');
+    // El acuse público también falla, pero no impide intentar el DM.
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(String(updates.at(-1)?.set.detail)).toContain('429');
     expect(updates.at(-1)?.set.status).toBe('FAILED');
   });

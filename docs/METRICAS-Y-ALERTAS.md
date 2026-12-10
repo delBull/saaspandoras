@@ -90,3 +90,61 @@ versión sin comparativas ni costes.
 2. Alerta de lead sin respuesta en 60 minutos.
 3. Vista en el portal: el mismo resumen, en pantalla, no sólo en Telegram.
 4. Histórico: guardar el resumen enviado para comparar semanas.
+
+## 6. Conversión del sitio y Google Ads
+
+### Qué existe hoy
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Página de confirmación | `/gracias/[slug]` | dice que la solicitud llegó y qué sigue; sin precios ni promesas |
+| Enlace real | `/c/[slug]` → mensaje de éxito | "Ver qué sigue" apunta a `/gracias/<org>` |
+| Evento de conversión | `POST /api/v1/public/conversion` | inserta en `marketing_lead_events` con `type = 'CONVERSION'` |
+
+El endpoint recibe `{ org, leadId?, email?, source?, value? }`, resuelve el lead
+**en el servidor** (el `leadId` o el correo, siempre dentro del proyecto del
+`org`) y deduplica con `semantic_hash = 'conv:' || <leadId|email>` contra el
+índice único de `marketing_lead_events`. Respuestas:
+
+```text
+200 { recorded: true,  eventId }          fila nueva
+200 { recorded: false, duplicate: true }  ya existía (reintento del navegador)
+200 { recorded: false, reason: 'LEAD_NOT_FOUND' }  no hay lead con ese correo
+200 { recorded: false, reason: 'NO_IDENTIFIER' }   sin leadId ni correo
+404 ORGANIZATION_NOT_FOUND · 400 INVALID_*
+429 RATE_LIMITED (30/min por IP) · 500 SERVER_ERROR si el insert falla
+```
+
+Límite conocido y deliberado: `marketing_lead_events.lead_id` es **NOT NULL**
+(con FK a `marketing_leads`). Una conversión sin lead no se puede anclar sin
+inventar una fila, así que se responde 200 con `LEAD_NOT_FOUND` y se deja rastro
+en consola. Si se quiere medir tráfico que nunca dejó correo, hace falta una
+tabla de eventos sin lead (decisión de schema, no de este endpoint).
+
+### Cómo se conecta con Google Ads (sin API de Ads)
+
+El repo de Ads no está disponible en este monorepo. Lo que sigue es **el
+mecanismo previsto**, no una integración verificada:
+
+1. La campaña usa auto-tagging: Google agrega `?gclid=` a la URL final.
+2. La URL final de la campaña es la página de captura o directamente
+   `/gracias/<slug>` (por ejemplo, para clics de marca).
+3. La conversión en Ads se define **por URL**: cuenta cuando el visitante llega
+   a `/gracias/<slug>` con el `gclid` de la sesión.
+4. El evento del servidor (`marketing_lead_events`, `CONVERSION`) es la fuente
+   contable interna: sirve para el resumen semanal y para conciliar lo que Ads
+   reporta contra lo que realmente entró.
+
+Lo que es `SUPUESTO` y hay que confirmar en la cuenta real antes de dar números:
+
+| Afirmación | Sello |
+|---|---|
+| La cuenta usa auto-tagging y conserva `gclid` en la sesión | `SUPUESTO` |
+| La conversión por URL acepta `/gracias/<slug>` como destino | `SUPUESTO` |
+| Ads no deduplica contra el `semantic_hash` interno | `SUPUESTO` — son dos conteos distintos |
+| El `gclid` se guarda en algún campo del lead | `NO IMPLEMENTADO`: hoy no se persiste |
+
+Sin API de Ads no hay carga de conversiones offline ni lectura de coste por
+campaña. Si más adelante se quiere atribución por clic (coste por lead real),
+hace falta: guardar `gclid` al entrar, subir la conversión por la API de Ads y
+comparar contra `marketing_lead_events`. Eso **no** está en este cambio.

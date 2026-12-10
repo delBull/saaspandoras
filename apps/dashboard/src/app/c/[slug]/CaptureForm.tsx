@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 
 export default function CaptureForm({ org }: { org: string }) {
@@ -46,6 +47,12 @@ export default function CaptureForm({ org }: { org: string }) {
           <p className="text-xs text-[#b9b3a6] mt-1">
             Te llega el documento al correo. Si no aparece en unos minutos, revisa spam.
           </p>
+          <Link
+            href={`/gracias/${org}`}
+            className="inline-block text-xs text-[#C99960] underline underline-offset-2 mt-2 hover:text-[#d8a86e]"
+          >
+            Ver qué sigue
+          </Link>
         </div>
       </div>
     );
