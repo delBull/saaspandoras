@@ -364,11 +364,13 @@ export async function recordRun(
 
   const spec = normalizeSpec(job.spec, job.query);
   const perSource = input.summary.perSource.map(sourceHealth);
+  const paused = input.summary.status === "PAUSED";
   const outcome = classify(input.summary);
   const diagnosis = diagnose({ summary: input.summary, spec });
   const previous = previousHealth(job.stats);
   const previousStreak = Number(previous?.failureStreak ?? 0);
-  const failureStreak = outcome === "OK" || outcome === "DUPLICATE" ? 0 : previousStreak + 1;
+  const failureStreak =
+    paused || outcome === "OK" || outcome === "DUPLICATE" ? (paused ? previousStreak : 0) : previousStreak + 1;
   const currentMin = Number(job.minConfidence ?? spec.rules.minConfidence);
 
   // ── auto-ajuste acotado ────────────────────────────────────────────────────
@@ -376,7 +378,11 @@ export async function recordRun(
   // son los filtros del operador, no la fuente, y relajar a ciegas no ayuda.
   const sourcesHealthy = perSource.length > 0 && perSource.every((item) => item.status !== "error");
   const tune =
-    outcome === "ZERO" && sourcesHealthy && input.summary.candidates === 0 && currentMin > MIN_CONFIDENCE_FLOOR;
+    !paused &&
+    outcome === "ZERO" &&
+    sourcesHealthy &&
+    input.summary.candidates === 0 &&
+    currentMin > MIN_CONFIDENCE_FLOOR;
   const nextMin = tune
     ? Math.max(MIN_CONFIDENCE_FLOOR, currentMin - CONFIDENCE_STEP)
     : currentMin;
@@ -389,7 +395,7 @@ export async function recordRun(
     : null;
 
   // ── estado del job ─────────────────────────────────────────────────────────
-  const reachedLimit = failureStreak >= FAILURE_STREAK_LIMIT;
+  const reachedLimit = !paused && failureStreak >= FAILURE_STREAK_LIMIT;
   const status = reachedLimit ? "FAILED" : input.summary.status;
   const lastError =
     outcome === "OK" || outcome === "DUPLICATE"
@@ -419,7 +425,7 @@ export async function recordRun(
     alerts.push({ kind, sent });
   };
 
-  if (outcome === "ZERO" || outcome === "ERROR") {
+  if (!paused && (outcome === "ZERO" || outcome === "ERROR")) {
     await notify("ZERO");
   }
   if (reachedLimit && previousStreak < FAILURE_STREAK_LIMIT) {

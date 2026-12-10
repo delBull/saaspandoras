@@ -258,7 +258,11 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
       lastRunAt: new Date(),
       nextRunAt: nextRunFor(schedule),
       lastError: allFailed ? warnings.join(" · ").slice(0, 2000) : null,
+      // `stats` se mezcla, no se reemplaza: dentro vive `health` (racha,
+      // historial, auto-ajuste). Reemplazarlo borraba la memoria de la corrida
+      // anterior y el límite de tres fallos nunca se alcanzaba.
       stats: {
+        ...((job.stats ?? {}) as Record<string, unknown>),
         lastRun: {
           at: new Date().toISOString(),
           candidates: candidateCount,
