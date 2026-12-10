@@ -30,7 +30,7 @@ Instagram · 1 publicadas · 5 programadas · 0 fallidas
 X         · 3 publicadas · 4 programadas · 0 fallidas
 
 Métricas
-IG · 1 pieza medida · alcance 1,240 · guardados 18 · compartidos 6
+IG · 3 piezas medidas · alcance 1,240 (2/3 piezas) · guardados 18 (3/3 piezas) · compartidos 6 (2/3 piezas)
 X  · 3 piezas medidas · impresiones 890 · me gusta 12
 
 Leads · 4 nuevos (3 con origen)
@@ -49,6 +49,13 @@ Cuatro decisiones que habilita:
 4. ¿Está entrando gente? (leads y credenciales)
 
 Si no hay métricas, **lo dice**: no rellena con ceros.
+
+Cómo se lee el alcance: `content_metrics` guarda 24 / 72 / 168 h de la **misma**
+pieza, así que el resumen toma **la ventana más lejana con dato** por pieza y
+nunca las suma (sumarlas daba 37 donde el alcance real era 20). El paréntesis es
+la cobertura: cuántas de las piezas medidas traen ese dato — `alcance 20 (2/3
+piezas)` significa que la tercera no lo reportó, no que valga cero. El cálculo
+vive en `apps/dashboard/src/lib/content/metric-scope.ts` y tiene test propio.
 
 ## 3. Alertas que ya existen y las que faltan
 

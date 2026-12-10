@@ -29,7 +29,8 @@ reel → DM → WhatsApp → correo (/c/<tenant>) → secuencia → cierre human
 | `/api/cron/content-draft` | diaria 08:00 CDMX | `org`, `count` (1–10), `dry=1` |
 | `/api/cron/lead-sla` | 30 min | `hours` (1–168), `limit`, `minutes`, `dry=1` |
 | `/api/cron/email-sequence` | horaria (ventana 9–19) | `org`, `dry=1`, `force=1` |
-| `/api/cron/ig-metrics` · `x-metrics` | diaria 06:00 | — |
+| `/api/cron/ig-metrics` | cada hora 19:00–00:00 CDMX (UTC `0 1-6`) + diaria 00:10 CDMX por las ventanas de 72/168 h | — |
+| `/api/cron/x-metrics` | diaria 00:00 CDMX (UTC `0 6`) | — |
 | `/api/cron/weekly-digest` | lunes 08:00 | `org`, `dry=1` |
 
 Todos con `Authorization: Bearer $CRON_SECRET` o `?key=$X_BOOTSTRAP_KEY`.

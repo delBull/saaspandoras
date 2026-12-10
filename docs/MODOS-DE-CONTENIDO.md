@@ -376,9 +376,9 @@ que es donde están las métricas cableadas.
 
 | Pieza | Dónde | Estado |
 |---|---|---|
-| `ContentMode` y `CONTENT_MODES` | `apps/dashboard/src/lib/content/topic-bank.ts` | `IMPLEMENTED — NOT WIRED` |
-| Campo `mode` obligatorio en `ContentTopic` | mismo archivo | `IMPLEMENTED — NOT WIRED`: declarado en las 25 tesis, nadie lo lee en producción todavía |
-| `selectTopicsByMode(mode, topics?)` | mismo archivo | `IMPLEMENTED — NOT WIRED`: probado por tests, sin caller en producción |
+| `ContentMode` y `CONTENT_MODES` | `apps/dashboard/src/lib/content/topic-bank.ts` | `IMPLEMENTED + WIRED`: el generador los lee de `tenantRuntimeConfig.content.modes` |
+| Campo `mode` obligatorio en `ContentTopic` | mismo archivo | `IMPLEMENTED + WIRED`: declarado en las 25 tesis y usado para filtrar el lote del día |
+| `selectTopicsByMode(mode, topics?)` | mismo archivo | `IMPLEMENTED + WIRED`: caller en `draft-generator.ts` (`filterTopicsByModes`), con `BANK_SHORT` cuando el banco no alcanza el mínimo de dos tesis |
 | Agrupación de métricas por modo | `content_metrics` / `x_metrics` | `NOT WIRED`: no existe columna `mode`; hasta que exista, la medición se agrupa por lista de series |
 
 La última fila es la que importa para la medición: el código ya sabe de qué modo

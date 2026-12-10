@@ -454,8 +454,8 @@ eso también es un resultado y se reporta.
 
 | Pieza | Sello |
 |---|---|
-| Cuatro modos definidos y declarados en las 25 tesis | `IMPLEMENTED — NOT WIRED` (nadie lee `mode` en producción) |
-| `selectTopicsByMode` | `IMPLEMENTED — NOT WIRED` (probado por tests, sin caller) |
+| Cuatro modos definidos y declarados en las 25 tesis | `IMPLEMENTED + WIRED`: `draft-generator.ts` filtra el lote por `tenantRuntimeConfig.content.modes` |
+| `selectTopicsByMode` | `IMPLEMENTED + WIRED`: caller en `draft-generator.ts`; sin modos configurados el lote no se filtra |
 | Generador que produce borradores por tema con `approved = false` | `IMPLEMENTED + WIRED` |
 | Compuerta de aprobación por lote y publicación por cron | `IMPLEMENTED + WIRED` |
 | Colector de métricas de IG y de X | `IMPLEMENTED + WIRED` |

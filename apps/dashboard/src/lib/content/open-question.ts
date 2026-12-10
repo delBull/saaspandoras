@@ -7,13 +7,15 @@
  * honesta rinde más que un CTA.
  *
  * Decisiones que viven aquí y en ningún otro lado:
- *  - **rotación**: seis variantes, una por semana ISO. No la elige el modelo
- *    (un modelo puede añadir un CTA sin querer) ni el azar (dos semanas
- *    seguidas con la misma pregunta se nota);
+ *  - **rotación**: seis variantes, una por semana continua (no por número ISO:
+ *    el año puede tener 53 semanas y dos variantes seguidas se repetirían al
+ *    cruzar enero). No la elige el modelo —un modelo puede añadir un CTA sin
+ *    querer— ni el azar —dos semanas seguidas con la misma pregunta se nota—;
  *  - **franja**: sábado 21:00 de la zona de negocio, cuando el dueño revisa el
  *    año y no cuando está en la oficina;
- *  - **serie**: `x-<tema>-w<semana ISO>`, única por semana, así el `unique
- *    (canonical_org_id, series)` de `x_posts` no bloquea la rotación.
+ *  - **serie**: `x-<tema>-<año>-<mes>-<día>`, la fecha local del sábado
+ *    (`x-pregunta-abierta-2026-12-12`): única por semana y por año, así el
+ *    `unique (canonical_org_id, series)` de `x_posts` no bloquea la rotación.
  */
 
 import type { ContentTopic } from "@/lib/content/topic-bank";

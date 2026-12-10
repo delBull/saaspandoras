@@ -13,7 +13,7 @@ no esté, y que eso mismo lo pueda heredar un tenant?*
 |---|---|---|---|
 | **Publicación IG** | toma piezas `pending` + `approved`, crea el contenedor y publica | `/api/cron/publish-content` | cada 10 min en ventana 19–22 CDMX + horaria |
 | **Publicación X** | toma `x_posts` vencidos y publica con tarjeta | `/api/cron/publish-x` | cada hora |
-| **Métricas** | captura alcance/guardados y impresiones | `/api/cron/ig-metrics`, `x-metrics` | diario 06:00 CDMX |
+| **Métricas** | captura alcance/guardados y impresiones | `/api/cron/ig-metrics`, `x-metrics` | IG: cada hora en la franja de publicación (19:00–00:00 CDMX) + diaria; X: diaria 00:00 CDMX |
 | **Seguimiento de leads** | marca vencidos y avisa | `/api/cron/growth-followups` | diario 15:00 UTC |
 | **Resumen semanal** | Telegram + Discord con números reales | `/api/cron/weekly-digest` | lunes 08:00 CDMX |
 | **Discord** | DM de bienvenida y atribución por invitación | `apps/discord-gateway` en Railway **online** | continuo |

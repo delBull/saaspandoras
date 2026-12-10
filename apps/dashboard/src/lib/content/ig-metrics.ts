@@ -7,6 +7,13 @@ import { probeMp4DurationMs } from "./video-duration";
  * Una lectura por pieza y ventana: tres peticiones en la vida de cada post.
  * Se guarda en `content_metrics`, que ya tiene `unique (publication_id, window_hours)`.
  *
+ * Una **historia** sólo vive 24 h en la Graph API: si la corrida no cae dentro de
+ * esa ventana, la pieza muere sin lectura. Por eso el cron corre cada hora en la
+ * franja de publicación (`/api/cron/ig-metrics` explica el horario) y aquí se
+ * protege el presupuesto: las piezas más viejas van primero, una historia sin
+ * lectura pasadas 48 h se anota como expirada —no se reintenta cada hora hasta 8
+ * días— y la corrida se corta a los 90 s informando `deferred`.
+ *
  * La Graph API **no** acepta el mismo set de métricas para todos los tipos de
  * media, y una sola métrica inválida tumba la petición completa. Medido contra
  * `graph.instagram.com/v21.0` el 10 dic 2026:
@@ -74,6 +81,20 @@ const FATAL_CODES = new Set([4, 10, 17, 32, 190, 200, 613]);
  * pasadas 24 h el nodo desaparece de la Graph API y no queda nada que leer.
  */
 const UNREACHABLE_SUBCODE = 33;
+
+/**
+ * Una historia no se puede leer después de 24 h y el nodo desaparece. Pasadas
+ * 48 h sin lectura no hay nada que insistir: se anota como expirada en vez de
+ * gastar una petición por hora hasta los 8 días que dura el barrido.
+ */
+const STORY_EXPIRED_AFTER_HOURS = 48;
+
+/**
+ * Presupuesto de la corrida. La ruta tiene `maxDuration = 120`: se deja de
+ * empezar piezas a los 90 s y lo que queda se informa como `deferred` para que
+ * la próxima corrida (la siguiente hora de la franja) lo retome.
+ */
+const TIME_BUDGET_MS = 90_000;
 
 async function requestInsights(
   mediaId: string,
@@ -196,8 +217,15 @@ export async function collectIgDue(orgId = "pandoras") {
 
   const db = sql();
   const captured: Array<{ series: string; window: number; ok: boolean }> = [];
+  /** Historias que pasaron de 48 h sin lectura: no hay nodo que consultar. */
+  const expired: Array<{ series: string; ageHours: number }> = [];
+  let deferred = 0;
+  const startedAt = Date.now();
   const capabilityCache = new Map<string, { supported: string[]; rejected: string[] }>();
   try {
+    // Las piezas más viejas primero: son las que están por cruzar la ventana
+    // siguiente (o por expirar, si son historias) y las que el presupuesto de
+    // tiempo debe alcanzar antes de que la corrida horaria se corte.
     const posts = await db<
       Array<{
         id: string;
@@ -214,11 +242,31 @@ export async function collectIgDue(orgId = "pandoras") {
         and status = 'published'
         and media_id is not null
         and published_at > now() - interval '8 days'
+      order by published_at asc
     `;
-    if (!posts.length) return { checked: 0, captured: 0 };
+    if (!posts.length) return { checked: 0, captured: 0, expired: [], deferred: 0 };
 
-    for (const post of posts) {
+    for (const [index, post] of posts.entries()) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) {
+        // Lo que falta se retoma en la siguiente hora de la franja; no se
+        // inventa un resultado para estas piezas.
+        deferred = posts.length - index;
+        break;
+      }
+
       const ageHours = (Date.now() - new Date(post.published_at).getTime()) / 3_600_000;
+
+      // Historia sin lectura y fuera de la vida del nodo: no se insiste.
+      if (post.kind === "story" && ageHours > STORY_EXPIRED_AFTER_HOURS) {
+        const unread = await db`
+          select 1 from content_metrics where publication_id = ${post.id} limit 1
+        `;
+        if (!unread.length) {
+          expired.push({ series: post.series, ageHours: Math.round(ageHours) });
+          continue;
+        }
+      }
+
       const dueWindows: number[] = [];
       for (const window of [24, 72, 168]) {
         if (ageHours < window) continue;
@@ -317,7 +365,17 @@ export async function collectIgDue(orgId = "pandoras") {
       }
     }
 
-    return { checked: posts.length, captured: captured.length, detail: captured };
+    return {
+      checked: posts.length,
+      captured: captured.length,
+      // Piezas que no se procesaron por presupuesto de tiempo: la siguiente
+      // corrida de la franja las retoma. No es un fallo, es trabajo pendiente.
+      deferred,
+      // Historias fuera de la vida del nodo: no hay lectura posible.
+      expired: expired.length,
+      expiredDetail: expired,
+      detail: captured,
+    };
   } finally {
     await db.end({ timeout: 5 });
   }

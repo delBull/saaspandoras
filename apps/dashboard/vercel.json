@@ -26,6 +26,10 @@
     },
     {
       "path": "/api/cron/ig-metrics",
+      "schedule": "0 1-6 * * *"
+    },
+    {
+      "path": "/api/cron/ig-metrics",
       "schedule": "10 6 * * *"
     },
     {

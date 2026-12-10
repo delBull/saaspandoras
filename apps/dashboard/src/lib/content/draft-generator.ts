@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { ensureXPosts } from "@/lib/content/x-publisher";
 import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
-import { FORBIDDEN_TERMS, selectTopicsForRun, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
+import { FORBIDDEN_TERMS, selectTopicsForRun, selectTopicsByMode, topicsFor, CONTENT_MODES, type ContentFormat, type ContentMode, type ContentTopic } from "@/lib/content/topic-bank";
 import {
   findSalesCta,
   openQuestionPiece,
@@ -56,6 +56,17 @@ const MAX_PENDING_UNAPPROVED = 40;
 const MIN_HUMAN_SCORE = 55;
 const FORMATS: ContentFormat[] = ["ficha", "cita", "dato", "plano", "hilo", "open_question"];
 
+/**
+ * Mínimo de tesis por modo para que la tanda diga algo.
+ *
+ * `docs/MODOS-DE-CONTENIDO.md` §2: «un modo con una sola pieza no se distingue de
+ * un buen día; dos piezas por modo y por formato es el mínimo para ver un piso».
+ * Si la configuración del tenant pide un modo que el banco no alcanza, la
+ * corrida **no falla**: se salta ese modo y se devuelve `BANK_SHORT` con el
+ * motivo, para no inventar temas ni publicar una muestra que no se puede leer.
+ */
+const MIN_TOPICS_PER_MODE = 2;
+
 export interface DraftSummary {
   org: string;
   generated: number;
@@ -64,6 +75,16 @@ export interface DraftSummary {
   reason?: string;
   /** Día de la corrida según la zona de negocio; decide qué temas entran. */
   weekend: boolean;
+  /**
+   * Modos declarados en `tenantRuntimeConfig.content.modes`. Lista vacía = sin
+   * configuración: la corrida usa todos los modos, como antes del experimento.
+   */
+  modes: ContentMode[];
+  /**
+   * Modos configurados que el banco no alcanza (`BANK_SHORT`). La corrida sigue
+   * con los demás; no se completa la tanda con temas de otro modo.
+   */
+  bankShort?: Array<{ mode: ContentMode; available: number; min: number }>;
   drafts: Array<{
     series: string;
     topic: string;
@@ -137,6 +158,59 @@ export interface DraftCandidate {
 }
 
 /**
+ * Modos declarados por el tenant (`tenantRuntimeConfig.content.modes`).
+ *
+ * Sin configuración la lista vuelve vacía y la corrida usa todos los modos, que
+ * es el comportamiento anterior al experimento. Un elemento que no es uno de
+ * los cuatro modos se descarta: no se adivina a qué modo quiso referirse, y el
+ * orden de salida es el canónico de `CONTENT_MODES`, no el del JSON del tenant.
+ */
+export function normalizeContentModes(value: unknown): ContentMode[] {
+  if (!Array.isArray(value)) return [];
+  const declared = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const mode = entry.trim().toLowerCase();
+    if ((CONTENT_MODES as string[]).includes(mode)) declared.add(mode);
+  }
+  return CONTENT_MODES.filter((mode) => declared.has(mode));
+}
+
+/**
+ * Tesis del lote que pertenecen a los modos configurados.
+ *
+ * Usa `selectTopicsByMode` —el selector del experimento— un modo por vez y
+ * conserva el orden que ya decidió el día: la pieza de franja fija del sábado no
+ * pierde su prioridad porque además se filtre por modo. Sin modos configurados
+ * devuelve el lote intacto.
+ */
+export function filterTopicsByModes(
+  topics: ContentTopic[],
+  modes: ContentMode[],
+): ContentTopic[] {
+  if (!modes.length) return [...topics];
+  const kept = new Set(
+    modes.flatMap((mode) => selectTopicsByMode(mode, topics).map((topic) => topic.id)),
+  );
+  return topics.filter((topic) => kept.has(topic.id));
+}
+
+/**
+ * Modos configurados que el banco del día no alcanza a cubrir.
+ *
+ * Se informa, no se corrige: completar la tanda con tesis de otro modo rompería
+ * la comparación (`BANK_SHORT`).
+ */
+export function bankShortFor(
+  topics: ContentTopic[],
+  modes: ContentMode[],
+): Array<{ mode: ContentMode; available: number; min: number }> {
+  return modes
+    .map((mode) => ({ mode, available: selectTopicsByMode(mode, topics).length, min: MIN_TOPICS_PER_MODE }))
+    .filter((entry) => entry.available < entry.min);
+}
+
+/**
  * Candidatos del lote, en el orden en que el día los pide.
  *
  * Es la parte del generador que **sí** se puede probar sin base ni modelo: la
@@ -180,7 +254,15 @@ export async function generateXDrafts(input: {
   // El día se lee en la zona de negocio, no en UTC: un sábado 20:00 en CDMX ya
   // es domingo en UTC y la pieza saldría con el ángulo equivocado.
   const weekend = isWeekendIn(now);
-  const summary: DraftSummary = { org, generated: 0, skipped: 0, rejected: 0, weekend, drafts: [] };
+  const summary: DraftSummary = {
+    org,
+    generated: 0,
+    skipped: 0,
+    rejected: 0,
+    weekend,
+    modes: [],
+    drafts: [],
+  };
 
   const topics = topicsFor(org);
   if (!topics.length) {
@@ -189,7 +271,7 @@ export async function generateXDrafts(input: {
   }
   // Entre semana los temas `weekendOnly` no se usan; el fin de semana van
   // primero. La decisión es del día, no del modelo.
-  const runTopics = selectTopicsForRun(topics, { weekend });
+  let runTopics = selectTopicsForRun(topics, { weekend });
   if (!runTopics.length) {
     summary.reason = `sin temas para ${weekend ? "fin de semana" : "entre semana"} en ${org}`;
     return summary;
@@ -208,9 +290,12 @@ export async function generateXDrafts(input: {
   // Umbral del humanizador y región declarada para contenido. Sin región, la
   // matriz usa «México» y la pieza no puede nombrar costa (no se adivina).
   const humanizerPolicy = await resolveHumanizerPolicy(org);
-  const regionRows = await db<Array<{ region: string | null; language: string | null }>>`
+  const regionRows = await db<
+    Array<{ region: string | null; language: string | null; modes: unknown }>
+  >`
     select tenant_runtime_config->'content'->>'region' as region,
-           tenant_runtime_config->'content'->>'language' as language
+           tenant_runtime_config->'content'->>'language' as language,
+           tenant_runtime_config->'content'->'modes' as modes
     from projects
     where slug = ${org}
     limit 1
@@ -219,6 +304,26 @@ export async function generateXDrafts(input: {
     language: regionRows[0]?.language ?? null,
     region: regionRows[0]?.region ?? null,
   });
+
+  // Modo del experimento: si el tenant declaró `content.modes`, la tanda se
+  // arma sólo con esas tesis para que la muestra sea comparable
+  // (`docs/MODOS-DE-CONTENIDO.md`). Sin configuración: todos los modos, como
+  // siempre. El modo no cambia la tesis ni la prueba; filtra qué se publica.
+  const modes = normalizeContentModes(regionRows[0]?.modes ?? null);
+  summary.modes = modes;
+  if (modes.length) {
+    // Se mide sobre el lote del día antes de filtrar: el mínimo es del banco,
+    // no de lo que sobrevivió al filtro.
+    const bankShort = bankShortFor(runTopics, modes);
+    if (bankShort.length) summary.bankShort = bankShort;
+    runTopics = filterTopicsByModes(runTopics, modes);
+    if (!runTopics.length) {
+      summary.reason = `BANK_SHORT: ${bankShort
+        .map((entry) => `${entry.mode} ${entry.available}/${entry.min}`)
+        .join(", ")} — ningún modo configurado alcanza el mínimo de tesis`;
+      return summary;
+    }
+  }
 
   const pendingRows = await db<Array<{ pending: number }>>`
     select count(*)::int as pending

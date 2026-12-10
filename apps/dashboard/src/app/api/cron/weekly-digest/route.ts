@@ -3,6 +3,11 @@ import postgres from "postgres";
 import { notifyTeamTelegram } from "@/lib/nexus/telegram-notify";
 import { computeWhatsappMetrics } from "@/lib/growth/whatsapp-metrics";
 import { buildRecommendations } from "@/lib/growth/decisions";
+import {
+  coverageLabel,
+  summarizeScopedMetrics,
+  type ScopedMetricRow,
+} from "@/lib/content/metric-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +20,11 @@ export const maxDuration = 120;
  *
  * No inventa métricas: si una tabla está vacía, lo dice. Es el panel que se lee
  * en cinco minutos para decidir qué se repite y qué se corta.
+ *
+ * Alcance, guardados y compartidos son **por pieza**, no por fila de
+ * `content_metrics`: cada pieza aporta la ventana más lejana con dato (24/72/168
+ * h son la misma pieza tres veces) y el total viaja con su cobertura
+ * (`alcance 20 (2/3 piezas)`). La mecánica vive en `lib/content/metric-scope.ts`.
  */
 
 function sql() {
@@ -25,6 +35,10 @@ function sql() {
 }
 
 const fmt = (value: unknown) => (value === null || value === undefined ? "—" : String(value));
+
+/** Métricas que el resumen reporta con alcance real (una lectura por pieza). */
+const IG_SCOPE_METRICS = ["reach", "saves", "shares"] as const;
+const X_SCOPE_METRICS = ["impressions", "likes"] as const;
 
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET ?? "";
@@ -56,20 +70,62 @@ export async function GET(req: NextRequest) {
       from x_posts where canonical_org_id = ${orgId}
     `;
 
-    const [igMetrics] = await db<Array<{ pieces: number; reach: number; saves: number; shares: number }>>`
-      select count(distinct publication_id)::int as pieces,
-             coalesce(sum(reach),0)::int as reach,
-             coalesce(sum(saves),0)::int as saves,
-             coalesce(sum(shares),0)::int as shares
-      from content_metrics
+    // Alcance real, guardados y compartidos: **una lectura por pieza**, la de la
+    // ventana más lejana que trae dato.
+    //
+    // `content_metrics` guarda 24/72/168 h de la MISMA pieza; sumar las tres
+    // ventanas triplica el número (17 + 17 + 3 = 37 para tres piezas cuyo
+    // alcance real es 20). El filtro por organización entra por
+    // `content_publications`: `content_metrics` no lleva `canonical_org_id`, y
+    // sin el join el resumen de un tenant contaba las piezas de todos.
+    const igRows = await db<
+      Array<{
+        publication_id: string;
+        window_hours: number;
+        reach: number | null;
+        saves: number | null;
+        shares: number | null;
+      }>
+    >`
+      select m.publication_id, m.window_hours, m.reach, m.saves, m.shares
+      from content_metrics m
+      join content_publications p on p.id = m.publication_id
+      where p.canonical_org_id = ${orgId}
+        and m.captured_at > now() - interval '7 days'
     `;
+    const igMetrics = summarizeScopedMetrics(
+      igRows.map<ScopedMetricRow>((row) => ({
+        pieceId: row.publication_id,
+        windowHours: row.window_hours,
+        values: { reach: row.reach, saves: row.saves, shares: row.shares },
+      })),
+      IG_SCOPE_METRICS,
+    );
 
-    const [xMetrics] = await db<Array<{ pieces: number; impressions: number; likes: number }>>`
-      select count(distinct x_post_id)::int as pieces,
-             coalesce(sum(impressions),0)::int as impressions,
-             coalesce(sum(likes),0)::int as likes
-      from x_metrics
+    // X tiene la misma trampa: impresiones acumuladas por ventana. Un `sum`
+    // plano de `x_metrics` informa tres veces la misma pieza.
+    const xRows = await db<
+      Array<{
+        x_post_id: string;
+        window_hours: number;
+        impressions: number | null;
+        likes: number | null;
+      }>
+    >`
+      select m.x_post_id, m.window_hours, m.impressions, m.likes
+      from x_metrics m
+      join x_posts p on p.id = m.x_post_id
+      where p.canonical_org_id = ${orgId}
+        and m.captured_at > now() - interval '7 days'
     `;
+    const xMetrics = summarizeScopedMetrics(
+      xRows.map<ScopedMetricRow>((row) => ({
+        pieceId: row.x_post_id,
+        windowHours: row.window_hours,
+        values: { impressions: row.impressions, likes: row.likes },
+      })),
+      X_SCOPE_METRICS,
+    );
 
     // Retención, visitas al perfil y seguidores ganados de la semana.
     //
@@ -160,8 +216,8 @@ export async function GET(req: NextRequest) {
       xPublished: x?.published ?? 0,
       xScheduled: x?.scheduled ?? 0,
       xFailed: x?.failed ?? 0,
-      igReach: igMetrics?.pieces ? (igMetrics?.reach ?? 0) : null,
-      xImpressions: xMetrics?.pieces ? (xMetrics?.impressions ?? 0) : null,
+      igReach: igMetrics.totals.reach ?? null,
+      xImpressions: xMetrics.totals.impressions ?? null,
       leadsNew: leads?.total ?? 0,
       leadsWithoutSource: (leads?.total ?? 0) - (leads?.withSource ?? 0),
       emailConsents: emailStats?.consents ?? 0,
@@ -179,8 +235,21 @@ export async function GET(req: NextRequest) {
       `<b>X</b> · ${x?.published ?? 0} publicadas · ${x?.scheduled ?? 0} programadas · ${x?.failed ?? 0} fallidas`,
       "",
       `<b>Métricas</b>`,
-      `IG · ${igMetrics?.pieces ?? 0} piezas medidas · alcance ${fmt(igMetrics?.reach)} · guardados ${fmt(igMetrics?.saves)} · compartidos ${fmt(igMetrics?.shares)}`,
-      `X · ${xMetrics?.pieces ?? 0} piezas medidas · impresiones ${fmt(xMetrics?.impressions)} · me gusta ${fmt(xMetrics?.likes)}`,
+      `IG · ${igMetrics.pieces} piezas medidas · alcance ${fmt(igMetrics.totals.reach)}${coverageLabel(
+        igMetrics.coverage.reach ?? 0,
+        igMetrics.pieces,
+      )} · guardados ${fmt(igMetrics.totals.saves)}${coverageLabel(
+        igMetrics.coverage.saves ?? 0,
+        igMetrics.pieces,
+      )} · compartidos ${fmt(igMetrics.totals.shares)}${coverageLabel(
+        igMetrics.coverage.shares ?? 0,
+        igMetrics.pieces,
+      )}`,
+      `X · ${xMetrics.pieces} piezas medidas · impresiones ${fmt(
+        xMetrics.totals.impressions,
+      )}${coverageLabel(xMetrics.coverage.impressions ?? 0, xMetrics.pieces)} · me gusta ${fmt(
+        xMetrics.totals.likes,
+      )}${coverageLabel(xMetrics.coverage.likes ?? 0, xMetrics.pieces)}`,
       `IG · retención media ${
         igQuality?.retention != null ? `${igQuality.retention} %` : "—"
       }${countLabel(igQuality?.with_retention ?? 0, igQuality?.pieces ?? 0)} · visitas al perfil ${fmt(
@@ -208,7 +277,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    if ((igMetrics?.pieces ?? 0) === 0 && (xMetrics?.pieces ?? 0) === 0) {
+    if (igMetrics.pieces === 0 && xMetrics.pieces === 0) {
       lines.push("", "<i>Sin métricas todavía: las piezas publicadas aún no cumplen 24 h.</i>");
     }
 
