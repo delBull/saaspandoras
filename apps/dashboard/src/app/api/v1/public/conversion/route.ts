@@ -1,7 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import postgres from "postgres";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 import { checkRateLimit, clientIpFromHeaders } from "@saasfly/hermes-core";
+import {
+  ATTRIBUTION_COOKIE,
+  ATTRIBUTION_FIELDS,
+  isAttributionEmpty,
+  mergeAttribution,
+  parseAttribution,
+  readAttributionFromObject,
+  type Attribution,
+} from "@/lib/marketing/attribution";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +28,12 @@ export const dynamic = "force-dynamic";
  *  - si no hay lead identificable, no se inventa: se responde 200 con
  *    `recorded: false` y se deja rastro en consola;
  *  - si el insert falla, 500: nunca un fallo silencioso.
+ *
+ * Atribución de anuncios: `gclid`, `utm_source`, `utm_medium` y `utm_campaign`
+ * se aceptan en el cuerpo y/o llegan en la cookie httpOnly del middleware, y se
+ * guardan **planos** en el `payload` del evento (`payload.gclid`, …). No hay
+ * columnas nuevas: la consulta para conciliar con Ads es
+ * `payload->>'gclid'`.
  */
 
 let client: ReturnType<typeof postgres> | null = null;
@@ -35,7 +50,7 @@ function sql() {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const ip = clientIpFromHeaders(request.headers);
   if (!checkRateLimit(`conversion:${ip}`, 30, 60_000).allowed) {
     return NextResponse.json({ ok: false, error: "RATE_LIMITED" }, { status: 429 });
@@ -47,7 +62,7 @@ export async function POST(request: Request) {
     email?: unknown;
     source?: unknown;
     value?: unknown;
-  };
+  } & Partial<Record<(typeof ATTRIBUTION_FIELDS)[number], unknown>>;
   try {
     body = await request.json();
   } catch {
@@ -79,6 +94,16 @@ export async function POST(request: Request) {
     }
     value = parsed;
   }
+
+  /**
+   * Atribución: lo que venga en el cuerpo manda; lo que no venga se toma de la
+   * cookie que escribió el middleware al entrar a `/c/[slug]` o `/gracias/[slug]`.
+   * Sin cookie y sin campos, el payload queda igual que antes.
+   */
+  const attribution: Attribution = mergeAttribution(
+    parseAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value),
+    readAttributionFromObject(body),
+  );
 
   try {
     const db = sql();
@@ -126,9 +151,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, recorded: false, reason: "LEAD_NOT_FOUND" });
     }
 
-    const payload = value === null
-      ? { org, source }
-      : { org, source, value };
+    const payload = isAttributionEmpty(attribution)
+      ? value === null
+        ? { org, source }
+        : { org, source, value }
+      : {
+          org,
+          source,
+          ...(value === null ? {} : { value }),
+          ...attribution,
+        };
 
     const inserted = await db<Array<{ id: string }>>`
       insert into marketing_lead_events (lead_id, type, payload, semantic_hash)

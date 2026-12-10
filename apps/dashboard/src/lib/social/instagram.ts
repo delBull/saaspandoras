@@ -24,6 +24,10 @@ import { projects, socialDmLog, tenantSocialIntegrations } from '@saasfly/db-cor
 // Import directo (no el barrel de `@saasfly/hermes-core`): esta ruta compila más
 // rápido y `dm-keyword` es puro (sin DB ni red).
 import { parseDmKeyword } from '@saasfly/hermes-core/src/channels/dm-keyword';
+import {
+  COMMUNITY_DM_LINE_MARKER,
+  extractDiscordInvite,
+} from '@/lib/community/discord';
 
 const GRAPH = 'https://graph.instagram.com/v21.0';
 const PLATFORM_SLUG = 'pandoras';
@@ -109,7 +113,13 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
  * Se elige por el id del post que llega en el webhook (`value.media.id`).
  */
 export interface DmTemplate {
-  /** Texto del mensaje. Admite {{project}}, {{wa}} y {{captureUrl}}. */
+  /**
+   * Texto del mensaje. Admite {{project}}, {{wa}} y {{captureUrl}}.
+   *
+   * Puede cerrar con un renglón «y si quieres entrar a la comunidad: <invitación>».
+   * El renderizador lo reconoce y lo coloca **después** del renglón de correo,
+   * sin importar dónde lo haya escrito quien editó la plantilla.
+   */
   text: string;
   /** `link` agrega el enlace de WhatsApp; `none` deja la conversación en IG. */
   cta?: 'link' | 'none';
@@ -177,11 +187,24 @@ export function renderDmTemplate(
    * se coloca al final, para que el enlace de WhatsApp siempre vaya primero.
    * Si el tenant no tiene enlace de captura, el renglón se omite en lugar de
    * quedar cojo.
+   *
+   * La comunidad es la tercera puerta y va **después** del correo. El renglón
+   * vive en la plantilla (`extra_config.community.dmTemplates`), pero el orden
+   * lo decide este render: si se dejara en el cuerpo, un tenant que edite la
+   * plantilla podría adelantar la comunidad y tapar la captura de correo. Si el
+   * renglón no trae una invitación válida de Discord, no se publica.
    */
   const rawLines = template.text.split('\n');
   const captureLine = rawLines.find((line) => line.includes(CAPTURE_LINE)) ?? null;
+  const communityLine =
+    rawLines.find((line) => line.includes(COMMUNITY_DM_LINE_MARKER)) ?? null;
+  const communityText =
+    communityLine && extractDiscordInvite(communityLine) ? communityLine.trim() : null;
   const bodyText = rawLines
-    .filter((line) => !line.includes(CAPTURE_LINE))
+    .filter(
+      (line) =>
+        !line.includes(CAPTURE_LINE) && !line.includes(COMMUNITY_DM_LINE_MARKER),
+    )
     .join('\n')
     .replace(/\n+$/, '');
 
@@ -196,6 +219,10 @@ export function renderDmTemplate(
 
   if (captureLine && captureUrl) {
     text += `\n\n${captureLine.replace(/\{\{captureUrl\}\}/g, captureUrl).trim()}`;
+  }
+
+  if (communityText) {
+    text += `\n\n${communityText}`;
   }
 
   return text.trimEnd();

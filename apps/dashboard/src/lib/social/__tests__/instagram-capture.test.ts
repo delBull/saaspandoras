@@ -139,3 +139,44 @@ describe('renderDmTemplate · captura de correo', () => {
     expect(captureIndex).toBeGreaterThan(waIndex);
   });
 });
+
+describe('renderDmTemplate · comunidad', () => {
+  const base = {
+    projectTitle: "S'Narai",
+    whatsappNumber: '18336529213',
+    keyword: 'SNARAI',
+    captureUrl: 'https://dash.pandoras.finance/c/snarai',
+  };
+
+  it('deja la comunidad al final aunque la plantilla la traiga antes del correo', () => {
+    const text = renderDmTemplate(
+      {
+        cta: 'link',
+        text:
+          'Te paso el detalle de {{project}}.\n\ny si quieres entrar a la comunidad: https://discord.gg/mAhnd7pXZW\n\no si prefieres, deja tu correo aquí y te lo mando: {{captureUrl}}',
+      },
+      base,
+    );
+
+    const captureIndex = text.indexOf('deja tu correo aquí');
+    const communityIndex = text.indexOf('https://discord.gg/mAhnd7pXZW');
+    expect(captureIndex).toBeGreaterThan(-1);
+    expect(communityIndex).toBeGreaterThan(captureIndex);
+    expect(text.indexOf('https://discord.gg/mAhnd7pXZW')).toBe(
+      text.lastIndexOf('https://discord.gg/mAhnd7pXZW'),
+    );
+  });
+
+  it('no publica el renglón si la invitación no es de Discord', () => {
+    const text = renderDmTemplate(
+      {
+        cta: 'none',
+        text: 'Hola.\n\ny si quieres entrar a la comunidad: https://ejemplo.com/x',
+      },
+      { ...base, captureUrl: null },
+    );
+
+    expect(text).not.toContain('entrar a la comunidad');
+    expect(text).not.toContain('ejemplo.com');
+  });
+});

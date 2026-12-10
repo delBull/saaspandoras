@@ -142,9 +142,104 @@ Lo que es `SUPUESTO` y hay que confirmar en la cuenta real antes de dar números
 | La cuenta usa auto-tagging y conserva `gclid` en la sesión | `SUPUESTO` |
 | La conversión por URL acepta `/gracias/<slug>` como destino | `SUPUESTO` |
 | Ads no deduplica contra el `semantic_hash` interno | `SUPUESTO` — son dos conteos distintos |
-| El `gclid` se guarda en algún campo del lead | `NO IMPLEMENTADO`: hoy no se persiste |
+| El `gclid` se guarda en algún campo del lead | `IMPLEMENTADO` — ver §6.1 (payload del evento, no una columna del lead) |
 
 Sin API de Ads no hay carga de conversiones offline ni lectura de coste por
-campaña. Si más adelante se quiere atribución por clic (coste por lead real),
-hace falta: guardar `gclid` al entrar, subir la conversión por la API de Ads y
-comparar contra `marketing_lead_events`. Eso **no** está en este cambio.
+campaña. Eso sigue fuera de este cambio; la atribución de entrada sí está
+resuelta (§6.1).
+
+### 6.1 Atribución implementada: `gclid` y `utm_*`
+
+**Qué hace.** Cuando alguien llega a `/c/[slug]` o `/gracias/[slug]` con
+`?gclid=`, `?utm_source=`, `?utm_medium=` o `?utm_campaign=`, el middleware
+escribe una cookie y los endpoints públicos la leen en el servidor. No hay
+JavaScript de terceros, ni píxel, ni llamada a la API de Ads.
+
+```text
+Cookie       pd_attr            (httpOnly, sameSite=lax, secure en producción)
+Duración     90 días             (ventana en la que Ads todavía cierra el clic)
+Path         /
+Se escribe   sólo al entrar a /c/<slug> o /gracias/<slug> con al menos un parámetro
+Campos       gclid · utm_source · utm_medium · utm_campaign
+Límites      gclid 200 caracteres · utm 100 · charset A-Z a-z 0-9 . _ ~ % + : / -
+```
+
+Un valor fuera de ese charset no se guarda: mejor perder un parámetro raro que
+arrastrar basura 90 días. Si el clic nuevo trae sólo `utm_source`, el `gclid`
+anterior se conserva campo por campo.
+
+**Dónde se persiste.** En el `payload` del evento, plano, sin columnas nuevas:
+
+| Evento | Tabla | Cómo queda la atribución |
+|---|---|---|
+| `CONVERSION` | `marketing_lead_events` | `payload.gclid`, `payload.utm_source`, `payload.utm_medium`, `payload.utm_campaign` |
+| `ATTRIBUTION` | `marketing_lead_events` | los mismos campos, `semantic_hash = 'attr:' || <org> || ':' || <email>` |
+
+`POST /api/v1/public/conversion` acepta los campos en el cuerpo y, si no vienen,
+los toma de la cookie. La conversión se dispara desde `/c/[slug]` al confirmar el
+correo: es el único punto donde hay un identificador real para anclar el evento.
+
+**El límite honesto.** `email_consents` **no tiene** columnas para `gclid` ni
+`utm_*`, y no se inventaron. `marketing_lead_events.lead_id` es `NOT NULL` (FK a
+`marketing_leads`), así que:
+
+- si la persona **ya era lead**, la atribución se guarda como evento
+  `type = 'ATTRIBUTION'` y queda consultable;
+- si es tráfico de anuncio que **nunca fue lead**, el evento no se puede anclar.
+  `POST /api/v1/public/email-consent` responde entonces
+  `{ ok: true, attribution: "NO_LEAD" }`, deja rastro en consola y **no** fabrica
+  un lead. La atribución de esos clics sólo vive en la cookie y en el evento
+  `CONVERSION` si el lead se crea antes de que expire.
+
+Valores posibles de `attribution` en `email-consent`:
+
+```text
+NONE       no venía atribución (tráfico orgánico)
+RECORDED   fila nueva en marketing_lead_events
+DUPLICATE  ya existía para ese correo en esa organización
+NO_LEAD    hay atribución pero no hay lead donde anclarla
+ERROR      el consentimiento se guardó, pero el evento de atribución falló
+           (queda en consola; el formulario no se rompe)
+```
+
+El `semantic_hash` incluye la organización (`attr:<org>:<email>`) para que el
+mismo correo en dos tenants no se pise: el índice es único global.
+
+**Cómo se usa con Google Ads.**
+
+1. La campaña usa **auto-tagging** para que Google agregue `?gclid=`.
+2. La URL final del anuncio es `/c/<slug>` (o `/gracias/<slug>` para clics de
+   marca). Cualquier otro destino no guarda atribución: la cookie se escribe sólo
+   en esas dos rutas.
+3. La conversión de Ads se sigue definiendo **por URL**: cuenta cuando el
+   visitante llega a `/gracias/<slug>`. El evento del servidor (`CONVERSION`) es
+   el conteo interno, no el de Ads.
+4. Una vez al día, conciliar lo que Ads reporta contra lo que entró:
+
+```sql
+-- conversiones con gclid en los últimos 30 días
+select payload->>'gclid'                as gclid,
+       payload->>'utm_campaign'         as campana,
+       count(*)                         as conversiones
+  from marketing_lead_events
+ where type = 'CONVERSION'
+   and payload ? 'gclid'
+   and created_at > now() - interval '30 days'
+ group by 1, 2
+ order by 3 desc;
+
+-- clics de anuncio que llegaron sin ser lead (sólo quedan en la cookie)
+select count(*) as con_atribucion_sin_lead
+  from marketing_lead_events
+ where type = 'ATTRIBUTION';
+```
+
+**Lo que falta, y por qué no se hizo aquí.**
+
+| Falta | Por qué no está |
+|---|---|
+| Columna `gclid` en `email_consents` | es un cambio de schema; se resuelve con el evento `ATTRIBUTION`, que ya existe |
+| Evento de conversión sin lead | `marketing_lead_events.lead_id` es `NOT NULL`; requiere decidir un modelo de eventos sin lead |
+| Subir conversiones offline a Ads | necesita credenciales y la API de Ads, que no está en este monorepo |
+| Leer coste por campaña | mismo motivo: sin API de Ads, `UNKNOWN` |
+

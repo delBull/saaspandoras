@@ -31,6 +31,20 @@ export default function CaptureForm({ org }: { org: string }) {
         }
         setStatus('ok');
         setMessage(null);
+
+        /**
+         * Conversión del lado del servidor: se ancla al correo que la persona
+         * acaba de dejar, y la cookie de atribución (`gclid`/`utm_*`) viaja sola
+         * porque es httpOnly y same-origin. No bloquea la confirmación: si el
+         * registro falla, la solicitud ya quedó hecha y se avisa en consola.
+         */
+        void fetch('/api/v1/public/conversion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ org, email, source: 'capture_page' }),
+        }).catch((error) => {
+          console.warn('[capture] conversión no registrada:', error);
+        });
       } catch {
         setStatus('error');
         setMessage('Sin conexión. Intenta de nuevo.');

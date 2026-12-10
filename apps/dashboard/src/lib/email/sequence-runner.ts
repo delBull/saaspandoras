@@ -8,6 +8,7 @@ import {
 } from "@saasfly/shared";
 import { resolveEmailIdentity } from "@/lib/email/identity";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
+import { safeDiscordInvite } from "@/lib/community/discord";
 
 /**
  * 📧 Runner de la secuencia de email
@@ -128,6 +129,8 @@ function renderHtml(input: {
   fromName: string;
   step: ProgramaEmail;
   unsubscribe: string;
+  /** Invitación de Discord ya validada; `null` = no se pinta el bloque. */
+  community: string | null;
 }): string {
   const { step, unsubscribe } = input;
   const paragraphs = step.body
@@ -140,12 +143,25 @@ function renderHtml(input: {
     ? `<p style="margin:24px 0"><a href="${escapeHtml(step.cta.href)}" style="display:inline-block;background:#0A151F;color:#F5F2EA;padding:12px 20px;border-radius:8px;text-decoration:none;font-size:15px">${escapeHtml(step.cta.label)}</a></p>`
     : "";
 
+  /**
+   * Pie de comunidad: una línea, opcional, **encima** de la firma de baja. La
+   * firma no se toca (es la que sostiene el consentimiento y el enlace firmado);
+   * si el tenant no tiene invitación configurada, el bloque no existe.
+   */
+  const community = input.community
+    ? `<p style="font-size:13px;color:#666;line-height:1.5;margin:24px 0 0">
+      Si quieres seguir la conversación con otras personas:
+      <a href="${escapeHtml(input.community)}" style="color:#666">entrar a la comunidad</a>.
+    </p>`
+    : "";
+
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#f6f4ef;font-family:Inter,Helvetica,Arial,sans-serif">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
     <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a7a5c;margin-bottom:24px">${escapeHtml(input.fromName)}</div>
     <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:#0A151F">${escapeHtml(step.subject)}</h1>
     ${paragraphs}
     ${cta}
+    ${community}
     <hr style="border:none;border-top:1px solid #eee;margin:28px 0" />
     <p style="font-size:12px;color:#777;line-height:1.5;margin:0">
       Recibes este correo porque pediste información. Puedes
@@ -205,6 +221,29 @@ export async function resolveOrgEmailProgram(org: string): Promise<{
   }
 }
 
+/**
+ * Invitación de comunidad del tenant (`projects.extra_config.community.discordInvite`).
+ *
+ * Se valida como URL de Discord. Un fallo de lectura no rompe la secuencia: se
+ * devuelve `null` y el correo sale sin el pie de comunidad, nunca con un enlace
+ * inválido.
+ */
+export async function resolveCommunityDiscordInvite(org: string): Promise<string | null> {
+  try {
+    const rows = await sql()<Array<{ invite: string | null }>>`
+      select extra_config->'community'->>'discordInvite' as invite
+      from projects
+      where slug = ${org}
+      limit 1
+    `;
+    return safeDiscordInvite(rows[0]?.invite);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "error";
+    console.error(`[email-sequence] invitación de comunidad ilegible (${org}): ${message}`);
+    return null;
+  }
+}
+
 export async function runEmailSequence(input: {
   org: string;
   dryRun?: boolean;
@@ -260,6 +299,7 @@ export async function runEmailSequence(input: {
 
   const identity = await resolveEmailIdentity(org);
   const fromName = identity.fromName ?? identity.domain;
+  const community = await resolveCommunityDiscordInvite(org);
 
   for (const consent of consents) {
     summary.checked++;
@@ -305,6 +345,7 @@ export async function runEmailSequence(input: {
         fromName,
         step,
         unsubscribe: unsubscribeUrl(consent.id, secret),
+        community,
       });
 
       const result = await sendEmail({

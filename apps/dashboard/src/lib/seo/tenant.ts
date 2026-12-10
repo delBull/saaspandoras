@@ -14,6 +14,7 @@ import { db } from '@saasfly/db'
 import { projects } from '@saasfly/db/schema'
 import { eq } from '@saasfly/db-core'
 import { normalizeOrgSlug } from '@/lib/governance/autonomy'
+import { safeDiscordInvite } from '@/lib/community/discord'
 import { toPlainSummary } from './site'
 
 export interface TenantSeoOverride {
@@ -33,6 +34,12 @@ export interface TenantSeoProfile {
     status: string
     /** Sobrescritura opcional desde `projects.extra_config.seo`. */
     seoOverride: TenantSeoOverride
+    /**
+     * Invitación de Discord (`projects.extra_config.community.discordInvite`),
+     * ya validada. `null` cuando no está configurada o no es una URL de Discord:
+     * la página simplemente no muestra el bloque.
+     */
+    discordInvite: string | null
 }
 
 const MAX_TITLE = 70
@@ -94,6 +101,7 @@ export async function getTenantSeoProfile(
         const extraConfig = asRecord(row.extraConfig)
         const whitelabel = asRecord(extraConfig?.whitelabel)
         const seoConfig = asRecord(extraConfig?.seo)
+        const community = asRecord(extraConfig?.community)
 
         return {
             slug: row.slug,
@@ -107,6 +115,7 @@ export async function getTenantSeoProfile(
                 title: readString(seoConfig?.title, MAX_TITLE),
                 description: readString(seoConfig?.description, MAX_DESCRIPTION),
             },
+            discordInvite: safeDiscordInvite(community?.discordInvite),
         }
     } catch (error) {
         console.error(`[seo] No se pudo leer el tenant "${slug}":`, error)

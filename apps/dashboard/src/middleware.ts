@@ -1,5 +1,14 @@
 import { NextResponse } from "next/server";
 import { type NextRequest } from "next/server";
+import {
+  ATTRIBUTION_COOKIE,
+  ATTRIBUTION_MAX_AGE,
+  isAttributionEmpty,
+  mergeAttribution,
+  parseAttribution,
+  readAttribution,
+  serializeAttribution,
+} from "@/lib/marketing/attribution";
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
@@ -253,6 +262,37 @@ export function middleware(request: NextRequest) {
   }
 
   const response = NextResponse.next();
+
+  /**
+   * 2.1 Atribución de campañas en el embudo.
+   *
+   * `/c/[slug]` y `/gracias/[slug]` son las únicas puertas que se marcan como
+   * destino en Google Ads. Si la URL trae `gclid` o algún `utm_*`, se guarda en
+   * una cookie httpOnly de 90 días que los endpoints públicos leen en el
+   * servidor. Se decide aquí (y no en la página) porque una página de servidor
+   * no puede escribir cookies, y porque así vale para ambas rutas con un solo
+   * punto de verdad. Si el clic nuevo no trae un campo, el anterior se conserva.
+   */
+  const isCampaignLanding =
+    pathname.startsWith("/c/") || pathname.startsWith("/gracias/");
+  if (isCampaignLanding) {
+    const fromUrl = readAttribution(request.nextUrl.searchParams);
+    if (!isAttributionEmpty(fromUrl)) {
+      const merged = mergeAttribution(
+        parseAttribution(request.cookies.get(ATTRIBUTION_COOKIE)?.value),
+        fromUrl,
+      );
+      response.cookies.set({
+        name: ATTRIBUTION_COOKIE,
+        value: serializeAttribution(merged),
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: ATTRIBUTION_MAX_AGE,
+      });
+    }
+  }
 
   // 3. Rate limit headers for API routes (X-RateLimit-* on success)
   if (pathname.startsWith("/api")) {

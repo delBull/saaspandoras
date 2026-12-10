@@ -135,6 +135,26 @@ export default async function GraciasPage({ params }: { params: Promise<{ slug: 
           Si en unos minutos no ves el correo, revisa la carpeta de spam o promociones. Sólo te
           escribimos sobre esto y puedes darte de baja en un clic.
         </p>
+
+        {/*
+          Comunidad: bloque discreto y opcional. Se arma con la invitación validada
+          de `extra_config.community.discordInvite`; si no está configurada, no se
+          renderiza nada (ni un enlace cojo ni una invitación vieja hardcodeada).
+        */}
+        {profile.discordInvite && (
+          <p className="text-[11px] text-[#6f6a60] mt-4 leading-relaxed">
+            Si además quieres seguir la conversación con otras personas:{' '}
+            <a
+              href={profile.discordInvite}
+              rel="noopener noreferrer nofollow"
+              target="_blank"
+              className="text-[#C99960] underline underline-offset-2 hover:text-[#d8a86e]"
+            >
+              entrar a la comunidad
+            </a>
+            .
+          </p>
+        )}
       </div>
     </main>
   );
