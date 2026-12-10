@@ -71,6 +71,45 @@ export async function GET(req: NextRequest) {
       from x_metrics
     `;
 
+    // Retención, visitas al perfil y seguidores ganados de la semana.
+    //
+    // Una fila por pieza (la ventana más lejana, para no contar tres veces) y
+    // solo lo capturado en los últimos 7 días. `sum`/`avg` devuelven null cuando
+    // no hay ni un dato, y eso se imprime como "—": nunca como 0. Si solo una
+    // parte de las piezas trae el campo, se anota como parcial.
+    const [igQuality] = await db<
+      Array<{
+        pieces: number;
+        retention: string | null;
+        with_retention: number;
+        profile_visits: number | null;
+        with_profile_visits: number;
+        follows: number | null;
+        with_follows: number;
+      }>
+    >`
+      with latest as (
+        select distinct on (m.publication_id)
+               m.publication_id, m.retention_pct, m.profile_visits, m.follows
+        from content_metrics m
+        join content_publications p on p.id = m.publication_id
+        where p.canonical_org_id = ${orgId}
+          and m.captured_at > now() - interval '7 days'
+        order by m.publication_id, m.window_hours desc
+      )
+      select count(*)::int as pieces,
+             round(avg(retention_pct), 2)::text as retention,
+             count(retention_pct)::int as with_retention,
+             sum(profile_visits)::int as profile_visits,
+             count(profile_visits)::int as with_profile_visits,
+             sum(follows)::int as follows,
+             count(follows)::int as with_follows
+      from latest
+    `;
+
+    const countLabel = (withData: number, pieces: number) =>
+      withData > 0 && withData < pieces ? ` (${withData}/${pieces})` : "";
+
     const [leads] = await db<Array<{ total: number; withSource: number; unknownSource: number }>>`
       select count(*)::int as total,
              count(*) filter (where source is not null and source <> 'unknown')::int as "withSource",
@@ -142,6 +181,13 @@ export async function GET(req: NextRequest) {
       `<b>Métricas</b>`,
       `IG · ${igMetrics?.pieces ?? 0} piezas medidas · alcance ${fmt(igMetrics?.reach)} · guardados ${fmt(igMetrics?.saves)} · compartidos ${fmt(igMetrics?.shares)}`,
       `X · ${xMetrics?.pieces ?? 0} piezas medidas · impresiones ${fmt(xMetrics?.impressions)} · me gusta ${fmt(xMetrics?.likes)}`,
+      `IG · retención media ${
+        igQuality?.retention != null ? `${igQuality.retention} %` : "—"
+      }${countLabel(igQuality?.with_retention ?? 0, igQuality?.pieces ?? 0)} · visitas al perfil ${fmt(
+        igQuality?.profile_visits,
+      )}${countLabel(igQuality?.with_profile_visits ?? 0, igQuality?.pieces ?? 0)} · seguidores ${fmt(
+        igQuality?.follows,
+      )}${countLabel(igQuality?.with_follows ?? 0, igQuality?.pieces ?? 0)}`,
       "",
       `<b>Leads</b> · ${leads?.total ?? 0} nuevos (${leads?.withSource ?? 0} con origen)`,
       `<b>Atribución</b> · ${leads?.unknownSource ?? 0} leads llegaron sin origen en la semana (source nulo o 'unknown')`,

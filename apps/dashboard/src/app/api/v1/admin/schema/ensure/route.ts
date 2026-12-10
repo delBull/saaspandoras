@@ -58,6 +58,18 @@ const STATEMENTS = [
      retention_pct numeric(5,2), raw jsonb,
      captured_at timestamptz not null default now(),
      unique (publication_id, window_hours))`,
+  // Aditivas: métricas que la Graph API sí entrega y que la tabla no guardaba.
+  // Cada `add column if not exists` es idempotente, así que este bloque corre
+  // seguro sobre bases ya creadas.
+  `alter table content_metrics add column if not exists views int`,
+  `alter table content_metrics add column if not exists likes int`,
+  `alter table content_metrics add column if not exists replies int`,
+  `alter table content_metrics add column if not exists navigation int`,
+  `alter table content_metrics add column if not exists reels_skip_rate numeric(5,2)`,
+  `alter table content_metrics add column if not exists avg_watch_time_ms int`,
+  `alter table content_metrics add column if not exists video_view_total_time_ms int`,
+  `alter table content_metrics add column if not exists duration_ms int`,
+  `alter table content_metrics add column if not exists metric_gaps jsonb`,
   `create table if not exists content_decisions (
      id bigserial primary key,
      publication_id uuid not null references content_publications(id) on delete cascade,

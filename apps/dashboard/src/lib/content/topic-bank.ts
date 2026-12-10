@@ -17,10 +17,33 @@
 
 export type ContentFormat = 'ficha' | 'cita' | 'dato' | 'plano' | 'hilo' | 'open_question';
 
+/**
+ * 🧪 Modo de contenido: la variable del experimento.
+ *
+ * Cuatro maneras distintas de tratar la misma tesis, no cuatro temas. Cambia
+ * el gancho, el ritmo, el tratamiento visual y el audio; no cambia la tesis ni
+ * la prueba. El modo es lo que se mide: si no está declarado, una tanda no
+ * sirve para comparar nada (`docs/MODOS-DE-CONTENIDO.md`).
+ *
+ *  - `documento`  la prueba es una hoja: contrato, calendario, expediente.
+ *  - `pregunta`   una sola pregunta, sin respuesta.
+ *  - `contraste`  dos columnas: lo que se cree contra lo que es.
+ *  - `lugar`      Bucerías: ubicación y ritmo, con imagen y ambiente real.
+ */
+export type ContentMode = 'documento' | 'pregunta' | 'contraste' | 'lugar';
+
+/** Orden canónico de los modos; también el orden de rotación del calendario. */
+export const CONTENT_MODES: ContentMode[] = ['documento', 'pregunta', 'contraste', 'lugar'];
+
 export interface ContentTopic {
   /** clave estable; también nombra la serie en x_posts */
   id: string;
   format: ContentFormat;
+  /**
+   * Cómo se trata la tesis en esta pieza. Obligatorio: un tema sin modo no
+   * entra al experimento y no se puede comparar contra otro.
+   */
+  mode: ContentMode;
   /** la idea que afirma la pieza. Una sola. */
   thesis: string;
   /** de dónde sale: documento, carrusel o pieza de IG */
@@ -66,108 +89,126 @@ export const SNARAI_TOPICS: ContentTopic[] = [
   {
     id: 'derecho-calendario',
     format: 'ficha',
+    mode: 'documento',
     thesis: 'Un Título de Propiedad no es una promesa: es un derecho con calendario.',
     evidence: 'Reel M1 «Un derecho con calendario»',
   },
   {
     id: 'quien-administra',
     format: 'ficha',
+    mode: 'documento',
     thesis: 'El edificio lo opera un equipo con nombre; un titular debe poder saber quién.',
     evidence: 'Reel 08 «¿Quién administra el edificio?»',
   },
   {
     id: 'que-hay-en-el-documento',
     format: 'dato',
+    mode: 'documento',
     thesis: 'El contrato tipo dice qué se transmite, por cuánto tiempo y cómo se sale.',
     evidence: 'Reel 03 «Lo que hay en el documento»',
   },
   {
     id: 'un-ano-con-tu-titulo',
     format: 'plano',
+    mode: 'documento',
     thesis: 'El primer año de un titular se lee como un calendario, no como una cuenta.',
     evidence: 'Reel 04 «Un año con tu Título»',
   },
   {
     id: 'por-que-bucerias',
     format: 'cita',
+    mode: 'lugar',
     thesis: 'Bucerías se explica por su ubicación y su ritmo, no por una proyección.',
     evidence: 'Reel 05 «Por qué Bucerías»',
   },
   {
     id: 'dos-de-52',
     format: 'dato',
+    mode: 'documento',
     thesis: 'De 52 semanas, dos se ocupan en decidir; el resto ya está previsto en el documento.',
     evidence: 'Reel 06 «2 de 52»',
   },
   {
     id: 'cuatro-niveles',
     format: 'hilo',
+    mode: 'contraste',
     thesis: 'Hay cuatro niveles de participación y cada uno tiene su propio calendario.',
     evidence: 'Reel 07 y carrusel C4',
   },
   {
     id: 'temporada-el-lugar',
     format: 'cita',
+    mode: 'lugar',
     thesis: 'La temporada no cambia el derecho; cambia cómo se vive el lugar.',
     evidence: 'Reel 09 «Temporada: el lugar»',
   },
   {
     id: 'mito-no-lo-usas',
     format: 'ficha',
+    mode: 'contraste',
     thesis: 'Que no uses el inmueble todo el año no invalida el derecho que tienes.',
     evidence: 'Reel 10 «Mito: si no lo usas, no pasa nada»',
   },
   {
     id: 'como-se-lee',
     format: 'hilo',
+    mode: 'documento',
     thesis: 'Un Título se lee en seis puntos, en orden, y ninguno se resuelve por teléfono.',
     evidence: 'Carrusel C2 «Cómo se lee un Título de Propiedad»',
   },
   {
     id: 'el-ano-completo',
     format: 'plano',
+    mode: 'documento',
     thesis: 'El año completo de un titular cabe en una hoja.',
     evidence: 'Carrusel C3 «El año completo»',
   },
   {
     id: 'documento-antes-que-conversacion',
     format: 'cita',
+    mode: 'documento',
     thesis: 'Primero se lee el documento; la conversación viene después.',
     evidence: 'Programa de email, correo 1',
   },
   {
     id: 'quien-firma',
     format: 'ficha',
+    mode: 'documento',
     thesis: 'Quién firma, ante quién y con qué evidencia: eso también está en el expediente.',
     evidence: 'Documento de participación',
   },
   {
     id: 'salida-prevista',
     format: 'dato',
+    mode: 'documento',
     thesis: 'La salida no se improvisa: está prevista en el mismo documento que la entrada.',
     evidence: 'Calendario del titular',
   },
   {
     id: 'preguntas-frecuentes-bucerias',
     format: 'hilo',
+    mode: 'pregunta',
     thesis: 'Las dudas reales son siempre las mismas tres: qué es, cuánto dura y cómo se sale.',
     evidence: 'Bandeja de preguntas de IG',
   },
   {
     id: 'no-es-un-hotel',
     format: 'cita',
+    mode: 'contraste',
     thesis: 'Esto no es reservar noches: es tener un derecho sobre un inmueble.',
     evidence: 'Preguntas frecuentes',
   },
   {
     id: 'expediente-completo',
     format: 'ficha',
+    mode: 'documento',
     thesis: 'El expediente completo incluye contrato, calendario y operación; nada se entrega por partes.',
     evidence: 'Dossier institucional',
   },
   {
     id: 'ritmo-de-un-titular',
     format: 'plano',
+    mode: 'contraste',
     thesis: 'Un titular no compra prisa: compra un ritmo conocido.',
     evidence: 'Calendario del titular',
   },
@@ -184,11 +225,17 @@ export const SNARAI_TOPICS: ContentTopic[] = [
  * Cada `evidence` apunta a una pieza o documento **existente** del repo. No hay
  * cifras inventadas: los números que se pueden usar (52 semanas, 4 niveles,
  * 6 puntos) ya están en el calendario del titular y en el Deal Room.
+ *
+ * Nota de reparto: cinco de las seis son `contraste` porque el ángulo del dueño
+ * de negocio es, por naturaleza, creencia contra realidad. El banco no se
+ * rebalancea inventando temas: el modo `lugar` y el modo `pregunta` se cubren
+ * con las tandas (`docs/MODOS-DE-CONTENIDO.md` §3).
  */
 export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'excedente-parado',
     format: 'cita',
+    mode: 'contraste',
     weekendOnly: true,
     thesis: 'El excedente que se queda quieto también es una decisión de negocio, y casi nadie la revisa.',
     evidence:
@@ -198,6 +245,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'dinero-que-no-trabaja',
     format: 'dato',
+    mode: 'contraste',
     weekendOnly: true,
     thesis: 'El dinero en la cuenta no trabaja: espera. Y esperar también tiene costo.',
     evidence:
@@ -207,6 +255,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'local-comercial-vs-derecho',
     format: 'hilo',
+    mode: 'contraste',
     weekendOnly: true,
     thesis:
       'Un local comercial y un derecho sobre un inmueble no se comparan por metraje: se comparan por calendario y por quién opera.',
@@ -217,6 +266,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'negocio-activo-concentrado',
     format: 'ficha',
+    mode: 'contraste',
     weekendOnly: true,
     thesis:
       'Cuando todo el capital vive en el negocio, el patrimonio depende de un solo inquilino: el dueño.',
@@ -227,6 +277,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'decision-postergada',
     format: 'plano',
+    mode: 'pregunta',
     weekendOnly: true,
     thesis:
       'La decisión que se posterga cada año no está en ningún calendario; por eso se posterga otra vez.',
@@ -237,6 +288,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
   {
     id: 'caja-no-es-patrimonio',
     format: 'cita',
+    mode: 'contraste',
     weekendOnly: true,
     thesis: 'No es lo mismo caja que patrimonio: la caja se gasta, el patrimonio se lee en un documento.',
     evidence:
@@ -259,6 +311,7 @@ export const SNARAI_WEEKEND_TOPICS: ContentTopic[] = [
 export const SNARAI_OPEN_QUESTION: ContentTopic = {
   id: 'pregunta-abierta',
   format: 'open_question',
+  mode: 'pregunta',
   weekendOnly: true,
   slot: 'saturday_night',
   thesis:
@@ -313,4 +366,20 @@ export function selectTopicsForRun(
   );
   const weekdayTopics = topics.filter((topic) => topic.weekendOnly !== true);
   return [...slotted, ...weekendTopics, ...weekdayTopics];
+}
+
+/**
+ * Los temas de un modo, en el orden del banco.
+ *
+ * Es el selector del experimento de `docs/MODOS-DE-CONTENIDO.md`: la tanda de
+ * una semana se arma tomando las tesis de **un solo** modo, para que la muestra
+ * sea comparable. No filtra por día ni por formato — eso lo siguen haciendo
+ * `selectTopicsForRun` y el generador. Si el modo no existe en el banco
+ * recibido, devuelve lista vacía: no se inventa un tema para completar tanda.
+ */
+export function selectTopicsByMode(
+  mode: ContentMode,
+  topics: ContentTopic[] = SNARAI_TOPIC_BANK,
+): ContentTopic[] {
+  return topics.filter((topic) => topic.mode === mode);
 }
