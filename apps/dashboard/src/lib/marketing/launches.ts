@@ -1,0 +1,490 @@
+import postgres from "postgres";
+
+/**
+ * Calendario de lanzamientos y publicaciones en canales externos.
+ *
+ * Esto NO es el calendario editorial: las piezas de Instagram/X viven en
+ * `content_publications` / `x_posts` y se publican solas por API. Aquí se
+ * agenda lo que publica una persona en un sitio de terceros — Hacker News,
+ * Product Hunt, un directorio, una nota de prensa, un newsletter, una
+ * comunidad — donde la API no existe o no se debe automatizar.
+ *
+ * Consecuencias de diseño:
+ *
+ * - `status` es la verdad de negocio y solo cambia por acción humana o por
+ *   `markPublished()`. Un aviso enviado no marca nada como publicado.
+ * - `payload.notified_at` es un mapa `{ "24h": ISO, "1h": ISO }`: guarda cuándo
+ *   salió cada aviso para que el cron horario no repita. Se escribe **después**
+ *   de confirmar el envío; si el envío falla, el siguiente tick reintenta.
+ * - La entrega es at-least-once: una caída entre el envío y la marca puede
+ *   duplicar un aviso. Se prefiere eso a perder el aviso del día.
+ *
+ * Tabla aditiva con `create table if not exists` (mismo criterio que
+ * `lib/content/x-publisher.ts`): no hay migración de drizzle ni se toca ninguna
+ * tabla existente.
+ */
+
+export const LAUNCH_KINDS = [
+  "hn",
+  "product_hunt",
+  "directory",
+  "pr",
+  "newsletter",
+  "community",
+  "custom",
+] as const;
+
+export const LAUNCH_STATUSES = ["planned", "ready", "published", "skipped", "failed"] as const;
+
+export type LaunchKind = (typeof LAUNCH_KINDS)[number];
+export type LaunchStatus = (typeof LAUNCH_STATUSES)[number];
+
+/** Ventanas de aviso, en horas antes del lanzamiento. */
+export const REMINDER_HOURS = [24, 1] as const;
+export type ReminderKey = `${(typeof REMINDER_HOURS)[number]}h`;
+
+/**
+ * Claves de deduplicación dentro de `payload.notified_at`.
+ * `overdue` no usa ventana fija: se re-pregunta como máximo una vez al día.
+ */
+export type NoticeKey = ReminderKey | "overdue";
+
+export type LaunchPayload = {
+  /** Pasos concretos a repasar antes de publicar. Se imprimen en el aviso. */
+  checklist?: string[];
+  notified_at?: Partial<Record<NoticeKey, string>>;
+  published_at?: string;
+  published_url?: string;
+  [key: string]: unknown;
+};
+
+export type LaunchEvent = {
+  id: string;
+  canonical_org_id: string;
+  kind: LaunchKind;
+  title: string;
+  channel: string | null;
+  url: string | null;
+  scheduled_at: string;
+  status: LaunchStatus;
+  owner_collaborator_id: number | null;
+  notes: string | null;
+  payload: LaunchPayload;
+};
+
+export type LaunchEventInput = {
+  kind: LaunchKind;
+  title: string;
+  channel?: string | null;
+  url?: string | null;
+  scheduledAt: string | Date;
+  status?: LaunchStatus;
+  ownerCollaboratorId?: number | null;
+  notes?: string | null;
+  payload?: LaunchPayload;
+};
+
+const KIND_LABEL: Record<LaunchKind, string> = {
+  hn: "Hacker News",
+  product_hunt: "Product Hunt",
+  directory: "Directorio",
+  pr: "Prensa",
+  newsletter: "Newsletter",
+  community: "Comunidad",
+  custom: "Canal propio",
+};
+
+const NOTICE_HEADING: Record<NoticeKey, string> = {
+  "24h": "Lanzamiento en 24 h",
+  "1h": "Lanzamiento en 1 hora",
+  overdue: "¿Se publicó?",
+};
+
+const KIND_NOTICE: Record<LaunchKind, string> = {
+  hn: "Hoy toca publicar en Hacker News: cuenta personal, sin enlace al producto en el cuerpo.",
+  product_hunt: "Hoy toca publicar en Product Hunt: revisar el primer comentario y el orden de los assets.",
+  directory: "Hoy toca enviar el alta en el directorio.",
+  pr: "Hoy toca enviar la nota a prensa.",
+  newsletter: "Hoy toca enviar el newsletter.",
+  community: "Hoy toca publicar en la comunidad.",
+  custom: "Hoy toca publicar en el canal externo.",
+};
+
+let client: ReturnType<typeof postgres> | null = null;
+function sql() {
+  if (!client) {
+    const url =
+      process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+    // `create index if not exists` emite NOTICE en cada arranque en frío; no
+    // aporta nada al log del cron.
+    client = postgres(url, { ssl: "require", max: 3, idle_timeout: 20, onnotice: () => undefined });
+  }
+  return client;
+}
+
+let ready: Promise<unknown> | null = null;
+
+/**
+ * Crea `launch_events` si no existe. Idempotente y aditivo.
+ *
+ * `owner_collaborator_id` es una referencia blanda a `nexus_collaborators(id)`
+ * a propósito: el calendario debe poder cargarse antes de que existan
+ * colaboradores y no debe bloquear un tenant cuyo esquema aún no los tenga.
+ */
+export async function ensureLaunchSchema(): Promise<void> {
+  if (!ready) {
+    ready = sql()`
+      create table if not exists launch_events (
+        id                    uuid primary key default gen_random_uuid(),
+        canonical_org_id      text not null,
+        kind                  text not null
+                              check (kind in ('hn','product_hunt','directory','pr','newsletter','community','custom')),
+        title                 text not null,
+        channel               text,
+        url                   text,
+        scheduled_at          timestamptz not null,
+        status                text not null default 'planned'
+                              check (status in ('planned','ready','published','skipped','failed')),
+        owner_collaborator_id integer,
+        notes                 text,
+        payload               jsonb not null default '{}'::jsonb,
+        created_at            timestamptz not null default now(),
+        updated_at            timestamptz not null default now(),
+        unique (canonical_org_id, kind, title)
+      )
+    `
+      .then(() => sql()`create index if not exists launch_events_org_scheduled_idx on launch_events (canonical_org_id, scheduled_at)`)
+      .then(() => sql()`create index if not exists launch_events_pending_idx on launch_events (status, scheduled_at) where status in ('planned','ready')`)
+      .catch((err) => {
+        ready = null;
+        throw err;
+      });
+  }
+  return ready.then(() => undefined);
+}
+
+function toIso(value: string | Date): string {
+  return (value instanceof Date ? value : new Date(value)).toISOString();
+}
+
+/**
+ * Alta o actualización de un evento, por la clave natural
+ * `(canonical_org_id, kind, title)`. Volver a correr un seed no duplica ni
+ * reescribe `status` de un evento ya publicado.
+ */
+export async function upsertLaunchEvent(
+  orgId: string,
+  input: LaunchEventInput,
+): Promise<LaunchEvent> {
+  await ensureLaunchSchema();
+  const db = sql();
+  const rows = await db<LaunchEvent[]>`
+    insert into launch_events (
+      canonical_org_id, kind, title, channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+    )
+    values (
+      ${orgId}, ${input.kind}, ${input.title}, ${input.channel ?? null}, ${input.url ?? null},
+      ${toIso(input.scheduledAt)}, ${input.status ?? "planned"},
+      ${input.ownerCollaboratorId ?? null}, ${input.notes ?? null},
+      ${db.json((input.payload ?? {}) as never)}
+    )
+    on conflict (canonical_org_id, kind, title) do update
+      set channel               = excluded.channel,
+          url                   = excluded.url,
+          scheduled_at          = excluded.scheduled_at,
+          owner_collaborator_id = excluded.owner_collaborator_id,
+          notes                 = excluded.notes,
+          payload               = launch_events.payload || excluded.payload,
+          updated_at            = now()
+    returning id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+  `;
+  return rows[0]!;
+}
+
+/**
+ * Eventos que necesitan el aviso de `hoursBefore` horas antes y todavía no lo
+ * recibieron.
+ *
+ * Ventana `(hoursBefore / 2, hoursBefore]`: con un cron horario el aviso sale
+ * una sola vez aunque el tick se retrase, y un evento cargado con poca
+ * antelación no dispara de golpe el aviso de 24 h.
+ */
+export async function dueForReminder(
+  orgId: string,
+  hoursBefore: number,
+  now: Date = new Date(),
+): Promise<LaunchEvent[]> {
+  await ensureLaunchSchema();
+  // El llamador solo pasa ventanas de `REMINDER_HOURS` (24, 1): la clave de
+  // deduplicación es literal para que no se pueda inventar una ventana nueva
+  // sin añadirla también aquí.
+  const key = `${hoursBefore}h` as ReminderKey;
+  const db = sql();
+  const at = now.toISOString();
+  const rows = await db<LaunchEvent[]>`
+    select id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+    from launch_events
+    where canonical_org_id = ${orgId}
+      and status in ('planned','ready')
+      and scheduled_at > ${at}::timestamptz + (${hoursBefore / 2} || ' hours')::interval
+      and scheduled_at <= ${at}::timestamptz + (${hoursBefore} || ' hours')::interval
+      and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
+    order by scheduled_at
+  `;
+  return rows;
+}
+
+/**
+ * Eventos que ya pasaron y siguen sin marcarse como publicados (o saltados).
+ * Ventana de 7 días: pasado ese plazo el evento deja de preguntar. El
+ * anti-repetición se evalúa en JS porque `payload.notified_at.overdue` es texto
+ * libre y un cast en SQL sobre un valor corrupto tumbaría la corrida entera.
+ */
+export async function overdueUnconfirmed(
+  orgId: string,
+  now: Date = new Date(),
+  minHoursSinceNotice = 20,
+): Promise<LaunchEvent[]> {
+  await ensureLaunchSchema();
+  const db = sql();
+  const rows = await db<LaunchEvent[]>`
+    select id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+    from launch_events
+    where canonical_org_id = ${orgId}
+      and status in ('planned','ready')
+      and scheduled_at < ${now.toISOString()}::timestamptz
+      and scheduled_at > ${now.toISOString()}::timestamptz - interval '7 days'
+    order by scheduled_at
+  `;
+
+  return rows.filter((row) => {
+    const last = row.payload?.notified_at?.overdue;
+    if (!last) return true;
+    const sentAt = Date.parse(last);
+    if (Number.isNaN(sentAt)) return true;
+    return now.getTime() - sentAt >= minHoursSinceNotice * 3_600_000;
+  });
+}
+
+/** Próximos `days` días, sin los ya publicados o descartados. */
+export async function listUpcoming(orgId: string, days = 30): Promise<LaunchEvent[]> {
+  await ensureLaunchSchema();
+  const db = sql();
+  const rows = await db<LaunchEvent[]>`
+    select id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+    from launch_events
+    where canonical_org_id = ${orgId}
+      and status in ('planned','ready')
+      and scheduled_at >= now() - interval '7 days'
+      and scheduled_at <= now() + (${days} || ' days')::interval
+    order by scheduled_at
+  `;
+  return rows;
+}
+
+/**
+ * Marca un evento como publicado, saltado o fallido. `idOrTitle` es un uuid o
+ * el título exacto; el llamador debe pasar el `orgId` resuelto en servidor
+ * (nunca el que manda el cliente).
+ *
+ * Devuelve `null` si no existe en esa organización: un id de otro tenant no
+ * actualiza nada.
+ */
+export async function markPublished(
+  orgId: string,
+  idOrTitle: string,
+  extra: { url?: string | null; notes?: string | null; status?: "published" | "skipped" | "failed" } = {},
+): Promise<LaunchEvent | null> {
+  await ensureLaunchSchema();
+  const db = sql();
+  const byUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrTitle);
+  const status = extra.status ?? "published";
+  // `published_at` solo tiene sentido si salió: un `skipped` no publicó nada.
+  const patch =
+    status === "published"
+      ? {
+          published_at: new Date().toISOString(),
+          ...(extra.url ? { published_url: extra.url } : {}),
+        }
+      : { ...(extra.url ? { published_url: extra.url } : {}) };
+  const rows = await db<LaunchEvent[]>`
+    update launch_events
+       set status     = ${status},
+           notes      = coalesce(${extra.notes ?? null}, notes),
+           payload    = coalesce(payload, '{}'::jsonb) || ${db.json(patch as never)},
+           updated_at = now()
+     where canonical_org_id = ${orgId}
+       and ${byUuid ? db`id = ${idOrTitle}::uuid` : db`title = ${idOrTitle}`}
+    returning id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+  `;
+  return rows[0] ?? null;
+}
+
+/**
+ * Escribe la marca anti-repetición. Devuelve `false` si otra corrida ya la
+ * había escrito (el evento se envió dos veces por una carrera real, no por el
+ * cron normal).
+ */
+async function markNotified(orgId: string, id: string, key: NoticeKey): Promise<boolean> {
+  const db = sql();
+  const rows = await db`
+    update launch_events
+       set payload = jsonb_set(
+             coalesce(payload, '{}'::jsonb),
+             '{notified_at}',
+             coalesce(payload -> 'notified_at', '{}'::jsonb)
+               || jsonb_build_object(${key}, ${new Date().toISOString()}),
+             true
+           ),
+           updated_at = now()
+     where id = ${id}::uuid
+       and canonical_org_id = ${orgId}
+       and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
+    returning id
+  `;
+  return rows.length > 0;
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatWhen(iso: string): string {
+  return `${new Date(iso).toLocaleString("es-MX", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "America/Mexico_City",
+  })} (CDMX)`;
+}
+
+/**
+ * Texto del aviso. Telegram con `parse_mode: HTML`: todo lo dinámico se escapa.
+ * Sin enlaces inventados: si el evento no trae `url`, no hay botón al canal.
+ */
+export function buildLaunchNotice(event: LaunchEvent, notice: NoticeKey): string {
+  const lines: string[] = [`<b>${NOTICE_HEADING[notice]}</b>`];
+
+  if (notice === "overdue") {
+    const hours = Math.max(
+      1,
+      Math.round((Date.now() - new Date(event.scheduled_at).getTime()) / 3_600_000),
+    );
+    const days = Math.floor(hours / 24);
+    lines.push(
+      `${escapeHtml(KIND_LABEL[event.kind])} · ${escapeHtml(event.title)}`,
+      `Pasó hace ${days >= 1 ? `${days} día${days === 1 ? "" : "s"}` : `${hours} h`} y sigue como <code>${event.status}</code>.`,
+      "Si ya salió, márcalo con <code>launch-events publish</code>; si se cayó, ponlo en <code>skipped</code> con una nota.",
+    );
+  } else {
+    lines.push(
+      `${escapeHtml(KIND_LABEL[event.kind])} · ${escapeHtml(event.title)}`,
+      formatWhen(event.scheduled_at),
+    );
+    if (event.channel) lines.push(`Canal: ${escapeHtml(event.channel)}`);
+    const checklist = event.payload?.checklist ?? [];
+    if (checklist.length) {
+      lines.push("", "<b>Checklist</b>");
+      for (const item of checklist.slice(0, 10)) lines.push(`• ${escapeHtml(item)}`);
+    }
+    lines.push("", escapeHtml(KIND_NOTICE[event.kind]));
+  }
+
+  if (event.url) lines.push("", `<a href="${escapeHtml(event.url)}">Abrir el canal</a>`);
+  lines.push(`<code>${event.id}</code>`);
+
+  return lines.join("\n");
+}
+
+export type LaunchReminderRun = {
+  dryRun: boolean;
+  orgId: string;
+  evaluated: number;
+  notices: Array<{ id: string; notice: NoticeKey; title: string; text: string }>;
+  /** Avisos entregados a Telegram. */
+  sent: number;
+  /** Avisos sin destinatario o con el proveedor caído: se reintentan al siguiente tick. */
+  unmarked: number;
+  /** Avisos que otra corrida ya había marcado (carrera real, no el cron normal). */
+  duplicates: number;
+};
+
+/**
+ * Corrida del cron: selecciona, redacta, envía y marca.
+ *
+ * `dryRun` devuelve los textos y **no** envía ni marca nada.
+ */
+export async function runLaunchReminders(
+  orgId = "pandoras",
+  options: { dryRun?: boolean; now?: Date } = {},
+): Promise<LaunchReminderRun> {
+  const dryRun = options.dryRun === true;
+  const now = options.now ?? new Date();
+  await ensureLaunchSchema();
+
+  const queue: Array<{ event: LaunchEvent; notice: NoticeKey }> = [];
+  for (const hours of REMINDER_HOURS) {
+    const due = await dueForReminder(orgId, hours, now);
+    for (const event of due) queue.push({ event, notice: `${hours}h` as NoticeKey });
+  }
+  for (const event of await overdueUnconfirmed(orgId, now)) {
+    queue.push({ event, notice: "overdue" });
+  }
+
+  const notices = queue.map(({ event, notice }) => ({
+    id: event.id,
+    notice,
+    title: event.title,
+    text: buildLaunchNotice(event, notice),
+  }));
+
+  if (dryRun) {
+    return { dryRun: true, orgId, evaluated: queue.length, notices, sent: 0, unmarked: 0, duplicates: 0 };
+  }
+
+  let sent = 0;
+  let unmarked = 0;
+  let duplicates = 0;
+
+  for (const item of queue) {
+    const text = buildLaunchNotice(item.event, item.notice);
+    // `notifyTenantTelegram` filtra por `canonical_org_id`: el aviso nunca cruza
+    // de organización, aunque el evento sea del equipo central.
+    const delivered = await notifyTenant(item.event.canonical_org_id, text);
+    if (delivered === 0) {
+      // Sin destinatario o proveedor caído: no se marca, el siguiente tick
+      // reintenta. Un aviso perdido es peor que un aviso repetido.
+      unmarked += 1;
+      continue;
+    }
+    sent += 1;
+    if (!(await markNotified(item.event.canonical_org_id, item.event.id, item.notice))) {
+      // Otra corrida ya había escrito la marca mientras esta enviaba: la
+      // entrega fue at-least-once y este tick sobró.
+      duplicates += 1;
+    }
+  }
+
+  return { dryRun: false, orgId, evaluated: queue.length, notices, sent, unmarked, duplicates };
+}
+
+async function notifyTenant(orgId: string, text: string): Promise<number> {
+  const { notifyTenantTelegram } = await import("@/lib/nexus/telegram-notify");
+  return notifyTenantTelegram(orgId, text);
+}
