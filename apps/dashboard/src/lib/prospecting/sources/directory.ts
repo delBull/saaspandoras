@@ -1,6 +1,7 @@
 import { WebExtractTool } from "@saasfly/hermes-core";
 import { decodeEntities, politeFetch, RobotsBlockedError } from "../http";
 import type { JobSpec, RawCandidate, SourceResult } from "../types";
+import { segmentSpeakers } from "./speakers";
 
 /**
  * Fuente `directory` — directorios de asociaciones y agendas de conferencias
@@ -10,6 +11,10 @@ import type { JobSpec, RawCandidate, SourceResult } from "../types";
  * y, como `corporate`, se siguen hasta 2 páginas del mismo host cuyo patrón sea
  * de directorio/ponentes/equipo. Todo pasa por `robots.txt` y rate limit de
  * 1 req/s; si una página falla se anota el motivo, nunca se simula contenido.
+ *
+ * Una página de ponentes publica decenas de personas: se segmenta con
+ * `segmentSpeakers` para que cada persona sea un candidato verificable en la
+ * misma URL. Sin segmentación una lista de 120 personas rendía 1 prospecto.
  */
 
 const DIRECTORY_RE =
@@ -22,6 +27,8 @@ const EXCLUDE_RE =
 const MAX_TARGETS = 8;
 const MAX_FOLLOW_PER_SITE = 2;
 const MAX_TEXT = 24_000;
+/** Tramos por página: acota costo/latencia sin monopolizar la fuente. */
+const MAX_SEGMENTS_PER_PAGE = 10;
 
 function hostOf(url: string): string {
   try {
@@ -50,7 +57,9 @@ function usableLink(link: string, base: string): string | null {
   }
 }
 
-async function fetchPage(url: string): Promise<{ title: string; text: string; links: string[] }> {
+async function fetchPage(
+  url: string,
+): Promise<{ title: string; text: string; markdown: string; links: string[] }> {
   const response = await politeFetch(url, {
     accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
   });
@@ -60,6 +69,7 @@ async function fetchPage(url: string): Promise<{ title: string; text: string; li
   return {
     title: decodeEntities(extracted.title),
     text: extracted.text.slice(0, MAX_TEXT),
+    markdown: extracted.markdown.slice(0, MAX_TEXT),
     links: extracted.links,
   };
 }
@@ -81,6 +91,7 @@ export async function collectDirectory(spec: JobSpec, limit: number): Promise<So
   }
 
   const push = (url: string, title: string, text: string): void => {
+    if (candidates.length >= limit) return;
     candidates.push({
       sourceType: "directory",
       sourceUrl: url,
@@ -91,6 +102,29 @@ export async function collectDirectory(spec: JobSpec, limit: number): Promise<So
     });
   };
 
+  /** Presupuesto de tramos por página: ninguna página monopoliza la fuente. */
+  const perPageCap = Math.max(
+    2,
+    Math.ceil(limit / Math.max(1, Math.min(targets.length, MAX_TARGETS))),
+  );
+
+  /**
+   * Una página con varias personas se parte en tramos; una página sin lista
+   * (o con una sola persona) entra completa, como antes.
+   */
+  const pushPage = (url: string, page: { title: string; text: string; markdown: string }): void => {
+    const segments = segmentSpeakers(page.markdown, {
+      max: Math.min(MAX_SEGMENTS_PER_PAGE, perPageCap, Math.max(1, limit - candidates.length)),
+    });
+    if (segments.length < 2) {
+      push(url, page.title, page.text);
+      return;
+    }
+    for (const segment of segments) {
+      push(url, [segment.name, page.title].filter(Boolean).join(" · "), segment.text);
+    }
+  };
+
   for (const target of targets) {
     if (candidates.length >= limit) break;
     if (visited.has(target)) continue;
@@ -99,7 +133,7 @@ export async function collectDirectory(spec: JobSpec, limit: number): Promise<So
     let followUrls: string[] = [];
     try {
       const page = await fetchPage(target);
-      push(target, page.title, page.text);
+      pushPage(target, page);
       followUrls = page.links
         .map((link) => usableLink(link, target))
         .filter((link): link is string => Boolean(link))
@@ -119,7 +153,7 @@ export async function collectDirectory(spec: JobSpec, limit: number): Promise<So
       visited.add(follow);
       try {
         const page = await fetchPage(follow);
-        push(follow, page.title, page.text);
+        pushPage(follow, page);
       } catch (error) {
         const message =
           error instanceof RobotsBlockedError ? error.message : (error as Error).message ?? "error";

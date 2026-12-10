@@ -132,6 +132,8 @@ export interface RunSummary {
   warnings: string[];
   perSource: Array<{ source: SourceType; found: number; warning?: string; ms: number }>;
   ms: number;
+  /** Salud registrada de la corrida (diagnóstico + ajuste). Ver `health.ts`. */
+  health?: import("./health").JobHealth;
 }
 
 /** Fila de `nexus_prospects` tal como la devuelve la API. */

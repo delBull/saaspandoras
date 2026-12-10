@@ -2,7 +2,15 @@ import "./globals.css"; // Webpack cache buster
 import { inter } from "@/lib/fonts";
 import { Providers } from "./providers";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SOCIAL_IMAGE,
+  SITE_URL,
+  absoluteUrl,
+} from "@/lib/seo/site";
+import { organizationSchema, websiteSchema } from "@/lib/seo/structured-data";
 
 
 export const viewport: Viewport = {
@@ -12,39 +20,52 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
+const DEFAULT_TITLE = "Pandora's — Infraestructura para protocolos tokenizados";
+
 export const metadata: Metadata = {
+  // El dominio canónico sale del entorno: antes estaba fijo en
+  // `pandoras.finance`, así que cada canonical y cada `og:url` de este
+  // despliegue apuntaba a otro sitio.
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Pandora's | The Premier Work-to-Earn Ecosystem",
+    default: DEFAULT_TITLE,
     template: "%s | Pandora's",
   },
-  description: "Launch, scale, and govern your decentralized protocol. Pandora's provides the infrastructure for next-generation Work-to-Earn economies.",
-  keywords: ["Crypto", "DAO", "Work-to-Earn", "Web3", "Governance", "Tokenization", "Protocol Deployment"],
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "tokenización",
+    "protocolos",
+    "gobernanza",
+    "agentes de IA",
+    "activos del mundo real",
+    "México",
+  ],
   authors: [{ name: "Pandoras Team" }],
   creator: "Pandora's Labs",
   publisher: "Pandora's Labs",
-  metadataBase: new URL("https://pandoras.finance"), // Placeholder, should be env var in prod
+  applicationName: SITE_NAME,
   openGraph: {
     type: "website",
-    locale: "en_US",
-    url: "https://pandoras.finance",
-    title: "Pandora's | The Premier Work-to-Earn Ecosystem",
-    description: "Launch, scale, and govern your decentralized protocol. Pandora's provides the infrastructure for next-generation Work-to-Earn economies.",
-    siteName: "Pandora's",
+    locale: "es_MX",
+    url: SITE_URL,
+    title: DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
     images: [
       {
-        url: "/og-image.jpg", // Needs to exist in public
-        width: 1200,
-        height: 630,
-        alt: "Pandora's Ecosystem",
+        url: absoluteUrl(SITE_SOCIAL_IMAGE.path),
+        width: SITE_SOCIAL_IMAGE.width,
+        height: SITE_SOCIAL_IMAGE.height,
+        alt: SITE_SOCIAL_IMAGE.alt,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pandora's | The Premier Work-to-Earn Ecosystem",
-    description: "Launch, scale, and govern your decentralized protocol.",
+    title: DEFAULT_TITLE,
+    description: SITE_DESCRIPTION,
     creator: "@pandoras_w2e",
-    images: ["/og-image.jpg"],
+    images: [absoluteUrl(SITE_SOCIAL_IMAGE.path)],
   },
   icons: {
     icon: "/favicon.ico",
@@ -54,6 +75,12 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
@@ -63,8 +90,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="es-MX" suppressHydrationWarning>
       <body className={`${inter.className} bg-gradient-to-b from-zinc-950 to-black text-white antialiased`}>
+        <JsonLd data={[organizationSchema(), websiteSchema()]} />
         <Providers>
           {children}
         </Providers>

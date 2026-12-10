@@ -1,9 +1,15 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { db } from '@saasfly/db';
-import { projects } from '@saasfly/db/schema';
-import { eq } from '@saasfly/db-core';
-import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import { JsonLd } from '@/components/seo/JsonLd';
+import {
+  INDEXABLE_TENANT_STATUSES,
+  SITE_NAME,
+  SITE_SOCIAL_IMAGE,
+  absoluteUrl,
+} from '@/lib/seo/site';
+import { getTenantSeoProfile } from '@/lib/seo/tenant';
+import { breadcrumbSchema, webPageSchema } from '@/lib/seo/structured-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,25 +19,95 @@ export const dynamic = 'force-dynamic';
  * No vende ni promete: dice que la solicitud llegó y qué pasa después. Es el
  * destino real del flujo de captura (`/c/[slug]`) y la URL que se puede marcar
  * como conversión en anuncios.
+ *
+ * SEO: se indexa sólo si el tenant está publicado, con canonical propio para no
+ * competir con la página de captura. Si en el futuro esta página empieza a
+ * canibalizar `/c/[slug]`, la palanca es `robots.index` aquí, no borrarla.
  */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = await getTenantSeoProfile(slug);
+
+  if (!profile) {
+    return {
+      title: 'Solicitud no disponible',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = profile.seoOverride.title ?? `Solicitud recibida — ${profile.title}`;
+  const description =
+    profile.seoOverride.description ??
+    profile.summary ??
+    `Confirmación de la solicitud enviada a ${profile.title}.`;
+  const path = `/gracias/${profile.slug}`;
+  const indexable = (INDEXABLE_TENANT_STATUSES as readonly string[]).includes(
+    profile.status,
+  );
+
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    robots: { index: indexable, follow: true },
+    openGraph: {
+      type: 'website',
+      siteName: SITE_NAME,
+      locale: 'es_MX',
+      url: path,
+      title,
+      description,
+      images: [
+        {
+          url: absoluteUrl(SITE_SOCIAL_IMAGE.path),
+          width: SITE_SOCIAL_IMAGE.width,
+          height: SITE_SOCIAL_IMAGE.height,
+          alt: SITE_SOCIAL_IMAGE.alt,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [absoluteUrl(SITE_SOCIAL_IMAGE.path)],
+    },
+  };
+}
+
 export default async function GraciasPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const org = normalizeOrgSlug(slug);
+  const profile = await getTenantSeoProfile(slug);
 
-  const [project] = await db
-    .select({ title: projects.title })
-    .from(projects)
-    .where(eq(projects.slug, org))
-    .limit(1)
-    .catch(() => [] as Array<{ title: string }>);
+  if (!profile) notFound();
 
-  if (!project) notFound();
+  const path = `/gracias/${profile.slug}`;
+  const pageTitle =
+    profile.seoOverride.title ?? `Solicitud recibida — ${profile.title}`;
 
   return (
     <main className="min-h-screen bg-[#0A151F] text-[#F5F2EA] flex items-center justify-center p-6">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: 'Inicio', path: '/' },
+            { name: profile.title, path: `/projects/${profile.slug}` },
+            { name: 'Solicitud recibida', path },
+          ]),
+          webPageSchema({
+            name: pageTitle,
+            path,
+            description: profile.summary,
+          }),
+        ]}
+      />
       <div className="w-full max-w-lg">
         <p className="text-[11px] tracking-[0.18em] uppercase text-[#C99960] mb-3">
-          {project.title}
+          {profile.title}
         </p>
         <h1 className="text-2xl font-semibold leading-snug mb-3">
           Recibimos tu solicitud.

@@ -28,8 +28,14 @@ const COLLECTORS: Record<SourceType, (spec: JobSpec, limit: number) => Promise<S
   search: collectSearch,
 };
 
-/** Orden de ejecución: primero lo verificable, al final lo exploratorio. */
-const PRIORITY: SourceType[] = ["corporate", "adv", "sec", "directory", "press", "search"];
+/**
+ * Orden de ejecución bajo presupuesto de tiempo.
+ *
+ * Primero lo que el operador señaló explícitamente (`directory`: sus URLs
+ * objetivo son la señal más fuerte de que hay personas ahí) y después los
+ * feeds masivos, que aportan volumen pero compiten por el mismo presupuesto.
+ */
+const PRIORITY: SourceType[] = ["corporate", "directory", "adv", "sec", "press", "search"];
 
 export async function collectFromSource(
   source: SourceType,

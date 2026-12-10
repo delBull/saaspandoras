@@ -38,8 +38,13 @@ const ROLE_PATTERN =
   "Director General|Director de Inversiones|Director of Acquisitions|Head of Acquisitions|" +
   "Head of Investments|Vice President|VP of Acquisitions|President|Founder|Co-Founder|Chairman)";
 
+/**
+ * `Nombre, Cargo` o `Nombre\nCargo`. El salto de línea es válido porque las
+ * listas de ponentes publican la tarjeta en líneas (nombre / cargo / empresa)
+ * y el recolector de directorios entrega tramos con esa estructura.
+ */
 const PERSON_ROLE_RE = new RegExp(
-  `([A-ZÁÉÍÓÚÑ][a-zà-ÿ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-zà-ÿ]+){1,3})\\s*[,–—-]\\s*(${ROLE_PATTERN})`,
+  `([A-ZÁÉÍÓÚÑ][a-zà-ÿ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-zà-ÿ]+){1,3})\\s*(?:[,–—-]|\\n)\\s*(${ROLE_PATTERN})`,
   "g",
 );
 

@@ -1,11 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileText, Lock, ShieldCheck } from "lucide-react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { SITE_NAME, absoluteUrl } from "@/lib/seo/site";
+import { breadcrumbSchema, tenantOrganizationSchema } from "@/lib/seo/structured-data";
+
+const PITCH_PATH = "/pitch/snarai";
+const PITCH_TITLE = "S'Narai — Título de Propiedad en Bucerías, Riviera Nayarit";
+const PITCH_DESCRIPTION =
+  "Residencial boutique a pasos del mar. Título de Propiedad con estancias anuales y participación en la operación del proyecto. Documentación a la vista, tras confidencialidad.";
+const PITCH_IMAGE = {
+  url: absoluteUrl("/images/narai.jpg"),
+  width: 1200,
+  height: 807,
+  alt: "Torre residencial S'Narai en Bucerías, Nayarit",
+};
 
 export const metadata: Metadata = {
-  title: "S'Narai — Título de Propiedad en Bucerías, Riviera Nayarit",
-  description:
-    "Residencial boutique a pasos del mar. Título de Propiedad con estancias anuales y participación en la operación del proyecto. Documentación a la vista, tras confidencialidad.",
+  title: PITCH_TITLE,
+  description: PITCH_DESCRIPTION,
+  // Sin canonical heredaba el del sitio, así que la ficha del proyecto competía
+  // con la portada. Ahora declara su propia URL absoluta.
+  alternates: { canonical: PITCH_PATH },
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: SITE_NAME,
+    url: PITCH_PATH,
+    title: PITCH_TITLE,
+    description: PITCH_DESCRIPTION,
+    images: [PITCH_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: PITCH_TITLE,
+    description: PITCH_DESCRIPTION,
+    images: [PITCH_IMAGE.url],
+  },
 };
 
 const IMG = "https://snarai.aztecaz.xyz/images";
@@ -174,6 +205,19 @@ export default async function SnaraiLandingPage({
 
   return (
     <main className="min-h-screen w-full bg-[#0B1710] text-[#F5F2EA]">
+      <JsonLd
+        data={[
+          breadcrumbSchema([
+            { name: "Inicio", path: "/" },
+            { name: "S'Narai", path: PITCH_PATH },
+          ]),
+          tenantOrganizationSchema({
+            name: "S'Narai",
+            path: PITCH_PATH,
+            description: "Residencial boutique en Bucerías, Riviera Nayarit.",
+          }),
+        ]}
+      />
       <style>{`
         @keyframes snrFade { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
         .snr-fade { animation: snrFade .9s cubic-bezier(.16,1,.3,1) both; }

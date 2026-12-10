@@ -3,6 +3,7 @@ import { nexusProspectJobs, nexusProspects } from "@saasfly/db/schema";
 import { and, eq, sql } from "@saasfly/db-core";
 import { collectFromSource, sourcesInOrder } from "./sources";
 import { dedupeKey, extractCandidate, llmAvailable, normalizeForMatch } from "./extract";
+import { recordRun } from "./health";
 import { getJob, jobSpec, nextRunFor } from "./repo";
 import type { JobSpec, RawCandidate, RunSummary, SourceResult } from "./types";
 import { asSchedule } from "./spec";
@@ -177,6 +178,12 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
       const extracted = await extractCandidate({ candidate, spec, now, org: args.orgId });
       extractedCount += 1;
 
+      // Regla dura del directorio: sin persona identificada no hay prospecto.
+      // Una página de ponentes sin nombre resuelto es una URL, no una persona.
+      if (candidate.sourceType === "directory" && !extracted.personName) {
+        skip("directorio sin persona identificada");
+        continue;
+      }
       if (spec.rules.requireEmail && !extracted.email) {
         skip("sin correo (regla: sólo con correo)");
         continue;
@@ -267,7 +274,7 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
     })
     .where(and(eq(nexusProspectJobs.id, job.id), eq(nexusProspectJobs.canonicalOrgId, args.orgId)));
 
-  return {
+  const summary: RunSummary = {
     jobId: job.id,
     status,
     candidates: candidateCount,
@@ -279,4 +286,19 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
     perSource,
     ms: Date.now() - started,
   };
+
+  // Salud de la corrida: por fuente, diagnóstico, auto-ajuste acotado y aviso
+  // al equipo. Si este registro falla, la corrida **ya está persistida**: se
+  // devuelve el fallo como warning en lugar de perder el resultado.
+  try {
+    const health = await recordRun(db, { jobId: job.id, orgId: args.orgId, summary });
+    summary.health = health;
+    summary.status = health.status as RunSummary["status"];
+  } catch (error) {
+    summary.warnings.push(
+      `no se pudo registrar la salud de la corrida: ${(error as Error).message ?? "error"}`,
+    );
+  }
+
+  return summary;
 }
