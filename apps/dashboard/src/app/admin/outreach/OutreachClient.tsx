@@ -50,6 +50,28 @@ const qualityTone = (score: number | null): string => {
   return 'border-rose-500/25 bg-rose-500/10 text-rose-200';
 };
 
+/**
+ * Celda de copy usada, tal como la guardó el cron en `payload.variant`.
+ *
+ * Se lee defensivamente: una fila vieja (sin `payload`) o con un payload escrito
+ * por otra versión no rompe la pantalla; simplemente no muestra la línea.
+ */
+const variantOf = (
+  row: ProposalWithProspect,
+): { id: string; openingIndex: number; openingReused: boolean } | null => {
+  const payload = row.payload as
+    | { variant?: { id?: unknown; openingIndex?: unknown; openingReused?: unknown } }
+    | null
+    | undefined;
+  const variant = payload?.variant;
+  if (!variant || typeof variant.id !== 'string' || !variant.id) return null;
+  return {
+    id: variant.id,
+    openingIndex: Number.isFinite(Number(variant.openingIndex)) ? Number(variant.openingIndex) : 0,
+    openingReused: variant.openingReused === true,
+  };
+};
+
 export default function OutreachClient({
   org,
   proposals,
@@ -171,6 +193,7 @@ export default function OutreachClient({
         const edit = valueFor(row);
         const isBusy = busyId === row.id && pending;
         const note = feedback[row.id];
+        const variant = variantOf(row);
 
         return (
           <article
@@ -214,6 +237,12 @@ export default function OutreachClient({
                     </>
                   )}
                 </p>
+                {variant && (
+                  <p className="text-[10px] font-mono text-zinc-600 mt-1 truncate">
+                    variante {variant.id} · apertura {variant.openingIndex + 1}
+                    {variant.openingReused ? ' (repetida: lista agotada)' : ''}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-2">

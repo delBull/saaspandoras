@@ -5,7 +5,7 @@ import { collectFromSource, sourcesInOrder } from "./sources";
 import { issuerDecision } from "./doors";
 import { dedupeKey, extractCandidate, llmAvailable, normalizeForMatch } from "./extract";
 import { recordRun } from "./health";
-import { getJob, jobSpec, nextRunFor } from "./repo";
+import { ensureProspectGeoColumns, getJob, jobSpec, nextRunFor } from "./repo";
 import { asSchedule, matchesRelevanceTerms, relevanceTerms } from "./spec";
 import type { DoorBasis, JobSpec, RawCandidate, RunSummary, SourceResult } from "./types";
 /**
@@ -109,6 +109,9 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
     .update(nexusProspectJobs)
     .set({ status: "RUNNING", lastRunAt: new Date(), updatedAt: new Date() })
     .where(eq(nexusProspectJobs.id, job.id));
+
+  // Columnas aditivas de país/estado: la base pudo crearse antes de 0114.
+  await ensureProspectGeoColumns();
 
   const baseSpec = jobSpec(job);
   const spec: JobSpec = {
@@ -248,6 +251,8 @@ export async function runProspectJob(args: RunJobArgs): Promise<RunSummary> {
             role: extracted.role,
             email: extracted.email,
             door,
+            country: candidate.country ?? null,
+            state: candidate.state ?? null,
             sourceType: candidate.sourceType,
             sourceUrl: candidate.sourceUrl,
             sourceTitle: candidate.sourceTitle,

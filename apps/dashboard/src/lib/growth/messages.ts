@@ -13,6 +13,11 @@ import { db } from '@saasfly/db';
 import { projects } from '@saasfly/db/schema';
 import { eq } from '@saasfly/db-core';
 import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import {
+  applyHumanizer,
+  logHumanizerLine,
+  type HumanizerSurface,
+} from '@/lib/content/humanizer-gate';
 
 export interface TenantMessages {
   firstResponse: string;
@@ -85,10 +90,19 @@ function pick(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
 }
 
-/** Rellena `{{nombre}}`, `{{proyecto}}` y `{{telefono}}`. Nunca deja placeholders. */
+/**
+ * Rellena `{{nombre}}`, `{{proyecto}}` y `{{telefono}}`. Nunca deja placeholders.
+ *
+ * El mensaje ya renderizado pasa por la puerta del humanizador: se limpia y se
+ * mide en la superficie que declara el llamador (`telegram`, `whatsapp` o
+ * `message`). Un score bajo **no** cambia el flujo: se registra una línea y el
+ * mensaje sale igual. Un término prohibido sí lanza `HumanizerBlockedError` y
+ * quien llama decide (no se envía).
+ */
 export function renderMessage(
   template: string,
   vars: { nombre?: string | null; org?: string | null; telefono?: string | null },
+  options: { surface?: HumanizerSurface; minScore?: number } = {},
 ): string {
   const org = normalizeOrgSlug(vars.org);
   const name = (vars.nombre ?? '').trim();
@@ -97,9 +111,24 @@ export function renderMessage(
     proyecto: BRAND_NAMES[org] ?? 'Pandora\'s',
     telefono: (vars.telefono ?? '').trim(),
   };
-  return template.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (match, key: string) =>
+  const rendered = template.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (match, key: string) =>
     key in values ? values[key] as string : match,
   );
+
+  const surface = options.surface ?? 'message';
+  const gated = applyHumanizer(rendered, {
+    org,
+    surface,
+    minScore: options.minScore,
+  });
+  logHumanizerLine({
+    org,
+    surface,
+    score: gated.score,
+    verdict: gated.verdict,
+    minScore: gated.minScore,
+  });
+  return gated.text;
 }
 
 /** Enlace de WhatsApp con el mensaje ya escrito, si hay teléfono. */

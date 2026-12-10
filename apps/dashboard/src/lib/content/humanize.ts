@@ -23,7 +23,9 @@
  *    reales del español (`del`, `al`); si no, todo texto en español puntuaría
  *    cero en VOICE y el generador rechazaría borradores buenos.
  *  - Los umbrales de `scoreHuman` están calibrados para español neutro de
- *    México (ver `SCALES`), no para el inglés de LinkedIn del upstream.
+ *    México (ver `SCALES`), no para el inglés de LinkedIn del upstream. `VOICE`
+ *    añade señales propias del español (coherencia tú/usted, muletillas) además
+ *    de las contracciones inglesas.
  *
  * Las señales estructurales (regla de tres, "no es sólo X, es Y", muro de
  * hashtags) se **reportan**, nunca se reescriben: cambiar la forma de una frase
@@ -75,6 +77,11 @@ export const SLOP_LEXICON: SlopEntry[] = [
   { find: 'aprovechar el poder de', replace: 'usar', family: 'verbs' },
   { find: 'desbloquear el potencial de', replace: 'aprovechar', family: 'verbs' },
   { find: 'potenciar', replace: 'mejorar', family: 'verbs' },
+  { find: 'sumérgete en', replace: 'entra en', family: 'verbs' },
+  { find: 'sumergirse en', replace: 'entrar en', family: 'verbs' },
+  { find: 'adéntrate en', replace: 'entra en', family: 'verbs' },
+  { find: 'llevar al siguiente nivel', replace: 'mejorar', family: 'verbs' },
+  { find: 'lleva al siguiente nivel', replace: 'mejora', family: 'verbs' },
   // adjetivos
   { find: 'transformative', replace: 'big', family: 'adjectives' },
   { find: 'robust', replace: 'solid', family: 'adjectives' },
@@ -125,6 +132,12 @@ export const SLOP_LEXICON: SlopEntry[] = [
   { find: 'piedra angular de', replace: 'base de', family: 'nouns' },
   { find: 'eje central de', replace: 'base de', family: 'nouns' },
   { find: 'abanico de posibilidades', replace: 'opciones', family: 'nouns' },
+  { find: 'sinergias', replace: 'acuerdos', family: 'nouns' },
+  { find: 'sinergia', replace: 'acuerdo', family: 'nouns' },
+  { find: 'soluciones innovadoras', replace: 'soluciones nuevas', family: 'nouns' },
+  { find: 'experiencia única', replace: 'experiencia', family: 'nouns' },
+  { find: 'de clase mundial', replace: 'reconocido', family: 'nouns' },
+  { find: 'cambio de paradigma', replace: 'cambio', family: 'nouns' },
   // conectores
   { find: 'moreover', replace: 'also', family: 'connectives' },
   { find: 'furthermore', replace: 'also', family: 'connectives' },
@@ -179,6 +192,13 @@ export const SLOP_LEXICON: SlopEntry[] = [
   { find: "who's with me", replace: '', family: 'closers' },
   { find: 'en el mundo acelerado de hoy', replace: 'hoy', family: 'openers' },
   { find: 'en la era digital', replace: 'hoy', family: 'openers' },
+  { find: 'en el mundo de hoy', replace: 'hoy', family: 'openers' },
+  { find: 'en el mundo actual', replace: 'hoy', family: 'openers' },
+  { find: 'en el mundo de', replace: 'en', family: 'openers' },
+  { find: 'en la era de', replace: 'en', family: 'openers' },
+  { find: 'descubre cómo', replace: 'mira cómo', family: 'openers' },
+  { find: 'descubre el', replace: 'mira el', family: 'openers' },
+  { find: 'descubre la', replace: 'mira la', family: 'openers' },
   { find: 'sin lugar a dudas', replace: '', family: 'closers' },
   { find: 'que esto te haga reflexionar', replace: '', family: 'closers' },
 ];
@@ -305,6 +325,9 @@ function passTypographic(text: string): { text: string; hits: HumanizeHit[] } {
     if (!count) continue;
     hits.push({ name: entry.name, count, action: entry.to.trim() || '(space)' });
     if (entry.from === '—') {
+      // Una raya al final de línea se va sin coma: la coma insertada se leería
+      // como un cierre de frase y rompería un saludo («Hello Mitchell,»).
+      out = out.replace(/\s*—[ \t]*(?=\n)/g, '');
       // " palabra — palabra " y "palabra—palabra" colapsan a coma + espacio.
       out = out.replace(/\s*—\s*/g, ', ');
     } else if (entry.from === '–') {
@@ -318,7 +341,6 @@ function passTypographic(text: string): { text: string; hits: HumanizeHit[] } {
 
   // Una coma insertada delante de puntuación existente se lee mal.
   out = out.replace(/,\s*([,.;:!?])/g, '$1');
-  out = out.replace(/,\s*\n/g, '\n');
   return { text: out, hits };
 }
 
@@ -444,6 +466,30 @@ const STRUCTURES: StructureRule[] = [
     regex: /\b(?:agree\?|thoughts\?|who else\b|am i wrong\?)[ \t]*$/gim,
     fix: 'Pregunta sólo lo que tú preguntarías, sobre lo que está arriba.',
   },
+  {
+    id: 'no-solo-sino',
+    name: '"No solo X, sino Y"',
+    regex: /\bno (?:solo|solamente)\b[^.!?\n]{2,80}\bsino\b/gi,
+    fix: 'Di la mitad que importa. La otra mitad es preparación.',
+  },
+  {
+    id: 'mundo-de',
+    name: '"En el mundo de…" (apertura de folleto)',
+    regex: /\ben el mundo (?:de|actual|de hoy)\b/gi,
+    fix: 'Empieza por el hecho, no por el decorado.',
+  },
+  {
+    id: 'sumergete',
+    name: '"Sumérgete / adéntrate"',
+    regex: /\b(?:sumérgete|sumergirse|adéntrate|adentrarse)\b/gi,
+    fix: 'Entra en el tema con una frase concreta.',
+  },
+  {
+    id: 'descubre',
+    name: '"Descubre…" (invitación de folleto)',
+    regex: /\bdescubre\b/gi,
+    fix: 'Enseña el dato; no anuncies el descubrimiento.',
+  },
 ];
 
 export interface StructureFlag {
@@ -532,6 +578,21 @@ const SCALES = {
 const CONTRACTIONS_RE = /\b\w+'(?:s|t|re|ve|ll|d|m)\b|\b(?:del|al)\b/gi;
 const PRONOUNS_RE =
   /\b(?:i|me|my|mine|we|us|our|you|your|yo|mi|mí|nosotros|nosotras|nos|nuestro|nuestra|nuestros|nuestras|tú|tu|te|ti|usted|ustedes|vosotros)\b/gi;
+/**
+ * Señales de español mexicano. La VOICE original se calibró con contracciones
+ * inglesas (`it's`, `we're`): un texto en español impecable puntuaba bajo aunque
+ * tuviera voz. Aquí se mide lo que sí distingue a una persona escribiendo en
+ * español: coherencia de trato (tú o usted, no los dos), muletillas de habla y
+ * conectores de folleto. No es un detector de autor: es una señal más.
+ */
+const ES_MARKERS_RE =
+  /\b(?:que|de|la|el|los|las|en|con|para|por|una|un|es|son|más|pero|como|este|esta|entre|desde|cuando|sobre)\b/gi;
+const ES_TUTEO_RE =
+  /\b(?:tú|tu|tus|te|ti|contigo|puedes|tienes|quieres|sabes|haces|vives|buscas|necesitas|mira|revisa|escríbeme)\b/gi;
+const ES_USTED_RE =
+  /\b(?:usted|ustedes|su|sus|le|les|puede|tiene|quiere|sabe|hace|vive|busca|necesita|mire|revise|escríbame)\b/gi;
+const ES_FILLERS_RE =
+  /\b(?:o sea|la verdad|en realidad|digamos|básicamente|obviamente|sencillamente|de alguna manera|en cierta forma|valga la redundancia)\b/gi;
 const NUMBERS_RE = /\b\d[\d,.]*%?\b|\$\d/g;
 const PROPER_RE = /(?<![.!?]\s)(?<!^)\b[A-ZÀ-Ý][a-zà-ÿ]{2,}\b/gm;
 
@@ -646,10 +707,17 @@ function checkVoice(text: string): HumanCheck {
   );
   const uniform = bullets.length >= 3 && pstdev(bullets) < 1.6;
 
-  let score =
-    scale(contractions, SCALES.contractions.human, SCALES.contractions.machine) * 0.35 +
-    scale(person, SCALES.person.human, SCALES.person.machine) * 0.35 +
-    clamp(100 - tells * 22) * 0.3;
+  const spanish = checkSpanishVoice(text, list);
+  const contractionScore = scale(contractions, SCALES.contractions.human, SCALES.contractions.machine);
+  const personScore = scale(person, SCALES.person.human, SCALES.person.machine);
+  const structureScore = clamp(100 - tells * 22);
+
+  // En español el peso de la coherencia de trato sustituye al de las
+  // contracciones: `del`/`al` ya cuentan arriba, pero lo que decide si suena a
+  // persona es que no mezcle «tú» con «usted» ni llene de muletillas.
+  let score = spanish
+    ? contractionScore * 0.25 + personScore * 0.25 + structureScore * 0.25 + spanish.score * 0.25
+    : contractionScore * 0.35 + personScore * 0.35 + structureScore * 0.3;
   if (uniform) {
     score -= 12;
     names.push('uniform-bullets');
@@ -659,7 +727,39 @@ function checkVoice(text: string): HumanCheck {
     `${contractions.toFixed(1)} contracciones, ${person.toFixed(1)} pronombres personales ` +
     `por 100 palabras, ${tells} señal(es) estructural(es)`;
   if (names.length) detail += ` [${names.slice(0, 4).join(', ')}]`;
+  if (spanish) detail += ` · ${spanish.detail}`;
   return { score: clamp(score), detail };
+}
+
+/**
+ * Voz en español: coherencia tú/usted, muletillas y frases de folleto.
+ * Devuelve `null` cuando el texto no tiene densidad suficiente de español: no
+ * se juzga un idioma que no está.
+ */
+function checkSpanishVoice(text: string, list: string[]): { score: number; detail: string } | null {
+  if (list.length < 12) return null;
+  const per100 = 100 / list.length;
+  const markers = (text.match(ES_MARKERS_RE)?.length ?? 0) * per100;
+  if (markers < 4) return null;
+
+  const tuteo = (text.match(ES_TUTEO_RE)?.length ?? 0) * per100;
+  const usted = (text.match(ES_USTED_RE)?.length ?? 0) * per100;
+  const address = tuteo + usted;
+  const coherence = address >= 0.5 ? scale(Math.max(tuteo, usted) / address, 0.95, 0.5) : 50;
+
+  const fillers = (text.match(ES_FILLERS_RE)?.length ?? 0) * per100;
+  const fillerScore = scale(fillers, 0.8, 5.0);
+  const mixed = tuteo >= 1 && usted >= 1;
+
+  let score = coherence * 0.75 + fillerScore * 0.25;
+  if (mixed) score -= 25;
+
+  return {
+    score: clamp(score),
+    detail:
+      `ES: ${tuteo.toFixed(1)} tuteo / ${usted.toFixed(1)} usted, ` +
+      `${fillers.toFixed(1)} muletillas por 100 palabras${mixed ? ' [trato mezclado]' : ''}`,
+  };
 }
 
 function scanStructures(text: string): StructureFlag[] {

@@ -386,6 +386,10 @@ function toCandidate(fields: AdvFields): RawCandidate {
     text,
     door: door.door,
     doorBasis: door.basis,
+    // Domicilio de la oficina principal tal como lo publica el feed. Es dato de
+    // la fuente, no una inferencia: decide el idioma del copy y se guarda.
+    country: fields.country?.trim() || null,
+    state: fields.state?.trim() || null,
     note: registry
       ? "registro Form ADV: sin persona ni correo salvo que el feed los publique"
       : "fila de feed ADV sin CRD numérico: la URL apunta a la procedencia, no al registro",

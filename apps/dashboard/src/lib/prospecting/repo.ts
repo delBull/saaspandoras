@@ -4,6 +4,32 @@ import { and, desc, eq, inArray, isNull, lte, or, sql } from "@saasfly/db-core";
 import type { JobSpec, Schedule, SourceType } from "./types";
 import { normalizeSpec } from "./spec";
 
+/**
+ * Columnas de geografía del prospecto (`country`, `state`), aditivas.
+ *
+ * El esquema de Drizzle ya las declara, pero una base creada antes de 0114 no
+ * las tiene y el runner no debe caerse por eso. `add column if not exists` es
+ * idempotente y no toca filas: las que no traen el dato se quedan nulas.
+ * Se ejecuta una vez por proceso.
+ */
+let geoReady: Promise<void> | null = null;
+export async function ensureProspectGeoColumns(): Promise<void> {
+  if (!geoReady) {
+    geoReady = (async () => {
+      await db.execute(
+        sql.raw('alter table if exists "nexus_prospects" add column if not exists "country" varchar(64)'),
+      );
+      await db.execute(
+        sql.raw('alter table if exists "nexus_prospects" add column if not exists "state" varchar(64)'),
+      );
+    })().catch((error) => {
+      geoReady = null;
+      throw error;
+    });
+  }
+  return geoReady;
+}
+
 /** Próxima corrida según la frecuencia. `MANUAL` no agenda. */
 export function nextRunFor(schedule: Schedule, from = new Date()): Date | null {
   const next = new Date(from.getTime());

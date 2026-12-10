@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { composeOutreach } from "@/lib/outreach/composer";
+import { createVariantTracker } from "@/lib/outreach/variants";
+import { resolveHumanizerPolicy } from "@/lib/content/humanizer-gate";
+import { logHumanizerScore } from "@/lib/content/humanizer-log";
 import { resolveEmailIdentity } from "@/lib/email/identity";
 import {
   ensureOutreachSchema,
@@ -24,6 +27,11 @@ export const maxDuration = 120;
  * el ciclo sin tocar el cron. Los prospectos sin correo **no** generan fila y
  * se cuentan aparte (`skipped.missingEmail`): no se escribe a un buzón supuesto.
  *
+ * El copy sale de la matriz de `lib/outreach/variants.ts`: la celda se elige por
+ * puerta, idioma y la región que el job declare, y la apertura rota dentro del
+ * lote por organización. La celda usada se guarda en `payload.variant` y el
+ * resumen de la corrida dice cuántas propuestas usó cada variante.
+ *
  * `GET` también responde, porque los crons de Vercel llaman por GET; el
  * parámetro `key` acepta `CRON_SECRET` o `X_BOOTSTRAP_KEY`.
  */
@@ -31,8 +39,17 @@ export const maxDuration = 120;
 interface OrgSummary {
   org: string;
   created: number;
-  skipped: { missingEmail: number; invalidEmail: number; channelNotImplemented: number };
+  skipped: {
+    missingEmail: number;
+    invalidEmail: number;
+    channelNotImplemented: number;
+    forbiddenTerms: number;
+  };
   errors: string[];
+  /** Celdas de la matriz usadas en este lote, con su conteo. */
+  variants: Record<string, number>;
+  /** Medida del humanizador por propuesta creada. */
+  humanizer: { pass: number; review: number };
 }
 
 function authorized(req: NextRequest): boolean {
@@ -56,6 +73,8 @@ function prospectInput(row: CandidateRow) {
     email: row.email,
     emailStatus: row.email_status,
     door: row.door,
+    country: row.country,
+    state: row.state,
     sourceType: row.source_type,
     sourceUrl: row.source_url,
     sourceTitle: row.source_title,
@@ -83,8 +102,15 @@ async function run(req: NextRequest) {
       const summary: OrgSummary = {
         org,
         created: 0,
-        skipped: { missingEmail: 0, invalidEmail: 0, channelNotImplemented: 0 },
+        skipped: {
+          missingEmail: 0,
+          invalidEmail: 0,
+          channelNotImplemented: 0,
+          forbiddenTerms: 0,
+        },
         errors: [],
+        variants: {},
+        humanizer: { pass: 0, review: 0 },
       };
 
       const candidates = await prospectsWithoutProposal(org, limit);
@@ -101,12 +127,37 @@ async function run(req: NextRequest) {
       const identity = await resolveEmailIdentity(org);
       const signature = identity.fromName ?? undefined;
 
+      /**
+       * Umbral del humanizador del tenant (`tenantRuntimeConfig.humanizer`).
+       * Se lee una vez por organización; sin configuración, 60.
+       */
+      const humanizerPolicy = await resolveHumanizerPolicy(org);
+
+      /**
+       * Anti-repetición: una memoria por organización y por lote. Si dos
+       * propuestas del mismo tenant caen en la misma apertura, la segunda toma la
+       * siguiente variante de la lista y así queda registrado en `payload.variant`.
+       */
+      const tracker = createVariantTracker();
+
       for (const candidate of candidates) {
-        const composed = composeOutreach(prospectInput(candidate), { signature });
+        const composed = composeOutreach(prospectInput(candidate), {
+          signature,
+          // Región del activo declarada en el job; `null` ⇒ gancho neutro.
+          region: candidate.job_region,
+          // El cron sólo compone primer contacto: seguimiento y respuesta los
+          // pide el operador, no un job programado.
+          moment: "first_contact",
+          tracker,
+          humanizerMinScore: humanizerPolicy.minScore,
+        });
         if (!composed.ok) {
           if (composed.reason === "MISSING_EMAIL") summary.skipped.missingEmail++;
           else if (composed.reason === "INVALID_EMAIL") summary.skipped.invalidEmail++;
-          else summary.skipped.channelNotImplemented++;
+          else if (composed.reason === "FORBIDDEN_TERMS") {
+            summary.skipped.forbiddenTerms++;
+            summary.errors.push(composed.detail);
+          } else summary.skipped.channelNotImplemented++;
           continue;
         }
 
@@ -119,8 +170,32 @@ async function run(req: NextRequest) {
             subject: composed.proposal.subject,
             body: composed.proposal.body,
             qualityScore: composed.proposal.qualityScore,
+            payload: {
+              variant: composed.proposal.variant,
+              humanizer: composed.proposal.humanizer,
+            },
           });
-          if (inserted) summary.created++;
+          if (inserted) {
+            summary.created++;
+            summary.variants[composed.proposal.variant.id] =
+              (summary.variants[composed.proposal.variant.id] ?? 0) + 1;
+            if (composed.proposal.humanizer.verdict === "PASS") summary.humanizer.pass++;
+            else summary.humanizer.review++;
+
+            // Evidencia del score: evento en el lead del correo, si existe.
+            const humanizerLog = await logHumanizerScore({
+              org,
+              surface: "outreach_email",
+              score: composed.proposal.humanizer.score,
+              verdict: composed.proposal.humanizer.verdict,
+              minScore: composed.proposal.humanizer.minScore,
+              email: composed.proposal.toEmail,
+              reference: inserted.id,
+            });
+            if (!humanizerLog.ok) {
+              summary.errors.push(`humanizer: ${humanizerLog.error}`);
+            }
+          }
         } catch (error) {
           // No se oculta: la organización se reporta con el error y sigue.
           summary.errors.push(error instanceof Error ? error.message : "error al insertar");
@@ -140,8 +215,10 @@ async function run(req: NextRequest) {
           created: acc.created + item.created,
           missingEmail: acc.missingEmail + item.skipped.missingEmail,
           invalidEmail: acc.invalidEmail + item.skipped.invalidEmail,
+          forbiddenTerms: acc.forbiddenTerms + item.skipped.forbiddenTerms,
+          review: acc.review + item.humanizer.review,
         }),
-        { created: 0, missingEmail: 0, invalidEmail: 0 },
+        { created: 0, missingEmail: 0, invalidEmail: 0, forbiddenTerms: 0, review: 0 },
       ),
       results,
     });

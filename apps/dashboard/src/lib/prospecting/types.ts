@@ -64,6 +64,17 @@ export const SCHEDULES = ["MANUAL", "HOURLY", "DAILY", "WEEKLY"] as const;
 export type Schedule = (typeof SCHEDULES)[number];
 
 /**
+ * Región **del activo**, no del prospecto.
+ *
+ * La declara el operador en el job porque es un hecho del expediente (dónde está
+ * el inmueble), no algo que se deduzca del domicilio de quien va a leer el
+ * mensaje. Un comprador de Florida no convierte un activo del Pacífico en un
+ * activo del Caribe. Sin declaración, `null`: el copy usa el gancho neutro.
+ */
+export const ASSET_REGIONS = ["pacifico", "caribe"] as const;
+export type AssetRegion = (typeof ASSET_REGIONS)[number];
+
+/**
  * Términos canónicos de patrimonio familiar y capital privado.
  *
  * No se aplican solos: se copian al `spec` del job (`rules.sourceRelevance`) cuando
@@ -162,6 +173,13 @@ export interface JobSpec {
   rules: ProspectRules;
   /** Tope de candidatos por fuente y corrida (controla costo y latencia). */
   maxItemsPerSource: number;
+  /**
+   * Región del activo que el job sirve, si el operador la declara.
+   *
+   * Opcional a propósito: los jobs existentes no la traen y su copy cae al
+   * gancho neutro (sin nombrar costa). No se infiere del país del prospecto.
+   */
+  region?: AssetRegion | null;
 }
 
 export const DEFAULT_RULES: ProspectRules = {
@@ -184,6 +202,7 @@ export const DEFAULT_SPEC: JobSpec = {
   keywords: [],
   rules: DEFAULT_RULES,
   maxItemsPerSource: 8,
+  region: null,
 };
 
 /** Candidato crudo, antes de extracción. */
@@ -216,6 +235,14 @@ export interface RawCandidate {
    */
   door?: Door | null;
   doorBasis?: DoorBasis;
+  /**
+   * País de la oficina principal, sólo cuando la fuente lo publica como campo
+   * (hoy `adv`: `MainAddr Cntry`). Decide el idioma del copy; nunca la región
+   * del activo. Ausente = la fuente no lo dice, no se deduce.
+   */
+  country?: string | null;
+  /** Estado/provincia de la oficina principal (`adv` y `formd`). Sólo idioma. */
+  state?: string | null;
 }
 
 /** Resultado de extracción sobre un candidato. */

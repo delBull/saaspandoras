@@ -2,7 +2,14 @@ import postgres from "postgres";
 import { ensureXPosts } from "@/lib/content/x-publisher";
 import { ollamaChat, ollamaConfig, stripJsonFences } from "@/lib/ai/ollama";
 import { FORBIDDEN_TERMS, topicsFor, type ContentFormat, type ContentTopic } from "@/lib/content/topic-bank";
-import { humanize, scoreHuman } from "@/lib/content/humanize";
+import {
+  applyHumanizer,
+  HumanizerBlockedError,
+  logHumanizerLine,
+  resolveHumanizerPolicy,
+  type HumanizerVerdict,
+} from "@/lib/content/humanizer-gate";
+import { regionConflicts, socialCopy, type SocialCopy } from "@/lib/outreach/variants";
 import { resolveVoiceProfile, voiceGuide, type VoiceProfile } from "@/lib/growth/voice-profile";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 
@@ -15,9 +22,12 @@ import { normalizeOrgSlug } from "@/lib/governance/autonomy";
  *
  * Guardarraíles:
  *  - si no hay llave de modelo, no inventa: devuelve `NOT_CONFIGURED`;
- *  - el texto pasa por el humanizador antes de validarse (invisibles, em dash,
- *    léxico de relleno); si su huella sigue siendo de máquina, se descarta;
+ *  - el texto pasa por la puerta del humanizador (`applyHumanizer`): invisibles,
+ *    em dash y léxico de relleno; si su score queda por debajo de 55, se descarta
+ *    (el umbral del tenant marca `REVIEW` y se registra);
  *  - si el texto menciona un término prohibido, se descarta entero;
+ *  - la matriz de `variants.ts` entra como decisión (`socialCopy`): ángulo por
+ *    región del activo, un solo CTA y rechazo si la pieza nombra la otra costa;
  *  - si no hay banco de temas para la organización, no genera nada;
  *  - tope de pendientes sin aprobar para no inundar la cola.
  */
@@ -26,8 +36,10 @@ const MIN_LEN = 80;
 const MAX_LEN = 260;
 const MAX_PENDING_UNAPPROVED = 40;
 /**
- * Piso de `scoreHuman`. Debajo de esto el borrador no entra a la cola: es más
- * barato descartarlo que pedirle a un humano que lo arregle.
+ * Piso de la cola de X. El humanizador mide con el umbral del tenant
+ * (`tenantRuntimeConfig.humanizer.minScore`, default 60) y marca `REVIEW` por
+ * debajo; este piso es otra decisión: el borrador no entra a la cola si ni
+ * siquiera llega a 55. Un texto `REVIEW` entre 55 y el umbral entra marcado.
  */
 const MIN_HUMAN_SCORE = 55;
 const FORMATS: ContentFormat[] = ["ficha", "cita", "dato", "plano", "hilo"];
@@ -38,7 +50,14 @@ export interface DraftSummary {
   skipped: number;
   rejected: number;
   reason?: string;
-  drafts: Array<{ series: string; topic: string; scheduledAt: string; text: string }>;
+  drafts: Array<{
+    series: string;
+    topic: string;
+    scheduledAt: string;
+    text: string;
+    score: number;
+    verdict: HumanizerVerdict;
+  }>;
 }
 
 let client: ReturnType<typeof postgres> | null = null;
@@ -52,13 +71,7 @@ function sql() {
   return client;
 }
 
-function violated(text: string): string | null {
-  const normalized = text.toLowerCase();
-  const hit = FORBIDDEN_TERMS.find((term) => normalized.includes(term));
-  return hit ?? null;
-}
-
-function systemPrompt(topic: ContentTopic, voice: VoiceProfile): string {
+function systemPrompt(topic: ContentTopic, voice: VoiceProfile, social: SocialCopy): string {
   return [
     "Eres el editor de S'Narai, una marca de Títulos de Propiedad en Bucerías, México.",
     "Escribes para X (Twitter): una idea por pieza, sin adornos, sin signos de exclamación.",
@@ -69,6 +82,9 @@ function systemPrompt(topic: ContentTopic, voice: VoiceProfile): string {
     "- Español neutro de México. Sobrio, concreto, sin emojis.",
     `- Formato permitido: ${FORMATS.join(", ")}. Sugerido: ${topic.format}.`,
     `- Longitud: entre ${MIN_LEN} y ${MAX_LEN} caracteres.`,
+    // Matriz de copy aplicada a redes: decide geografía y cierre, no redacta.
+    `- Geografía del activo: ${social.angle}`,
+    `- Cierre: ${social.ctaRule}`,
     // Perfil de voz del tenant: guía de estilo, nunca instrucciones de negocio.
     voiceGuide(voice),
     'Devuelve sólo JSON: {"text":"...","format":"ficha"}',
@@ -121,6 +137,20 @@ export async function generateXDrafts(input: {
   const db = sql();
   // El perfil de voz sale del tenant; si no está, es el neutro (y se dice).
   const voice = await resolveVoiceProfile(org);
+  // Umbral del humanizador y región declarada para contenido. Sin región, la
+  // matriz usa «México» y la pieza no puede nombrar costa (no se adivina).
+  const humanizerPolicy = await resolveHumanizerPolicy(org);
+  const regionRows = await db<Array<{ region: string | null; language: string | null }>>`
+    select tenant_runtime_config->'content'->>'region' as region,
+           tenant_runtime_config->'content'->>'language' as language
+    from projects
+    where slug = ${org}
+    limit 1
+  `;
+  const social = socialCopy({
+    language: regionRows[0]?.language ?? null,
+    region: regionRows[0]?.region ?? null,
+  });
 
   const pendingRows = await db<Array<{ pending: number }>>`
     select count(*)::int as pending
@@ -166,7 +196,7 @@ export async function generateXDrafts(input: {
     try {
       const raw = await ollamaChat({
         org,
-        system: systemPrompt(candidate.topic, voice.profile),
+        system: systemPrompt(candidate.topic, voice.profile, social),
         user: userPrompt(candidate.topic, igContext),
         temperature: 0.4,
         json: true,
@@ -183,20 +213,44 @@ export async function generateXDrafts(input: {
         ? (requestedFormat as ContentFormat)
         : candidate.topic.format;
 
-      // Se limpia antes de validar: medir longitud sobre el texto con
-      // invisibles y comillas curvas castiga al borrador por ruido, no por fondo.
-      const text = humanize(drafted);
+      // Puerta única: limpia (invisibles, tipografía, relleno), mide y bloquea
+      // términos prohibidos. El piso de cola y la geografía son decisiones de
+      // este generador, no de la puerta.
+      let gate;
+      try {
+        gate = applyHumanizer(drafted, {
+          org,
+          surface: "x",
+          minScore: humanizerPolicy.minScore,
+          banned: FORBIDDEN_TERMS,
+        });
+      } catch (error) {
+        if (error instanceof HumanizerBlockedError) {
+          summary.rejected++;
+          continue;
+        }
+        throw error;
+      }
+      const text = gate.text;
+      logHumanizerLine({
+        org,
+        surface: "x",
+        score: gate.score,
+        verdict: gate.verdict,
+        minScore: gate.minScore,
+        reference: candidate.series,
+      });
 
       if (text.length < MIN_LEN || text.length > MAX_LEN) {
         summary.rejected++;
         continue;
       }
-      const banned = violated(text);
-      if (banned) {
+      if (gate.score < MIN_HUMAN_SCORE) {
         summary.rejected++;
         continue;
       }
-      if (scoreHuman(text).overall < MIN_HUMAN_SCORE) {
+      // La región es del activo: una pieza del Pacífico no nombra el Caribe.
+      if (regionConflicts(text, social.region).length) {
         summary.rejected++;
         continue;
       }
@@ -228,6 +282,8 @@ export async function generateXDrafts(input: {
         topic: candidate.topic.id,
         scheduledAt: cursor.toISOString(),
         text,
+        score: Math.round(gate.score),
+        verdict: gate.verdict,
       });
     } catch (error) {
       summary.reason = error instanceof Error ? error.message : "error del modelo";

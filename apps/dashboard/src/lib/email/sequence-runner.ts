@@ -7,6 +7,13 @@ import {
   type ProgramaEmailSecuencia,
 } from "@saasfly/shared";
 import { resolveEmailIdentity } from "@/lib/email/identity";
+import {
+  applyHumanizer,
+  HumanizerBlockedError,
+  resolveHumanizerPolicy,
+  type HumanizerResult,
+} from "@/lib/content/humanizer-gate";
+import { logHumanizerScore } from "@/lib/content/humanizer-log";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 import { safeDiscordInvite } from "@/lib/community/discord";
 
@@ -31,6 +38,15 @@ import { safeDiscordInvite } from "@/lib/community/discord";
  *
  * Además: nunca dos correos en la misma semana (separación mínima de 3 días) y
  * ventana de envío 09:00–19:00 CDMX.
+ *
+ * Humanizador: asunto y cuerpo pasan por `applyHumanizer` con el umbral del
+ * tenant (`tenantRuntimeConfig.humanizer.minScore`, default 60). Un score bajo
+ * se registra y el correo sale igual; un término prohibido deja el paso
+ * `FAILED` con el motivo en `email_sends.error` y no se envía.
+ *
+ * Marcadores: el programa se escribe con `{{documentoUrl}}`, `{{nombre}}`… y el
+ * runner los resuelve **antes** de renderizar. Un paso al que le falta una URL
+ * no se envía: queda `FAILED` con `NOT_CONFIGURED` en `email_sends.error`.
  */
 
 export interface SequenceSummary {
@@ -124,10 +140,195 @@ function cdmxHour(date = new Date()): number {
   return Number.parseInt(formatted, 10);
 }
 
-function renderHtml(input: {
+/**
+ * 📧 Variables de plantilla
+ *
+ * El programa trae marcadores (`{{documentoUrl}}`, `{{nombre}}`…) y **el runner
+ * es quien los resuelve**. Antes los mandaba literales: el CTA salía con
+ * `href="{{documentoUrl}}"`, un enlace muerto que además delataba la plantilla.
+ *
+ * Reglas:
+ *  - Las URLs se leen de `projects.extra_config.community` (misma fuente que la
+ *    invitación de Discord). `documentoUrl` cae a `DEFAULT_DOCUMENT_URL` si el
+ *    tenant no la configuró.
+ *  - Una variable **no** se inventa. Si falta una URL que el paso necesita, ese
+ *    paso no se envía: se registra `NOT_CONFIGURED` en `email_sends.error`.
+ *  - `nombre` es opcional por diseño (no hay nombre en `email_consents`): se
+ *    sustituye por vacío y el saludo queda correcto («Hola,»).
+ */
+const PLACEHOLDER = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+
+/** Marcadores que pueden quedar vacíos sin romper el correo. */
+const OPTIONAL_VARIABLES = new Set(["nombre"]);
+
+/**
+ * El nombre del marcador no siempre coincide con el de la configuración.
+ *
+ * El programa escribe `{{documentoUrl}}` y la configuración del tenant vive en
+ * `community.documentUrl` (sin la «o»). Se declara el alias aquí, en un solo
+ * lugar, en vez de renombrar la plantilla o duplicar la variable en la base.
+ */
+const PLACEHOLDER_ALIASES: Record<string, string> = {
+  documentoUrl: "documentUrl",
+};
+
+/** URL canónica del dossier cuando el tenant no declara la suya. */
+export const DEFAULT_DOCUMENT_URL = "https://dash.pandoras.finance/resources/snarai/docs/dossier";
+
+export interface EmailVariables {
+  values: Record<string, string>;
+  /** Procedencia de `documentoUrl`: declarada por el tenant o el respaldo. */
+  documentUrlSource: "tenant" | "fallback" | "missing";
+}
+
+export interface ResolvedStep {
+  subject: string;
+  body: string[];
+  cta: { label: string; href: string } | null;
+}
+
+export type StepResolution =
+  | { ok: true; step: ResolvedStep }
+  | { ok: false; missing: string[] };
+
+/** URL http(s) normalizada, o `null` si el valor no lo es. */
+export function asHttpUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Variables de plantilla a partir de `projects.extra_config.community`.
+ *
+ * Puro y exportado a propósito: la regla del alias y del respaldo se prueba sin
+ * base de datos, que es donde se rompió la primera vez.
+ */
+export function buildEmailVariables(
+  community: Record<string, unknown> | null | undefined,
+): EmailVariables {
+  const config = (community ?? {}) as Record<string, unknown>;
+  const values: Record<string, string> = {};
+
+  // Cualquier clave `*Url`/`*Href` de comunidad sirve como variable de plantilla:
+  // el operador añade `carruselUrl` en `extra_config` y el paso se vuelve
+  // enviable sin tocar código. Sólo se aceptan URLs http(s) válidas.
+  for (const [key, value] of Object.entries(config)) {
+    if (!/(?:url|href)$/i.test(key)) continue;
+    const url = asHttpUrl(value);
+    if (url) values[key] = url;
+  }
+
+  const configured = asHttpUrl(config.documentUrl);
+  values.documentUrl = configured ?? DEFAULT_DOCUMENT_URL;
+  // El marcador del programa (`documentoUrl`) y la clave de configuración
+  // (`documentUrl`) no se llaman igual: el alias se aplica en un solo lugar.
+  for (const [placeholder, configKey] of Object.entries(PLACEHOLDER_ALIASES)) {
+    const url = values[configKey];
+    if (url) values[placeholder] = url;
+  }
+
+  return { values, documentUrlSource: configured ? "tenant" : "fallback" };
+}
+
+/**
+ * Variables del tenant. Un fallo de lectura **no** se sustituye por el respaldo:
+ * se devuelve error y el runner no envía, igual que con el programa de email.
+ */
+export async function resolveOrgEmailVariables(org: string): Promise<{
+  variables: EmailVariables;
+  error: string | null;
+}> {
+  let community: Record<string, unknown> | null = null;
+  try {
+    const rows = await sql()<Array<{ community: Record<string, unknown> | null }>>`
+      select extra_config->'community' as community
+      from projects
+      where slug = ${org}
+      limit 1
+    `;
+    community = rows[0]?.community ?? null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "error";
+    return {
+      variables: { values: {}, documentUrlSource: "missing" },
+      error: `NOT_CONFIGURED: no se pudo leer projects.extra_config.community: ${message}`,
+    };
+  }
+
+  return { variables: buildEmailVariables(community), error: null };
+}
+
+/** Colapsa los huecos que deja una variable opcional vacía («Hola ,» → «Hola,»). */
+function tidy(text: string): string {
+  return text
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function fill(text: string, values: Record<string, string>): { text: string; missing: string[] } {
+  const missing: string[] = [];
+  const filled = text.replace(PLACEHOLDER, (_match, rawKey: string) => {
+    const key = (rawKey ?? "").trim();
+    const value = values[key];
+    if (value !== undefined && value !== "") return value;
+    if (OPTIONAL_VARIABLES.has(key)) return "";
+    missing.push(key);
+    return "";
+  });
+  return { text: tidy(filled), missing };
+}
+
+/**
+ * Resuelve un paso completo (asunto, cuerpo y CTA) antes de renderizar.
+ * Si falta algo, el paso queda bloqueado con la lista de claves ausentes.
+ */
+export function resolveStepPlaceholders(
+  step: ProgramaEmail,
+  values: Record<string, string>,
+): StepResolution {
+  const subject = fill(step.subject, values);
+  const paragraphs = step.body.map((text) => fill(text, values));
+  const missing = [...subject.missing, ...paragraphs.flatMap((paragraph) => paragraph.missing)];
+
+  let cta: ResolvedStep["cta"] = null;
+  if (step.cta) {
+    const href = fill(step.cta.href, values);
+    const label = fill(step.cta.label, values);
+    missing.push(...href.missing, ...label.missing);
+    if (!asHttpUrl(href.text)) missing.push("cta.href");
+    cta = { label: label.text, href: href.text };
+  }
+
+  if (missing.length) return { ok: false, missing: [...new Set(missing)] };
+  return {
+    ok: true,
+    step: { subject: subject.text, body: paragraphs.map((paragraph) => paragraph.text), cta },
+  };
+}
+
+/** Última barrera: un correo con `{{` en el HTML no sale del sistema. */
+function assertNoPlaceholders(html: string): string {
+  const leftover = html.match(PLACEHOLDER);
+  if (leftover) {
+    throw new Error(
+      `plantilla con marcadores sin resolver: ${[...new Set(leftover.map((hit) => hit))].join(", ")}`,
+    );
+  }
+  return html;
+}
+
+export function renderEmailHtml(input: {
   org: string;
   fromName: string;
-  step: ProgramaEmail;
+  step: ResolvedStep;
   unsubscribe: string;
   /** Invitación de Discord ya validada; `null` = no se pinta el bloque. */
   community: string | null;
@@ -155,7 +356,7 @@ function renderHtml(input: {
     </p>`
     : "";
 
-  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f6f4ef;font-family:Inter,Helvetica,Arial,sans-serif">
+  return assertNoPlaceholders(`<!doctype html><html><body style="margin:0;padding:24px;background:#f6f4ef;font-family:Inter,Helvetica,Arial,sans-serif">
   <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
     <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a7a5c;margin-bottom:24px">${escapeHtml(input.fromName)}</div>
     <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:#0A151F">${escapeHtml(step.subject)}</h1>
@@ -168,7 +369,7 @@ function renderHtml(input: {
       <a href="${escapeHtml(unsubscribe)}" style="color:#777">darte de baja en un clic</a>.
     </p>
   </div>
-</body></html>`;
+</body></html>`);
 }
 
 function escapeHtml(value: string): string {
@@ -285,6 +486,9 @@ export async function runEmailSequence(input: {
   const program: ProgramaEmailSecuencia = resolved.selection.program;
   summary.program = program.id;
 
+  // Umbral del humanizador del tenant; se resuelve una vez por corrida.
+  const humanizerPolicy = await resolveHumanizerPolicy(org);
+
   const db = sql();
 
   const consents = await db<Array<{ id: string; email: string; granted_at: string }>>`
@@ -301,8 +505,19 @@ export async function runEmailSequence(input: {
   const fromName = identity.fromName ?? identity.domain;
   const community = await resolveCommunityDiscordInvite(org);
 
+  // Las URLs del programa son del tenant, no del código: si no se pueden leer,
+  // no se envía nada (mandar el dossier de otro tenant es peor que no mandar).
+  const templateVariables = await resolveOrgEmailVariables(org);
+  if (templateVariables.error) {
+    summary.errors.push(templateVariables.error);
+    return summary;
+  }
+  const values = templateVariables.variables.values;
+
   for (const consent of consents) {
     summary.checked++;
+    /** Fila reclamada de este consentimiento: si algo truena, no queda en SENDING. */
+    let claimedId: string | null = null;
     try {
       const sent = await db<Array<{ step: string; sent_at: string | null }>>`
         select step, sent_at from email_sends where consent_id = ${consent.id}::uuid
@@ -324,8 +539,50 @@ export async function runEmailSequence(input: {
         continue;
       }
 
+      // Primero se resuelven los marcadores: un paso con `{{…}}` no se envía ni
+      // se renderiza, para no gastar el único intento del paso en un enlace roto.
+      const resolution = resolveStepPlaceholders(step, values);
+
+      /**
+       * Puerta del humanizador sobre el paso ya resuelto: asunto y cuerpo.
+       * Un score bajo no detiene el envío (queda `REVIEW` y se registra); un
+       * término prohibido sí, y el paso se marca `FAILED` con su motivo.
+       */
+      let gated: (ResolvedStep & { humanizer: HumanizerResult }) | null = null;
+      let humanizerBlocked: string | null = null;
+      if (resolution.ok) {
+        try {
+          const subjectGate = applyHumanizer(resolution.step.subject, {
+            org,
+            surface: "email_sequence",
+            minScore: humanizerPolicy.minScore,
+          });
+          const bodyGate = applyHumanizer(resolution.step.body.join("\n\n"), {
+            org,
+            surface: "email_sequence",
+            minScore: humanizerPolicy.minScore,
+          });
+          gated = {
+            subject: subjectGate.text,
+            body: bodyGate.text
+              .split("\n\n")
+              .map((paragraph) => paragraph.trim())
+              .filter(Boolean),
+            cta: resolution.step.cta,
+            humanizer: bodyGate,
+          };
+        } catch (error) {
+          if (error instanceof HumanizerBlockedError) {
+            humanizerBlocked = error.message.slice(0, 300);
+          } else {
+            throw error;
+          }
+        }
+      }
+
       if (input.dryRun) {
-        summary.sent++;
+        if (resolution.ok && gated) summary.sent++;
+        else summary.failed++;
         continue;
       }
 
@@ -339,18 +596,69 @@ export async function runEmailSequence(input: {
         summary.skipped++;
         continue;
       }
+      claimedId = claimed[0]!.id;
 
-      const html = renderHtml({
+      if (!resolution.ok) {
+        // Sin la URL el correo sale roto; se registra el motivo y **no** se envía.
+        const error = `NOT_CONFIGURED: marcadores sin resolver en ${step.id}: ${resolution.missing.join(", ")}`.slice(
+          0,
+          300,
+        );
+        await db`
+          update email_sends
+             set status = 'FAILED', error = ${error}
+           where id = ${claimedId}::bigint
+        `;
+        claimedId = null;
+        summary.failed++;
+        if (!summary.errors.includes(error)) summary.errors.push(error);
+        continue;
+      }
+
+      if (!gated) {
+        // Términos prohibidos en el copy: el paso no sale y queda con su motivo.
+        const error = `${humanizerBlocked ?? "HUMANIZER_NOT_APPLIED: sin texto humanizado"}`.slice(
+          0,
+          300,
+        );
+        await db`
+          update email_sends
+             set status = 'FAILED', error = ${error}
+           where id = ${claimedId}::bigint
+        `;
+        claimedId = null;
+        summary.failed++;
+        if (!summary.errors.includes(error)) summary.errors.push(error);
+        continue;
+      }
+
+      const sendRowId = claimedId;
+
+      // Evidencia del score antes de enviar: el texto ya está medido y limpio.
+      const humanizerLog = await logHumanizerScore({
+        org,
+        surface: "email_sequence",
+        score: gated.humanizer.score,
+        verdict: gated.humanizer.verdict,
+        minScore: gated.humanizer.minScore,
+        email: consent.email,
+        reference: `${program.id}:${step.id}:${sendRowId}`,
+      });
+      if (!humanizerLog.ok) {
+        summary.errors.push(`humanizer: ${humanizerLog.error}`);
+      }
+
+      const html = renderEmailHtml({
         org,
         fromName,
-        step,
+        step: gated,
         unsubscribe: unsubscribeUrl(consent.id, secret),
         community,
       });
 
       const result = await sendEmail({
         to: consent.email,
-        subject: step.subject,
+        subject: gated.subject,
         html,
         from: identity.from,
         replyTo: identity.replyTo ?? undefined,
@@ -358,28 +666,49 @@ export async function runEmailSequence(input: {
           "List-Unsubscribe": `<${unsubscribeUrl(consent.id, secret)}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
-        tags: [{ name: "sequence", value: program.id }],
+        tags: [
+          { name: "sequence", value: program.id },
+          { name: "humanizer", value: `${gated.humanizer.verdict.toLowerCase()}:${Math.round(gated.humanizer.score)}` },
+        ],
       });
 
       if (result.success) {
         await db`
           update email_sends
              set status = 'SENT', sent_at = now(), provider_id = ${result.id ?? null}, error = null
-           where id = ${claimed[0]!.id}::bigint
+           where id = ${claimedId}::bigint
         `;
+        claimedId = null;
         summary.sent++;
       } else {
         await db`
           update email_sends
              set status = 'FAILED', error = ${(result.error ?? "sendEmail falló").slice(0, 300)}
-           where id = ${claimed[0]!.id}::bigint
+           where id = ${claimedId}::bigint
         `;
+        claimedId = null;
         summary.failed++;
         summary.errors.push(result.error ?? "sendEmail falló");
       }
     } catch (error) {
       summary.failed++;
       summary.errors.push(error instanceof Error ? error.message : "error");
+      if (claimedId) {
+        // El fallo no puede dejar la fila en SENDING: se cierra con su motivo.
+        try {
+          await db`
+            update email_sends
+               set status = 'FAILED', error = ${(error instanceof Error ? error.message : "error").slice(0, 300)}
+             where id = ${claimedId}::bigint
+          `;
+        } catch (updateError) {
+          summary.errors.push(
+            `no se pudo marcar el envío como fallido: ${
+              updateError instanceof Error ? updateError.message : "error"
+            }`,
+          );
+        }
+      }
     }
   }
 

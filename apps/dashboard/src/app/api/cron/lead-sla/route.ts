@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import postgres from "postgres";
 import { notifyTeamTelegram } from "@/lib/nexus/telegram-notify";
 import { renderMessage, resolveTenantMessages, whatsappLink } from "@/lib/growth/messages";
+import { HumanizerBlockedError } from "@/lib/content/humanizer-gate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -95,12 +96,24 @@ export async function GET(req: NextRequest) {
 
       const slug = lead.slug ?? "pandoras";
       const messages = await resolveTenantMessages(slug);
-      const text = renderMessage(messages.firstResponse, {
-        nombre: lead.name,
-        org: slug,
-        telefono: lead.phone_number,
-      });
-      const link = whatsappLink(lead.phone_number, text);
+      /**
+       * La plantilla del tenant pasa por el humanizador. Si contiene un término
+       * prohibido, la alerta sale igual pero **sin** mensaje sugerido: no se
+       * copia copy que el sistema no puede enviar.
+       */
+      let text = "";
+      let blockedTerms: string[] = [];
+      try {
+        text = renderMessage(messages.firstResponse, {
+          nombre: lead.name,
+          org: slug,
+          telefono: lead.phone_number,
+        });
+      } catch (error) {
+        if (!(error instanceof HumanizerBlockedError)) throw error;
+        blockedTerms = error.terms;
+      }
+      const link = text ? whatsappLink(lead.phone_number, text) : null;
       const waited = Math.max(1, Math.round((Date.now() - new Date(lead.created_at).getTime()) / 60000));
 
       const esc = (value: unknown) =>
@@ -113,10 +126,17 @@ export async function GET(req: NextRequest) {
         "<b>Lead sin respuesta</b>",
         `${esc(lead.name ?? "Sin nombre")} · ${waited} min esperando`,
         `Origen: ${esc(lead.source ?? "sin origen")}`,
-        "",
-        "<b>Mensaje sugerido</b>",
-        esc(text),
       ];
+      if (text) {
+        lines.push("", "<b>Mensaje sugerido</b>", esc(text));
+      } else {
+        lines.push(
+          "",
+          `<i>Mensaje sugerido bloqueado: la plantilla del tenant contiene términos prohibidos (${esc(
+            blockedTerms.join(", ") || "sin detalle",
+          )}).</i>`,
+        );
+      }
       if (link) lines.push("", `<a href="${esc(link)}">Abrir WhatsApp con el mensaje escrito</a>`);
       lines.push("", '<a href="https://dash.pandoras.finance/nexus">Abrir el lead en Nexus</a>');
 

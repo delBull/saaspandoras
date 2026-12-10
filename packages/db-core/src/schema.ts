@@ -6304,6 +6304,13 @@ export const nexusProspects = pgTable("nexus_prospects", {
   /** unverified | verified | bounced */
   emailStatus: varchar("email_status", { length: 16 }).notNull().default("unverified"),
   door: varchar("door", { length: 32 }),
+  /**
+   * País y estado de la **oficina principal** tal como los publica la fuente
+   * (`adv`: `MainAddr`; `formd`: estado del filing). Los usa el copy para elegir
+   * idioma; nunca para elegir la región del activo. Nulos = la fuente no lo dice.
+   */
+  country: varchar("country", { length: 64 }),
+  state: varchar("state", { length: 64 }),
   /** press | corporate | sec | search | manual */
   sourceType: varchar("source_type", { length: 16 }).notNull(),
   sourceUrl: text("source_url").notNull(),

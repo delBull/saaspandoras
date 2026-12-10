@@ -460,6 +460,10 @@ function toCandidate(row: IndexRow, fields: FormDFields): RawCandidate {
     // largo plazo por construcción. No se decide por lo que diga el texto.
     door: FORMD_DOOR.door,
     doorBasis: FORMD_DOOR.basis,
+    // El filing publica `stateOrCountry` de la oficina principal. Se guarda como
+    // `state` (código tal cual); el país no se deduce de un código de estado.
+    state: fields.state?.trim() || null,
+    country: null,
     note:
       fields.stateSource === "header"
         ? "estado tomado de la cabecera del filing (el XML no lo publicó)"

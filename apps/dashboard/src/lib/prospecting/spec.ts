@@ -1,8 +1,10 @@
 import {
+  ASSET_REGIONS,
   DEFAULT_RULES,
   DOORS,
   SCHEDULES,
   SOURCE_TYPES,
+  type AssetRegion,
   type Door,
   type IssuerException,
   type JobSpec,
@@ -72,6 +74,15 @@ function asStringList(value: unknown, maxItems = 20, maxLen = 120): string[] {
 export function asSchedule(value: unknown): Schedule {
   const raw = String(value ?? "").toUpperCase();
   return (SCHEDULES as readonly string[]).includes(raw) ? (raw as Schedule) : "MANUAL";
+}
+
+/**
+ * Región del activo declarada por el operador. Un valor no reconocido **no se
+ * adivina**: `null`, y el copy sale con el gancho neutro.
+ */
+export function asAssetRegion(value: unknown): AssetRegion | null {
+  const raw = String(value ?? "").trim().toLowerCase();
+  return (ASSET_REGIONS as readonly string[]).includes(raw) ? (raw as AssetRegion) : null;
 }
 
 function normalizeRules(value: unknown): ProspectRules {
@@ -172,6 +183,7 @@ export function normalizeSpec(value: unknown, fallbackQuery = ""): JobSpec {
     keywords: asStringList(raw.keywords, 20, 80),
     rules: normalizeRules(raw.rules),
     maxItemsPerSource: asInt(raw.maxItemsPerSource, 8, 1, 20),
+    region: asAssetRegion(raw.region),
   };
 }
 
@@ -183,6 +195,11 @@ export function describeSpec(spec: JobSpec): string[] {
   notes.push(`Fuentes: ${spec.sources.join(", ")}`);
   if (spec.targetUrls.length) notes.push(`Targets: ${spec.targetUrls.length} URL(s)`);
   if (spec.keywords.length) notes.push(`Palabras clave: ${spec.keywords.join(", ")}`);
+  notes.push(
+    spec.region
+      ? `Región del activo: ${spec.region}`
+      : "Región del activo: sin declarar (el copy usa el gancho neutro)",
+  );
   notes.push(
     `Reglas: confianza ≥ ${spec.rules.minConfidence} · edad ≤ ${spec.rules.maxAgeDays || "∞"} días${
       spec.rules.requireEmail ? " · sólo con correo" : ""

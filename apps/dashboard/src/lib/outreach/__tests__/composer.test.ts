@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SIGNATURE,
-  DOOR_TEMPLATES,
   buildVerifiedFact,
   composeOutreach,
-  pickTemplate,
   qualityBreakdown,
   type ProspectInput,
 } from "../composer";
+import { cellFor } from "../variants";
 
 /**
  * El composer decide dos cosas y ninguna más: si hay propuesta y con qué
@@ -119,23 +118,25 @@ describe("composeOutreach · sin correo no hay propuesta", () => {
 });
 
 describe("composeOutreach · cuerpo", () => {
-  it("usa la plantilla de la puerta asignada, con asunto del documento", () => {
+  it("usa la celda de la puerta asignada y registra la variante", () => {
     const result = composeOutreach(base);
     if (!result.ok) throw new Error(result.detail);
     expect(result.proposal.door).toBe("PATIENT_CAPITAL");
-    expect(result.proposal.subject).toBe(DOOR_TEMPLATES.PATIENT_CAPITAL.subject);
+    expect(result.proposal.variant.id).toBe("fund.neutral.en.first_contact");
+    expect(result.proposal.variant.doorAssigned).toBe(true);
+    expect(result.proposal.variant.regionSource).toBe("default");
+    expect(result.proposal.subject).toBe(cellFor("fund", "neutral", "en", "first_contact").subject);
     expect(result.proposal.language).toBe("en");
     expect(result.proposal.neutralTemplate).toBe(false);
   });
 
-  it("sin puerta usa la plantilla neutra y no la inventa", () => {
+  it("sin puerta usa la audiencia genérica y no la inventa", () => {
     const result = composeOutreach({ ...base, door: null });
     if (!result.ok) throw new Error(result.detail);
     expect(result.proposal.door).toBeNull();
     expect(result.proposal.neutralTemplate).toBe(true);
-    // La neutra es la más genérica del documento, no copy nuevo.
-    expect(result.proposal.subject).toBe(DOOR_TEMPLATES.PATIENT_CAPITAL.subject);
-    expect(pickTemplate("NO_EXISTE").door).toBeNull();
+    expect(result.proposal.variant.audience).toBe("fund");
+    expect(result.proposal.variant.doorAssigned).toBe(false);
   });
 
   it("saluda por nombre y cita la fuente con fecha", () => {
@@ -145,6 +146,15 @@ describe("composeOutreach · cuerpo", () => {
     expect(result.proposal.body).toContain("14 March 2026");
     expect(result.proposal.body).toContain("Chief Compliance Officer");
     expect(result.proposal.body).toContain("Custos Family Office, LLC");
+  });
+
+  it("mide el cuerpo con el humanizador sin bloquear la propuesta", () => {
+    const result = composeOutreach(base);
+    if (!result.ok) throw new Error(result.detail);
+    expect(result.proposal.humanizer.surface).toBe("outreach_email");
+    expect(result.proposal.humanizer.score).toBeGreaterThan(0);
+    expect(["PASS", "REVIEW"]).toContain(result.proposal.humanizer.verdict);
+    expect(result.proposal.humanizer.minScore).toBe(60);
   });
 
   it("siempre lleva la línea de baja y la firma", () => {
@@ -169,7 +179,7 @@ describe("composeOutreach · cuerpo", () => {
     expect(buildVerifiedFact({ ...base, sourceTitle: null, publisher: null }, "en")).toBeNull();
     expect(result.proposal.body).not.toContain("recorded in");
     // Sin hecho, el mensaje sigue siendo enviable y conserva el bloque principal.
-    expect(result.proposal.body).toContain("We represent the owner");
+    expect(result.proposal.body).toContain("The mandate is owner-direct");
   });
 
   it("no saluda con un nombre corrupto del extractor", () => {

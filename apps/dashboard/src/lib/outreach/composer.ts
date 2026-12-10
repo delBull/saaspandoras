@@ -5,11 +5,17 @@
  * envía nada, no cambia el estado del prospecto y no inventa datos. Lo que
  * produce es lo que un humano va a leer antes de decidir.
  *
- * Reglas duras (heredadas de `docs/PROSPECCION-PRIMER-CONTACTO.md`):
- *  - Las plantillas son las cinco del documento (§4.1–§4.5), en código. No hay
- *    copy nuevo: sin puerta asignada se usa el mensaje más genérico del propio
- *    documento (`PATIENT_CAPITAL`), y la propuesta pierde los 15 puntos de
- *    puerta para que se vea en la calidad.
+ * El copy **no vive aquí**: vive en `variants.ts`, la matriz
+ * audiencia × región × idioma × momento. El composer sólo resuelve la celda con
+ * los datos de la fila y la arma.
+ *
+ * Reglas duras (heredadas de `docs/PROSPECCION-PRIMER-CONTACTO.md` y
+ * `docs/COPY-ADAPTADO.md`):
+ *  - La celda se elige por datos de la fila: puerta (audiencia), país/estado/
+ *    idioma (idioma) y región **del job** (gancho). La geografía del prospecto
+ *    no cambia la región del activo.
+ *  - Sin puerta se usa la audiencia más genérica y la propuesta pierde los 15
+ *    puntos de puerta, para que se vea en la calidad.
  *  - **Sin correo no hay propuesta.** Se devuelve `MISSING_EMAIL` y no se crea
  *    fila: escribir a un buzón supuesto quema el dominio.
  *  - El «hecho verificado» se arma **sólo** con columnas de la fila
@@ -17,12 +23,35 @@
  *    `published_at`, `source_url`). Si no alcanza para citar la fuente, la
  *    propuesta sale sin hecho y con menos calidad; nunca se rellena con copy
  *    inventado.
+ *  - `moment` sólo sale de `first_contact` si nadie lo pide: el seguimiento y la
+ *    respuesta a un interesado son actos del operador, nunca del cron.
+ *  - La variante usada se devuelve en `proposal.variant` y el cron la guarda en
+ *    `outreach_proposals.payload.variant`.
+ *  - El cuerpo pasa por `applyHumanizer` (`lib/content/humanizer-gate.ts`): se
+ *    limpia y se mide con el umbral del tenant. Un score bajo se devuelve como
+ *    `humanizer.verdict = "REVIEW"` y **no** impide la propuesta; un término
+ *    prohibido sí (`FORBIDDEN_TERMS`, la propuesta no se crea).
  *  - Todo mensaje lleva la línea de baja del §5.3. Un mensaje por prospecto y
  *    sin seguimiento automático: eso lo garantiza el `unique` de la tabla, no
  *    este archivo.
  */
 
 import { DOORS, type Door } from "@/lib/prospecting/types";
+import { applyHumanizer, humanizerStamp, HumanizerBlockedError, type HumanizerStamp } from "@/lib/content/humanizer-gate";
+import {
+  cellFor,
+  resolveAudience,
+  resolveLanguage,
+  resolveMoment,
+  resolveRegion,
+  type Audience,
+  type Language,
+  type Moment,
+  type Region,
+  type VariantTracker,
+} from "./variants";
+
+export { DEFAULT_SIGNATURE } from "./variants";
 
 export type OutreachChannel = "email" | "whatsapp";
 
@@ -44,94 +73,19 @@ export interface ProspectInput {
   publishedAt: string | null;
   confidence: number;
   extraction: string;
-}
-
-export interface OutreachTemplate {
-  /** Puerta de la que sale el mensaje; `null` = plantilla neutra. */
-  door: Door | null;
-  language: "en" | "es";
-  subject: string;
   /**
-   * Párrafos con dos huecos opcionales: `{name}` y `{verifiedFact}`. Un párrafo
-   * que sólo contiene un hueco vacío se omite entero (no deja línea en blanco).
+   * País del prospecto (`nexus_prospects.country`, 0114). Decide el idioma,
+   * nunca la región. Nulo = la fuente no lo publicó; no se deduce.
    */
-  paragraphs: string[];
+  country?: string | null;
+  /** Estado/provincia del prospecto (`TX`, `MX`…). Sólo decide idioma. */
+  state?: string | null;
+  /** Idioma declarado en la fila (`en`/`es`). Manda sobre país y puerta. */
+  language?: string | null;
+  /** Región del activo declarada en la fila, si alguna vez se conoce. */
+  region?: string | null;
 }
 
-/** Firma por defecto del documento. Un tenant puede sustituirla. */
-export const DEFAULT_SIGNATURE = "Equipo de S'Narai";
-
-/**
- * Plantillas del documento, literal. El texto no se reescribe aquí: si cambia
- * el documento, cambia este mapa.
- */
-export const DOOR_TEMPLATES: Record<Door, OutreachTemplate> = {
-  CONSOLIDATOR: {
-    door: "CONSOLIDATOR",
-    language: "en",
-    subject: "Operating resort, Pacific Mexico — owner direct",
-    paragraphs: [
-      "Hello {name},",
-      "{verifiedFact}",
-      "We represent the owner of a hospitality asset on Mexico's Pacific coast. It is running today, with its team, licences and operating contracts already installed, so diligence starts on an existing record rather than on a construction plan. The mandate is owner-direct and off-market: no process is open, and nothing that identifies the asset is published. No documents are attached to this note. We would rather ask first whether the profile is relevant to you at all.",
-      "Would an asset of that profile fit your 2027 review? A one-line yes or no is enough.",
-    ],
-  },
-  PATIENT_CAPITAL: {
-    door: "PATIENT_CAPITAL",
-    language: "en",
-    subject: "Single-asset hospitality asset, Pacific Mexico — owner direct",
-    paragraphs: [
-      "Hello {name},",
-      "{verifiedFact}",
-      "We represent the owner of a hospitality asset in operation on Mexico's Pacific coast. The property is running today, with its team, licences and operating contracts already installed; there is a record to review rather than a plan to be built. The mandate is owner-direct and off-market, and we are sharing it privately with a short list of long-term holders before opening anything. No documents are attached: if the profile is relevant, we will ask before sending more.",
-      'Is a single-asset position of that profile within your current mandate? A one-line yes or no is enough; "not our segment" also closes the loop.',
-    ],
-  },
-  BROKER: {
-    door: "BROKER",
-    language: "en",
-    subject: "Owner-direct hospitality mandate, Pacific Mexico — first look",
-    paragraphs: [
-      "Hello {name},",
-      "{verifiedFact}",
-      "We hold an owner-direct mandate on a hospitality asset in operation on Mexico's Pacific coast: team, licences and operating contracts already installed, so diligence can start on an existing record. Before anything opens, we are showing it to a small number of advisers who cover this segment, to hear whether the profile reads clearly to buyers in your market. Nothing is attached to this first note.",
-      'Do you cover owner-direct hospitality mandates in Mexico? One line is enough, and "not our segment" helps just as much.',
-    ],
-  },
-  MX_FAMILY: {
-    door: "MX_FAMILY",
-    language: "es",
-    subject: "Activo hotelero en operación, Pacífico mexicano — sin proceso abierto",
-    paragraphs: [
-      "Estimado {name}:",
-      "{verifiedFact}",
-      "Representamos directamente al propietario de un activo hotelero en operación en el Pacífico mexicano. Opera hoy, con equipo, licencias y contratos ya instalados, de modo que la revisión parte de un expediente existente y no de un plan por construir. La operación es directa con el dueño y fuera de mercado: no hay proceso abierto y no se publica nada que identifique el activo. La identidad y la ubicación exacta se entregan al firmar el acuerdo de confidencialidad. No hay documentos adjuntos en este primer mensaje.",
-      "¿Una ficha de una página sobre el activo entra en su revisión de este trimestre? Con un sí o un no basta.",
-    ],
-  },
-  SOVEREIGN: {
-    door: "SOVEREIGN",
-    language: "es",
-    subject: "Activo hotelero en operación, Pacífico mexicano — acercamiento privado",
-    paragraphs: [
-      "Estimado {name}:",
-      "{verifiedFact}",
-      "Representamos al propietario de un activo hotelero integrado en operación en el Pacífico mexicano: equipo, licencias y contratos operativos ya existentes. No hay proceso abierto: compartimos el activo en privado con un grupo corto de compradores institucionales antes de decidir si se abre uno. La identidad y la ubicación exacta se entregan al firmar el acuerdo de confidencialidad. No hay documentos adjuntos en este primer mensaje, y no se comparte ninguna cifra económica por escrito en esta etapa.",
-      "¿Tiene sentido una llamada de 20 minutos con su equipo de bienes raíces? Un sí o un no es suficiente.",
-    ],
-  },
-};
-
-/**
- * Sin puerta asignada no se elige un mensaje nuevo: se usa el más genérico del
- * documento. La propuesta pierde los 15 puntos de puerta y el operador la edita
- * o la rechaza; la calidad se ve en la pantalla antes de aprobar.
- */
-export const NEUTRAL_TEMPLATE: OutreachTemplate = {
-  ...DOOR_TEMPLATES.PATIENT_CAPITAL,
-  door: null,
-};
 
 const UNSUBSCRIBE_LINE: Record<"en" | "es", string> = {
   en: 'If you would rather not hear from us again, reply "baja" and we will not write again.',
@@ -145,10 +99,6 @@ export function isDoor(value: string | null | undefined): value is Door {
   return typeof value === "string" && (DOORS as readonly string[]).includes(value);
 }
 
-export function pickTemplate(door: string | null | undefined): OutreachTemplate {
-  return isDoor(door) ? DOOR_TEMPLATES[door] : NEUTRAL_TEMPLATE;
-}
-
 export interface QualitySignals {
   /** +30 — `nexus_prospects.email_status = 'verified'`. */
   emailVerified: boolean;
@@ -156,7 +106,7 @@ export interface QualitySignals {
   personWithRole: boolean;
   /** +20 — empresa con URL de fuente y título o editor citables. */
   companyWithSource: boolean;
-  /** +15 — puerta asignada (sin ella se usa la plantilla neutra). */
+  /** +15 — puerta asignada (sin ella se usa la audiencia genérica). */
   doorAssigned: boolean;
   /** 0–15 — confianza del extractor, escalada linealmente sobre 100. */
   extractionConfidence: number;
@@ -324,8 +274,53 @@ export function buildVerifiedFact(prospect: ProspectInput, language: "en" | "es"
 
 export interface ComposeOptions {
   channel?: OutreachChannel;
-  /** Firma al pie. Por defecto la del documento. */
+  /** Firma al pie. Por defecto la de la celda; un tenant la sustituye. */
   signature?: string;
+  /**
+   * Región **del activo**, declarada por el job (`spec.region`). Sin ella, la
+   * celda usa el gancho neutro: nunca se deduce del país del prospecto.
+   */
+  region?: string | null;
+  /**
+   * Momento del mensaje. Sólo `first_contact` se compone por defecto; `follow_up`
+   * y `replied` requieren que el operador los pida explícitamente.
+   */
+  moment?: string | null;
+  /**
+   * Memoria de lote por organización (anti-repetición de aperturas). El cron crea
+   * una por lote; sin tracker el composer es puro y usa la primera apertura.
+   */
+  tracker?: VariantTracker;
+  /**
+   * Umbral del humanizador (0–100). El cron pasa el del tenant
+   * (`resolveHumanizerPolicy`). Sin valor, 60 (umbral de la casa).
+   */
+  humanizerMinScore?: number;
+}
+
+/** Qué celda se usó y por qué. Se guarda en `payload.variant`. */
+export interface VariantRecord {
+  /** `<audiencia>.<región>.<idioma>.<momento>`. */
+  id: string;
+  audience: Audience;
+  region: Region;
+  language: Language;
+  moment: Moment;
+  /** Índice de la apertura elegida dentro de la celda. */
+  openingIndex: number;
+  /** `true` si la lista de aperturas se agotó en el lote y se repitió la última. */
+  openingReused: boolean;
+  door: Door | null;
+  /** `false` cuando la fila no traía puerta (la propuesta pierde sus 15 puntos). */
+  doorAssigned: boolean;
+  /** De dónde salió la región: fila, job o celda neutra. */
+  regionSource: "row" | "job" | "default";
+  /** De dónde salió el idioma: fila, país/estado, puerta o default. */
+  languageSource: "row" | "country" | "door" | "default";
+  /** Si el momento lo pidió el operador o es el default. */
+  momentSource: "default" | "operator";
+  /** Si la firma la puso el tenant o es la de la celda. */
+  signatureSource: "tenant" | "cell";
 }
 
 export interface ComposedProposal {
@@ -336,9 +331,17 @@ export interface ComposedProposal {
   qualityScore: number;
   quality: QualityBreakdown;
   door: Door | null;
-  language: "en" | "es";
-  /** `true` si se usó la plantilla neutra por falta de puerta. */
+  language: Language;
+  /** `true` si se usó la audiencia/celda neutra por falta de puerta. */
   neutralTemplate: boolean;
+  /** Celda y apertura usadas. Es lo que se registra en `payload.variant`. */
+  variant: VariantRecord;
+  /**
+   * Medida del humanizador sobre el cuerpo ya compuesto. `verdict: "REVIEW"`
+   * no impide la propuesta: el humano que aprueba decide. La evidencia se
+   * guarda en `payload.humanizer`.
+   */
+  humanizer: HumanizerStamp;
 }
 
 export type ComposeFailure =
@@ -347,7 +350,9 @@ export type ComposeFailure =
   /** El correo de la fila no tiene forma de buzón. */
   | "INVALID_EMAIL"
   /** Sólo `email` está implementado; el resto de canales no tiene emisor. */
-  | "CHANNEL_NOT_IMPLEMENTED";
+  | "CHANNEL_NOT_IMPLEMENTED"
+  /** El copy (o la firma del tenant) contiene un término prohibido. */
+  | "FORBIDDEN_TERMS";
 
 export type ComposeResult =
   | { ok: true; proposal: ComposedProposal }
@@ -386,41 +391,99 @@ export function composeOutreach(prospect: ProspectInput, options: ComposeOptions
     };
   }
 
-  const template = pickTemplate(prospect.door);
+  // ── La celda: audiencia por puerta, idioma por país/estado/puerta, región por
+  //    el job, momento sólo si el operador lo pidió.
+  const door = isDoor(prospect.door) ? prospect.door : null;
+  const { audience, doorAssigned } = resolveAudience(door);
+  const { language, source: languageSource } = resolveLanguage({
+    language: prospect.language,
+    country: prospect.country,
+    state: prospect.state,
+    door,
+  });
+  const { region, source: regionSource } = resolveRegion({
+    rowRegion: prospect.region,
+    jobRegion: options.region,
+  });
+  const { moment, source: momentSource } = resolveMoment(options.moment);
+  const cell = cellFor(audience, region, language, moment);
+
+  // La apertura sale de la lista de la celda; en lote, la primera que el tenant
+  // no haya usado ya.
+  const choice = options.tracker
+    ? options.tracker.pick(prospect.canonicalOrgId, cell)
+    : { index: 0, reused: false };
+  const opening = cell.openings[choice.index] ?? cell.openings[0];
   const name = firstName(prospect.personName);
-  const fact = buildVerifiedFact(prospect, template.language);
-  const signature = (options.signature ?? DEFAULT_SIGNATURE).trim() || DEFAULT_SIGNATURE;
+  const fact = buildVerifiedFact(prospect, cell.language);
+  const tenantSignature = (options.signature ?? "").trim();
+  const signature = tenantSignature || cell.signature;
 
   const paragraphs: string[] = [];
-  for (const paragraph of template.paragraphs) {
-    // Sin fuente no hay hecho: el párrafo se omite, no se rellena con copy.
-    if (paragraph.includes("{verifiedFact}") && !fact) continue;
+  const openingText = name
+    ? (opening?.withName ?? "").replace("{name}", name)
+    : (opening?.withoutName ?? "");
+  if (openingText.trim()) paragraphs.push(openingText.trim());
+  // Sin fuente no hay hecho: el párrafo se omite, no se rellena con copy.
+  if (fact) paragraphs.push(cell.sourceProof.replace("{verifiedFact}", fact));
+  paragraphs.push(cell.regionHook);
+  paragraphs.push(cell.closing);
 
-    let text = paragraph;
-    if (text.includes("{name}")) {
-      // Sin nombre no se inventa uno: se saluda sin nombre.
-      text = name
-        ? text.replace("Hello {name},", `Hello ${name},`).replace("Estimado {name}:", `Estimado ${name}:`)
-        : text.replace("Hello {name},", "Hello,").replace("Estimado {name}:", "Buen día:");
-    }
-    paragraphs.push(text.replace("{verifiedFact}", fact ?? ""));
-  }
-
-  const body = [...paragraphs, UNSUBSCRIBE_LINE[template.language], signature].join("\n\n");
+  const body = [...paragraphs, UNSUBSCRIBE_LINE[cell.language], signature].join("\n\n");
   const quality = qualityBreakdown(prospect);
+
+  /**
+   * Puerta del humanizador: limpia el cuerpo, lo mide y decide. Un texto por
+   * debajo del umbral **no** se bloquea (`verdict: "REVIEW"`); un término
+   * prohibido en el cuerpo o en la firma del tenant sí, y se reporta como
+   * `FORBIDDEN_TERMS` en vez de reventar el lote del cron.
+   */
+  let humanized: ReturnType<typeof applyHumanizer>;
+  try {
+    humanized = applyHumanizer(body, {
+      org: prospect.canonicalOrgId,
+      surface: "outreach_email",
+      minScore: options.humanizerMinScore,
+    });
+  } catch (error) {
+    if (error instanceof HumanizerBlockedError) {
+      return {
+        ok: false,
+        reason: "FORBIDDEN_TERMS",
+        detail: `el copy contiene términos prohibidos: ${error.terms.join(", ")}`,
+      };
+    }
+    throw error;
+  }
 
   return {
     ok: true,
     proposal: {
       channel,
       toEmail,
-      subject: template.subject,
-      body,
+      subject: cell.subject,
+      body: humanized.text,
       qualityScore: quality.score,
       quality,
-      door: template.door,
-      language: template.language,
-      neutralTemplate: template.door === null,
+      door,
+      language: cell.language,
+      neutralTemplate: !doorAssigned,
+      humanizer: humanizerStamp(humanized),
+      variant: {
+        id: cell.id,
+        audience,
+        region,
+        language: cell.language,
+        moment,
+        openingIndex: choice.index,
+        openingReused: choice.reused,
+        door,
+        doorAssigned,
+        regionSource,
+        languageSource,
+        momentSource,
+        signatureSource: tenantSignature ? "tenant" : "cell",
+      },
     },
   };
 }

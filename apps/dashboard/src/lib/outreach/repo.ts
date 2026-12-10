@@ -38,6 +38,8 @@ export interface OutreachProposalRow {
   provider_id: string | null;
   error: string | null;
   quality_score: number | null;
+  /** Metadatos de la propuesta. Hoy: `{ variant }` (ver `lib/outreach/variants.ts`). */
+  payload: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -70,8 +72,13 @@ const SCHEMA_STATEMENTS = [
      provider_id text,
      error text,
      quality_score integer,
+     payload jsonb not null default '{}'::jsonb,
      created_at timestamptz not null default now(),
      unique (canonical_org_id, prospect_id, channel))`,
+  // Aditivo para tablas ya creadas antes de existir la columna: qué celda de la
+  // matriz de copy se usó (`payload.variant`). No toca datos existentes.
+  `alter table outreach_proposals
+     add column if not exists payload jsonb not null default '{}'::jsonb`,
   `create index if not exists outreach_proposals_org_status
      on outreach_proposals (canonical_org_id, status, created_at desc)`,
   `create index if not exists outreach_proposals_prospect
@@ -140,6 +147,7 @@ export async function listProposals(org: string, limit = 100): Promise<ProposalW
            o.provider_id,
            o.error,
            o.quality_score,
+           o.payload,
            o.created_at,
            p.company,
            p.person_name,
@@ -168,6 +176,9 @@ export interface CandidateRow {
   email: string | null;
   email_status: string;
   door: string | null;
+  /** País/estado de la oficina principal tal como los publicó la fuente. */
+  country: string | null;
+  state: string | null;
   source_type: string;
   source_url: string;
   source_title: string | null;
@@ -175,6 +186,11 @@ export interface CandidateRow {
   published_at: string | null;
   confidence: number;
   extraction: string;
+  /**
+   * Región **del activo** que el job declara (`spec.region`), si la declaró.
+   * `null` cuando no: el copy usa el gancho neutro en lugar de adivinar costa.
+   */
+  job_region: string | null;
 }
 
 /**
@@ -198,13 +214,18 @@ export async function prospectsWithoutProposal(
            p.email,
            p.email_status,
            p.door,
+           p.country,
+           p.state,
            p.source_type,
            p.source_url,
            p.source_title,
            p.publisher,
            p.published_at::text as published_at,
            p.confidence,
-           p.extraction
+           p.extraction,
+           (select nullif(j.spec->>'region', '')
+              from nexus_prospect_jobs j
+             where j.id = p.job_id) as job_region
     from nexus_prospects p
     where p.canonical_org_id = ${org}
       and p.status in ('NEW', 'APPROVED')
@@ -247,6 +268,12 @@ export interface InsertDraftInput {
   subject: string;
   body: string;
   qualityScore: number;
+  /**
+   * Metadatos de la propuesta. El composer entrega `{ variant }`: qué celda de la
+   * matriz de copy y qué apertura se usaron. Sin esto, la pantalla no puede
+   * explicar por qué dos prospectos del mismo lote leen distinto.
+   */
+  payload?: Record<string, unknown>;
 }
 
 /**
@@ -261,11 +288,13 @@ export async function insertDraft(
   exec?: Executor,
 ): Promise<{ id: string } | null> {
   const db = exec ?? sql();
+  const payload = db.json((input.payload ?? {}) as Parameters<typeof db.json>[0]);
   const rows = await db<{ id: string }[]>`
     insert into outreach_proposals
-      (canonical_org_id, prospect_id, channel, to_email, subject, body, status, quality_score)
+      (canonical_org_id, prospect_id, channel, to_email, subject, body, status, quality_score, payload)
     values (${input.canonicalOrgId}, ${input.prospectId}::uuid, ${input.channel},
-            ${input.toEmail}, ${input.subject}, ${input.body}, 'draft', ${input.qualityScore})
+            ${input.toEmail}, ${input.subject}, ${input.body}, 'draft', ${input.qualityScore},
+            ${payload})
     on conflict (canonical_org_id, prospect_id, channel) do nothing
     returning id
   `;
@@ -305,7 +334,7 @@ export async function claimProposal(
        and status = 'draft'
     returning id, canonical_org_id, prospect_id, channel, to_email, subject, body,
               status, approved_by, approved_at, sent_at, provider_id, error,
-              quality_score, created_at
+              quality_score, payload, created_at
   `;
   return rows[0] ?? null;
 }
@@ -343,7 +372,7 @@ export async function rejectProposal(
      where id = ${input.id}::uuid and status = 'draft'
     returning id, canonical_org_id, prospect_id, channel, to_email, subject, body,
               status, approved_by, approved_at, sent_at, provider_id, error,
-              quality_score, created_at
+              quality_score, payload, created_at
   `;
   return rows[0] ?? null;
 }
@@ -353,7 +382,7 @@ export async function getProposal(id: string): Promise<OutreachProposalRow | nul
   const rows = await db<OutreachProposalRow[]>`
     select id, canonical_org_id, prospect_id, channel, to_email, subject, body,
            status, approved_by, approved_at, sent_at, provider_id, error,
-           quality_score, created_at
+           quality_score, payload, created_at
     from outreach_proposals
     where id = ${id}::uuid
     limit 1
