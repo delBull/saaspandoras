@@ -16,7 +16,7 @@ que ya existe.
 | Worker de recolección | **IMPLEMENTADO — NO PROGRAMADO** | `/api/cron/prospects` existe; **no está en `vercel.json`** |
 | Bandeja de aprobación (pantalla) | **FALTA** | no hay `page.tsx` bajo `nexus/prospects` |
 | Fuente `search` (Brave) | **DESACTIVADA** | `BRAVE_SEARCH_API_KEY` no está en Vercel producción |
-| Programa de email de S'Narai (12 correos, 4 meses) | **IMPLEMENTADO — NO CABLEADO** | `packages/shared/src/email-engine/templates/narai/program.ts` |
+| Programa de email de S'Narai (**4 pasos activos**, días 0, 3, 7 y 14; **8 pendientes de recursos**) | **IMPLEMENTADO — NO CABLEADO** | `packages/shared/src/email-engine/templates/narai/program.ts` |
 | Runner de secuencias (`triggerDay`) | **FALTA** | `LEAD_SEQUENCE` no lo importa nadie |
 | Consentimiento y envíos | **TABLAS VACÍAS** | `email_consents` 0 · `email_sends` 0 |
 | Envío real de correo | **LISTO** | `RESEND_API_KEY` y `RESEND_FROM_EMAIL` en producción |
@@ -54,12 +54,15 @@ Construir más recolección empeoraría el problema: más materia prima sin proc
 
                     ┌─ comunidad ──────────────────────────────────┐
 reel "comenta SNARAI" → DM (ya existe) → correo (consentimiento)     │
-   → programa de 12 correos (escrito) → WhatsApp (ya existe)         │
+   → programa: 4 pasos activos, 8 pendientes → WhatsApp (ya existe)  │
                     └──────────────────────────────────────────────┘
 ```
 
 Los dos caminos comparten tres piezas que ya están: `marketing_leads` como libro
 de contactos, Discord para avisar, y WhatsApp como cierre.
+
+Fuente vigente del programa de correo: `docs/EMAIL-PROGRAMA-NARAI.md` (4 pasos
+activos y 8 pendientes de recursos).
 
 ### 3.1 Family offices: lo que hay que corregir antes de escalar
 
@@ -101,7 +104,8 @@ que exista la llave.
 ## 5. Reglas que no se rompen
 
 - **Correo a family offices: siempre aprobado por una persona.** El programa de
-  12 correos es para quien dio su correo; un prospecto institucional no lo dio.
+  correo (4 pasos activos, días 0, 3, 7 y 14, y 8 pendientes de recursos) es para
+  quien dio su correo; un prospecto institucional no lo dio.
   Automatizar ese envío convertiría el dominio en spam.
 - Sin `source_url` no hay prospecto. Ya está implementado en el runner.
 - Sin consentimiento registrado no hay secuencia. Es la tabla que está vacía.

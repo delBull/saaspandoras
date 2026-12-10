@@ -297,6 +297,9 @@ Límites reales del código, para no prometer lo que no hace:
 3. **¿Quién aprueba** los prospectos de capital: Marco, o Hermes con visto bueno por
    Telegram? La bandeja ya existe; falta el criterio.
 4. **¿La primera secuencia de correo para un fondo es la de S'Narai** (`SECUENCIA_BASE`,
-   12 correos) o una carta institucional corta? La de S'Narai habla de un inmueble; a un
+   4 pasos activos en los días 0, 3, 7 y 14, y 8 pendientes de recursos) o una carta
+   institucional corta? La de S'Narai habla de un inmueble; a un
    fondo de growth le habla de otra cosa. Esto conecta con
    `docs/PANDORAS-SAAS-EMBUDO.md` §5.
+
+Fuente vigente del programa de correo: `docs/EMAIL-PROGRAMA-NARAI.md`.

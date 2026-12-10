@@ -46,7 +46,17 @@ import { safeDiscordInvite } from "@/lib/community/discord";
  *
  * Marcadores: el programa se escribe con `{{documentoUrl}}`, `{{nombre}}`… y el
  * runner los resuelve **antes** de renderizar. Un paso al que le falta una URL
- * no se envía: queda `FAILED` con `NOT_CONFIGURED` en `email_sends.error`.
+ * no se envía: queda `FAILED` con `NOT_CONFIGURED` y el nombre de la clave en
+ * `email_sends.error`. Un marcador desconocido no se inventa: falla cerrado.
+ *
+ * Pasos retirados: el programa sólo declara pasos enviables; los que dependen de
+ * una URL sin configurar viven en `SECUENCIA_PENDIENTE_RECURSOS`
+ * (`packages/shared/src/email-engine/templates/narai/program.ts`). Una fila de
+ * `email_sends` cuyo paso ya no está en el programa se reporta en
+ * `summary.retired` y **no** cuenta como fallo ni se reintenta. Un fallo
+ * `NOT_CONFIGURED` sí se reintenta —como mucho una vez cada 6 h— porque es de
+ * configuración: sin eso, declarar la URL no desbloquearía nunca el paso, ya que
+ * el índice único `(consent_id, sequence, step)` lo dejaría cerrado para siempre.
  */
 
 export interface SequenceSummary {
@@ -57,6 +67,12 @@ export interface SequenceSummary {
   sent: number;
   skipped: number;
   failed: number;
+  /**
+   * Pasos con fila en `email_sends` que ya no están en el programa (retirados
+   * por falta de recursos). Informativo: no se envían, no se reintentan y no
+   * cuentan como fallo.
+   */
+  retired: string[];
   errors: string[];
 }
 
@@ -378,12 +394,68 @@ function escapeHtml(value: string): string {
 
 function nextDueStep(
   daysSince: number,
-  sentSteps: Set<string>,
+  blocked: Set<string>,
   steps: ProgramaEmail[],
 ): ProgramaEmail | null {
-  const candidates = steps.filter((step) => (step.day ?? 0) <= daysSince && !sentSteps.has(step.id));
+  const candidates = steps.filter((step) => (step.day ?? 0) <= daysSince && !blocked.has(step.id));
   if (!candidates.length) return null;
   return candidates.sort((a, b) => (a.day ?? 0) - (b.day ?? 0))[0] ?? null;
+}
+
+/** Lo que el runner necesita leer de `email_sends` para decidir el siguiente paso. */
+export interface EmailSendRow {
+  step: string;
+  status: string;
+  error: string | null;
+  sent_at: string | Date | null;
+  scheduled_at: string | Date | null;
+}
+
+/** Prefijo con el que queda marcado un paso al que le faltó configuración. */
+const NOT_CONFIGURED_PREFIX = "NOT_CONFIGURED";
+
+/** Ventana mínima entre reintentos de un `NOT_CONFIGURED` (no un bucle por tick). */
+const NOT_CONFIGURED_RETRY_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * ¿Esta fila deja el paso libre para un nuevo intento?
+ *
+ * Sólo se reintenta un fallo **de configuración**: la URL pudo declararse
+ * después. Un fallo del proveedor o del humanizador no se repite solo (misma
+ * regla que antes: el paso queda cerrado y se revisa a mano).
+ */
+export function isRetryableFailure(row: EmailSendRow, now = Date.now()): boolean {
+  if (row.status !== "FAILED") return false;
+  if (!row.error || !row.error.startsWith(NOT_CONFIGURED_PREFIX)) return false;
+  const attemptedAt = row.scheduled_at ? new Date(row.scheduled_at).getTime() : 0;
+  // Sin marca de tiempo no se reintenta: se falla cerrado.
+  if (!attemptedAt) return false;
+  return now - attemptedAt >= NOT_CONFIGURED_RETRY_MS;
+}
+
+/** Pasos que no se vuelven a intentar con el estado actual de sus filas. */
+export function blockedSteps(rows: EmailSendRow[], now = Date.now()): Set<string> {
+  const blocked = new Set<string>();
+  for (const row of rows) if (!isRetryableFailure(row, now)) blocked.add(row.step);
+  return blocked;
+}
+
+/**
+ * Separa las filas del consentimiento entre pasos del programa y pasos ya
+ * retirados. Los retirados no se envían ni se reintentan: sólo se reportan.
+ */
+export function partitionProgramSteps(
+  rows: EmailSendRow[],
+  steps: ProgramaEmail[],
+): { active: string[]; retired: string[] } {
+  const inProgram = new Set(steps.map((step) => step.id));
+  const active = new Set<string>();
+  const retired = new Set<string>();
+  for (const row of rows) {
+    if (inProgram.has(row.step)) active.add(row.step);
+    else retired.add(row.step);
+  }
+  return { active: [...active], retired: [...retired] };
 }
 
 /**
@@ -459,6 +531,7 @@ export async function runEmailSequence(input: {
     sent: 0,
     skipped: 0,
     failed: 0,
+    retired: [],
     errors: [],
   };
 
@@ -519,12 +592,27 @@ export async function runEmailSequence(input: {
     /** Fila reclamada de este consentimiento: si algo truena, no queda en SENDING. */
     let claimedId: string | null = null;
     try {
-      const sent = await db<Array<{ step: string; sent_at: string | null }>>`
-        select step, sent_at from email_sends where consent_id = ${consent.id}::uuid
+      const rows = await db<EmailSendRow[]>`
+        select step, status, error, sent_at, scheduled_at
+        from email_sends
+        where consent_id = ${consent.id}::uuid
       `;
-      const sentSteps = new Set(sent.map((row) => row.step));
 
-      const lastSentAt = sent
+      /**
+       * Un paso retirado del programa no se envía ni cuenta como fallo: sólo se
+       * reporta, para que el operador sepa que sus filas siguen en la tabla.
+       */
+      const partition = partitionProgramSteps(rows, program.steps);
+      for (const stepId of partition.retired) {
+        if (!summary.retired.includes(stepId)) summary.retired.push(stepId);
+      }
+
+      // Un paso con fila SENT/SENDING, o con un fallo no reintentable, no vuelve
+      // a sonar; uno con `NOT_CONFIGURED` caducado sí, porque la configuración
+      // pudo cambiar.
+      const blocked = blockedSteps(rows);
+
+      const lastSentAt = rows
         .map((row) => (row.sent_at ? new Date(row.sent_at).getTime() : 0))
         .reduce((max, value) => Math.max(max, value), 0);
       if (lastSentAt && Date.now() - lastSentAt < MIN_GAP_DAYS * DAY_MS) {
@@ -533,7 +621,7 @@ export async function runEmailSequence(input: {
       }
 
       const daysSince = Math.floor((Date.now() - new Date(consent.granted_at).getTime()) / DAY_MS);
-      const step = nextDueStep(daysSince, sentSteps, program.steps);
+      const step = nextDueStep(daysSince, blocked, program.steps);
       if (!step) {
         summary.skipped++;
         continue;
@@ -586,10 +674,23 @@ export async function runEmailSequence(input: {
         continue;
       }
 
+      /**
+       * Reclamo del paso. El índice único `(consent_id, sequence, step)` es la
+       * idempotencia: reintentar el cron no duplica nada. La excepción es un
+       * fallo `NOT_CONFIGURED` caducado —`blockedSteps` ya lo dejó pasar—: esa
+       * fila se reabre, porque el motivo era configuración y no contenido. Los
+       * demás estados (`SENT`, `SENDING`, fallo del proveedor) quedan cerrados.
+       *
+       * Un paso retirado del programa nunca llega aquí: no está en
+       * `program.steps`, así que no hay fila `FAILED` que se le marque.
+       */
       const claimed = await db<Array<{ id: string }>>`
         insert into email_sends (consent_id, sequence, step, template_id, scheduled_at, status)
         values (${consent.id}::uuid, ${program.id}, ${step.id}, ${step.id}, now(), 'SENDING')
-        on conflict (consent_id, sequence, step) do nothing
+        on conflict (consent_id, sequence, step) do update
+           set status = 'SENDING', scheduled_at = now(), error = null
+         where email_sends.status = 'FAILED'
+           and coalesce(email_sends.error, '') like 'NOT_CONFIGURED%'
         returning id
       `;
       if (!claimed.length) {

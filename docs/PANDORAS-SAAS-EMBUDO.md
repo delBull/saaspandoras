@@ -131,8 +131,10 @@ rompe exactamente donde se supone que algo funciona y no está cableado.
 | 2 | **Contenido** | Casos de operación: «así se ve un proyecto que sí deja rastro» | Escrito; falta adaptarlo a la plataforma, no al inmueble |
 | 3 | **CTA** | «Te mando el expediente de cómo opera un tenant» | No existe la página que lo sostenga (§5.1) |
 | 4 | **Captura** | `/c/<slug>` → `POST /api/v1/public/email-consent` → `email_consents` | Ruta existe, **copy fijo de S'Narai** (§5.1) |
-| 5 | **Secuencia** | `runEmailSequence` con `SECUENCIA_BASE` (12 correos / 4 meses) | Motor listo y programado; **programa es de S'Narai**, tag `narai_base` fijo (§5.2) |
+| 5 | **Secuencia** | `runEmailSequence` con `SECUENCIA_BASE` (**4 pasos activos, días 0, 3, 7 y 14**; 8 pendientes de recursos) | Motor listo y programado; **programa es de S'Narai**, tag `narai_base` fijo (§5.2) |
 | 6 | **Handoff** | Correo → respuesta humana aprobada → llamada; aviso a Discord | Bandeja de prospectos y `/admin/approvals` existen; el criterio de quién responde no está definido |
+
+Fuente vigente del programa de correo: `docs/EMAIL-PROGRAMA-NARAI.md`.
 
 ```text
 hilo de X ─┐
@@ -187,7 +189,8 @@ consentimiento.
 
 El runner es genérico en todo menos en dos lugares:
 `apps/dashboard/src/lib/email/sequence-runner.ts` importa `SECUENCIA_BASE` de
-`templates/narai/program.ts` (12 correos escritos para un inmueble) y firma con el tag
+`templates/narai/program.ts` (4 pasos activos, días 0, 3, 7 y 14, y 8 pendientes de
+recursos; escritos para un inmueble) y firma con el tag
 `narai_base`. Un comprador de plataforma no puede recibir «el documento del inmueble».
 
 Cambio mínimo: resolver el programa por tenant desde `projects.tenantRuntimeConfig` — la

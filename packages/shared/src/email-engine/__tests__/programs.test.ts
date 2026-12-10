@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { selectEmailProgram, PROGRAMA_EMAIL_DEFAULT, PROGRAMAS_EMAIL } from '../templates/programs';
-import { SECUENCIA_BASE } from '../templates/narai/program';
+import { SECUENCIA_BASE, SECUENCIA_PENDIENTE_RECURSOS } from '../templates/narai/program';
 import { SECUENCIA_SAAS } from '../templates/pandoras/program';
 
 const PROHIBIDO = [
@@ -52,6 +52,95 @@ describe('selectEmailProgram', () => {
       expect(program.id in PROGRAMAS_EMAIL).toBe(true);
       expect(program.steps.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('secuencia base de S\'Narai (recortada)', () => {
+  const MARKER = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+
+  function markersOf(step: (typeof SECUENCIA_BASE)[number]): string[] {
+    const text = [step.subject, step.preheader, ...step.body, step.cta?.label ?? '', step.cta?.href ?? ''].join(' ');
+    return (text.match(MARKER) ?? []).map((hit) => hit.replace(/[{}\s]/g, ''));
+  }
+
+  it('quedan cuatro pasos enviables en los días 0, 3, 7 y 14', () => {
+    expect(SECUENCIA_BASE.map((step) => step.day)).toEqual([0, 3, 7, 14]);
+    expect(SECUENCIA_BASE.map((step) => step.id)).toEqual([
+      'narai_01_documento',
+      'narai_02_como_se_lee',
+      'narai_03_el_ano',
+      'narai_10_salida',
+    ]);
+  });
+
+  it('ningún paso activo depende de un recurso sin configurar', () => {
+    // `documentoUrl` tiene respaldo del dossier; `nombre` es opcional por diseño.
+    const resolvable = new Set(['documentoUrl', 'nombre']);
+    for (const step of SECUENCIA_BASE) {
+      for (const marker of markersOf(step)) {
+        expect(resolvable.has(marker), `paso ${step.id} pide ${marker}`).toBe(true);
+      }
+    }
+  });
+
+  it('el paso de los seis puntos no manda a ningún carrusel', () => {
+    const step = SECUENCIA_BASE.find((item) => item.id === 'narai_02_como_se_lee');
+    expect(step).toBeDefined();
+    expect(step!.cta).toBeUndefined();
+    const body = step!.body.join('\n');
+    for (const punto of ['Las partes', 'Lo que se transmite', 'El calendario', 'La operación', 'Los límites', 'La salida']) {
+      expect(body).toContain(punto);
+    }
+  });
+
+  it('respeta las reglas de copy: sin precio ni promesas', () => {
+    for (const step of SECUENCIA_BASE) {
+      const text = [step.subject, step.preheader, ...step.body, step.cta?.label ?? '']
+        .join(' ')
+        .toLowerCase();
+      for (const term of PROHIBIDO) {
+        expect(text).not.toContain(term);
+      }
+    }
+  });
+});
+
+describe('pasos pendientes de recursos', () => {
+  it('conserva los ocho pasos retirados, con su clave y su motivo', () => {
+    expect(SECUENCIA_PENDIENTE_RECURSOS).toHaveLength(8);
+    for (const pending of SECUENCIA_PENDIENTE_RECURSOS) {
+      expect(pending.requires.length).toBeGreaterThan(0);
+      expect(pending.requires).toContain(pending.configKey);
+      expect(pending.needs.length).toBeGreaterThan(0);
+      expect(typeof pending.step.day).toBe('number');
+    }
+  });
+
+  it('todo marcador de un paso pendiente está declarado en `requires`', () => {
+    for (const pending of SECUENCIA_PENDIENTE_RECURSOS) {
+      const text = [pending.step.subject, ...pending.step.body, pending.step.cta?.href ?? ''].join(' ');
+      const markers = (text.match(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g) ?? []).map((hit) =>
+        hit.replace(/[{}\s]/g, ''),
+      );
+      for (const marker of markers) {
+        if (marker === 'nombre') continue;
+        expect(pending.requires, `paso ${pending.step.id} pide ${marker}`).toContain(marker);
+      }
+    }
+  });
+
+  it('activos y pendientes no comparten id', () => {
+    const active = SECUENCIA_BASE.map((step) => step.id);
+    const pending = SECUENCIA_PENDIENTE_RECURSOS.map((item) => item.step.id);
+    for (const id of pending) expect(active).not.toContain(id);
+    expect(new Set([...active, ...pending]).size).toBe(active.length + pending.length);
+  });
+
+  it('el paso de la objeción pide reescritura además de URL', () => {
+    const renta = SECUENCIA_PENDIENTE_RECURSOS.find((item) => item.step.id === 'narai_08_renta');
+    expect(renta?.configKey).toBe('faqUrl');
+    // El humanizador bloquea «renta» y «noches»: sin reescritura no saldría.
+    expect(renta?.copyWarning).toBeTruthy();
   });
 });
 

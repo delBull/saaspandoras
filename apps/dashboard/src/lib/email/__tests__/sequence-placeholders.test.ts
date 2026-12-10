@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { PROGRAMAS_EMAIL } from "@saasfly/shared";
+import { PROGRAMAS_EMAIL, SECUENCIA_BASE, SECUENCIA_PENDIENTE_RECURSOS } from "@saasfly/shared";
 import {
   DEFAULT_DOCUMENT_URL,
   asHttpUrl,
+  blockedSteps,
   buildEmailVariables,
+  isRetryableFailure,
+  partitionProgramSteps,
   renderEmailHtml,
   resolveStepPlaceholders,
+  type EmailSendRow,
 } from "../sequence-runner";
 
 /**
@@ -64,14 +68,33 @@ describe("buildEmailVariables", () => {
       ...SNARAI_COMMUNITY,
       carruselUrl: "https://dash.pandoras.finance/resources/snarai/docs/one-pager",
     });
-    const resolution = resolveStepPlaceholders(
-      PROGRAMAS_EMAIL.narai_base!.steps[1]!,
-      variables.values,
+    expect(variables.values.carruselUrl).toBe(
+      "https://dash.pandoras.finance/resources/snarai/docs/one-pager",
     );
+  });
+
+  it("reactiva un paso pendiente en cuanto el tenant declara su URL", () => {
+    const pendiente = SECUENCIA_PENDIENTE_RECURSOS.find(
+      (item) => item.step.id === "narai_06_el_plano",
+    );
+    expect(pendiente).toBeDefined();
+
+    // Sin la clave, el paso queda bloqueado: es la razón por la que está fuera.
+    const sinUrl = resolveStepPlaceholders(pendiente!.step, SNARAI_VALUES);
+    expect(sinUrl.ok).toBe(false);
+    if (sinUrl.ok) return;
+    expect(sinUrl.missing).toContain(pendiente!.configKey);
+
+    // Con la clave declarada, el mismo paso se compone sin tocar el código.
+    const conUrl = buildEmailVariables({
+      ...SNARAI_COMMUNITY,
+      [pendiente!.configKey]: "https://dash.pandoras.finance/resources/snarai/docs/plano",
+    });
+    const resolution = resolveStepPlaceholders(pendiente!.step, conUrl.values);
     expect(resolution.ok).toBe(true);
     if (!resolution.ok) return;
     expect(resolution.step.cta?.href).toBe(
-      "https://dash.pandoras.finance/resources/snarai/docs/one-pager",
+      "https://dash.pandoras.finance/resources/snarai/docs/plano",
     );
   });
 });
@@ -133,8 +156,11 @@ describe("HTML enviado", () => {
         expect(html, `paso ${step.id} con marcadores sin resolver`).not.toContain("{{");
       }
     }
-    // El programa de S'Narai tiene al menos un paso enviable (el del documento).
+    // Cada programa aporta al menos un paso enviable; el de S'Narai, los cuatro.
     expect(rendered).toBeGreaterThan(0);
+    const snaraiRendered = SECUENCIA_BASE.filter((step) => render(step, SNARAI_VALUES).resolution.ok);
+    expect(snaraiRendered).toHaveLength(SECUENCIA_BASE.length);
+    expect(SECUENCIA_BASE.length).toBe(4);
   });
 
   it("el renderizador rechaza un paso que aún trae marcadores", () => {
@@ -163,5 +189,132 @@ describe("asHttpUrl", () => {
     expect(asHttpUrl("/resources/snarai/docs/dossier")).toBeNull();
     expect(asHttpUrl(null)).toBeNull();
     expect(asHttpUrl("")).toBeNull();
+  });
+});
+
+/**
+ * Programa recortado: los cuatro pasos activos se componen **con lo que el
+ * tenant declara hoy** y nada más. Es la simulación en seco del envío.
+ */
+describe("secuencia base recortada", () => {
+  it("compone los cuatro pasos sin un solo marcador, en los días 0, 3, 7 y 14", () => {
+    const composed = SECUENCIA_BASE.map((step) => {
+      const { resolution, html } = render(step, SNARAI_VALUES);
+      expect(resolution.ok, `paso ${step.id} sin resolver`).toBe(true);
+      expect(html).not.toBeNull();
+      expect(html!).not.toContain("{{");
+      return {
+        id: step.id,
+        day: step.day,
+        subject: resolution.ok ? resolution.step.subject : "",
+      };
+    });
+
+    expect(composed.map((item) => item.day)).toEqual([0, 3, 7, 14]);
+    expect(composed.map((item) => item.id)).toEqual([
+      "narai_01_documento",
+      "narai_02_como_se_lee",
+      "narai_03_el_ano",
+      "narai_10_salida",
+    ]);
+    // El saludo se resuelve sin nombre: «Hola,», no «Hola {{nombre}},».
+    for (const item of composed) expect(item.subject).not.toContain("{{");
+  });
+
+  it("un marcador desconocido falla cerrado y nombra la clave", () => {
+    const step = {
+      ...SECUENCIA_BASE[0]!,
+      id: "narai_99_inventado",
+      cta: { label: "Ver", href: "{{recursoQueNoExiste}}" },
+    };
+    const resolution = resolveStepPlaceholders(step, SNARAI_VALUES);
+    expect(resolution.ok).toBe(false);
+    if (resolution.ok) return;
+    expect(resolution.missing).toContain("recursoQueNoExiste");
+  });
+
+  it("un paso pendiente sigue bloqueado mientras no exista su URL", () => {
+    const bloqueados = SECUENCIA_PENDIENTE_RECURSOS.filter(
+      (item) => !resolveStepPlaceholders(item.step, SNARAI_VALUES).ok,
+    );
+    expect(bloqueados).toHaveLength(SECUENCIA_PENDIENTE_RECURSOS.length);
+  });
+});
+
+describe("filas de email_sends", () => {
+  const NOW = Date.parse("2026-12-10T12:00:00Z");
+  const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
+
+  function row(overrides: Partial<EmailSendRow> = {}): EmailSendRow {
+    return {
+      step: "narai_01_documento",
+      status: "SENT",
+      error: null,
+      sent_at: hoursAgo(1),
+      scheduled_at: hoursAgo(1),
+      ...overrides,
+    };
+  }
+
+  it("un paso enviado no se repite", () => {
+    expect(isRetryableFailure(row(), NOW)).toBe(false);
+    expect(blockedSteps([row()], NOW).has("narai_01_documento")).toBe(true);
+  });
+
+  it("un NOT_CONFIGURED caducado se reintenta: la URL pudo declararse después", () => {
+    const failed = row({
+      status: "FAILED",
+      sent_at: null,
+      error: "NOT_CONFIGURED: marcadores sin resolver en narai_03_el_ano: calendarioUrl",
+      scheduled_at: hoursAgo(7),
+    });
+    expect(isRetryableFailure(failed, NOW)).toBe(true);
+    expect(blockedSteps([failed], NOW).size).toBe(0);
+  });
+
+  it("un NOT_CONFIGURED reciente no se reintenta: no hay bucle por tick", () => {
+    const failed = row({
+      status: "FAILED",
+      sent_at: null,
+      error: "NOT_CONFIGURED: marcadores sin resolver en narai_03_el_ano: calendarioUrl",
+      scheduled_at: hoursAgo(1),
+    });
+    expect(isRetryableFailure(failed, NOW)).toBe(false);
+    expect(blockedSteps([failed], NOW).has("narai_01_documento")).toBe(true);
+  });
+
+  it("un fallo del proveedor o del humanizador no se reintenta solo", () => {
+    for (const error of ["proveedor caído", "SPECIFICITY (0)", "TERM_PROHIBIDO: renta"]) {
+      const failed = row({ status: "FAILED", sent_at: null, error, scheduled_at: hoursAgo(72) });
+      expect(isRetryableFailure(failed, NOW), error).toBe(false);
+    }
+  });
+
+  it("sin marca de tiempo falla cerrado", () => {
+    const failed = row({
+      status: "FAILED",
+      sent_at: null,
+      error: "NOT_CONFIGURED: falta algo",
+      scheduled_at: null,
+    });
+    expect(isRetryableFailure(failed, NOW)).toBe(false);
+  });
+
+  it("un paso retirado del programa se reporta, no se marca FAILED", () => {
+    const rows = [
+      row({ step: "narai_01_documento" }),
+      row({
+        step: "narai_05_quien_opera",
+        status: "FAILED",
+        sent_at: null,
+        error: "NOT_CONFIGURED: marcadores sin resolver en narai_05_quien_opera: operacionUrl",
+        scheduled_at: hoursAgo(200),
+      }),
+    ];
+    const partition = partitionProgramSteps(rows, SECUENCIA_BASE);
+    expect(partition.retired).toEqual(["narai_05_quien_opera"]);
+    expect(partition.active).toEqual(["narai_01_documento"]);
+    // Y no es candidato a envío: `nextDueStep` sólo mira el programa.
+    expect(SECUENCIA_BASE.map((step) => step.id)).not.toContain("narai_05_quien_opera");
   });
 });

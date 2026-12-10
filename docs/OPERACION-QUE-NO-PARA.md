@@ -68,8 +68,10 @@ DISTRIBUCIÓN → CAPTURA → NUTRICIÓN → DECISIÓN
 |---|---|---|
 | **Distribución** | funciona solo | más inventario, y una sola cola |
 | **Captura** | IG→DM→WhatsApp funciona; correo en 0 | CTA de correo en el DM y en el cierre de reel |
-| **Nutrición** | programa de 12 correos escrito, sin runner | consentimiento + baja + runner idempotente |
+| **Nutrición** | programa de correo escrito: 4 pasos activos (días 0, 3, 7 y 14) y 8 pendientes de recursos | consentimiento + baja + runner idempotente |
 | **Decisión** | resumen semanal llega | reglas escritas: si el alcance cae, cambia la serie |
+
+Fuente vigente del programa de correo: `docs/EMAIL-PROGRAMA-NARAI.md`.
 
 ## 6. Aprobar por lote, no por pieza
 
