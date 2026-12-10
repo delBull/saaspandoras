@@ -1,188 +1,289 @@
-# Primer contacto · 15 prospectos del job `8971c582`
+# Paquete de primer contacto · 31 prospectos `NEW`
 
 > **Estado: preparación. Nada enviado, nada aprobado, nada en cola.**
-> Los 15 siguen en `NEW` en la base. Aprobar y enviar es un acto humano del dueño,
+> Los 31 siguen en `NEW` en la base. Aprobar y enviar es un acto humano del dueño,
 > desde su propio correo. Este documento no dispara nada.
 >
 > Fecha de preparación: 10 dic 2026 · Deal Pod `village` · Landing `/pitch/village`
-> Fuente de verdad: `nexus_prospects` (filas del job `8971c582-6c9b-42f8-ae55-2b41b7b2a04c`, `status='NEW'`)
-> Complemento del corpus: cada dato de empresa, cargo y correo se verificó **contra la URL de la fuente**, no contra la fila.
+> Fuente de verdad: `nexus_prospects`, filas con `status='NEW'` (dos jobs: `8971c582` con 27
+> filas y `ddc3bc15` con 4).
+> Cada dato de empresa, cargo, correo y hecho se verificó **contra la URL de la fuente**
+> (`source_url`), y cuando el correo no estaba ahí, contra el folleto Form ADV Parte 2A o
+> la página de contacto del despacho — nunca por patrón ni por suposición.
 
 Consulta con la que se armó el paquete (reproducible, sin datos sensibles):
 
 ```sql
-select company, person_name, role, email, door, source_type, source_url,
-       confidence, raw, source_title, published_at
+select job_id, source_type, company, person_name, role, email, door,
+       source_url, confidence, source_title, published_at
 from nexus_prospects
-where job_id = '8971c582-6c9b-42f8-ae55-2b41b7b2a04c' and status = 'NEW'
-order by door, confidence desc;
+where status = 'NEW'
+order by case source_type
+           when 'adv' then 1 when 'formd' then 2
+           when 'directory' then 3 when 'sec' then 4 else 5 end,
+         confidence desc;
 ```
 
 ---
 
-## 1. Resumen: qué hay realmente en la bandeja
+## 0. Qué cambió respecto del paquete anterior
 
-Los 15 registros **no son 15 objetivos**. Son 15 filas, de las cuales dos pares están
-duplicados (Braemar dos veces, Omer Acar dos veces): **13 objetivos únicos**.
-
-| Puerta (propuesta) | Filas | Objetivos únicos | Correo en la fila (`email`) | Correo adicional localizable en la fuente | Mensaje base |
-| --- | ---: | ---: | ---: | ---: | --- |
-| `CONSOLIDATOR` | 6 | 4 | 1 | 2 (fila 9 y fila 10) | §3.1 |
-| `PATIENT_CAPITAL` | 3 | 3 | 0 | 0 | §3.2 |
-| `BROKER` | 1 | 1 | 0 | 0 | §3.3 |
-| `MX_FAMILY` | 0 | 0 | 0 | 0 | §3.4 (sin destinatario) |
-| `SOVEREIGN` | 0 | 0 | 0 | 0 | §3.5 (sin destinatario) |
-| *Fuera de las cinco puertas* | 5 | 5 | 0 | 0 | no enviar (§2) |
-| **Total** | **15** | **13** | **1** | **2** | |
-
-Con dirección utilizable quedan **3 filas / 2 objetivos únicos** (Braemar y Service
-Properties Trust). **11 objetivos únicos no tienen ningún correo.**
-
-### Hallazgos que el dueño debe saber antes de aprobar
-
-1. **La columna `door` de la base no sirve como clasificación.** Sólo 3 filas traen
-   puerta (`CONSOLIDATOR`) y es un **falso positivo del regex**: el patrón
-   `/consolidat|roll-?up|holding hotelero|grupo hotelero/i`
-   (`apps/dashboard/src/lib/prospecting/extract.ts:54`) casó con
-   *"Consolidated"* de los estados financieros consolidados de TIAA, Ready Capital y
-   Capitol Federal. Verificado: la única coincidencia en los tres documentos es
-   `Consolidation` / `consolidated` / `Consolidated`.
-   Las otras 12 filas traen `door` vacío.
-   → En la tabla de §2 la columna **Puerta** es una *propuesta razonada*, marcada como tal;
-   la columna *(base)* conserva lo que dice la base.
-2. **El job pedía `MX_FAMILY` y no devolvió ninguna oficina de familia mexicana.**
-   `spec.doors = ["MX_FAMILY","PATIENT_CAPITAL","CONSOLIDATOR"]`, `spec.query = "hotel investment"`.
-   Lo que entró fueron REITs hoteleros de EE. UU., dos bancos, un prestamista, un fondo
-   indio y cinco ponentes de conferencia. **Cero family offices de México.**
-3. **Cinco de los 15 no encajan en ninguna puerta**: dos bancos (Amerant, Capitol
-   Federal), un prestamista de crédito inmobiliario (Ready Capital), una empresa de
-   nómina (Payroll Protect) y una OTA (Booking.com). No se les escribió mensaje: mandarles
-   el paquete quema el dominio y no produce nada.
-4. **Un dato sucio de extracción**: la fila de Amerant trae
-   `person_name = "Team Carlos Iafigliola President"`. Leído en la fuente, la persona es
-   **Carlos Iafigliola, President, CEO and Director** (desde mayo de 2026). La fila hay que
-   corregirla antes de marcarla `APPROVED`.
-5. **Braemar está en medio de un proceso de accionistas** (planilla independiente,
-   venta de Four Seasons Resort Scottsdale, separación de Ashford). Un correo comercial
-   frío en ese momento se pierde o irrita. Recomendación: no enviar a Braemar en esta ola.
+1. **El paquete anterior ya no describe esta bandeja.** Aquel documento cubría 15 filas
+   del job `8971c582`; hoy el mismo job tiene 27 `NEW` y otro job (`ddc3bc15`) aporta 4
+   más. El paquete se rehace completo.
+2. **La descripción del activo se corrigió.** Los mensajes anteriores afirmaban «hotel
+   cinco estrellas en operación, base de membresías, plaza comercial y campo de golf».
+   Eso **no aparece** en la copia aprobada de la landing (`apps/dashboard/src/app/pitch/village/page.tsx`)
+   ni es legible en el OM (`apps/dashboard/private/deals/village/om.pdf` es un PDF de
+   imagen, sin capa de texto). La descripción de este paquete usa solo lo que la landing
+   sí afirma: **activo hotelero en operación, con equipo, licencias y contratos
+   existentes, en el Pacífico mexicano, fuera de mercado e identificado solo bajo
+   confidencialidad**. Si el dueño quiere decir más, tiene que autorizarlo por escrito.
+3. **La columna `door` sigue inservible.** 30 de 31 filas la traen vacía. La única que
+   trae valor es `CUSTOS FAMILY OFFICE LLC` con `MX_FAMILY`, y es un error: su folleto ADV
+   sitúa la oficina principal en Austin, Texas. No hay ninguna oficina de familia mexicana
+   en la bandeja. La columna **Puerta** de §2 es propuesta razonada, no dato de la base.
+4. **El correo verificado más valioso del lote anterior queda fuera por regla.** Braemar
+   (`jcoe@ashfordinc.com`) es un REIT cotizado y el criterio de descarte excluye REITs
+   cotizados. Se documenta en §3 por si el dueño decide anular la regla para ese caso.
 
 ---
 
-## 2. Tabla de los 15
+## 1. Recuento
 
-Leyenda · **Puerta** = propuesta del sistema (la base sólo dice `CONSOLIDATOR` en las filas 1, 2 y 3) · **Conf.** = `nexus_prospects.confidence` · URL completa en Anexo A.
+**31 filas → 25 entidades únicas.** Hay **6 filas duplicadas**: `22C Capital` aparece en
+4 sociedades del mismo fondo, `Azuro Capital Ventures` en 2 series, `Omer Acar` en 2
+listas de ponentes y `Braemar` en 2 comunicados.
 
-| # | Empresa | Persona | Cargo | Puerta (base) | Correo | Fuente | Línea personalizada propuesta | Conf. |
-| --: | --- | --- | --- | --- | --- | --- | --- | --: |
-| 1 | TIAA Real Estate Account | **contacto genérico** | — | `CONSOLIDATOR` (⚠ falso positivo) → propuesta `PATIENT_CAPITAL` | **falta** | 8-K, 31 jul 2026 [A1] | El 8-K del 31 de julio de 2026 describe la cuenta y su mezcla con liquidez; es capital institucional, no un operador hotelero. | 55 |
-| 2 | Ready Capital Corp | **contacto genérico** | — | `CONSOLIDATOR` (⚠ falso positivo) → **fuera de las cinco** | **falta** | Suplemento 4T 2025, publicado 26 feb 2026 [A2] | Su suplemento de datos financieros del 4T 2025 describe una cartera de préstamos: prestamista, no comprador. | 55 |
-| 3 | Capitol Federal Financial, Inc. | **contacto genérico** | — | `CONSOLIDATOR` (⚠ falso positivo) → **fuera de las cinco** | **falta** | Presentación trimestral, oct 2026 [A3] | Su presentación trimestral de octubre de 2026 es de un banco de ahorro: no tiene mandato hotelero. | 55 |
-| 4 | Braemar Hotels & Resorts Inc. | Justin Coe *(contacto de prensa del comunicado)* | Chief Accounting Officer | — → propuesta `CONSOLIDATOR` | `jcoe@ashfordinc.com` | Comunicado, 26 oct 2026 [A4] | El comunicado del 26 de octubre de 2026 presenta la planilla independiente para su nueva etapa; usted firma como contacto. | 76 |
-| 5 | Amerant Bancorp Inc. | Carlos Iafigliola *(fila sucia: «Team Carlos…»)* | President, CEO and Director | — → **fuera de las cinco** | **falta** | Presentación de inversionistas, 31 ago 2026 [A5] | La presentación del 31 de agosto de 2026 lo identifica como presidente y CEO desde mayo de 2026. | 66 |
-| 6 | KEDAARA CAPITAL INVESTMENT MANAGERS LIMITED | **contacto genérico** | — | — → propuesta `PATIENT_CAPITAL` | **falta** | Form ADV, CRD 165230 [A6] | Su registro Form ADV (CRD 165230) describe un gestor de fondos cerrados con base en India; la fuente no publica persona ni correo. | 53 |
-| 7 | H.A Advisors Ltd | Hiro Abe | Managing Director | — → propuesta `BROKER` | **falta** | IHIF Asia 2026, ponentes [A7] | Aparece como Managing Director de H.A Advisors Ltd en la lista de ponentes de IHIF Asia 2026. | 35 |
-| 8 | Sunstone Hotel Investors, Inc. | **contacto genérico** | — | — → propuesta `CONSOLIDATOR` | **falta** | Presentación corporativa, dic 2026 [A8] | Su presentación corporativa de diciembre de 2026 se publicó como exhibición de un 8-K; propietario hotelero con activos en operación. | 35 |
-| 9 | Braemar Hotels & Resorts Inc. *(duplicado de 4)* | Justin Coe | Chief Accounting Officer | — → propuesta `CONSOLIDATOR` | `jcoe@ashfordinc.com` (en la fuente; la fila lo trae vacío) | Comunicado de cartera, 8 oct 2026 [A9] | El comunicado anuncia el acuerdo para vender Four Seasons Resort Scottsdale y separarse de Ashford para operar como REIT autogestionado. | 35 |
-| 10 | Service Properties Trust | Kevin Barry *(en la fuente; la fila no lo trae)* | Senior Director, Investor Relations | — → propuesta `CONSOLIDATOR` | `ir@svcreit.com` (en la fuente; **falta** en la fila) | Resultados 1T 2026, 6 may 2026 [A10] | Los resultados del primer trimestre de 2026 listan a Kevin Barry como contacto de relación con inversionistas. | 35 |
-| 11 | Accor — Raffles & Fairmont | Omer Acar | CEO, Raffles & Fairmont Hotels & Resorts | — → propuesta `CONSOLIDATOR` | **falta** | ALIS 2027, ponentes al 2 dic 2026 [A11] | En la lista de ponentes de ALIS 2027 aparece como CEO de Raffles & Fairmont, Accor. | 35 |
-| 12 | Payroll Protect | Gabriel Albarian | President | — → **fuera de las cinco** | **falta** | ALIS 2027, ponentes al 2 dic 2026 [A12] | Aparece en ALIS 2027 como presidente de Payroll Protect: empresa de nómina, sin encaje en ninguna de las cinco puertas. | 35 |
-| 13 | Starwood Capital Group | Tim Abram | Managing Director, Global Co-Head of Hotels | — → propuesta `PATIENT_CAPITAL` | **falta** | NYU IHIF 2026, ponentes [A13] | La lista de ponentes de NYU IHIF 2026 lo registra como Managing Director y Global Co-Head of Hotels de Starwood Capital Group. | 35 |
-| 14 | Accor — Raffles & Fairmont *(duplicado de 11)* | Omer Acar | Chief Executive Officer | — → propuesta `CONSOLIDATOR` | **falta** | NYU IHIF 2026, ponentes [A14] | La lista de NYU IHIF 2026 lo registra como CEO de Raffles and Fairmont, Accor. **Duplicado: un solo envío.** | 35 |
-| 15 | Booking.com | Ian Ackland | Managing Director, Americas | — → **fuera de las cinco** | **falta** | NYU IHIF 2026, ponentes [A15] | La lista de NYU IHIF 2026 lo registra como Managing Director, Americas, de Booking.com: distribución, no compra. | 35 |
+| Puerta | Entidades | Enviables hoy | Requieren paso previo |
+| --- | ---: | ---: | ---: |
+| `PATIENT_CAPITAL` | 3 | 2 | 1 |
+| `BROKER` | 1 | 1 | 0 |
+| `CONSOLIDATOR` | 1 | 0 | 1 |
+| `MX_FAMILY` | 0 | 0 | 0 |
+| `SOVEREIGN` | 0 | 0 | 0 |
+| **Total** | **5** | **3** | **2** |
 
-**Regla de la tabla:** donde dice *contacto genérico* no hay persona identificada en la
-fuente. No se inventó ninguna. Para esos casos se propone el buzón institucional del sitio
-(ver §5), nunca un nombre supuesto como «Estimado director».
+| Estado | Entidades | Filas |
+| --- | ---: | ---: |
+| **Enviables hoy** (correo verificado en fuente propia del destinatario) | **3** | 3 |
+| **Requieren un paso previo** (sin correo del destinatario) | **2** | 2 |
+| **Descartados** | **20** | 26 |
+| **Total** | **25** | **31** |
 
-**Nota sobre Braemar (filas 4 y 9):** `jcoe@ashfordinc.com` es el correo de Justin Coe en
-**Ashford Inc.**, el asesor de Braemar, no un buzón del REIT. El mismo comunicado ofrece
-`Braemar@Longacresquare.com` (Longacre Square Partners, agencia de relación con
-inversionistas). Para un primer contacto comercial, el buzón de la agencia es el vehículo
-correcto; el de un Chief Accounting Officer no.
-
-**Nota sobre SVC (fila 10):** el documento lista además correos de analistas
-(Moody's, S&P, Wells Fargo, B. Riley). **No son prospectos**: son cobertura de deuda.
-No se usan.
+Por origen, de las 31 filas: `sec` 11 · `formd` 8 · `directory` 6 · `adv` 5 · `press` 1.
+De las 25 entidades sobreviven 2 de `adv` (de 5), **3 de `directory` (de 6)** y ninguna de
+`formd` (8 filas, 4 entidades), `sec` (11 filas, 10 entidades) ni `press` (1 fila).
 
 ---
 
-## 3. Mensajes base por puerta
+## 2. Objetivos
 
-Cada mensaje va de 90 a 130 palabras (sin contar asunto, línea de baja ni firma): el
-cuerpo fijo mide entre 93 y 100, y el hecho verificado de la primera línea entre 15 y 25,
-de modo que el correo completo queda entre 108 y 125. El **primer párrafo es un hueco**: el
-operador lo sustituye por la «línea personalizada» de la tabla, que cita el hecho concreto
-ya verificado. Debajo de cada base va un ejemplo armado con un prospecto real de este lote.
+**Conf.** = `nexus_prospects.confidence`. **Puerta** = asignación propuesta por este
+análisis. La columna *Línea personalizada* es la frase que sustituye el hueco del mensaje
+base de §4; cita un hecho que está en la fuente, con fecha.
 
-Reglas de contenido aplicadas a los cinco: sin precio, sin rendimiento, sin plusvalía,
-sin fraccionado, sin fideicomiso, sin NOM-151, sin noches, sin renta, sin «invierte», sin
-«garantizado», sin «últimos lugares». Español de México en los que van en español; inglés
-en los que están en inglés.
+| # | Empresa | Persona | Cargo | Puerta | Correo | Fuente | Conf. | Estado | Línea personalizada propuesta |
+| --: | --- | --- | --- | --- | --- | --- | --: | --- | --- |
+| 1 | Custos Family Office, LLC (Austin, TX) | **Mitchell Herr** | Chief Compliance Officer | `PATIENT_CAPITAL` | `mitchell@custosfo.com` | Form ADV Parte 2A, 14 mar 2026, CRD 294025 [A1] | 57 | **Enviable hoy** | «Your Form ADV Part 2A brochure, dated 14 March 2026, publishes this address as the firm's contact for questions about Custos.» |
+| 2 | Journey Wealth Management · FSM Wealth Advisors, LLC (Cleveland, OH) | buzón de la firma | — | `PATIENT_CAPITAL` | `info@journey-wealth.com` | Form ADV Parte 2A, 30 mar 2026, CRD 298904 [A2] | 53 | **Enviable hoy** | «Your brochure, filed 30 March 2026, describes the firm as acting as its clients' family office for financial and investment affairs.» |
+| 3 | H.A Advisors Ltd (Japón) | **Hiro Abe** (阿部 博秀) | Managing Director / 代表 | `BROKER` | `hiroabe@ha-advisors.com` | IHIF Asia 2026, ponentes [A3] + página de contacto del despacho [A4] | 35 | **Enviable hoy** | «You appear as Managing Director at H.A Advisors Ltd on the IHIF Asia 2026 speaker list.» |
+| 4 | Starwood Capital Group | **Tim Abram** | Managing Director and Global Co-Heads of Hotels | `PATIENT_CAPITAL` | **falta** | NYU IHIF 2026, ponentes [A5] | 35 | Paso previo | «The NYU IHIF 2026 speaker list has you as Managing Director and Global Co-Heads of Hotels at Starwood Capital Group.» |
+| 5 | Accor — Raffles & Fairmont | **Omer Acar** | Chief Executive Officer | `CONSOLIDATOR` | **falta** | ALIS 2027, programa al 2 dic 2026 [A6] (y NYU IHIF 2026 [A5]) | 35 | Paso previo | «The ALIS 2027 programme, as of 2 December 2026, lists you as CEO of Raffles & Fairmont Hotels & Resorts at Accor.» |
 
-### 3.1 `CONSOLIDATOR` — dueños y operadores hoteleros (inglés)
+### Notas de la tabla
 
-**Asunto:** Off-market resort, Mexican Pacific — owner direct
+- **#1 Custos.** El correo pertenece al Chief Compliance Officer, que es a quien el
+  folleto señala literalmente como contacto de la firma. Es la vía correcta para entrar a
+  la firma; no es la persona que decide una compra. AUM declarado en el folleto:
+  USD 346,555,336. Cuenta mínima: USD 1,000,000. Perfil declarado: individuos de
+  patrimonio alto, empresas, fundaciones, planes de beneficio, instituciones y patrimonios.
+- **#2 Journey.** No es un family office propietario; es un asesor registrado (RIA) que
+  opera como family office externalizado para sus clientes. Se conserva porque el folleto
+  lo declara con esas palabras y porque administra asuntos de inversión de familias, no
+  porque sea un comprador con balance propio. Es el objetivo más débil de los tres.
+- **#3 H.A Advisors.** El nombre en la fuente es «Hiro Abe»; el sitio del despacho lo
+  publica en japonés como 阿部 博秀, 代表. El correo está publicado en
+  `ha-advisors.com/contact` bajo «ご相談・お問い合わせ» (consultas). El despacho es de
+  asesoría en hospitalidad con base en Japón y Asia.
+- **#4 Starwood.** El cargo se transcribe tal como lo publica la fuente, incluido el
+  plural «Co-Heads». El sitio del despacho publica un solo buzón, el de relación con
+  inversionistas (`starwoodInvestorRelations@starwood.com`, verificado); no es el buzón
+  del equipo de hoteles y no se usa como tal. Ver §6.1.
+- **#5 Accor.** Es operador de marca, no comprador: Accor opera con modelo asset-light.
+  Su utilidad es de gestión, no de compra. Aparece en dos listas de ponentes (ALIS 2027 y
+  NYU IHIF 2026): **un solo envío**, y la segunda fila queda marcada como duplicada en §3.3.
+- **Sin objetivos `MX_FAMILY` ni `SOVEREIGN`.** Los dos mensajes de §4.4 y §4.5 quedan
+  redactados y sin destinatario: la corrida no devolvió ninguna oficina de familia
+  mexicana ni ningún fondo soberano.
+
+---
+
+## 3. Descartados · 26 filas, 20 entidades (21 entradas)
+
+Una de las 21 entradas es un duplicado (fila de `Omer Acar` en NYU IHIF), por eso 21
+entradas cubren 26 filas y solo 20 entidades distintas.
+
+Criterio aplicado, en este orden: (1) la lista dura del encargo — bancos, prestamistas,
+REITs cotizados, nóminas, empresas de viajes; (2) modelo de negocio que no compra activos
+con balance propio; (3) escala o clase de activo incompatible; (4) fila corrupta o
+duplicada. Etiquetas: `[regla]` lista dura · `[perfil]` no compra · `[escala]` no alcanza
+· `[sin vía]` no hay canal de compra accesible · `[dato]` fila inválida.
+
+### 3.1 `adv` — 3 de 5 descartados
+
+| # | Entidad | Motivo (una línea) | Etiqueta |
+| --: | --- | --- | --- |
+| 1 | Troutman Wealth (Malvern, PA · CRD 301107) | Asesor de patrimonio registrado que administra cuentas de clientes; no compra activos con balance propio, y su folleto no publica correo (solo teléfono y web). | `[perfil]` |
+| 2 | Bourke Wealth Management (Santa Barbara, CA · CRD 297957) | RIA con un servicio de «family office concierge» de tipo administrativo; no asigna capital propio a inmuebles. | `[perfil]` |
+| 3 | Shenzhen Bright Private Equity Investment Management Ltd (Shenzhen · CRD 319292) | Gestor de PE en China; su registro no publica persona ni correo y no declara mandato hotelero. | `[sin vía]` |
+
+### 3.2 `formd` — 8 filas, 4 entidades
+
+| # | Entidad | Motivo (una línea) | Etiqueta |
+| --: | --- | --- | --- |
+| 4 | **22C Capital III, L.P. · III-A, L.P. · III Plus, L.P. · III-A Plus, L.P.** (4 filas, 1 entidad; Nueva York) | Fondo de private equity enfocado en software y data analytics según su propio sitio; su Form D del 4 dic 2026 es un fondo de tecnología, no de hospitalidad. *Correo publicado en su sitio: `info@22ccapital.com`.* | `[perfil]` |
+| 5 | ACP Dallas IOS LLC (Beverly Hills, CA) | Industrial outdoor storage: grupo industrial «Commercial», USD 10,000,000 en oferta con USD 2,397,000 colocados y 2 inversionistas. No es hospitalidad. | `[perfil]` |
+| 6 | 1010 Mill Creek, LLC (Jacksonville, FL) | Sindicación inmobiliaria local clasificada «Other Real Estate», USD 2,190,632 totalmente colocados entre 18 inversionistas: la escala no alcanza un hotel en operación. | `[escala]` |
+| 7 | AI Chip y AI II, series de Azuro Capital Ventures LLC (Miami Beach, 2 filas) | Micro-fondos de venture capital tecnológico: USD 211,000 y USD 410,381, cuatro inversionistas cada uno. | `[perfil]` |
+
+### 3.3 `directory` — 3 filas descartadas (2 entidades + 1 duplicado)
+
+| # | Entidad | Motivo (una línea) | Etiqueta |
+| --: | --- | --- | --- |
+| 8 | Ian Ackland — Managing Director, Americas, Booking.com | Empresa de viajes y distribución; no compra activos. | `[regla]` |
+| 9 | Gabriel Albarian — President, Payroll Protect | Empresa de nómina; sin encaje en ninguna puerta. | `[regla]` |
+| 10 | Omer Acar (fila de NYU IHIF 2026) | Duplicado del objetivo #5: un solo envío. | `[dato]` |
+
+### 3.4 `sec` — 11 filas, 10 entidades
+
+| # | Entidad | Motivo (una línea) | Etiqueta |
+| --: | --- | --- | --- |
+| 11 | Comstock Holding Companies, Inc. (Nasdaq: CHCI) | Compañía inmobiliaria cotizada de uso mixto, oficinas y residencial en el Atlántico medio, sin plataforma hotelera. *Correo verificado: `investorrelations@comstock.com`.* | `[regla]` |
+| 12 | Braemar Hotels & Resorts Inc. (NYSE: BHR) — 2 filas | REIT hotelero cotizado, excluido por regla. *Correos verificados en el comunicado del 26 oct 2026: `jcoe@ashfordinc.com` y `Braemar@Longacresquare.com`.* | `[regla]` |
+| 13 | Amerant Bancorp Inc. | Banco. Además, la fila trae `person_name` corrupto («Team Carlos Iafigliola President»); la fuente lo identifica como President, CEO and Director desde mayo de 2026. | `[regla]` `[dato]` |
+| 14 | Capitol Federal Financial, Inc. | Banco de ahorro; su presentación trimestral no contiene mandato hotelero. | `[regla]` |
+| 15 | Ready Capital Corp | Prestamista de crédito inmobiliario comercial (mREIT). | `[regla]` |
+| 16 | DiamondRock Hospitality Co (NYSE: DRH) | REIT hotelero cotizado con 34 propiedades. | `[regla]` |
+| 17 | Associated Banc-Corp | Banco. | `[regla]` |
+| 18 | Service Properties Trust (Nasdaq: SVC) | REIT cotizado de hoteles y net lease: 93 hoteles, 761 propiedades net lease. | `[regla]` |
+| 19 | Sunstone Hotel Investors, Inc. (NYSE: SHO) | REIT hotelero cotizado; su presentación de dic 2026 es material para inversionistas. | `[regla]` |
+| 20 | TIAA Real Estate Account | Cuenta separada de una aseguradora; el 8-K solo publica un teléfono de atención y no hay contacto de adquisiciones. Su canal son gestores externos para tickets individuales. | `[sin vía]` |
+
+### 3.5 `press` — 1 fila descartada
+
+| # | Entidad | Motivo (una línea) | Etiqueta |
+| --: | --- | --- | --- |
+| 21 | «Shipping Wealth» (CEOWORLD magazine, 28 sep 2026) | Fila corrupta: `person_name` = «Shipping Wealth» y `role` = «CEO» salen del titular, no de una persona. La nota trata de una participación en Nvidia de una naviera griega, no de un comprador hotelero. | `[dato]` |
+
+---
+
+## 4. Mensajes base por puerta
+
+Cada cuerpo va de **90 a 130 palabras**, contando saludo y el hecho verificado ya
+sustituido, y sin contar asunto, línea de baja ni firma. El primer párrafo es un hueco:
+lo llena la *Línea personalizada* de §2. Debajo de cada base va el ejemplo armado con un
+prospecto real de este lote.
+
+Idioma: inglés a los objetivos angloparlantes (#1 a #4: EE. UU. y Japón, cuyo trato
+profesional es en inglés) y español a `MX_FAMILY` y `SOVEREIGN`, que hoy no tienen
+destinatario.
+
+### 4.1 `CONSOLIDATOR` — dueños y operadores hoteleros (inglés)
+
+**Asunto:** Operating resort, Pacific Mexico — owner direct
 
 > Hello {name},
 >
-> {one verified fact from the source — e.g.: Your 26 October 2026 release announced the independent board slate for Braemar's next chapter as a self-managed REIT.}
+> {verified fact}
 >
-> We work with the direct owner of an operating resort on Mexico's Pacific coast: a five-star hotel in operation, an established membership base, commercial space and a golf course. The mandate is owner-direct and off-market, and we are showing it privately to a short list of hotel owners and operators before any wider process. There are no documents attached to this note; we would rather ask first whether the profile is relevant to you at all.
+> We represent the owner of a hospitality asset on Mexico's Pacific coast. It is running
+> today, with its team, licences and operating contracts already installed, so diligence
+> starts on an existing record rather than on a construction plan. The mandate is
+> owner-direct and off-market: no process is open, and nothing that identifies the asset
+> is published. No documents are attached to this note. We would rather ask first whether
+> the profile is relevant to you at all.
 >
-> Would an asset of that profile fit your 2027 acquisition review? A one-line yes or no is enough.
+> Would an asset of that profile fit your 2027 review? A one-line yes or no is enough.
 >
 > Equipo de S'Narai
 
-**Ejemplo armado (fila 4, Braemar):** *«Justin — your 26 October 2026 release announced the independent board slate for Braemar's next chapter as a self-managed REIT. We work with the direct owner of…»* (117 palabras en total)
+**Ejemplo armado (#5, Omer Acar):** *«Omer — the ALIS 2027 programme, as of 2 December
+2026, lists you as CEO of Raffles & Fairmont Hotels & Resorts at Accor. We represent the
+owner of a hospitality asset on Mexico's Pacific coast…»*
 
-### 3.2 `PATIENT_CAPITAL` — capital de largo plazo (inglés)
+### 4.2 `PATIENT_CAPITAL` — capital de largo plazo (inglés)
 
-**Asunto:** Single-asset resort, Mexican Pacific — owner direct
+**Asunto:** Single-asset hospitality asset, Pacific Mexico — owner direct
 
 > Hello {name},
 >
-> {one verified fact — e.g.: The NYU IHIF 2026 speaker list has you as Managing Director and Global Co-Head of Hotels at Starwood Capital Group.}
+> {verified fact}
 >
-> We represent the direct owner of an operating resort on Mexico's Pacific coast: a five-star hotel in operation, a membership base, commercial space and a golf course. It is offered owner-direct and off-market, and we are sharing it first with a short list of long-term institutional holders before any process is opened. No documents are attached here: if the profile is relevant, we will ask before sending anything further.
+> We represent the owner of a hospitality asset in operation on Mexico's Pacific coast.
+> The property is running today, with its team, licences and operating contracts already
+> installed; there is a record to review rather than a plan to be built. The mandate is
+> owner-direct and off-market, and we are sharing it privately with a short list of
+> long-term holders before opening anything. No documents are attached: if the profile is
+> relevant, we will ask before sending more.
 >
-> Is a single-asset position of that profile within your current mandate? A one-line yes or no is enough; a "not our segment" also closes the loop.
+> Is a single-asset position of that profile within your current mandate? A one-line yes
+> or no is enough; "not our segment" also closes the loop.
 >
 > Equipo de S'Narai
 
-**Ejemplo armado (fila 13, Tim Abram):** *«Tim — the NYU IHIF 2026 speaker list has you as Managing Director and Global Co-Head of Hotels at Starwood Capital Group. We represent the direct owner of…»*
+**Ejemplo armado (#1, Mitchell Herr):** *«Mitchell — your Form ADV Part 2A brochure, dated
+14 March 2026, publishes this address as the firm's contact for questions about Custos.
+We represent the owner of a hospitality asset in operation…»*
 
-### 3.3 `BROKER` — asesores de capital markets (inglés)
+### 4.3 `BROKER` — asesores y corredores del segmento (inglés)
 
-**Asunto:** Owner-direct resort mandate, Mexican Pacific — first look
+**Asunto:** Owner-direct hospitality mandate, Pacific Mexico — first look
 
 > Hello {name},
 >
-> {one verified fact — e.g.: You appear as Managing Director at H.A Advisors Ltd on the IHIF Asia 2026 speaker list.}
+> {verified fact}
 >
-> We hold an owner-direct mandate on an operating resort on Mexico's Pacific coast: a five-star hotel in operation, a membership base, commercial space and a golf course. Before the process opens, we are giving a small number of advisers who cover this segment a first look, so we can hear whether the profile is readable to buyers. No documents are attached; we would rather hear your read on the segment first.
+> We hold an owner-direct mandate on a hospitality asset in operation on Mexico's Pacific
+> coast: team, licences and operating contracts already installed, so diligence can start
+> on an existing record. Before anything opens, we are showing it to a small number of
+> advisers who cover this segment, to hear whether the profile reads clearly to buyers in
+> your market. Nothing is attached to this first note.
 >
-> Do you cover owner-direct resort mandates in Mexico? One line is enough; "not our segment" also helps.
+> Do you cover owner-direct hospitality mandates in Mexico? One line is enough, and "not
+> our segment" helps just as much.
 >
 > Equipo de S'Narai
 
-### 3.4 `MX_FAMILY` — oficinas de familia en México (español)
+**Ejemplo armado (#3, Hiro Abe):** *«Abe — you appear as Managing Director at H.A Advisors
+Ltd on the IHIF Asia 2026 speaker list. We hold an owner-direct mandate on a hospitality
+asset in operation…»*
 
-**Sin destinatario en este lote.** El job la pedía y no devolvió ninguna. El mensaje queda
-listo para la siguiente ola, cuando exista al menos un nombre verificado.
+### 4.4 `MX_FAMILY` — oficinas de familia en México (español)
 
-**Asunto:** Activo en operación, Pacífico mexicano — sin proceso abierto
+**Sin destinatario en este lote.** Ninguna fila de la corrida es una oficina de familia
+mexicana. El mensaje queda listo para la siguiente ola.
+
+**Asunto:** Activo hotelero en operación, Pacífico mexicano — sin proceso abierto
 
 > Estimado {nombre}:
 >
-> {hecho verificado — p. ej.: Lo ubico en la lista de ponentes de {conferencia}, donde aparece como {cargo} de {despacho}.}
+> {hecho verificado}
 >
-> Representamos directamente al propietario de un resort en operación en el Pacífico mexicano: hotel cinco estrellas operando, base de membresías, plaza comercial y campo de golf. La operación es directa con el dueño y se comparte en privado, con un grupo corto, antes de abrir cualquier proceso. La identidad y la ubicación exacta se entregan al firmar el acuerdo de confidencialidad.
+> Representamos directamente al propietario de un activo hotelero en operación en el
+> Pacífico mexicano. Opera hoy, con equipo, licencias y contratos ya instalados, de modo
+> que la revisión parte de un expediente existente y no de un plan por construir. La
+> operación es directa con el dueño y fuera de mercado: no hay proceso abierto y no se
+> publica nada que identifique el activo. La identidad y la ubicación exacta se entregan
+> al firmar el acuerdo de confidencialidad. No hay documentos adjuntos en este primer
+> mensaje.
 >
-> ¿Una ficha de una página sobre el activo entra en su revisión de este trimestre? Con un sí o un no basta.
+> ¿Una ficha de una página sobre el activo entra en su revisión de este trimestre? Con un
+> sí o un no basta.
 >
 > Equipo de S'Narai
 
-### 3.5 `SOVEREIGN` — fondos soberanos y multilaterales (español; variante EN al final)
+### 4.5 `SOVEREIGN` — fondos soberanos y multilaterales (español)
 
 **Sin destinatario en este lote.**
 
@@ -190,112 +291,115 @@ listo para la siguiente ola, cuando exista al menos un nombre verificado.
 
 > Estimado {nombre}:
 >
-> {hecho verificado — p. ej.: Su oficina aparece en el directorio público de {fuente} como responsable de {área}.}
+> {hecho verificado}
 >
-> Representamos al propietario de un resort integrado en operación en el Pacífico mexicano: hotel cinco estrellas, base de membresías, plaza comercial y campo de golf. No hay proceso abierto: compartimos el activo en privado con un grupo corto de compradores institucionales antes de decidir si se abre uno. Identidad y ubicación exacta, tras el acuerdo de confidencialidad. No hay documentos adjuntos en este primer mensaje.
+> Representamos al propietario de un activo hotelero integrado en operación en el Pacífico
+> mexicano: equipo, licencias y contratos operativos ya existentes. No hay proceso
+> abierto: compartimos el activo en privado con un grupo corto de compradores
+> institucionales antes de decidir si se abre uno. La identidad y la ubicación exacta se
+> entregan al firmar el acuerdo de confidencialidad. No hay documentos adjuntos en este
+> primer mensaje, y no se comparte ninguna cifra económica por escrito en esta etapa.
 >
-> ¿Tiene sentido una llamada de 20 minutos con su equipo de bienes raíces? Un sí o un no es suficiente.
+> ¿Tiene sentido una llamada de 20 minutos con su equipo de bienes raíces? Un sí o un no
+> es suficiente.
 >
 > Equipo de S'Narai
 
-**Variante EN (fragmento de sustitución del párrafo de oferta, para fondos del Golfo o
-multilaterales de habla inglesa):**
-*«We represent the owner of an operating integrated resort on Mexico's Pacific coast — five-star hotel, membership base, commercial space, golf course. No process is open: we are sharing it privately with a short list of institutional buyers before deciding whether to run one.»* — misma estructura, misma pregunta cerrada, misma firma.
-
 ---
 
-## 4. Reglas de envío (duras)
+## 5. Reglas de envío (duras)
 
-1. **Un mensaje por prospecto, y uno por empresa.** Braemar tiene dos filas y Omer Acar
-   tiene dos: se envía **una** vez. Si el dueño ya escribió antes a esa empresa por otro
-   canal, no se envía.
+1. **Un mensaje por prospecto y uno por empresa.** Omer Acar tiene dos filas y Braemar dos:
+   se envía una sola vez. Si el dueño ya escribió a esa empresa por otro canal, no se
+   envía.
 2. **Sin seguimiento automático.** No hay secuencia, no hay reenvío programado, no hay
    «segundo toque al día 5». Si no hay respuesta en 10 días hábiles, se cierra y se anota.
-   Un solo mensaje y silencio es la regla.
+   Un mensaje y silencio.
 3. **Baja visible.** Al final de cada correo, una línea:
    *«Si no desea recibir más mensajes de nuestra parte, responda "baja" y no volvemos a
-   escribir.»* Quien pide baja pasa a `REJECTED` en `nexus_prospects` el mismo día, con
-   motivo `baja solicitada`. Esa marca es definitiva.
-4. **Nada de adjuntos en el primer correo.** Ni PDF, ni OM, ni teaser, ni tarjeta. Texto
-   plano. Si piden el documento, se envía después, con enlace propio y bajo confidencialidad.
-5. **Nada de enlaces de radar en el primer correo.** El link `/l/{code}` es de la Onda 1 y
-   identifica al destinatario; se reserva para quien ya contestó.
+   escribir.»* En inglés: *«If you would rather not hear from us again, reply "baja" and we
+   will not write again.»* Quien pide baja pasa a `REJECTED` en `nexus_prospects` el mismo
+   día, con motivo `baja solicitada`. Esa marca es definitiva.
+4. **Sin adjuntos en el primer correo.** Ni PDF, ni OM, ni teaser, ni tarjeta. Texto plano.
+   Si piden el documento, se envía después, con enlace propio y bajo confidencialidad.
+5. **Sin enlaces de radar en el primer correo.** El link `/l/{code}` identifica al
+   destinatario; se reserva para quien ya contestó. Hoy hay 25 links creados en
+   `nexus_outreach_links`, ninguno asignado a estas filas.
 6. **Envío manual, desde el correo del dueño.** No se usa la cuenta transaccional del
    sistema (`EMAIL-PROGRAMA-NARAI.md` es otra cosa: es el programa de la lista propia).
-7. **Horario y volumen.** 09:00–14:00 CDMX, máximo 8 correos por día, y nunca dos de la
-   misma puerta seguidos el mismo día.
-8. **Idioma.** Inglés a los 8 objetivos de este lote (todos angloparlantes: EE. UU., India,
-   Asia y los directivos de Accor y Starwood); español a las oficinas de familia mexicanas y
-   a los fondos soberanos, que todavía no tienen destinatario.
+7. **Volumen y horario.** 09:00–14:00 CDMX, máximo 5 correos por día, nunca dos de la
+   misma puerta seguidos. Con 3 enviables, esto es una sola tanda.
+8. **Un solo envío por dominio.** Custos y Journey son dominios distintos; H.A Advisors
+   también. No hay colisión.
 
 ### Qué NO prometer (lista cerrada)
 
-- **Nada de dinero.** Ni precio, ni rango, ni «valor esperado», ni rendimiento, ni
-  plusvalía, ni proyección de ocupación, ni tarifa promedio, ni noches vendidas.
-- **Nada de estructura legal.** Ni fideicomiso, ni fracción, ni NOM-151, ni «listo para
-  escriturar», ni régimen de propiedad que no esté confirmado en el expediente.
+- **Nada de cifras.** Ni importe, ni rango, ni retorno esperado, ni revalorización, ni
+  proyección de ocupación, ni tarifa promedio.
+- **Nada de estructura jurídica.** Ni figura de propiedad, ni instrumento de
+  fraccionamiento, ni sellado de tiempo, ni «listo para escriturar». Nada que no esté
+  confirmado en el expediente firmado por el dueño.
 - **Nada de plazo.** No se promete fecha de cierre, ni que el activo siga disponible en
   una fecha, ni exclusividad a nadie.
-- **Nada de terceros.** No se afirma que hay otros interesados, que hay un banco
-  involucrado, ni que un tercero ya aprobó algo.
-- **Nada de certeza sobre el activo.** Si un dato no está en el expediente firmado por el
-  dueño, no se dice. Se dice «se entrega bajo confidencialidad» y se detiene ahí.
-- **Nada de presión.** Sin «últimos lugares», sin escasez inventada, sin «respuesta
-  urgente».
+- **Nada de terceros.** No se afirma que hay otros interesados, ni que hay un banco
+  involucrado, ni que alguien ya aprobó algo.
+- **Nada de certeza sobre el activo.** Si un dato no está en la landing aprobada o en el
+  expediente firmado, no se dice. Se dice «se entrega bajo confidencialidad» y se detiene
+  ahí. Esto incluye categoría de estrellas, número de habitaciones, marcas, membresías y
+  campos de golf: **nada de eso está verificado hoy.**
+- **Nada de presión.** Sin escasez inventada, sin urgencia, sin recordatorio de que «queda
+  poco».
 - **Nada de engaño sobre el origen del contacto.** Si preguntan de dónde salió el correo,
-  la respuesta es la verdad: la lista de ponentes de la conferencia o el comunicado de la
-  empresa. Está en la columna *Fuente* de la tabla.
+  la respuesta es la verdad, y está en la columna *Fuente* de §2: el folleto ADV público,
+  la página de contacto del despacho o la lista de ponentes de la conferencia.
 
 ---
 
-## 5. Qué falta
+## 6. Qué falta
 
-### 5.1 Correos: 11 objetivos únicos sin dirección
+### 6.1 Objetivos sin correo del destinatario (2)
 
-| # | Objetivo | Qué falta | Dónde se busca (ruta concreta) |
+| # | Objetivo | Qué falta | Vía concreta |
 | --: | --- | --- | --- |
-| 1 | TIAA Real Estate Account | Correo y persona | El 8-K sólo da teléfono (800-842-2252) y `TIAA.org`. Ruta: página institucional de TIAA, sección de relación con inversionistas; si no hay buzón público, formulario del sitio. |
-| 2 | Ready Capital Corp | Correo y persona | Página de Investor Relations de la empresa; su `DEF 14A` suele publicar el buzón de IR. |
-| 3 | Capitol Federal Financial | Correo y persona | Sección Investor Relations de `cffc.com`; el `DEF 14A` lista el contacto. |
-| 5 | Amerant Bancorp | Correo | Investor Relations de `amerantbank.com`; el `DEF 14A` de 2026 trae el buzón. |
-| 6 | Kedaara Capital | Correo y persona | **SEC ADV**: `adviserinfo.sec.gov/firm/summary/165230` da dirección y teléfono, no correo. El correo se busca en el sitio del despacho o vía el formulario de contacto. |
-| 7 | H.A Advisors (Hiro Abe) | Correo | Sitio del despacho o LinkedIn; la página de ponentes de IHIF Asia no publica correo. |
-| 8 | Sunstone Hotel Investors | Correo y persona | Investor Relations de `sunstonehotels.com`; `DEF 14A` de 2026. |
-| 11 / 14 | Omer Acar (Accor) | Correo | No hay correo público de un CEO de marca. Ruta: prensa/IR de Accor o un intermediario. **Recomendación: no enviar correo frío a un CEO de marca en la primera ola.** |
-| 12 | Payroll Protect (Gabriel Albarian) | Correo | Sitio de la empresa. **Recomendación: no enviar** (fuera de las cinco puertas). |
-| 13 | Tim Abram (Starwood Capital) | Correo | `starwoodcapital.com` (contacto) y **SEC ADV** de Starwood Capital Group; el ADV da teléfono, el correo se busca en el sitio. |
-| 15 | Ian Ackland (Booking.com) | Correo | LinkedIn corporativo. **Recomendación: no enviar** (distribución, no compra). |
+| 4 | Tim Abram — Starwood Capital Group | Correo del equipo de hoteles | `starwoodcapital.com` publica **solo** `starwoodInvestorRelations@starwood.com`, que es relación con inversionistas y no adquisiciones: no se usa. Ruta correcta y ya probada en este lote: el **Form ADV Parte 2A de Starwood Capital Group Management, L.L.C.** (CRD **110148**, número SEC 801-56403, estado ACTIVE) en `adviserinfo.sec.gov/firm/summary/110148` → folleto Parte 2A, que es donde Custos publicó su buzón. Si el folleto no trae correo, el prospecto se queda en `NEW`. |
+| 5 | Omer Acar — Accor (Raffles & Fairmont) | Correo del destinatario | No existe buzón público de un CEO de marca. La vía sería prensa o relación con inversionistas corporativos de Accor, que enruta a otra persona. **Recomendación: no enviar en frío.** Es operador de marca, no comprador; el mensaje de §4.1 solo tiene sentido si se busca gestión, y para eso el interlocutor es desarrollo, no el CEO. |
 
-**Dónde NO buscar:** comprar listas, scrapear LinkedIn, adivinar patrones
-(`nombre@empresa.com`) y mandar a un buzón supuesto. Un rebote quema el dominio y el
-contacto. Si el buzón no es verificable, el prospecto queda en `NEW` con la nota
-«sin correo: buscar en la fuente».
+### 6.2 Dónde NO buscar
 
-### 5.2 Personas: 5 objetivos sin nombre
+Comprar listas, raspar LinkedIn, adivinar patrones (`nombre@empresa.com`) y mandar a un
+buzón supuesto. Un rebote quema el dominio y el contacto. Si el buzón no es verificable en
+una fuente propia del destinatario, el prospecto se queda en `NEW` con la nota «sin
+correo: buscar en la fuente».
 
-1, 2, 3, 6 y 8 no tienen persona identificada. Se marcan como **contacto genérico** y se
-propone el buzón institucional del sitio (`ir@…`), nunca un nombre supuesto. Si el sitio no
-publica buzón, el prospecto no entra a la ola.
-
-### 5.3 Deuda de datos en la bandeja (antes de aprobar)
+### 6.3 Deuda de datos que hay que corregir en la base antes de aprobar
 
 | Problema | Filas | Acción |
 | --- | --- | --- |
-| `door` asignada por falso positivo (`consolidated`) | 1, 2, 3 | Reclasificar; no confiar en `door` para segmentar |
-| `person_name` sucio (`Team Carlos Iafigliola President`) | 5 | Corregir a `Carlos Iafigliola` |
-| Duplicados por URL distinta | 4/9 (Braemar), 11/14 (Omer Acar) | Enviar una sola vez; el dedupe por dominio no los unió |
-| `email` vacío aunque la fuente lo trae | 9, 10 | Escribir `jcoe@ashfordinc.com` e `ir@svcreit.com` tras verificar |
-| Confianza 35 (umbral mínimo del job) | 7, 8, 9, 10, 11, 12, 13, 14, 15 | Son insumos de investigación, no compradores calificados |
-| Cero `MX_FAMILY` pese a que el job la pedía | — | Ampliar `targetUrls` a directorios de family offices MX; la corrida actual no los alcanza |
+| `door` vacía en 30 de 31 filas | todas menos Custos | No segmentar por `door`; usar §2 de este documento |
+| `door = MX_FAMILY` incorrecta (Austin, TX) | Custos | Corregir a `PATIENT_CAPITAL` |
+| `person_name` corrupto (`Team Carlos Iafigliola President`) | Amerant | Corregir a `Carlos Iafigliola` si se reactiva |
+| `person_name` corrupto (`Shipping Wealth`) | fila `press` | Descartar la fila; no hay persona |
+| Duplicados por URL distinta | Omer Acar (2), Braemar (2) | El dedupe por dominio no los unió; enviar una sola vez |
+| `email` vacío aunque las fuentes lo publican | Custos, Journey, Hiro Abe | Escribir los tres correos de §2 tras verificar |
+| `confidence` 35 en los 6 ponentes de conferencia | 6 filas | Son insumos de investigación, no compradores calificados |
+| Cero `MX_FAMILY` pese a que el pod la pide | — | Ampliar `targetUrls` a directorios de family offices MX; esta corrida no los alcanza |
 
-### 5.4 Lo que este paquete no resuelve
+### 6.4 Lo que este paquete no resuelve
 
-- No hay ninguna prueba de que estos 13 sean compradores del activo. Son propietarios
-  hoteleros, un par de asesores y varios ponentes de conferencia.
-- No hay OM, teaser ni ficha del activo en este documento. Si el dueño quiere enviar algo
-  más que texto, primero hay que decidir qué se comparte y bajo qué confidencialidad.
-- No hay enlace de radar asignado a estos 13. Si se quiere medir apertura, hay que crear
-  los links (`/l/{code}`) antes de enviar.
+- **No hay prueba de que ninguno de los 5 sea comprador del activo.** Tres son asesores
+  (dos family offices externalizados y un despacho de hospitalidad), uno es un fondo de
+  hoteles y uno es un operador de marca. Ninguno ha visto el activo.
+- **El activo no tiene ficha textual verificable.** El OM es un PDF de imagen de 9 MB sin
+  capa de texto; la única descripción citable es la copia de la landing. Si se quiere
+  mandar algo más que texto, primero hay que decidir qué se comparte y bajo qué
+  confidencialidad.
+- **No hay enlace de radar asignado a estos 5.** Si se quiere medir apertura, hay que
+  crear los links antes de enviar.
+- **El criterio de descarte tiene un costo medible:** excluye los cuatro REIT hoteleros
+  cotizados (Braemar, DiamondRock, SVC, Sunstone) que, por perfil de activo, eran los
+  destinatarios más cercanos de toda la bandeja. Si el dueño quiere anular la regla para
+  alguno, el correo verificado de Braemar está documentado en §3.4 y el de SVC
+  (`ir@svcreit.com`) aparece en su suplemento del 1T 2026.
 
 ---
 
@@ -303,40 +407,82 @@ publica buzón, el prospecto no entra a la ola.
 
 | Ref | URL |
 | --- | --- |
-| A1 | https://www.sec.gov/Archives/edgar/data/946155/000094615526000088/tiaareaq2a02.htm |
-| A2 | https://www.sec.gov/Archives/edgar/data/1527590/000162828026012348/readycapital-supplementa.htm |
-| A3 | https://www.sec.gov/Archives/edgar/data/1490906/000149090626000036/cffnirdeck0926.htm |
-| A4 | https://www.sec.gov/Archives/edgar/data/1574085/000110465926118592/tm2628258d1_ex99-1.htm |
-| A5 | https://www.sec.gov/Archives/edgar/data/1734342/000162828026059818/exhibit991-8xk.htm |
-| A6 | https://adviserinfo.sec.gov/firm/summary/165230 |
-| A7 | https://www.ihifasia.com/ihifasiacom/speakers |
-| A8 | https://www.sec.gov/Archives/edgar/data/1295810/000129581026000011/sho-ex99_1.htm |
-| A9 | https://www.sec.gov/Archives/edgar/data/1574085/000157408526000151/ex991portfolioupdatepressr.htm |
-| A10 | https://www.sec.gov/Archives/edgar/data/945394/000094539426000030/svc_033126xexhibitx992.htm |
-| A11 | https://www.alisconference.com/program |
-| A12 | https://www.alisconference.com/program |
-| A13 | https://www.ihifamericas.com/ihifamericascom/nyu-ihif-speakers |
-| A14 | https://www.ihifamericas.com/ihifamericascom/nyu-ihif-speakers |
-| A15 | https://www.ihifamericas.com/ihifamericascom/nyu-ihif-speakers |
+| A1 | https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1040661 (Form ADV Parte 2A, Custos Family Office, 14 mar 2026) |
+| A2 | https://files.adviserinfo.sec.gov/IAPD/Content/Common/crd_iapd_Brochure.aspx?BRCHR_VRSN_ID=1031757 (Form ADV Parte 2A, Journey Wealth Management, 30 mar 2026) |
+| A3 | https://www.ihifasia.com/ihifasiacom/speakers |
+| A4 | https://ha-advisors.com/contact |
+| A5 | https://www.ihifamericas.com/ihifamericascom/nyu-ihif-speakers |
+| A6 | https://www.alisconference.com/program |
+| A7 | https://adviserinfo.sec.gov/firm/summary/294025 |
+| A8 | https://adviserinfo.sec.gov/firm/summary/298904 |
+| A9 | https://adviserinfo.sec.gov/firm/summary/301107 |
+| A10 | https://adviserinfo.sec.gov/firm/summary/297957 |
+| A11 | https://adviserinfo.sec.gov/firm/summary/319292 |
+| A12 | https://www.sec.gov/Archives/edgar/data/2167586/000216758626000001/primary_doc.xml (22C Capital III) |
+| A13 | https://www.sec.gov/Archives/edgar/data/2167588/000216758826000001/primary_doc.xml (22C Capital III-A Plus) |
+| A14 | https://www.sec.gov/Archives/edgar/data/2167590/000216759026000001/primary_doc.xml (22C Capital III-A) |
+| A15 | https://www.sec.gov/Archives/edgar/data/2167587/000216758726000001/primary_doc.xml (22C Capital III Plus) |
+| A16 | https://www.22ccapital.com/ |
+| A17 | https://www.sec.gov/Archives/edgar/data/2165941/000216594126000001/primary_doc.xml (ACP Dallas IOS) |
+| A18 | https://www.sec.gov/Archives/edgar/data/2045935/000123994426000093/primary_doc.xml (1010 Mill Creek) |
+| A19 | https://www.sec.gov/Archives/edgar/data/2163843/000216384326000001/primary_doc.xml (AI Chip) |
+| A20 | https://www.sec.gov/Archives/edgar/data/2163845/000216384526000001/primary_doc.xml (AI II) |
+| A21 | https://www.sec.gov/Archives/edgar/data/1299969/000162828026056508/q226chciinvestorpresenta.htm (Comstock, 2T 2026) |
+| A22 | https://www.sec.gov/Archives/edgar/data/1574085/000110465926118592/tm2628258d1_ex99-1.htm (Braemar, 26 oct 2026) |
+| A23 | https://www.sec.gov/Archives/edgar/data/1574085/000157408526000151/ex991portfolioupdatepressr.htm (Braemar, 8 oct 2026) |
+| A24 | https://www.sec.gov/Archives/edgar/data/1734342/000162828026059818/exhibit991-8xk.htm (Amerant) |
+| A25 | https://www.sec.gov/Archives/edgar/data/1490906/000149090626000036/cffnirdeck0926.htm (Capitol Federal) |
+| A26 | https://www.sec.gov/Archives/edgar/data/1527590/000162828026012348/readycapital-supplementa.htm (Ready Capital) |
+| A27 | https://www.sec.gov/Archives/edgar/data/1298946/000129894626000041/september2026finalinvest.htm (DiamondRock) |
+| A28 | https://www.sec.gov/Archives/edgar/data/7789/000000778926000257/asb3q2026earningspresent.htm (Associated Banc-Corp) |
+| A29 | https://www.sec.gov/Archives/edgar/data/945394/000094539426000030/svc_033126xexhibitx992.htm (Service Properties Trust, 1T 2026) |
+| A30 | https://www.sec.gov/Archives/edgar/data/1295810/000129581026000011/sho-ex99_1.htm (Sunstone, dic 2026) |
+| A31 | https://www.sec.gov/Archives/edgar/data/946155/000094615526000088/tiaareaq2a02.htm (TIAA Real Estate Account, 2T 2026) |
 
 ---
 
-## Anexo B · Evidencia de este documento
+## Anexo B · Evidencia
 
 | Afirmación | Evidencia | Sello | Estado |
 | --- | --- | --- | --- |
-| 15 filas `NEW` en el job | `select count(*) … group by status` → `15\|NEW` | [INSPECCIÓN] | Verificado 10 dic 2026 |
-| Sólo 1 fila con correo | misma consulta, columna `email` | [INSPECCIÓN] | Verificado |
-| `door` sólo en 3 filas | misma consulta, columna `door` | [INSPECCIÓN] | Verificado |
-| Falso positivo `CONSOLIDATOR` | las tres URL contienen sólo `Consolidation`/`consolidated`/`Consolidated` casando `/consolidat/i` | [INSPECCIÓN] | Verificado |
-| Justin Coe / `jcoe@ashfordinc.com` | cuerpo del comunicado A4 y A9: «Contact: Justin Coe Chief Accounting Officer» | [INSPECCIÓN] | Verificado |
-| Kevin Barry / `ir@svcreit.com` | cuerpo de A10, bloque *Investor Relations Contact* | [INSPECCIÓN] | Verificado |
-| Carlos Iafigliola, President, CEO and Director | A5: «appointed President, CEO and Director in May 2026» | [INSPECCIÓN] | Verificado |
-| Cargos y empresas de los 5 ponentes | A7, A11, A13: tarjetas de ponente con nombre, cargo y empresa | [INSPECCIÓN] | Verificado |
-| Los mensajes no se enviaron | este documento no ejecuta código ni correo | [NUEVO] | Nada enviado |
-| Correos de los 11 restantes | no localizados | — | **UNKNOWN** |
+| 31 filas `NEW` | `select source_type, count(*) … group by 1` → `sec 11 · formd 8 · directory 6 · adv 5 · press 1` | [INSPECCIÓN] | Verificado 10 dic 2026 |
+| 25 entidades únicas en 31 filas | 6 filas duplicadas: `22C Capital` ×3, `Azuro` ×1, `Omer Acar` ×1, `Braemar` ×1 | [INSPECCIÓN] | Verificado |
+| `door` solo en 1 fila | misma consulta, columna `door` → `MX_FAMILY` en Custos; vacía en las otras 30 | [INSPECCIÓN] | Verificado |
+| Custos es de Austin, no de México | `adviserinfo.sec.gov` firm 294025 → `officeAddress {city: AUSTIN, state: TX}` | [INSPECCIÓN] | Verificado |
+| `mitchell@custosfo.com` | folleto ADV 2A de Custos: «contact our Chief Compliance Officer, Mitchell Herr, at 303-578-7024 or mitchell@custosfo.com» | [INSPECCIÓN] | Verificado |
+| Custos: Mitchell Herr es el CCO | mismo folleto, sección de cambios materiales | [INSPECCIÓN] | Verificado |
+| Custos: AUM USD 346,555,336 | mismo folleto, Item 4 | [INSPECCIÓN] | Verificado |
+| `info@journey-wealth.com` | folleto ADV 2A de Journey: «contact the Firm by telephone at (216) 468-1333 or by email at info@journey-wealth.com» | [INSPECCIÓN] | Verificado |
+| Journey actúa como family office de sus clientes | mismo folleto, sección Bill Paying: «Journey functions as our clients' family office» | [INSPECCIÓN] | Verificado |
+| Troutman y Bourke no tienen correo en su ADV | `pdftotext` de FSM 1031740 y 1008818: cero direcciones; solo teléfono y web | [INSPECCIÓN] | Verificado |
+| Hiro Abe = Managing Director, H.A Advisors Ltd | IHIF Asia 2026, lista de ponentes | [INSPECCIÓN] | Verificado |
+| `hiroabe@ha-advisors.com` | `ha-advisors.com/contact`: `mailto:hiroabe@ha-advisors.com` bajo «ご相談・お問い合わせ», tel. +852 9560 1234 | [INSPECCIÓN] | Verificado |
+| Tim Abram = MD and Global Co-Heads of Hotels, Starwood | NYU IHIF 2026, tarjeta de ponente | [INSPECCIÓN] | Verificado |
+| Omer Acar = CEO Raffles & Fairmont, Accor | ALIS 2027, «Speakers as of December 2, 2026» | [INSPECCIÓN] | Verificado |
+| 22C Capital es de software y data analytics | `22ccapital.com`: «companies operating at the intersection of technology enablement and data analytics adoption» | [INSPECCIÓN] | Verificado |
+| 22C: `info@22ccapital.com` | mismo sitio, bloque «Contact Us» | [INSPECCIÓN] | Verificado |
+| ACP Dallas IOS: USD 10M oferta, USD 2,397,000 colocados, 2 inversionistas | Form D, `offeringSalesAmounts` e `investors` | [INSPECCIÓN] | Verificado |
+| 1010 Mill Creek: USD 2,190,632, 18 inversionistas, «Other Real Estate» | Form D | [INSPECCIÓN] | Verificado |
+| Azuro: USD 211,000 y USD 410,381, 4 inversionistas, Venture Capital Fund | Form D de AI Chip y AI II | [INSPECCIÓN] | Verificado |
+| Comstock: uso mixto y oficinas, sin hoteles | presentación 2T 2026: «Mixed-Use, Transit-Oriented»; línea de negocio en oficinas, residencial y gestión de estacionamientos | [INSPECCIÓN] | Verificado |
+| Braemar: `jcoe@ashfordinc.com` y `Braemar@Longacresquare.com` | comunicado del 26 oct 2026, bloque de contacto | [INSPECCIÓN] | Verificado |
+| SVC: 93 hoteles + 761 propiedades net lease | suplemento 1T 2026, «Portfolio Composition» | [INSPECCIÓN] | Verificado |
+| Sunstone: presentación de dic 2026 | `sho-ex99_1.htm`, «COMPANY PRESENTATION December 2026» | [INSPECCIÓN] | Verificado |
+| TIAA: sin contacto de adquisiciones en el 8-K | `tiaareaq2a02.htm`: cero direcciones de correo | [INSPECCIÓN] | Verificado |
+| Fila `press` corrupta | `person_name` = «Shipping Wealth», `role` = «CEO»; el titular es sobre Nvidia y una naviera griega | [INSPECCIÓN] | Verificado |
+| Los dominios de los 3 correos reciben correo | `dig MX`: `custosfo.com` → o365; `journey-wealth.com` → ppe-hosted; `ha-advisors.com` → google | [INSPECCIÓN] | Verificado (MX, no buzón) |
+| Los 5 cuerpos de mensaje: 90–130 palabras | conteo por script sobre los bloques de §4, con el hecho sustituido | [NUEVO] | Verificado |
+| Los 5 cuerpos no contienen ningún término prohibido | grep de los 11 términos sobre los bloques de §4 | [NUEVO] | Verificado |
+| Ningún mensaje se envió | este documento no ejecuta correo; no hay llamada a proveedor | [NUEVO] | Nada enviado |
+| El correo de Tim Abram y de Omer Acar | no localizados en fuente propia del destinatario | — | **UNKNOWN** |
+| Que alguno de los 5 compre el activo | sin evidencia; no hay respuesta ni contacto previo | — | **UNKNOWN** |
 
-**Clasificación de la entrega:** documento de contenido y evidencia =
-`IMPLEMENTED + WIRED` (existe como archivo, sin código que ejecutar).
-La recolección de los 11 correos y la corrección de las filas anotadas en §5.3 =
-`SPECIFICATION ONLY`.
+**Clasificación de la entrega**
+
+| Elemento | Clase |
+| --- | --- |
+| Este documento (selección, descarte y mensajes) | `IMPLEMENTED + WIRED` (existe como archivo; no hay código que ejecutar) |
+| Los 3 correos verificados | `IMPLEMENTED + WIRED` (fuente propia del destinatario, MX válido) |
+| Los 2 objetivos sin correo | `BLOCKED` hasta el paso de §6.1 |
+| Corregir `door` y limpiar las filas de §6.3 | `SPECIFICATION ONLY` |
+| Descripción del activo más allá de la landing | `BLOCKED` (falta autorización escrita del dueño) |
