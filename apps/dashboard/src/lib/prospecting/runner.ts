@@ -5,9 +5,8 @@ import { collectFromSource, sourcesInOrder } from "./sources";
 import { dedupeKey, extractCandidate, llmAvailable, normalizeForMatch } from "./extract";
 import { recordRun } from "./health";
 import { getJob, jobSpec, nextRunFor } from "./repo";
+import { asSchedule, matchesRelevanceTerms, relevanceTerms } from "./spec";
 import type { JobSpec, RawCandidate, RunSummary, SourceResult } from "./types";
-import { asSchedule } from "./spec";
-
 /**
  * Runner del módulo de prospección.
  *
@@ -33,6 +32,15 @@ function excludedByRules(candidate: RawCandidate, spec: JobSpec): string | null 
   const haystack = normalizeForMatch(`${candidate.sourceTitle ?? ""} ${candidate.text ?? ""}`);
   for (const keyword of spec.rules.excludeKeywords) {
     if (keyword && matchesWord(haystack, keyword)) return `palabra excluida: ${keyword}`;
+  }
+  // Relevancia declarada por el job para esta fuente. El colector puede
+  // aplicarla antes (para no gastar su cupo) pero la garantía vive aquí.
+  const terms = relevanceTerms(spec, candidate.sourceType);
+  if (terms.length > 0) {
+    const context = `${candidate.sourceTitle ?? ""} ${candidate.company ?? ""} ${candidate.text ?? ""}`;
+    if (!matchesRelevanceTerms(context, terms)) {
+      return `sin relevancia para ${candidate.sourceType}`;
+    }
   }
   for (const domain of spec.rules.excludeDomains) {
     if (!domain) continue;

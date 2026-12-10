@@ -20,6 +20,7 @@ export const SOURCE_TYPES = [
   "press",
   "corporate",
   "sec",
+  "formd",
   "adv",
   "directory",
   "search",
@@ -28,6 +29,24 @@ export type SourceType = (typeof SOURCE_TYPES)[number];
 
 export const SCHEDULES = ["MANUAL", "HOURLY", "DAILY", "WEEKLY"] as const;
 export type Schedule = (typeof SCHEDULES)[number];
+
+/**
+ * Términos canónicos de patrimonio familiar y capital privado.
+ *
+ * No se aplican solos: se copian al `spec` del job (`rules.sourceRelevance`) cuando
+ * el operador quiere que un registro regulatorio masivo (Form ADV, Form D) deje
+ * pasar sólo lo que encaja con el mandato. Así el criterio es auditable en el job
+ * y el colector sigue sin decidir relevancia de negocio.
+ */
+export const FAMILY_CAPITAL_TERMS = [
+  "family office",
+  "family wealth",
+  "private capital",
+  "private equity",
+  "wealth management",
+  "multi-family",
+  "endowment",
+] as const;
 
 export const JOB_STATUSES = ["QUEUED", "RUNNING", "DONE", "FAILED", "PAUSED"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
@@ -47,6 +66,18 @@ export interface ProspectRules {
   excludeDomains: string[];
   /** Palabras que descalifican un candidato (p. ej. "becario"). */
   excludeKeywords: string[];
+  /**
+   * Términos de relevancia **por fuente**, declarados en el job.
+   *
+   * Un candidato de esa fuente debe contener al menos uno de los términos en su
+   * nombre o en su texto; si no, se descarta. Sirve para que un registro
+   * regulatorio masivo (Form ADV, Form D) no llene la bandeja con bancos,
+   * prestamistas o nóminas: la lista de lo que sí es patrimonio familiar o
+   * capital privado la decide el operador en el job, no el colector.
+   *
+   * Ejemplo: `{ adv: ["family office", "family wealth", "private capital"] }`.
+   */
+  sourceRelevance: Partial<Record<SourceType, string[]>>;
 }
 
 /** Job normalizado. Es el contrato que consume el runner. */
@@ -68,6 +99,7 @@ export const DEFAULT_RULES: ProspectRules = {
   requireEmail: false,
   excludeDomains: ["linkedin.com", "facebook.com", "instagram.com", "twitter.com", "x.com"],
   excludeKeywords: [],
+  sourceRelevance: {},
 };
 
 export const DEFAULT_SPEC: JobSpec = {

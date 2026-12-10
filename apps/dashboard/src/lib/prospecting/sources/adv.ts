@@ -1,5 +1,6 @@
 import { gunzipSync } from "node:zlib";
 import { politeFetch } from "../http";
+import { matchesRelevanceTerms, relevanceTerms } from "../spec";
 import type { JobSpec, RawCandidate, SourceResult } from "../types";
 
 /**
@@ -376,6 +377,15 @@ function toCandidate(fields: AdvFields): RawCandidate {
 // ─── recolector ───────────────────────────────────────────────────────────────
 
 function relevanceFilter(spec: JobSpec): ((rawRow: string) => boolean) | null {
+  // El job puede declarar los términos de relevancia para `adv`
+  // (`rules.sourceRelevance.adv`). Si existen, mandan: así un registro masivo de
+  // asesores no consume el cupo con bancos, prestamistas o nóminas, y el criterio
+  // queda auditable en el job, no escondido en el colector.
+  const scoped = relevanceTerms(spec, "adv");
+  if (scoped.length > 0) {
+    return (rawRow: string) => matchesRelevanceTerms(rawRow, scoped);
+  }
+
   const queryTokens = spec.query
     .toLowerCase()
     .split(/[^a-z0-9áéíóúñ]+/i)

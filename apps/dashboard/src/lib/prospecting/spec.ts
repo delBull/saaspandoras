@@ -83,7 +83,20 @@ function normalizeRules(value: unknown): ProspectRules {
       d.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0] ?? d,
     ),
     excludeKeywords: asStringList(raw.excludeKeywords, 30, 60),
+    sourceRelevance: asSourceRelevance(raw.sourceRelevance),
   };
+}
+
+/** `{ adv: ["family office", …] }` saneado: sólo fuentes conocidas y frases. */
+function asSourceRelevance(value: unknown): Partial<Record<SourceType, string[]>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Partial<Record<SourceType, string[]>> = {};
+  for (const [key, terms] of Object.entries(value as Record<string, unknown>)) {
+    if (!(SOURCE_TYPES as readonly string[]).includes(key)) continue;
+    const parsed = asStringList(terms, 20, 80);
+    if (parsed.length > 0) out[key as SourceType] = parsed;
+  }
+  return out;
 }
 
 /**
@@ -132,5 +145,51 @@ export function describeSpec(spec: JobSpec): string[] {
       spec.rules.requireEmail ? " · sólo con correo" : ""
     }`,
   );
+  const scoped = Object.entries(spec.rules.sourceRelevance ?? {});
+  for (const [source, terms] of scoped) {
+    if (terms.length) notes.push(`Relevancia en ${source}: ${terms.join(" · ")}`);
+  }
   return notes;
+}
+
+// ─── relevancia por fuente ───────────────────────────────────────────────────
+
+/**
+ * Términos de relevancia que el job declara para una fuente.
+ *
+ * La lista vive en el `spec` del job (jsonb), no en el colector: el operador
+ * decide qué es un prospecto relevante y el colector sólo obedece.
+ */
+export function relevanceTerms(spec: JobSpec, source: SourceType): string[] {
+  const terms = spec.rules.sourceRelevance?.[source];
+  if (!Array.isArray(terms)) return [];
+  return terms.map((term) => term.trim()).filter((term) => term.length > 1);
+}
+
+function normalizeForRelevance(value: string): string {
+  return ` ${value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")} `;
+}
+
+/**
+ * `true` si el texto contiene alguno de los términos como **frase completa**
+ * (palabras enteras, sin importar acentos, mayúsculas ni puntuación).
+ *
+ * Deliberadamente no se usa la raíz suelta: «capital» dentro de «capitalización»
+ * no es una señal. Se admite el plural del último término («family offices»),
+ * porque así es como se llaman las firmas en el feed. Con lista vacía no se
+ * filtra nada.
+ */
+export function matchesRelevanceTerms(text: string, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const haystack = normalizeForRelevance(text);
+  return terms.some((term) => {
+    const needle = normalizeForRelevance(term).trim();
+    if (!needle) return false;
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^| )${escaped}(?:s|es)?(?= |$)`).test(haystack);
+  });
 }

@@ -77,7 +77,10 @@ interface PodOption {
 const SOURCE_LABEL: Record<string, string> = {
   press: "Prensa",
   corporate: "Webs objetivo",
-  sec: "EDGAR (SEC)",
+  sec: "EDGAR (SEC) · 8-K",
+  formd: "Form D (SEC)",
+  adv: "Form ADV (SEC)",
+  directory: "Directorios",
   search: "Búsqueda web",
 };
 

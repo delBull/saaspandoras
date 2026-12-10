@@ -154,6 +154,7 @@ export function deterministicSpec(text: string): TextToSpecResult {
       requireEmail,
       excludeDomains: DEFAULT_RULES.excludeDomains,
       excludeKeywords: [],
+      sourceRelevance: DEFAULT_RULES.sourceRelevance,
     },
     maxItemsPerSource: 8,
   });

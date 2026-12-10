@@ -2,6 +2,7 @@ import type { JobSpec, SourceResult, SourceType } from "../types";
 import { collectAdv } from "./adv";
 import { collectCorporate } from "./corporate";
 import { collectDirectory } from "./directory";
+import { collectFormD } from "./formd";
 import { collectPress } from "./news";
 import { collectSearch } from "./search";
 import { collectSec } from "./sec";
@@ -9,6 +10,7 @@ import { collectSec } from "./sec";
 export { collectAdv } from "./adv";
 export { collectCorporate } from "./corporate";
 export { collectDirectory } from "./directory";
+export { collectFormD, parseDailyFormIndex, targetStates } from "./formd";
 export { collectPress } from "./news";
 export { collectSearch, searchConfigured } from "./search";
 export { collectSec } from "./sec";
@@ -23,6 +25,7 @@ const COLLECTORS: Record<SourceType, (spec: JobSpec, limit: number) => Promise<S
   adv: collectAdv,
   corporate: collectCorporate,
   directory: collectDirectory,
+  formd: collectFormD,
   press: collectPress,
   sec: collectSec,
   search: collectSearch,
@@ -34,8 +37,20 @@ const COLLECTORS: Record<SourceType, (spec: JobSpec, limit: number) => Promise<S
  * Primero lo que el operador señaló explícitamente (`directory`: sus URLs
  * objetivo son la señal más fuerte de que hay personas ahí) y después los
  * feeds masivos, que aportan volumen pero compiten por el mismo presupuesto.
+ *
+ * `formd` va antes que `sec`: el aviso de oferta privada señala fondos que
+ * acaban de abrir capital, mientras que EDGAR full-text devuelve la compañía
+ * que ya cotiza. Y va después de `adv`, que es más barato (una sola descarga).
  */
-const PRIORITY: SourceType[] = ["corporate", "directory", "adv", "sec", "press", "search"];
+const PRIORITY: SourceType[] = [
+  "corporate",
+  "directory",
+  "adv",
+  "formd",
+  "sec",
+  "press",
+  "search",
+];
 
 export async function collectFromSource(
   source: SourceType,

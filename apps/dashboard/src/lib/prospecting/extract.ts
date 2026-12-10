@@ -48,12 +48,51 @@ const PERSON_ROLE_RE = new RegExp(
   "g",
 );
 
+/**
+ * Puertas inferidas del texto, con dos reglas duras:
+ *
+ *  1. **Palabra completa**: nunca la raíz suelta. `consolidat` marcaba
+ *     CONSOLIDATOR a cualquier estado financiero que dijera «consolidated»
+ *     (TIAA, Ready Capital, Capitol Federal): eso es contabilidad, no una
+ *     estrategia de consolidación hotelera.
+ *  2. **Contexto de negocio**: la palabra debe ir acompañada del objeto del
+ *     negocio (`hotel consolidator`, `consolidation of hotels`, `roll-up`…).
+ *
+ * El orden importa: gana la primera puerta que tenga evidencia. Por eso lo más
+ * específico (patrimonio familiar) va antes que lo genérico (asesor).
+ */
 const DOOR_HINTS: Array<{ door: Door; re: RegExp }> = [
-  { door: "MX_FAMILY", re: /family office|oficina de familia|patrimonio familiar/i },
-  { door: "PATIENT_CAPITAL", re: /patient capital|capital paciente|fondo cerrado|endowment|pension/i },
-  { door: "CONSOLIDATOR", re: /consolidat|roll-?up|holding hotelero|grupo hotelero/i },
-  { door: "BROKER", re: /broker|corredur|intermediari|advisor|asesor de inversi/i },
-  { door: "SOVEREIGN", re: /sovereign|fondo soberano|wealth fund|multilateral/i },
+  { door: "MX_FAMILY", re: /\bfamily offices?\b|\boficinas? de familia\b|\bpatrimonio familiar\b/i },
+  {
+    door: "PATIENT_CAPITAL",
+    re: /\bpatient capital\b|\bcapital paciente\b|\bfondos? cerrados?\b|\bendowments?\b|\bpensions?\b|\bpension funds?\b/i,
+  },
+  {
+    door: "CONSOLIDATOR",
+    re: new RegExp(
+      [
+        // El sustantivo del negocio, en singular o plural.
+        "\\b(?:hotel|hospitality) consolidators?\\b",
+        "\\bconsolidators?\\b",
+        "\\bhotel consolidation\\b",
+        // La acción de consolidar exige el objeto: hoteles, resorts, hospitalidad.
+        "\\bconsolidation of (?:hotels?|hoteliers?|resorts?|hospitality|hotel (?:assets?|portfolios?|platforms?))\\b",
+        "\\bconsolidat(?:e|es|ed|ing) (?:hotels?|hoteliers?|resorts?|hospitality)\\b",
+        // En español, el grupo que compra y agrupa hoteles.
+        "\\bholding hotelero\\b",
+        "\\bgrupo hotelero\\b",
+        // «roll-up» en minúsculas: el nombre propio Roll-Up no es evidencia.
+        "\\broll-?ups?\\b",
+      ].join("|"),
+      "i",
+    ),
+  },
+  {
+    // `advisor` a secas marcaba BROKER a cualquier mención de «tax advisor».
+    door: "BROKER",
+    re: /\bbrokers?\b|\bbrokerage\b|\bcorredur(?:ia|ía|as?)\b|\bintermediari[oa]s?\b|\basesor(?:es)? de inversi|\b(?:investment|private equity|capital|hotel|hotels|hospitality|real estate|debt|acquisition)s? advisors?\b/i,
+  },
+  { door: "SOVEREIGN", re: /\bsovereign\b|\bfondos? soberanos?\b|\bwealth funds?\b|\bmultilateral\b/i },
 ];
 
 export function normalizeForMatch(value: string): string {
@@ -95,7 +134,7 @@ function pickEmail(emails: string[], candidate: RawCandidate): string | null {
   return sameDomain ?? emails[0] ?? null;
 }
 
-function inferDoor(text: string, allowed: Door[]): Door | null {
+export function inferDoor(text: string, allowed: Door[]): Door | null {
   for (const hint of DOOR_HINTS) {
     if (!hint.re.test(text)) continue;
     if (allowed.length === 0 || allowed.includes(hint.door)) return hint.door;
@@ -227,6 +266,7 @@ async function llmExtract(input: {
 const BASE_SCORE: Record<SourceType, number> = {
   corporate: 45,
   adv: 42,
+  formd: 41,
   sec: 40,
   directory: 35,
   press: 28,
