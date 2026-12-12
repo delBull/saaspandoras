@@ -10,11 +10,10 @@ import { headers } from 'next/headers';
 import { getAuth } from '@saasfly/auth-sdk';
 import { WebhookService } from '@/lib/integrations/webhook-service';
 import { integrationClients } from '@saasfly/db/schema';
+import { resolvePlatformProject, type ProjectRef } from '@/lib/marketing/platform-project';
 
 // ⚠️ EXPLICITAMENTE USAR Node.js RUNTIME para APIs que usan PostgreSQL
 export const runtime = "nodejs";
-
-const GENESIS_PROJECT_ID = 1;
 
 export async function POST(request: NextRequest) {
   const isProd = process.env.NODE_ENV === 'production';
@@ -39,6 +38,27 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Proyecto de plataforma resuelto por slug (el solicitud es de la plataforma,
+    // no de un tenant). Si no existe, se falla antes de crear nada.
+    let platformProject: ProjectRef | null;
+    try {
+      platformProject = await resolvePlatformProject();
+    } catch (resolveErr: any) {
+      console.error('💥 PLATFORM_PROJECT_UNAVAILABLE:', resolveErr?.message);
+      return NextResponse.json(
+        { message: 'No se pudo resolver el proyecto de plataforma', error: 'PLATFORM_PROJECT_UNAVAILABLE' },
+        { status: 500 }
+      );
+    }
+    if (!platformProject) {
+      console.error('💥 PLATFORM_PROJECT_NOT_RESOLVED: falta el proyecto de plataforma (projects.slug)');
+      return NextResponse.json(
+        { message: 'Proyecto de plataforma no configurado', error: 'PLATFORM_PROJECT_NOT_RESOLVED' },
+        { status: 500 }
+      );
+    }
+    const platformProjectId = platformProject.id;
 
     // 1. Generar slug base y fallback
     const baseSlug = body.title
@@ -186,36 +206,41 @@ export async function POST(request: NextRequest) {
     // 6. GROWTH OS INTEGRATION (NEW) — Ejecutar en background tras la respuesta
     if (body.applicantEmail) {
       after(async () => {
+        const applicantEmail = body.applicantEmail.toLowerCase().trim();
         try {
-          console.log(`🚀 [utility-application] Syncing to Growth OS for ${body.applicantEmail}`);
-          
+          console.log(`🚀 [utility-application] Syncing to Growth OS for ${applicantEmail} (project=${platformProject.slug})`);
+
           // 1. Resolve Identity
           let identity = await db.query.marketingIdentities.findFirst({
-              where: eq(marketingIdentities.email, body.applicantEmail.toLowerCase().trim())
+              where: eq(marketingIdentities.email, applicantEmail)
           });
 
           if (!identity) {
               const [newIdentity] = await db.insert(marketingIdentities).values({
-                  email: body.applicantEmail.toLowerCase().trim(),
+                  email: applicantEmail,
                   walletAddress: body.applicantWalletAddress || null,
                   metadata: { source: 'utility_application' }
               }).returning();
               identity = newIdentity;
           }
 
-          // 2. Resolve Lead for Project 1 (Genesis)
+          if (!identity) {
+              throw new Error('IDENTITY_NOT_RESOLVED');
+          }
+
+          // 2. Resolve Lead for the platform project
           let lead = await db.query.marketingLeads.findFirst({
               where: and(
-                  eq(marketingLeads.projectId, GENESIS_PROJECT_ID),
-                  eq(marketingLeads.identityId, identity!.id)
+                  eq(marketingLeads.projectId, platformProjectId),
+                  eq(marketingLeads.identityId, identity.id)
               )
           });
 
           if (!lead) {
               const [newLead] = await db.insert(marketingLeads).values({
-                  projectId: GENESIS_PROJECT_ID,
-                  identityId: identity!.id,
-                  email: body.applicantEmail.toLowerCase().trim(),
+                  projectId: platformProjectId,
+                  identityId: identity.id,
+                  email: applicantEmail,
                   walletAddress: body.applicantWalletAddress || null,
                   name: body.applicantName || null,
                   scope: 'b2b',
@@ -228,20 +253,23 @@ export async function POST(request: NextRequest) {
                       application_id: newProject.id
                   }
               }).returning();
+              if (!newLead) {
+                  throw new Error('LEAD_NOT_PERSISTED');
+              }
               lead = newLead;
               await recordMissingLeadSource(db, {
-                  leadId: newLead?.id,
+                  leadId: newLead.id,
                   source: body.source,
-                  projectId: GENESIS_PROJECT_ID,
+                  projectId: platformProjectId,
                   origin: 'utility_application',
               });
           }
 
           // 3. Fire LEAD_CAPTURED Event (This triggers the B2B Welcome Flow)
           await processGrowthEvent('LEAD_CAPTURED', {
-              id: lead!.id,
-              email: body.applicantEmail.toLowerCase().trim(),
-              projectId: GENESIS_PROJECT_ID,
+              id: lead.id,
+              email: applicantEmail,
+              projectId: platformProjectId,
               intent: 'explore',
               metadata: {
                   projectName: body.title,
@@ -250,9 +278,17 @@ export async function POST(request: NextRequest) {
               }
           });
 
-          console.log(`✅ [utility-application] Growth OS Event Processed for ${body.applicantEmail}`);
-        } catch (growthErr) {
-          console.error("❌ [utility-application] Growth OS Integration failed (non-blocking):", growthErr);
+          console.log(`✅ [utility-application] Growth OS Event Processed for ${applicantEmail}`);
+        } catch (growthErr: any) {
+          // Background: no hay respuesta que devolver, pero el fallo se registra con
+          // código propio. El aviso al equipo de la postulación (`notifyNewApplication`)
+          // sigue saliendo más abajo; esto es el lead, no el aviso.
+          console.error(
+            `❌ [utility-application] GROWTH_SYNC_FAILED para ${applicantEmail} (project=${platformProject.slug}):`,
+            growthErr?.message || growthErr,
+          );
+          if (growthErr?.code) console.error(`   Code: ${growthErr.code}`);
+          if (growthErr?.detail) console.error(`   Detail: ${growthErr.detail}`);
         }
       });
     }

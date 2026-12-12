@@ -24,12 +24,25 @@ export interface LeadCapturedNoticeInput {
    * segundo mensaje al mismo equipo. Default: `true` (comportamiento histórico).
    */
   notifyChannelWebhook?: boolean;
+  /**
+   * Webhook propio del proyecto (`projects.discord_webhook_url`).
+   *
+   * Es el canal que el equipo del proyecto ya lee, así que **gana** sobre el
+   * canal genérico del tenant: se publica en él y no se manda un segundo mensaje
+   * al canal `leads`. Sigue siendo un solo aviso por lead.
+   */
+  projectWebhookUrl?: string | null;
+  /** Página/URL desde la que llegó el lead. Viaja en el aviso para dar contexto. */
+  origin?: string | null;
 }
 
 export function buildLeadNotice(input: LeadCapturedNoticeInput) {
   const base = (process.env.NEXT_PUBLIC_APP_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
   const who = (input.name || 'Sin nombre').slice(0, 120);
   const origin = input.source ? ` · origen \`${input.source}\`` : '';
+  const originField = input.origin?.trim()
+    ? [{ name: 'Origen', value: String(input.origin).slice(0, 300), inline: false }]
+    : [];
 
   return {
     link: `/portal/${encodeURIComponent(input.canonicalOrgId)}/crm`,
@@ -50,6 +63,7 @@ export function buildLeadNotice(input: LeadCapturedNoticeInput) {
           fields: [
             { name: 'Organización', value: input.canonicalOrgId, inline: true },
             { name: 'Interés', value: input.interest || 'no indicado', inline: true },
+            ...originField,
             { name: 'Lead', value: `\`${input.leadId}\``, inline: false },
           ],
           footer: { text: 'Aviso del tenant. El seguimiento se hace en el portal.' },
@@ -83,6 +97,13 @@ export async function notifyLeadCaptured(input: LeadCapturedNoticeInput): Promis
 
   // Mismo criterio que las aprobaciones: si ya estaba avisado, no se repite.
   if (!inApp) return { inApp: false, webhook: 'SKIPPED' };
+
+  // Un solo canal por lead: el webhook propio del proyecto gana; sin él se usa el
+  // canal `leads` del tenant. El aviso in-app de arriba es el registro.
+  const projectWebhook = input.projectWebhookUrl?.trim();
+  if (projectWebhook) {
+    return { inApp, webhook: await postWebhook(projectWebhook, notice.embed) };
+  }
 
   if (input.notifyChannelWebhook === false) return { inApp, webhook: 'SKIPPED' };
 

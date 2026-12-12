@@ -103,4 +103,29 @@ describe('Aviso de lead capturado', () => {
     expect(result.webhook).toBe('SKIPPED');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('con webhook propio del proyecto publica ahí y no consulta el canal genérico', async () => {
+    insertReturning.mockResolvedValueOnce([{ id: 'ntf_4' }]);
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204 });
+
+    const result = await notifyLeadCaptured({
+      canonicalOrgId: 'snarai',
+      leadId: 'lead-4',
+      name: 'Ana',
+      source: 'capture_page',
+      origin: 'https://snarai.aztecaz.xyz/portal',
+      projectWebhookUrl: 'https://discord.com/api/webhooks/1441/project',
+    });
+
+    expect(result).toEqual({ inApp: true, webhook: 'SENT' });
+    // Un solo mensaje: al webhook del proyecto, no al canal del tenant.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/1441/project');
+    // El canal del tenant ni siquiera se resuelve (no hay segunda consulta).
+    expect(selectLimit).not.toHaveBeenCalled();
+
+    // El aviso lleva el origen real del lead.
+    const body = String((fetchMock.mock.calls[0]![1] as { body: string }).body);
+    expect(body).toContain('snarai.aztecaz.xyz');
+  });
 });

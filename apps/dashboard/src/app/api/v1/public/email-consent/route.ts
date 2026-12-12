@@ -26,12 +26,22 @@ export const dynamic = "force-dynamic";
  *    información, se reactiva con fecha nueva (es un consentimiento nuevo);
  *  - nunca devuelve si el correo ya existía: no se filtra la lista.
  *
+ * Consentimiento **también** es lead (ADR: un consentimiento crea lead): se
+ * inserta en `marketing_leads` del proyecto del tenant (`projects.slug` =
+ * organización del body). La deduplicación la garantiza el índice único
+ * `marketing_leads_project_email_idx (project_id, email)`, así que un segundo
+ * consentimiento no duplica. Si la organización no tiene proyecto se responde
+ * `lead: 'NO_PROJECT'` y el consentimiento **no** falla: el correo no se pierde,
+ * simplemente no hay proyecto al que atribuirlo (y se registra en consola).
+ *
  * Atribución: `gclid`/`utm_*` llegan en la cookie httpOnly que escribe el
  * middleware. `email_consents` no tiene columnas para ellos y no se inventan, así
  * que se guardan como evento `type = 'ATTRIBUTION'` en `marketing_lead_events`,
- * que exige `lead_id`: sólo se puede registrar si ya existe un lead con ese
- * correo en el proyecto. Si no existe, se responde `attribution: 'NO_LEAD'` y se
- * deja rastro en consola; no se fabrica un lead para poder medir.
+ * que exige `lead_id`. Desde que el consentimiento crea lead, ese ancla existe
+ * para las capturas nuevas; un consentimiento cuyo correo ya era lead reutiliza
+ * la fila existente. Si por lo que sea no hay lead (sin proyecto o fallo de
+ * inserción), se responde `attribution: 'NO_LEAD'` y se deja rastro en consola:
+ * no se fabrica nada para poder medir.
  */
 
 let client: ReturnType<typeof postgres> | null = null;
@@ -48,6 +58,13 @@ function sql() {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 type AttributionOutcome = "NONE" | "RECORDED" | "DUPLICATE" | "NO_LEAD" | "ERROR";
+
+/**
+ * Resultado del lead. `REGISTERED` cubre alta y reintento: el endpoint no
+ * revela si el correo ya era lead (esa lista no se filtra).
+ */
+type LeadOutcome = "REGISTERED" | "NO_PROJECT" | "ERROR";
+
 
 let ready: Promise<unknown> | null = null;
 async function ensureConsentSchema() {
@@ -113,6 +130,22 @@ export async function POST(request: NextRequest) {
             source = excluded.source
     `;
 
+    // Un consentimiento crea lead en el proyecto del tenant. Un fallo aquí no
+    // revierte el consentimiento ya escrito, pero se reporta: nunca se finge.
+    let leadOutcome: LeadOutcome = "ERROR";
+    try {
+      leadOutcome = await registerConsentLead(db, {
+        org,
+        email,
+        source,
+        origin: request.headers.get("referer"),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "error";
+      console.error(`[email-consent] LEAD_FAILED (${org}): ${message}`);
+      leadOutcome = "ERROR";
+    }
+
     let attributionOutcome: AttributionOutcome = "NONE";
     if (!isAttributionEmpty(attribution)) {
       try {
@@ -134,12 +167,80 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, attribution: attributionOutcome });
+    return NextResponse.json({ ok: true, attribution: attributionOutcome, lead: leadOutcome });
   } catch (error) {
     const message = error instanceof Error ? error.message : "error";
     console.error("[email-consent]", message);
     return NextResponse.json({ ok: false, error: "SERVER_ERROR" }, { status: 500 });
   }
+}
+
+/**
+ * Inserta el lead del consentimiento en el proyecto del tenant y avisa al equipo.
+ *
+ * - `source` del lead: `telegram` si la captura vino del bot del tenant,
+ *   `capture` en cualquier otro caso (web). El valor exacto recibido se guarda en
+ *   `metadata.source_detail` para no perder el matiz.
+ * - Idempotencia: `on conflict (project_id, email) do nothing`, respaldado por el
+ *   índice único real. Un segundo consentimiento no duplica ni repite el aviso.
+ * - Sin proyecto no hay lead: se dice (`NO_PROJECT`) y se registra.
+ */
+async function registerConsentLead(
+  db: ReturnType<typeof postgres>,
+  input: { org: string; email: string; source: string; origin: string | null },
+): Promise<LeadOutcome> {
+  const [project] = await db<Array<{ id: number }>>`
+    select id from projects where slug = ${input.org} limit 1
+  `;
+
+  if (!project) {
+    console.error(
+      `[email-consent] NO_PROJECT (org=${input.org}): el consentimiento se guardó, el lead no`,
+    );
+    return "NO_PROJECT";
+  }
+
+  const leadSource = input.source.toLowerCase().startsWith("telegram") ? "telegram" : "capture";
+
+  const inserted = await db<Array<{ id: string }>>`
+    insert into marketing_leads (project_id, email, source, consent, metadata)
+    values (
+      ${project.id},
+      ${input.email},
+      ${leadSource},
+      true,
+      ${db.json({
+        source_detail: input.source,
+        source_api: "/api/v1/public/email-consent",
+      })}
+    )
+    on conflict (project_id, email) do nothing
+    returning id
+  `;
+
+  if (!inserted.length) {
+    // Ya era lead de ese proyecto: no se duplica ni se vuelve a avisar.
+    return "REGISTERED";
+  }
+
+  // Import perezoso: hermes-core es pesado y esta ruta la llama el formulario
+  // público; no debe cargarlo cuando no hay lead nuevo.
+  const { notifyLeadCreated } = await import("@/lib/marketing/lead-notification");
+  const notice = await notifyLeadCreated({
+    projectId: project.id,
+    leadId: inserted[0]!.id,
+    email: input.email,
+    origin: input.origin,
+    sourceDetail: input.source,
+  });
+
+  if (notice.outcome !== "SENT") {
+    console.warn(
+      `[email-consent] aviso del lead ${inserted[0]!.id} en ${notice.orgSlug ?? input.org}: ${notice.outcome}`,
+    );
+  }
+
+  return "REGISTERED";
 }
 
 /**

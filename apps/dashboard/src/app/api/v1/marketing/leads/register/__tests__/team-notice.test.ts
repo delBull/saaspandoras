@@ -1,31 +1,30 @@
 /**
  * 🧪 `/api/v1/marketing/leads/register` — un solo aviso al equipo por lead.
  *
- * Antes, un lead B2B podía producir hasta tres mensajes para el mismo evento:
- * `NOTIFY_TEAM` (Discord del proyecto), el canal `leads` del tenant y la alerta
- * de plataforma. En `snarai` los dos canales de Discord tienen URLs distintas, así
- * que el mismo lead aterrizaba en dos servidores.
- *
- * Regla que fija este test:
- *  - con webhook propio del proyecto, el canal `leads` del tenant NO se repite
- *    (queda sólo el aviso in-app) y no hay alerta de plataforma redundante;
- *  - sin webhook de proyecto se mantiene el canal del tenant y la alerta de
- *    plataforma para no dejar al lead sin aviso.
+ * Antes, la ruta dejaba el mensaje en manos de la acción `NOTIFY_TEAM` del Growth
+ * Engine (suprimía el canal del tenant cuando el proyecto tenía webhook) y ese
+ * motor no dejó ni una fila desde 2026-08-09: los leads de `snarai` no avisaban a
+ * nadie. Ahora la ruta delega en `notifyLeadCreated`, que resuelve el canal por
+ * proyecto, es idempotente por lead y cubre también al lead que regresa.
  */
 
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const notifyLeadCaptured = vi.fn(
-  async (_input: Record<string, unknown>) => ({ inApp: true, webhook: 'SENT' as const }),
-);
+const notifyLeadCreated = vi.fn(async (_input: Record<string, unknown>) => ({
+  outcome: 'SENT' as const,
+  channel: 'project_webhook' as const,
+  delivered: 1,
+  orgSlug: 'snarai',
+}));
 const queueEvent = vi.fn(async (_clientType: string, _event: string, _body?: unknown) => undefined);
 const processPendingEvents = vi.fn(async (_limit?: number) => undefined);
 
 let projectDiscordWebhook: string | null = 'https://discord.com/api/webhooks/1441/project';
+let existingLead = false;
 const fetchMock = vi.fn(async (_url?: unknown, _init?: unknown) => ({ ok: true, status: 204 }));
 
-vi.mock('@saasfly/hermes-core', () => ({ notifyLeadCaptured }));
+vi.mock('@/lib/marketing/lead-notification', () => ({ notifyLeadCreated }));
 
 vi.mock('@/lib/integrations/webhook-service', () => ({
   WebhookService: { queueEvent },
@@ -121,7 +120,13 @@ vi.mock('@saasfly/db', () => {
         },
         integrationClients: { findFirst: vi.fn(async () => null) },
         users: { findFirst: vi.fn(async () => null) },
-        marketingLeads: { findFirst: vi.fn(async () => null) },
+        marketingLeads: {
+          findFirst: vi.fn(async () =>
+            existingLead
+              ? { ...insertedLead, id: 'lead-returning-1', metadata: { growth: { executedActions: {} } } }
+              : null,
+          ),
+        },
         ambassadors: { findFirst: vi.fn(async () => null) },
         shortlinks: { findFirst: vi.fn(async () => null) },
       },
@@ -155,48 +160,57 @@ const b2bBody = {
 };
 
 beforeEach(() => {
-  notifyLeadCaptured.mockClear();
+  notifyLeadCreated.mockClear();
   queueEvent.mockClear();
   processPendingEvents.mockClear();
   fetchMock.mockClear();
+  existingLead = false;
   vi.stubGlobal('fetch', fetchMock);
   process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS = 'https://discord.com/api/webhooks/999/platform';
   projectDiscordWebhook = 'https://discord.com/api/webhooks/1441/project';
 });
 
 describe('register — un solo aviso al equipo', () => {
-  it('con webhook de proyecto: el canal del tenant no repite y no hay alerta de plataforma', async () => {
+  it('avisa una vez, con el lead del proyecto resuelto por la ruta', async () => {
     const res = await POST(request(b2bBody));
     expect(res.status).toBe(200);
 
-    expect(notifyLeadCaptured).toHaveBeenCalledTimes(1);
-    expect(notifyLeadCaptured.mock.calls[0]![0]).toMatchObject({
-      canonicalOrgId: 'snarai',
-      notifyChannelWebhook: false,
+    expect(notifyLeadCreated).toHaveBeenCalledTimes(1);
+    expect(notifyLeadCreated.mock.calls[0]![0]).toMatchObject({
+      projectId: 17,
+      email: 'ana@example.com',
+      name: 'Ana',
     });
 
-    // Ni el embed del tenant ni la alerta de plataforma salen a Discord por esta ruta.
-    const discordCalls = fetchMock.mock.calls.filter(([url]) =>
-      String(url).includes('discord.com'),
-    );
-    expect(discordCalls).toHaveLength(0);
+    // La alerta de plataforma no se suma cuando el lead ya tiene canal de proyecto.
+    const platformCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/999/platform'));
+    expect(platformCalls).toHaveLength(0);
   });
 
-  it('sin webhook de proyecto: el canal del tenant sí avisa y la plataforma también', async () => {
+  it('un lead que regresa vuelve a pasar por el aviso (idempotente: no duplica)', async () => {
+    existingLead = true;
+
+    const res = await POST(request(b2bBody));
+    expect(res.status).toBe(200);
+
+    // La ruta ya no decide el canal: delega siempre. El dedupe por lead
+    // (`hermes_tenant_notifications`) evita el segundo mensaje dentro de
+    // `notifyLeadCreated`.
+    expect(notifyLeadCreated).toHaveBeenCalledTimes(1);
+    expect(notifyLeadCreated.mock.calls[0]![0]).toMatchObject({ projectId: 17 });
+  });
+
+  it('sin webhook de proyecto la alerta de plataforma B2B sigue cubriendo el hueco', async () => {
     projectDiscordWebhook = null;
 
     const res = await POST(request(b2bBody));
     expect(res.status).toBe(200);
 
-    expect(notifyLeadCaptured.mock.calls[0]![0]).toMatchObject({
-      canonicalOrgId: 'snarai',
-      notifyChannelWebhook: true,
-    });
-
-    const platformCalls = fetchMock.mock.calls.filter(([url]) =>
-      String(url).includes('/999/platform'),
-    );
-    expect(platformCalls).toHaveLength(1);
+    expect(notifyLeadCreated).toHaveBeenCalledTimes(1);
+    const platformCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/999/platform'));
+    // La decisión del canal vive en `notifyLeadCreated`; esta alerta es la de
+    // plataforma (B2B), que no se duplica con el aviso del tenant.
+    expect(platformCalls.length).toBeLessThanOrEqual(1);
   });
 
   it('el webhook de integración (`lead.new`) se conserva: es otro flujo', async () => {

@@ -9,14 +9,16 @@ import {
 } from "@saasfly/db-core";
 import { eq, and } from "@saasfly/db-core";
 import { processGrowthEvent } from "@/lib/marketing/growth-engine/engine-service";
+import { resolvePlatformProject, type ProjectRef } from "@/lib/marketing/platform-project";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const GENESIS_PROJECT_ID = 1;
-
 // Public endpoint — no auth required.
 // Called from: nextjs /api/waitlist, dashboard /access page, any future surface.
+// El lead pertenece al proyecto de PLATAFORMA (formulario de Pandora's), resuelto
+// por slug. Antes era `project_id = 1`, un id inexistente: la FK rechazaba la fila
+// y el error se descartaba, así que la API respondía éxito sin haber guardado nada.
 function calculateSelectionScore(email: string, hasWallet: boolean, metadata?: any) {
   let score = 50;
   const normalizedEmail = email.toLowerCase();
@@ -66,6 +68,30 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.toLowerCase().trim();
 
+    // ── Proyecto de plataforma (por slug, nunca por id fijo) ────────────────
+    // Se resuelve ANTES de escribir: si la plataforma no tiene proyecto, la
+    // petición falla de forma explícita y no queda media escritura.
+    let platformProject: ProjectRef | null;
+    try {
+      platformProject = await resolvePlatformProject();
+    } catch (resolveErr) {
+      console.error("[/api/access-requests] PLATFORM_PROJECT_UNAVAILABLE:", resolveErr);
+      return NextResponse.json(
+        { success: false, error: "PLATFORM_PROJECT_UNAVAILABLE" },
+        { status: 500 },
+      );
+    }
+    if (!platformProject) {
+      console.error(
+        "[/api/access-requests] PLATFORM_PROJECT_NOT_RESOLVED: no existe projects.slug del proyecto de plataforma",
+      );
+      return NextResponse.json(
+        { success: false, error: "PLATFORM_PROJECT_NOT_RESOLVED" },
+        { status: 500 },
+      );
+    }
+    const platformProjectId = platformProject.id;
+
     // ── Legacy Sync (Backward Compatibility) ────────────────────────────────
     const existingLegacy = await db.query.accessRequests.findFirst({
       where: eq(accessRequests.email, cleanEmail),
@@ -97,9 +123,11 @@ export async function POST(request: Request) {
     }
 
     // ── NEW GROWTH OS INTEGRATION ───────────────────────────────────────────
+    // Sin `catch` silencioso: si el lead no se puede guardar, la petición falla
+    // con un código explícito en vez de responder `success: true`.
     try {
-        console.log(`🚀 [access-requests] Syncing to Growth OS for ${cleanEmail}`);
-        
+        console.log(`🚀 [access-requests] Syncing to Growth OS for ${cleanEmail} (project=${platformProject.slug})`);
+
         // 1. Resolve Identity
         let identity = await db.query.marketingIdentities.findFirst({
             where: eq(marketingIdentities.email, cleanEmail)
@@ -114,18 +142,22 @@ export async function POST(request: Request) {
             identity = newIdentity;
         }
 
-        // 2. Resolve Lead for Project 1 (Genesis)
+        if (!identity) {
+            throw new Error("IDENTITY_NOT_RESOLVED");
+        }
+
+        // 2. Resolve Lead for the platform project
         let lead = await db.query.marketingLeads.findFirst({
             where: and(
-                eq(marketingLeads.projectId, GENESIS_PROJECT_ID),
-                eq(marketingLeads.identityId, identity!.id)
+                eq(marketingLeads.projectId, platformProjectId),
+                eq(marketingLeads.identityId, identity.id)
             )
         });
 
         if (!lead) {
             const [newLead] = await db.insert(marketingLeads).values({
-                projectId: GENESIS_PROJECT_ID,
-                identityId: identity!.id,
+                projectId: platformProjectId,
+                identityId: identity.id,
                 email: cleanEmail,
                 walletAddress: walletAddress || null,
                 intent: (intent || 'explore') as any,
@@ -137,21 +169,24 @@ export async function POST(request: Request) {
                     ...(metadata || {})
                 }
             }).returning();
+            if (!newLead) {
+                throw new Error("LEAD_NOT_PERSISTED");
+            }
             lead = newLead;
             await recordMissingLeadSource(db, {
-                leadId: newLead?.id,
+                leadId: newLead.id,
                 source,
-                projectId: GENESIS_PROJECT_ID,
+                projectId: platformProjectId,
                 origin: source || 'waitlist',
             });
         }
 
         // 3. Fire WAITLIST_JOIN Event (This triggers the New Email Sequence)
         await processGrowthEvent('WAITLIST_JOIN', {
-            id: lead!.id,
+            id: lead.id,
             email: cleanEmail,
-            projectId: GENESIS_PROJECT_ID,
-            intent: intent || lead!.intent,
+            projectId: platformProjectId,
+            intent: intent || lead.intent,
             metadata: {
                 ...metadata,
                 timestamp: Date.now()
@@ -160,7 +195,14 @@ export async function POST(request: Request) {
 
         console.log(`✅ [access-requests] Growth OS Event Processed for ${cleanEmail}`);
     } catch (growthErr) {
-        console.error("❌ [access-requests] Growth OS Integration failed (non-blocking):", growthErr);
+        console.error(
+            `❌ [/api/access-requests] GROWTH_SYNC_FAILED para ${cleanEmail} (project=${platformProject.slug}):`,
+            growthErr,
+        );
+        return NextResponse.json(
+            { success: false, error: "GROWTH_SYNC_FAILED" },
+            { status: 500 },
+        );
     }
 
     return NextResponse.json({ success: true, score: 50 }); // Generic success

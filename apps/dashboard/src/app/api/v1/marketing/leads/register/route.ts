@@ -625,27 +625,32 @@ export async function POST(req: NextRequest) {
         console.error("[Webhook] Background FastPath failed (non-critical):", e.message);
       });
 
-      // 🧲 Aviso del lead al TENANT (in-app + su canal si lo configuró).
-      // No usa webhooks globales: si el tenant no tiene canal, sólo queda in-app.
+      // 🧲 Aviso del lead: **uno solo**, con el canal resuelto por proyecto.
       //
-      // Un solo aviso al equipo por lead: `NOTIFY_TEAM` (Growth Engine) ya envió
-      // al canal del proyecto, así que el canal `leads` del tenant NO se repite
-      // cuando el proyecto tiene su propio webhook — era el caso de `snarai`, con
-      // dos Discords distintos para el mismo lead. Sin webhook de proyecto el
-      // canal del tenant sigue siendo el único aviso y se mantiene.
+      // Antes esto era `notifyLeadCaptured` con el canal del tenant suprimido
+      // cuando el proyecto tenía webhook propio, delegando el mensaje a la acción
+      // `NOTIFY_TEAM` del Growth Engine. Ese motor no dejó ni una fila desde el
+      // 2026-08-09 (su fallo se descarta como "non-blocking"), así que los leads
+      // de un tenant con webhook —el caso de `snarai`— no avisaban a nadie.
+      // `notifyLeadCreated` resuelve el canal (webhook del proyecto → canal del
+      // tenant → Telegram de la organización), es idempotente por lead y no
+      // duplica si el motor ya avisó.
       if (projectContext?.slug) {
-        const hasProjectChannel = Boolean(projectContext?.discordWebhookUrl);
-        const { notifyLeadCaptured } = await import('@saasfly/hermes-core');
-        await notifyLeadCaptured({
-          canonicalOrgId: projectContext.slug,
+        const { notifyLeadCreated } = await import('@/lib/marketing/lead-notification');
+        const notice = await notifyLeadCreated({
+          projectId: result.projectId,
           leadId: String(result.id),
-          name: result.name ?? null,
-          source: attributionContext?.source ?? null,
+          email: result.email,
+          name: result.name,
+          origin: result.origin,
+          sourceDetail: attributionContext?.source ?? null,
           interest: scope ?? null,
-          notifyChannelWebhook: !hasProjectChannel,
-        }).catch((err: any) =>
-          console.warn('[Growth OS] Aviso de lead al tenant falló:', err?.message || err),
-        );
+        });
+        if (notice.outcome !== "SENT") {
+          console.warn(
+            `[Growth OS] Aviso del lead ${result.id} (${notice.orgSlug}): ${notice.outcome}`,
+          );
+        }
       }
 
       // 🚨 Alerta operativa de PLATAFORMA (sólo B2B/enterprise y simulador: el caso
