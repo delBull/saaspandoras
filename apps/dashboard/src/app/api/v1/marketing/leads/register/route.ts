@@ -627,7 +627,14 @@ export async function POST(req: NextRequest) {
 
       // 🧲 Aviso del lead al TENANT (in-app + su canal si lo configuró).
       // No usa webhooks globales: si el tenant no tiene canal, sólo queda in-app.
+      //
+      // Un solo aviso al equipo por lead: `NOTIFY_TEAM` (Growth Engine) ya envió
+      // al canal del proyecto, así que el canal `leads` del tenant NO se repite
+      // cuando el proyecto tiene su propio webhook — era el caso de `snarai`, con
+      // dos Discords distintos para el mismo lead. Sin webhook de proyecto el
+      // canal del tenant sigue siendo el único aviso y se mantiene.
       if (projectContext?.slug) {
+        const hasProjectChannel = Boolean(projectContext?.discordWebhookUrl);
         const { notifyLeadCaptured } = await import('@saasfly/hermes-core');
         await notifyLeadCaptured({
           canonicalOrgId: projectContext.slug,
@@ -635,6 +642,7 @@ export async function POST(req: NextRequest) {
           name: result.name ?? null,
           source: attributionContext?.source ?? null,
           interest: scope ?? null,
+          notifyChannelWebhook: !hasProjectChannel,
         }).catch((err: any) =>
           console.warn('[Growth OS] Aviso de lead al tenant falló:', err?.message || err),
         );
@@ -643,10 +651,15 @@ export async function POST(req: NextRequest) {
       // 🚨 Alerta operativa de PLATAFORMA (sólo B2B/enterprise y simulador: el caso
       // normal ya lo avisa el Growth Engine con el nombre del proyecto y el score;
       // mandarlo dos veces llenaba dos canales con el mismo evento).
+      //
+      // Sólo se manda si el aviso canónico (`NOTIFY_TEAM`) no tiene canal de
+      // proyecto, o si el lead viene del simulador (artefacto comercial de
+      // plataforma, no del tenant). Con canal de proyecto ya hubo un mensaje.
       const pandorasAlertsWebhookUrl = process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS;
+      const hasProjectChannel = Boolean(projectContext?.discordWebhookUrl);
       const isB2BLead = scope === 'b2b' || metadata?.moduleInterest || metadata?.company;
       const isSimulatorLead = metadata?.source === 'hermes_simulator';
-      if (pandorasAlertsWebhookUrl && (isB2BLead || isSimulatorLead)) {
+      if (pandorasAlertsWebhookUrl && (isSimulatorLead || (isB2BLead && !hasProjectChannel))) {
         const alertTitle = isSimulatorLead
           ? "🏆 NUEVO LEAD — HERMES SIMULATOR"
           : isB2BLead

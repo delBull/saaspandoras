@@ -76,6 +76,9 @@ class NotificationService {
 
     const tags = (lead.metadata as any)?.tags || [];
     const tagsText = tags.length > 0 ? `\n🏷️ **Etiquetas**: ${tags.join(', ')}` : '';
+    // Referencia del lead: sin esto el aviso no dice de qué registro habla y el
+    // equipo tiene que buscarlo por correo en el panel.
+    const leadRef = lead.id ? `\n🆔 **Lead**: \`${lead.id}\`` : '';
 
     const notificationText = `
 ${title}
@@ -86,7 +89,7 @@ ${title}
 💳 **Wallet**: ${lead.walletAddress ? `\`${lead.walletAddress}\`` : 'No provista'}
 🎯 **Intención**: ${lead.intent?.toUpperCase()}
 📊 **Score**: ${lead.score || 0}/100
-⚖️ **Prioridad**: ${lead.priorityScore || 0}${tagsText}
+⚖️ **Prioridad**: ${lead.priorityScore || 0}${leadRef}${tagsText}
 🚀 **Proyecto**: ${project.name}
 
 ${isClosingStrike ? "⚠️ **ACCION REQUERIDA**: Intervención de ventas inmediata sugerida." : ""}

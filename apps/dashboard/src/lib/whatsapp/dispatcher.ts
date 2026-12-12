@@ -437,7 +437,8 @@ export class WhatsAppDispatcher {
 
         // Si se generó un handoff ejecutivo, notificar al equipo
         if (closerResult.executiveHandoff) {
-          CommercialCloserService.notifySalesTeam(closerResult.executiveHandoff).catch((err) => {
+          const { notifyBrokerHandoff } = await import('@/lib/nexus/broker-alert');
+          notifyBrokerHandoff(closerResult.executiveHandoff).catch((err) => {
             console.warn('[WhatsAppDispatcher] Error notifying sales team of handoff:', err);
           });
         }

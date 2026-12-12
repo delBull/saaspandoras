@@ -74,12 +74,28 @@ async function handler(
 
     let lead;
     if (existingLead) {
+        /**
+         * MERGE, no reemplazo. `metadata.growth.executedActions` es el guard de
+         * idempotencia de `NOTIFY_TEAM` (`growth-engine/actions.ts`): reemplazar
+         * la metadata completa lo borraba y el mismo lead volvía a notificar en
+         * el siguiente evento. La metadata previa se conserva; el patch de
+         * fast-lane sólo añade/actualiza sus propias claves.
+         */
+        const previousMetadata = (existingLead.metadata ?? {}) as Record<string, unknown>;
+        const mergedMetadata: Record<string, unknown> = {
+            ...previousMetadata,
+            ...insertValues.metadata,
+        };
+        if ('growth' in previousMetadata) {
+            mergedMetadata.growth = previousMetadata.growth;
+        }
+
         [lead] = await db.update(marketingLeads)
             .set({
                 name: name || undefined,
                 phoneNumber: phone || undefined,
                 status: insertValues.status,
-                metadata: insertValues.metadata,
+                metadata: mergedMetadata,
                 updatedAt: new Date()
             })
             .where(eq(marketingLeads.id, existingLead.id))

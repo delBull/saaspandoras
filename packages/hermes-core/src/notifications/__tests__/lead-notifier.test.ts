@@ -84,4 +84,23 @@ describe('Aviso de lead capturado', () => {
     expect(result).toEqual({ inApp: false, webhook: 'SKIPPED' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('con `notifyChannelWebhook: false` deja el aviso in-app y no manda un segundo mensaje', async () => {
+    insertReturning.mockResolvedValueOnce([{ id: 'ntf_3' }]);
+    selectLimit.mockResolvedValueOnce([{ target: 'https://discord.com/api/webhooks/1/abc' }]);
+
+    const result = await notifyLeadCaptured({
+      canonicalOrgId: 'snarai',
+      leadId: 'lead-3',
+      name: 'Ana',
+      source: 'god2f7wy',
+      notifyChannelWebhook: false,
+    });
+
+    // El registro in-app se conserva (es evidencia, no un mensaje)...
+    expect(result.inApp).toBe(true);
+    // ...y no hay publicación en el canal del tenant.
+    expect(result.webhook).toBe('SKIPPED');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

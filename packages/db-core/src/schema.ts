@@ -2451,12 +2451,22 @@ export const marketingLeads = pgTable("marketing_leads", {
   // crmStage: Commercial pipeline stage (CRM ends here, infra picks up at Closed Won)
   // LEAD | QUALIFIED | ASSESSMENT | PROPOSAL | CLOSED_WON | CLOSED_LOST
   crmStage: varchar("crm_stage", { length: 50 }).default("LEAD").notNull(),
-// }, (t) => ({
-//   // A lead is unique per Project + Identity (Email, Wallet or Fingerprint hash)
-//   projectIdentityIdx: uniqueIndex("marketing_leads_project_identity_idx").on(t.projectId, t.identityHash),
-//   isDeletedIdx: index("marketing_leads_is_deleted_idx").on(t.isDeleted),
-// });
-});
+}, (t) => ({
+  /**
+   * Deduplicación de leads. **Estos índices ya existen en producción y no
+   * estaban en el schema**: cualquier entorno creado sólo con las migraciones no
+   * los tenía, así que `syncBookingPipeline` fallaba su `onConflictDoUpdate`
+   * (error sólo logueado → cita sin lead) y el upsert por identidad no tenía
+   * constraint que lo respaldara.
+   *
+   * `unique(project_id, email)` y `unique(project_id, identity_hash)` son
+   * índices únicos en la DB real (verificado con `pg_indexes`), por eso se
+   * declaran como `uniqueIndex` y con el nombre exacto que ya tienen.
+   */
+  projectEmailIdx: uniqueIndex("marketing_leads_project_email_idx").on(t.projectId, t.email),
+  projectIdentityIdx: uniqueIndex("leads_project_identity_idx").on(t.projectId, t.identityHash),
+  isDeletedIdx: index("marketing_leads_is_deleted_idx").on(t.isDeleted),
+}));
 
 export const commercialOrderStatusEnum = pgEnum("commercial_order_status", [
   'PENDING_PAYMENT',
@@ -2515,7 +2525,13 @@ export const marketingLeadEvents = pgTable("marketing_lead_events", {
   id: uuid("id").defaultRandom().primaryKey(),
   leadId: uuid("lead_id").references(() => marketingLeads.id).notNull(),
   type: varchar("type", { length: 100 }).notNull(), // signup, whitelist_approved, converted...
-  semanticHash: varchar("semantic_hash", { length: 64 }), // Content-based de-duplication hash
+  semanticHash: varchar("semantic_hash", { length: 64 }).unique(
+    // En producción existe como UNIQUE CONSTRAINT con este nombre (verificado con
+    // `\d marketing_lead_events`). Es la garantía del `on conflict (semantic_hash)`
+    // de los crons `lead-sla` y `growth-followups`; sin declararlo, un entorno
+    // nuevo quedaba sin idempotencia.
+    "marketing_lead_events_semantic_hash_key",
+  ), // Content-based de-duplication hash
   payload: jsonb("payload").default({}).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({

@@ -17,6 +17,14 @@ export const maxDuration = 60;
  *
  * Deduplicación: una fila en `marketing_lead_events` con `semantic_hash =
  * 'sla:<leadId>'`. El índice único hace que reintentar el cron no duplique.
+ *
+ * Orden de las operaciones: **primero se envía, después se marca**. Marcar antes
+ * de enviar convertía cualquier fallo de Telegram (token caducado, 429, timeout)
+ * en una alerta perdida para siempre: el evento ya existía y la corrida siguiente
+ * la descartaba. Ahora, si el envío no es exitoso (2xx real por destinatario), no
+ * se escribe el evento y el lead sigue siendo candidato en la próxima corrida.
+ * Coste asumido: dos corridas simultáneas pueden enviar dos veces; preferimos un
+ * duplicado ocasional a perder el aviso.
  */
 
 function sql() {
@@ -75,24 +83,10 @@ export async function GET(req: NextRequest) {
 
     let alerted = 0;
     let skipped = 0;
+    let failed = 0;
 
     for (const lead of due) {
       const semantic = `sla:${lead.id}`;
-      const marked = await db<Array<{ id: string }>>`
-        insert into marketing_lead_events (lead_id, type, payload, semantic_hash)
-        values (
-          ${lead.id}::uuid,
-          'SLA_ALERT',
-          ${db.json({ minutes, source: lead.source ?? null })},
-          ${semantic}
-        )
-        on conflict (semantic_hash) do nothing
-        returning id
-      `;
-      if (!marked.length) {
-        skipped++;
-        continue;
-      }
 
       const slug = lead.slug ?? "pandoras";
       const messages = await resolveTenantMessages(slug);
@@ -140,11 +134,39 @@ export async function GET(req: NextRequest) {
       if (link) lines.push("", `<a href="${esc(link)}">Abrir WhatsApp con el mensaje escrito</a>`);
       lines.push("", '<a href="https://dash.pandoras.finance/nexus">Abrir el lead en Nexus</a>');
 
-      await notifyTeamTelegram(lines.join("\n"), { roles: ["SUPER_ADMIN", "ADMIN_OPERATIONS"] });
+      // 1) Enviar. `notifyTeamTelegram` devuelve cuántos mensajes salieron con 2xx.
+      const delivered = await notifyTeamTelegram(lines.join("\n"), {
+        roles: ["SUPER_ADMIN", "ADMIN_OPERATIONS"],
+      });
+      if (delivered <= 0) {
+        // Nadie recibió nada (sin destinatarios, token inválido, 429, timeout).
+        // No se marca: el lead vuelve a ser candidato en la próxima corrida.
+        failed++;
+        console.warn(`[cron/lead-sla] Alerta no entregada para ${lead.id}; queda pendiente de reintento.`);
+        continue;
+      }
+
+      // 2) Sólo si el envío fue exitoso, se marca como alertado.
+      const marked = await db<Array<{ id: string }>>`
+        insert into marketing_lead_events (lead_id, type, payload, semantic_hash)
+        values (
+          ${lead.id}::uuid,
+          'SLA_ALERT',
+          ${db.json({ minutes, source: lead.source ?? null, delivered })},
+          ${semantic}
+        )
+        on conflict (semantic_hash) do nothing
+        returning id
+      `;
+      if (!marked.length) {
+        // Otra corrida ya lo marcó entre el envío y este insert.
+        skipped++;
+        continue;
+      }
       alerted++;
     }
 
-    return NextResponse.json({ ok: true, candidates: due.length, alerted, skipped, minutes, hours });
+    return NextResponse.json({ ok: true, candidates: due.length, alerted, skipped, failed, minutes, hours });
   } catch (error) {
     const message = error instanceof Error ? error.message : "error";
     console.error("[cron/lead-sla]", message);

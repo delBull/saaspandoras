@@ -250,6 +250,22 @@ export function resolveGrowthAction(
 
   // Funnel Logic
   switch (event) {
+    case 'WAITLIST_JOIN': {
+      /**
+       * Alta desde el formulario de acceso (`/api/access-requests`).
+       *
+       * Antes este evento no tenía rama: `processGrowthEvent('WAITLIST_JOIN')`
+       * registraba el evento, `actions` quedaba vacío y el lead entraba sin que
+       * nadie del equipo se enterara. La rama mínima es el aviso canónico que ya
+       * usan las demás entradas (`NOTIFY_TEAM`, dedupe por
+       * `metadata.growth.executedActions` + `growth_actions_log`); no enciende
+       * ninguna secuencia de correo nueva.
+       */
+      nextState = 'AWARE';
+      actions = ['NOTIFY_TEAM'];
+      break;
+    }
+
     case 'INTENT_CONFIRMED' as any:
       nextState = 'HOT';
       actions = ['SEND_VIP_CONCIERGE_WELCOME', 'NOTIFY_TEAM'];

@@ -379,3 +379,223 @@ Todo queda documentado para decisión. No se tocó ningún archivo `.ts`, por lo
 
 Si se aprueba el orden, la secuencia de menor riesgo es: **§4.2 → §4.4 → §7.3 (enlace con leadId)
 → §7.2 (cobertura de entradas) → §5.2 (índices al schema) → §4.8**.
+
+---
+
+## 10. Arreglos de la pérdida de alertas (2026-12-12, misma sesión)
+
+Objetivo: **que la alerta no se pierda**. Un cambio a la vez, con test que falla si el arreglo
+desaparece. Sin commit, sin push, sin deploy, sin escribir en la DB de producción.
+
+### 10.1 Estado por punto
+
+| # | Punto | Estado | Evidencia |
+|---|---|---|---|
+| 1 | `lead-sla` marcar después de enviar | ✅ **hecho** | `apps/dashboard/src/app/api/cron/lead-sla/route.ts:137-169` + `.../lead-sla/__tests__/route.test.ts` (2 tests) |
+| 2 | `WAITLIST_JOIN` con rama en el motor | ✅ **hecho** (motor) / ❌ **bloqueado** el extremo a extremo | `.../growth-engine/engine.ts:253-268` + `.../growth-engine/__tests__/waitlist-join.test.ts` (3 tests) · bloqueo en §10.3 |
+| 3 | `notifySalesTeam` sin `sender` | ✅ **cableado** (no eliminado) | `apps/dashboard/src/lib/nexus/broker-alert.ts` + `dispatcher.ts:440` + `.../nexus/__tests__/broker-alert.test.ts` (3 tests) |
+| 4 | `fast-lane` reemplazaba `metadata` | ✅ **hecho** | `.../external-commerce/[projectId]/fast-lane/route.ts:78-105` + `__tests__/route.test.ts` |
+| 5 | `growth-followups` avisaba a diario | ✅ **hecho** | `.../cron/growth-followups/route.ts` + `lib/marketing/followup-marker.ts` + `__tests__/route.test.ts` (7 tests) |
+| 6 | `register` con 4 mensajes | ✅ **hecho** (1 aviso al equipo) | `.../marketing/leads/register/route.ts:631-676` + `__tests__/team-notice.test.ts` (3 tests) + `packages/hermes-core/src/notifications/lead-notifier.ts` |
+| 7 | `snarai` con dos Discords | ✅ **hecho en código** / ⚠️ fila de config redundante | §10.6 |
+| 8 | Índices únicos al schema de Drizzle | ✅ **hecho en schema** / ⏳ migración aditiva no generada | `packages/db-core/src/schema.ts` (§10.7) |
+
+### 10.2 Orden de las operaciones (punto 1)
+
+`lead-sla` escribía `SLA_ALERT` y **después** enviaba; el resultado del envío se ignoraba. Ahora:
+
+1. `notifyTeamTelegram(...)` → devuelve cuántos mensajes salieron con **2xx real**.
+2. Si `delivered <= 0`: se incrementa `failed`, **no se escribe el evento** y el lead sigue siendo
+   candidato (se reintenta en la corrida siguiente).
+3. Si `delivered > 0`: se inserta `marketing_lead_events` con `semantic_hash = 'sla:<leadId>'` y
+   `on conflict do nothing`.
+
+Respuesta del cron: `{ ok, candidates, alerted, skipped, failed, minutes, hours }`.
+
+Coste asumido y documentado en el código: dos corridas **simultáneas** pueden enviar dos veces
+(ventana entre envío e insert). Se prefiere un duplicado ocasional a perder el aviso, que es el
+fallo que hoy deja 74 de 81 leads sin evidencia.
+
+Los tests fallan si se vuelve al orden antiguo: con envío fallido exigen que **no** exista el
+`insert into marketing_lead_events`, y con envío exitoso exigen el orden `['send','insert']`.
+
+### 10.3 `WAITLIST_JOIN` — rama añadida y bloqueo real de la entrada
+
+Rama nueva en `resolveGrowthAction` (`engine.ts`, antes del `switch` de embudo):
+
+```
+case 'WAITLIST_JOIN': nextState = 'AWARE'; actions = ['NOTIFY_TEAM'];
+```
+
+Reutiliza el aviso canónico (`NOTIFY_TEAM` → `growth_actions_log` + `metadata.growth.executedActions`),
+no crea un segundo camino y **no** enciende la secuencia de correo (el comentario de
+`access-requests:149` decía que la disparaba; nunca lo hizo y este cambio no lo simula).
+Un lead ya `HOT` no se degrada (lo valida `ALLOWED_TRANSITIONS`).
+
+Además, `notifyGrowthLead` (`lib/notifications.ts:79-95`) ahora incluye `🆔 Lead: <id>` en el
+mensaje: sin eso el aviso no identificaba el registro. Test: `src/lib/__tests__/notifications.test.ts`.
+
+**Bloqueo (no arreglado a propósito):** `/api/access-requests` crea el lead con
+`GENESIS_PROJECT_ID = 1` (`route.ts:16`) y **el proyecto 1 no existe en la base**:
+
+```sql
+select count(*), min(id), max(id) from projects;   -- 7 | 17 | 186
+select id, slug from projects where id in (1,17);  -- sólo 17 snarai
+```
+
+El insert de `marketing_leads` viola la FK `project_id → projects.id`, lo lanza, y el `try/catch`
+“no bloqueante” de la ruta (`:162-164`) lo deja en el log: el formulario de acceso **no crea lead**
+ni con la rama nueva. Elegir qué proyecto es “Genesis” es una decisión de tenancy: **no se inventa**
+aquí. Cuando se decida, la rama nueva ya avisará sin más cambios.
+
+### 10.4 `notifySalesTeam` — cableado, no eliminado (punto 3)
+
+Evidencia de que era código muerto: sus dos únicos callers lo invocaban sin `sender`
+(`lib/whatsapp/dispatcher.ts:440`, `packages/shared/src/marketing/bot-engine.ts:143`) y la función
+sólo envía si `sender?.sendTelegramAlert` existe.
+
+`packages/shared` → `generateBotResponse` **no tiene callers** en el monorepo (`grep` vacío): ese
+caller es código muerto y no se tocó. El camino real es el intake de WhatsApp del dashboard, y ahí
+sí se cableó:
+
+- `apps/dashboard/src/lib/nexus/broker-alert.ts` inyecta `sendTelegramTeamMessage` (primitivo ya
+  existente, que devuelve el 2xx real).
+- `dispatcher.ts` llama `notifyBrokerHandoff(...)`.
+
+Clasificación: **IMPLEMENTED + WIRED**, destino **`NOT_CONFIGURED`** hasta que exista
+`HERMES_BROKER_ALERT_CHAT_ID` o `TELEGRAM_ADMIN_CHAT_ID` (no están en el `.env.local` disponible;
+las variables de Vercel no son verificables desde aquí → `NOT VERIFIED`). Sin chat configurado no
+se inventa destinatario: no envía.
+
+Tests: envía con chat configurado; **no** envía sin `sender` (control negativo del defecto); no
+inventa destinatario sin configuración.
+
+### 10.5 `fast-lane` — merge de metadata (punto 4)
+
+`metadata: insertValues.metadata` (reemplazo) → merge con la metadata previa y `growth` preservado
+explícitamente. El test captura el `.set()` real de la ruta y exige que
+`metadata.growth.executedActions.NOTIFY_TEAM` sobreviva, que el patch de fast-lane se aplique
+(`fastLane`, `amountTarget`) y que las claves ajenas no se pierdan.
+
+### 10.6 Un solo aviso al equipo (puntos 6 y 7)
+
+Regla aplicada en `/api/v1/marketing/leads/register` (la ruta más ruidosa):
+
+| Emisor | Antes | Ahora |
+|---|---|---|
+| `NOTIFY_TEAM` (Growth Engine → `projects.discord_webhook_url`, fallback global) | 1 mensaje | **se conserva: es *el* aviso de lead** |
+| `notifyLeadCaptured` → in-app `hermes_tenant_notifications` | 1 fila | **se conserva** (registro/evidencia, no es un mensaje) |
+| `notifyLeadCaptured` → canal `tenant_notification_channels(kind='leads')` | 1 mensaje | **se retira cuando el proyecto ya tiene webhook propio** (`notifyChannelWebhook: false`). Sin webhook de proyecto se mantiene: es el único aviso |
+| Alerta plataforma `DISCORD_WEBHOOK_PANDORAS_ALERTS` | para B2B/simulador | **se conserva sólo si el lead es del simulador o si el proyecto no tiene webhook** (si no, era el tercer mensaje del mismo lead) |
+| `WebhookService.queueEvent('lead.new')` (Bull's Lab) | 1 evento | **intacto**: es integración de otro flujo, no un aviso al equipo |
+
+Implementación: `LeadCapturedNoticeInput.notifyChannelWebhook?: boolean` (default `true`, así los
+callers y tests existentes no cambian).
+
+**`snarai` (punto 7).** Configuración real (verificada en `tenant_notification_channels` y
+`projects`):
+
+| Destino | URL (prefijo) | Uso |
+|---|---|---|
+| `projects.discord_webhook_url` (proyecto 17) | `…/1441506486898393170/…` | **el que se conserva** |
+| `tenant_notification_channels(canonical_org_id='snarai', kind='leads')` | `…/1485190121455091734/…` | **deja de recibir leads** (queda como dato redundante) |
+| `tenant_notification_channels(kind='approvals')` | `…/1485190121455091734/…` | **intacto** (otro flujo: aprobaciones) |
+
+Se conserva el webhook del proyecto porque es el canal que ya usa el aviso canónico
+(`NOTIFY_TEAM`) y el único que conoce el proyecto; el canal del tenant queda in-app. El cambio es
+**código**, no datos: no se ejecutó ningún `update`. Si se prefiere el canal del tenant, la
+alternativa reversible es desactivar esa fila (no ejecutado):
+
+```sql
+-- opcional, no ejecutado
+update tenant_notification_channels set enabled = false
+ where canonical_org_id = 'snarai' and kind = 'leads';
+```
+
+### 10.7 `growth-followups` — un aviso por lead y día (punto 5)
+
+`marketing_lead_events` con `semantic_hash = 'followup:<leadId>:<YYYY-MM-DD>'` (día UTC, 56
+caracteres < `varchar(64)`), reutilizando el índice único que ya existe. Flujo: consultar vencidos →
+consultar marcadores del día → enviar → **escribir el marcador sólo si hubo entrega** → `on conflict
+do nothing` (si otra corrida ganó, cuenta como `skipped`).
+
+Efecto: el mismo paso vencido avisa **una vez al día**, no en cada corrida; y si no hay entrega se
+reintenta en la siguiente del mismo día. Helpers en `apps/dashboard/src/lib/marketing/followup-marker.ts`.
+
+### 10.8 Índices únicos al schema de Drizzle (punto 8)
+
+Verificado en producción (`pg_indexes`):
+
+```
+marketing_leads_project_email_idx      UNIQUE (project_id, email)
+leads_project_identity_idx             UNIQUE (project_id, identity_hash)   -- ¡el comentario decía otro nombre!
+marketing_leads_is_deleted_idx         INDEX  (is_deleted)
+marketing_lead_events_semantic_hash_key UNIQUE CONSTRAINT (semantic_hash)
+```
+
+Añadidos a `packages/db-core/src/schema.ts` con **los nombres reales** (`marketingLeads` extras y
+`semanticHash.unique("marketing_lead_events_semantic_hash_key")`). El bloque comentado usaba
+`marketing_leads_project_identity_idx`, que **no** es el nombre de la base: descomentarlo habría
+creado un índice duplicado con otro nombre.
+
+No se generó ni aplicó migración (el journal de `apps/dashboard/drizzle` está desalineado: termina
+en `idx 94` y existen archivos hasta `0139`; generar ahora produciría un diff enorme y destructivo).
+SQL aditivo e idempotente para un entorno nuevo, **no ejecutado**:
+
+```sql
+create unique index if not exists marketing_leads_project_email_idx on marketing_leads (project_id, email);
+create unique index if not exists leads_project_identity_idx on marketing_leads (project_id, identity_hash);
+create index if not exists marketing_leads_is_deleted_idx on marketing_leads (is_deleted);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'marketing_lead_events_semantic_hash_key') then
+    alter table marketing_lead_events
+      add constraint marketing_lead_events_semantic_hash_key unique (semantic_hash);
+  end if;
+end $$;
+```
+
+Antes de aplicarlo en un entorno con datos hay que comprobar duplicados (hoy: 0 en producción).
+
+### 10.9 Verificación ejecutada
+
+```text
+bun x tsc --noEmit -p apps/dashboard/tsconfig.json
+  → 21 errores, todos preexistentes (NexusLoginGate, CustomSwap, TokenRoutes,
+    packages/shared/dist, .next/types, scripts/upload-tenant-media.ts).
+    21 errores también con los cambios en stash ⇒ 0 errores nuevos.
+
+bunx vitest run (apps/dashboard, suites tocadas: lead-sla, growth-followups, fast-lane,
+register, growth-engine, broker-alert, notifications)
+  → 7 archivos, 20 tests, 0 fallos.
+
+bunx vitest run src/notifications (packages/hermes-core)
+  → 3 archivos, 18 tests, 0 fallos.
+
+bunx vitest run src/app/api/cron src/app/api/v1/marketing src/app/api/v1/external-commerce \
+  src/lib/marketing src/lib/nexus
+  → 24/25 archivos OK; falla nexus-rbac-academy (2 tests) también con los cambios en stash
+    ⇒ preexistente, no relacionado.
+```
+
+Estado de `marketing_lead_events` (producción, sólo lectura):
+
+```
+type                | filas      total 49 · sla 5 · followup 0 · hashes duplicados 0
+leads 81 · con evidencia de alerta 7
+```
+
+Sin cambios antes/después: esta sesión **no escribió** en la base (los crons no se ejecutaron contra
+producción; correrlos enviaría mensajes reales de Telegram).
+
+### 10.10 Qué queda fuera (documentado, no ejecutado)
+
+1. **Project Genesis** (§10.3): decidir el proyecto real del formulario de acceso. Sin eso,
+   `WAITLIST_JOIN` no llega ni a la rama nueva.
+2. **Ventana del SLA** (`hours` 48, `limit` 5): deja fuera el histórico; backfill es decisión.
+3. **`notifyTenantTelegram`** sigue sin usarse en leads (1 colaborador con Telegram hoy).
+4. **`lead.new` / `lead.returning`**: los crons de webhooks no están en `vercel.json`.
+5. **Duplicado real de WhatsApp** (§4.8): migración + backfill de `identity_hash`.
+6. **`/api/leads/process`** notifica dos veces (§4.3): cambia firma de `syncLeadAsClient`.
+7. **`packages/shared/src/marketing/bot-engine.ts`**: código muerto (`generateBotResponse` sin
+   callers); su llamada a `notifySalesTeam` también quedó sin `sender`.
+

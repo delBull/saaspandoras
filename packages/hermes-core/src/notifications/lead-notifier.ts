@@ -16,6 +16,14 @@ export interface LeadCapturedNoticeInput {
   name?: string | null;
   source?: string | null;
   interest?: string | null;
+  /**
+   * Publicar también en el canal Discord del tenant (`kind='leads'`).
+   *
+   * Se pone en `false` cuando otro emisor ya avisó al equipo por el canal del
+   * proyecto: el aviso in-app se conserva (es registro), pero no se manda un
+   * segundo mensaje al mismo equipo. Default: `true` (comportamiento histórico).
+   */
+  notifyChannelWebhook?: boolean;
 }
 
 export function buildLeadNotice(input: LeadCapturedNoticeInput) {
@@ -75,6 +83,8 @@ export async function notifyLeadCaptured(input: LeadCapturedNoticeInput): Promis
 
   // Mismo criterio que las aprobaciones: si ya estaba avisado, no se repite.
   if (!inApp) return { inApp: false, webhook: 'SKIPPED' };
+
+  if (input.notifyChannelWebhook === false) return { inApp, webhook: 'SKIPPED' };
 
   const webhookUrl = await resolveTenantWebhook(input.canonicalOrgId, 'leads');
   const webhook = webhookUrl ? await postWebhook(webhookUrl, notice.embed) : 'SKIPPED';
