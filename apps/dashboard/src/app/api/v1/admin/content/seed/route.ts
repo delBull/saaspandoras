@@ -24,6 +24,21 @@ type Item = {
 };
 
 /**
+ * Sólo ISO 8601 con offset explícito (`Z` o `±hh:mm`). Sin offset, PostgreSQL
+ * interpreta el valor con el `TimeZone` de la sesión (GMT): una pieza de las
+ * 20:00 de México se guardaría a las 20:00 UTC, seis horas tarde y con la
+ * fecha UTC del día siguiente. Devuelve el instante normalizado a UTC.
+ */
+const SCHEDULED_AT_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function parseScheduledAt(value: string): string | null {
+  if (!SCHEDULED_AT_RE.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
  * POST /api/v1/admin/content/seed
  * Carga el calendario en `content_publications`. Idempotente por (org, series):
  * actualiza fecha, media y caption, y no toca las ya publicadas.
@@ -45,6 +60,21 @@ export async function POST(req: NextRequest) {
   const items = body.items ?? [];
   if (!items.length) return NextResponse.json({ ok: false, error: "sin items" }, { status: 400 });
 
+  const normalized: Item[] = [];
+  for (const item of items) {
+    const scheduledAt = parseScheduledAt(item.scheduledAt);
+    if (!scheduledAt) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `scheduledAt ${item.series}: falta zona horaria explícita (ej. 2026-12-06T20:00:00-06:00)`,
+        },
+        { status: 422 },
+      );
+    }
+    normalized.push({ ...item, scheduledAt });
+  }
+
   const sql = postgres(url, { ssl: "require", max: 1, idle_timeout: 10 });
   let inserted = 0;
   let scored = 0;
@@ -64,7 +94,7 @@ export async function POST(req: NextRequest) {
     });
 
     await sql`insert into content_settings (canonical_org_id) values (${orgId}) on conflict do nothing`;
-    for (const item of items) {
+    for (const item of normalized) {
       const cover = item.media.find((part) => part.type === "cover")?.url ?? null;
 
       /**

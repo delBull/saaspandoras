@@ -7,6 +7,8 @@
 
 **Clasificación de este documento:** inspección y medición. No se modificó ni se publicó nada. `NO commit · NO push · NO deploy`.
 
+**Actualización 2026-12-12:** el veredicto RETIRAR se aplicó a la base en modo reversible (`status = 'skipped'`, `approved = false`); criterio, conteos y reversión en `docs/RETIRO-DUPLICADOS-2026-12-12.md`. No se cambió ninguna fecha.
+
 ---
 
 ## 0. Respuesta corta
@@ -117,9 +119,10 @@ Las 35 copias exactas: 18 de `tandas/` y 17 de `historias/` contra `entrega/`. E
 
 | Hallazgo | Evidencia |
 |---|---|
-| `out/entrega/INDICE.md` declara **55 elementos** (18 reels, 4 carruseles, 33 historias); la base tiene **73** | faltan los 14 reels de tanda A, E y A2, que se añadieron después |
-| Las **22 filas comparables** entre INDICE y base están desfasadas **+1 día** en la base | p. ej. `10`: INDICE 12-06 → base 12-07; `M1`: 12-08 → 12-09; `19`: 01-14 → 01-15 |
-| La carpeta de entrega se nombra con el día del INDICE, no con el de la base | los archivos se subirían un día después del que dice su carpeta |
+| `out/entrega/INDICE.md` declara **55 elementos** (18 reels, 4 carruseles, 33 historias); la base tiene **73** | 51 del manifiesto están en base y faltan 4 historias (`SER-c5 05..08`); además hay 22 filas añadidas después: 14 reels de tanda A, E y A2, 4 carruseles de tanda B y 4 historias extra de tanda D |
+| **No hay desfase de fecha**: las **51 filas** cargadas desde `out/schedule.json` coinciden al instante con el manifiesto (20:00 `America/Mexico_City`) | el «+1 día» era una lectura en UTC: `12-06 20:00` local se guarda como `12-07 02:00Z`, que es el mismo instante. Leer con `scheduled_at at time zone 'America/Mexico_City'`, nunca con `scheduled_at::date`. Verificado 2026-12-12: 51 de 51 |
+| Faltan **4 historias** del calendario en la base | `SER-serie-c5-plano-05..08` (2027-01-07 a 01-10) están en `out/schedule.json` y no tienen fila |
+| La carpeta de entrega se nombra con el día local del calendario, igual que la base leída en `America/Mexico_City` | no hay corrimiento entre carpeta y `scheduled_at` |
 | No existe columna `mode` en `content_publications` | sólo `kind`; el modo del experimento no se persiste |
 
 ---
@@ -620,7 +623,7 @@ Aplicado a este corpus: de 168 artefactos quedarían **64 publicables**. Con un 
 | 1 | Añadir `mode` y `topic_id` a `content_publications` y `x_posts` | sin eso, ni el calendario ni la métrica saben qué se está midiendo |
 | 2 | Frenar las 65 publicaciones pendientes de IG y las 69 de X hasta pasar el gate de unicidad | están `approved = true` desde el 9 de diciembre y empiezan mañana |
 | Corregir `approved` y `approved_by` | 58 filas están aprobadas sin aprobador; 69 llevan una nota de bloque del 9 dic y 24 posts, «autorización en sesión» |
-| 4 | Unificar `out/entrega`, `out/tandas` y `out/historias` | 35 archivos son copias exactas; el desfase de +1 día entre carpeta y base puede publicar el día equivocado |
+| 4 | Unificar `out/entrega`, `out/tandas` y `out/historias` | 35 archivos son copias exactas; además faltan 4 historias del calendario en la base (`SER-c5 05..08`). El supuesto +1 día es un artefacto de lectura en UTC, no un error de datos (§3.4) |
 | 5 | Producir las 5 tesis del banco sin pieza | 4 de ellas son el ángulo del dueño de negocio; la quinta es la pieza semanal que el sistema promete |
 
 ---
@@ -637,7 +640,7 @@ Aplicado a este corpus: de 168 artefactos quedarían **64 publicables**. Con un 
 | 8 piezas con modo | `modos/` (4) + `tanda-real/` (4) | [MEDIDO] | verificado |
 | 73 y 78 filas | `select count(*) ...` sobre `content_publications` y `x_posts` | [MEDIDO] | verificado |
 | 58 filas aprobadas sin aprobador | `group by approved_by` | [MEDIDO] | verificado |
-| Desfase +1 día | 22 de 22 filas comparables INDICE vs base | [MEDIDO] | verificado |
+| Sin desfase de fecha | 51 de 51 filas de `out/schedule.json` presentes en base coinciden a las 20:00 `America/Mexico_City`; `scheduled_at::date` en UTC explica el falso +1 | [MEDIDO] | verificado 2026-12-12 |
 | 5 tesis del banco sin pieza | cruce `bank` ↔ `SNARAI_TOPIC_BANK` | [MEDIDO] | verificado |
 | 0 filas de `x-pregunta-abierta-*` | `select count(*) from x_posts where series like 'x-pregunta-abierta%'` → 0 | [MEDIDO] | verificado |
 | Nada publicado desde el 12-12 | `max(published_at)` = 2026-12-12 | [MEDIDO] | verificado |
