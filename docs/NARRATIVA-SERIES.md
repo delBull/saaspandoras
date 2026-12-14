@@ -111,12 +111,15 @@ caption, está en `docs/CONTENIDO-PILARES-1-2.md`.
 
 **El gancho se dice.** La columna «Gancho» no es el texto que aparece en pantalla:
 es la primera frase que se oye, palabra por palabra, al principio del clip o del
-bloque. Medido sobre las doce piezas narradas: 8 de 12 lo cumplen —las cinco
-reescritas y S1.4, S3.3 y S3.4—. Las otras cuatro (S1.2, S2.1, S2.4 y S3.1) abren
-con una frase autónoma distinta del gancho, y en ellas el gancho declarado no se
-dice **ni se publica**: no está en el bloque, ni en las placas, ni en el guion, ni
-en el caption; vive sólo en esta tabla. La medida está en
-`snarai-studio/out/copy-test/v2/MANIFEST.md` §3.
+bloque. Medido sobre las doce piezas narradas: **12 de 12 lo cumplen**. Las cinco
+que se corrigieron en la primera pasada (S1.1, S1.3, S2.2, S2.3 y S3.2) ya lo
+decían; las cuatro que faltaban (S1.2, S2.1, S2.4 y S3.1) abrían con una frase
+autónoma distinta del gancho y el gancho declarado no se decía ni se publicaba:
+no estaba en el bloque, ni en la placa, ni en el guion, ni en el caption. Ahora
+esas cuatro abren con el gancho en el bloque, y en la placa —o el texto en
+pantalla—, el guion y el caption las tres que tienen esas superficies (el post de
+X es una sola: publica, guioniza y hace de caption con el mismo texto). La medida
+está en `snarai-studio/out/copy-test/v3/MANIFEST.md` §3.
 
 | Pieza | Serie | Pos. | Formato | Modo | Gancho | Cierre que abre |
 |---|---|---:|---|---|---|---|
@@ -130,7 +133,7 @@ en el caption; vive sólo en esta tabla. La medida está en
 | El costo que no se anota | S2 | 4 | carrusel | contraste | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
 | ¿Quién más firma? | S3 | 1 | carrusel | pregunta | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
 | Tres naturalezas | S3 | 2 | reel | contraste | No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel. | La que más pesa el día que quieres salir es el comprador. |
-| Una sola dirección | S3 | 3 | post X | contraste | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Qué día se decide? |
+| Una sola dirección | S3 | 3 | post X | contraste | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Esa salida ya tiene fecha y dueño? |
 | La frase sin dueño | S3 | 4 | post X | pregunta | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
 
 Reparto por formato: **4 reels · 4 carruseles · 4 posts de X**.
@@ -230,7 +233,7 @@ la unidad en la que se publican**. Nada de eso está cargado a base.
 |---|---|---|
 | las doce piezas están escritas con arco y dentro de 450 caracteres | `docs/CONTENIDO-PILARES-1-2.md` §8, conteo ejecutado sobre los doce bloques | [MEDIDO] |
 | ninguna pieza usa deícticos ni anuncia el siguiente vídeo | el mismo conteo: `deícticos: 0` | [MEDIDO] |
-| el gancho se dice en la primera frase hablada | 8 de 12 piezas · `snarai-studio/out/copy-test/v2/MANIFEST.md` §3 | [MEDIDO] |
+| el gancho se dice en la primera frase hablada y abre el bloque publicado | 12 de 12 piezas · `snarai-studio/out/copy-test/v3/MANIFEST.md` §3 | [MEDIDO] |
 | ningún término vetado aparece en el copy | `banned: no` sobre los 12 bloques | [MEDIDO] |
 | la cuenta tenía 15 clusters y 154 piezas duplicadas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |
 | los cuatro clusters mayores concentran 75 piezas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |

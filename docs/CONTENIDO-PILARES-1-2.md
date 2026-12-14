@@ -169,38 +169,46 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada
 - **Dato concreto:** el expediente de crédito (documento: un renglón, una fecha, un nombre).
 - **Modo:** `documento` · **Formato:** reel 35.5 s · 1080 × 1920 · Instagram
 
-**Narración (327 caracteres):**
+**Narración (394 caracteres):**
 
 ```text
-El expediente anota la cuota que le pagas al banco: tiene renglón, fecha y
-nombre. La otra la cobra el edificio, llega cada mes y no pasa por ningún
-comité. Nadie la revisa. Nadie te avisa si cambia. Las dos salen del mismo
-ingreso, y ese es el punto que el estudio de crédito no cubre. De las dos,
-sólo una fecha la eliges tú.
+En una compra completa hay dos cuotas y sólo una aparece en tu expediente. La
+que aparece tiene renglón, fecha y nombre: es la que le pagas al banco. La otra
+la cobra el edificio, llega cada mes y no pasa por ningún comité. Nadie la
+revisa. Nadie te avisa si cambia. Las dos salen del mismo ingreso, y ese es el
+punto que el estudio de crédito no cubre… De las dos, sólo una fecha la eliges
+tú.
 ```
 
 - **Cierre que abre:** de las dos, sólo una fecha la eliges tú → S1.3.
+- **Pausa marcada:** «…» antes del cierre; el audio inserta 0.45 s de silencio en
+  esa marca.
 
 #### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | cenital | carpeta de crédito abierta; una hoja con un solo renglón | **Dos cuotas, una en el expediente** | *(silencio)* |
-| 2 | 3.5 – 11.0 s | detalle | dedo sobre el renglón, sin cifras legibles | **Renglón, fecha y nombre** | "El expediente anota la cuota que le pagas al banco: tiene renglón, fecha y nombre." |
-| 3 | 11.0 – 18.5 s | medio | llave sobre la mesa, luz lateral | **La otra la cobra el edificio** | "La otra la cobra el edificio, llega cada mes y no pasa por ningún comité." |
-| 4 | 18.5 – 26.0 s | detalle | recibo doblado en cuatro, sin cifras | **Nadie la revisa** | "Nadie la revisa. Nadie te avisa si cambia." |
-| 5 | 26.0 – 32.0 s | general | ventana, dos sillas, una sola mesa | **Un solo ingreso** | "Las dos salen del mismo ingreso, y ese es el punto que el estudio de crédito no cubre." |
-| 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "De las dos, sólo una fecha la eliges tú. Comenta SNARAI y te mando las dos hojas." |
+| 1 | 0.0 – 4.0 s | cenital | carpeta de crédito abierta; una hoja con un solo renglón | **En una compra completa hay dos cuotas y sólo una aparece en tu expediente** | "En una compra completa hay dos cuotas y sólo una aparece en tu expediente." |
+| 2 | 4.0 – 8.4 s | detalle | dedo sobre el renglón, sin cifras legibles | **Renglón, fecha y nombre** | "La que aparece tiene renglón, fecha y nombre: es la que le pagas al banco." |
+| 3 | 8.4 – 12.6 s | medio | llave sobre la mesa, luz lateral | **La otra la cobra el edificio** | "La otra la cobra el edificio, llega cada mes y no pasa por ningún comité." |
+| 4 | 12.6 – 15.7 s | detalle | recibo doblado en cuatro, sin cifras | **Nadie la revisa** | "Nadie la revisa. Nadie te avisa si cambia." |
+| 5 | 15.7 – 20.6 s | general | ventana, dos sillas, una sola mesa | **Un solo ingreso** | "Las dos salen del mismo ingreso, y ese es el punto que el estudio de crédito no cubre…" |
+| 6 | 20.6 – 26.0 s | medio | dos hojas sobre madera, una con una fecha escrita | **Sólo una fecha la eliges tú** | "De las dos, sólo una fecha la eliges tú." |
+| 7 | 26.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando las dos hojas." |
+
+Los tiempos de la columna 2 son las marcas del oyente grande sobre el clip
+narrado (23.24 s de voz), no un reparto a ojo: el gancho entra a 0.00 s y cada
+escena empieza donde empieza su frase. El cierre ocupa 20.6–26.0 s y la placa
+26.0–35.5 s —ahí va el CTA, que no está en el bloque narrado—.
 
 Caption:
 
 ```text
-Hay dos cuotas en una compra completa, y sólo una aparece en el estudio de
-crédito.
+En una compra completa hay dos cuotas y sólo una aparece en tu expediente.
 
-La que le pagas al banco tiene renglón, fecha y nombre. La que cobra el
-edificio llega igual, cada mes, y no pasa por ningún comité: nadie la revisa,
-nadie te avisa si cambia.
+La que aparece tiene renglón, fecha y nombre: es la que le pagas al banco. La
+que cobra el edificio llega igual, cada mes, y no pasa por ningún comité: nadie
+la revisa, nadie te avisa si cambia.
 
 Las dos salen del mismo ingreso. Y de las dos, sólo una fecha la eliges tú.
 
@@ -295,16 +303,14 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#CompraCompleta`
 - **Modo:** `contraste` · **Formato:** post de X · **Red:** X
 
 ```text
-El saldo no cambia de número. Lo que cambia es lo que ese número alcanza a
-comprar, y eso no viene en el estado de cuenta.
-
-Guardar no detiene el mundo: sólo detiene tu parte.
-
-La hoja que sí lo dice no es el saldo. ¿Cuántas semanas del año tienes
-previstas?
+Tu saldo no dice lo que puedes comprar. Dice lo que tenías. Lo que no cambia
+es el número: cambia lo que alcanza, y eso no viene en el estado de cuenta. La
+hoja que sí lo dice no es el saldo… ¿Cuántas semanas del año tienes previstas?
 ```
 
 - **Cierre que abre:** si la hoja no es el saldo, ¿cuándo dejó de servir la cuenta? → S2.2.
+- **Pausa marcada:** «…» antes de la pregunta de cierre; el audio inserta 0.45 s de
+  silencio en esa marca.
 
 ---
 
@@ -422,21 +428,21 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalend
 - **Dato concreto:** una sola cosa esta semana (una acción, de las tres posibles).
 - **Modo:** `contraste` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
 
-**Narración (437 caracteres) = el copy de las seis placas:**
+**Narración (449 caracteres) = el copy de las seis placas:**
 
 ```text
-Cuando la decisión llega tarde, lo que más se movió no está en ninguna hoja.
-Cada año sin decidir resta a la idea de que todavía puedes decidir. Después de
-una espera larga ya no se comparan opciones: se evita la conversación. Nadie
-sale igual de una espera larga: sale con menos ganas. Empezar no exige resolver
-el año. Una sola cosa esta semana: leer, preguntar, poner fecha. Y cuando por
-fin se sienta a decidir, casi nunca está solo.
+Decidir tarde no se cobra en dinero. Se cobra en otra parte: la idea de que
+todavía puedes decidir se gasta un poco cada año, y eso no está en ninguna
+hoja. Después de una espera larga ya no se comparan opciones: se evita la
+conversación. Nadie sale igual de una espera larga: sale con menos ganas.
+Empezar no exige resolver el año. Una sola cosa esta semana: leer, preguntar,
+poner fecha… Y cuando por fin se sienta a decidir, casi nunca está solo.
 ```
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **El costo que no se anota** | Cuando la decisión llega tarde, lo que más se movió no está en ninguna hoja. |
-| 2 | **La confianza también es un saldo** | Cada año sin decidir resta un poco a la idea de que todavía puedes decidir. |
+| 1 | **El costo que no se anota** | Decidir tarde no se cobra en dinero. Se cobra en otra parte. |
+| 2 | **La confianza también es un saldo** | La idea de que todavía puedes decidir se gasta un poco cada año. Y eso no está en ninguna hoja. |
 | 3 | **Primero se dejan las preguntas** | Después de una espera larga ya no se comparan opciones: se evita la conversación. |
 | 4 | **No es culpa, es desgaste** | Nadie sale igual de una espera larga: sale con menos ganas de empezar de nuevo. |
 | 5 | **Empezar no exige resolver el año** | Una sola cosa esta semana: leer, preguntar, poner fecha. |
@@ -445,11 +451,13 @@ fin se sienta a decidir, casi nunca está solo.
 Caption:
 
 ```text
-Decidir tarde se cobra en otra parte: en la confianza de quien decide.
+Decidir tarde no se cobra en dinero. Se cobra en otra parte: en la confianza de
+quien decide.
 
-Después de una espera larga ya no se comparan opciones: se evita la
-conversación. Y nadie sale igual de una espera larga: sale con menos ganas de
-empezar de nuevo.
+Cada año sin decidir resta un poco a la idea de que todavía puedes decidir, y
+eso no está en ninguna hoja. Después de una espera larga ya no se comparan
+opciones: se evita la conversación. Y nadie sale igual de una espera larga:
+sale con menos ganas de empezar de nuevo.
 
 No hay que resolver el año de un golpe. Una sola cosa esta semana: leer,
 preguntar, poner fecha.
@@ -460,6 +468,8 @@ Comenta SNARAI y te mando el documento.
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada`
 
 - **Cierre que abre:** casi nunca está solo → S3.1.
+- **Pausa marcada:** «…» antes del cierre; el audio inserta 0.45 s de silencio en
+  esa marca.
 
 ---
 
@@ -477,30 +487,30 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada
 - **Dato concreto:** una vez al año (cifra del lector: la frecuencia con la que se habla del tema).
 - **Modo:** `pregunta` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
 
-**Narración (429 caracteres) = el copy de las seis placas:**
+**Narración (449 caracteres) = el copy de las seis placas:**
 
 ```text
-Cónyuge, socio, padre que ayuda: en el papel el nombre es uno. Si alguien puede
-detener la compra, también puede detener la salida. Una vez al año no es
-acuerdo, es costumbre. ¿Quién pone la fecha de esa conversación? Un trabajo, una
-separación, una herencia: ¿el acuerdo tiene una página para eso? Si nadie sabe
-qué se pagó este mes, se administra solo. Y al sentarse a decidir, comparan tres
-cosas que no son de la misma clase.
+Comprar entero casi nunca lo decide una sola persona. Cónyuge, socio, padre que
+ayuda: en el papel el nombre es uno. Quien puede detener la compra puede
+detener la salida. Una vez al año no es acuerdo, es costumbre. ¿Quién pone la
+fecha de esa conversación? Un trabajo, una separación, una herencia: ¿el
+acuerdo tiene página para eso? Nadie sabe qué se pagó este mes: se administra
+solo… Al decidir, comparan tres cosas que no son de la misma clase.
 ```
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **El nombre en el papel es uno** | Cónyuge, socio, padre que ayuda, herencia que entra: los que deciden son más. |
-| 2 | **¿Quién puede decir que no?** | Si alguien puede detener la compra, también puede detener la salida. Identifícalo antes. |
+| 1 | **El nombre en el papel es uno** | Comprar entero casi nunca lo decide una sola persona. |
+| 2 | **¿Quién puede decir que no?** | Quien puede detener la compra puede detener la salida. Identifícalo antes. |
 | 3 | **¿Cada cuándo se vuelve a hablar?** | Una vez al año no es un acuerdo: es una costumbre. ¿Quién pone la fecha de esa conversación? |
-| 4 | **¿Qué pasa si uno cambia?** | Un trabajo, una separación, una herencia. ¿El acuerdo tiene una página para eso? |
-| 5 | **¿Quién lleva la cuenta?** | Si nadie sabe qué se pagó este mes, el acuerdo ya se está administrando solo. |
-| 6 | **Comenta SNARAI** | Y cuando se sientan a decidir, comparan tres cosas que no son de la misma clase. Te mando el documento con las preguntas. |
+| 4 | **¿Qué pasa si uno cambia?** | Un trabajo, una separación, una herencia. ¿El acuerdo tiene página para eso? |
+| 5 | **¿Quién lleva la cuenta?** | Nadie sabe qué se pagó este mes: el acuerdo se administra solo. |
+| 6 | **Comenta SNARAI** | Al decidir, comparan tres cosas que no son de la misma clase. Te mando el documento con las preguntas. |
 
 Caption:
 
 ```text
-Comprar entero rara vez lo decide una sola persona.
+Comprar entero casi nunca lo decide una sola persona.
 
 Cónyuge, socio, padre que ayuda, herencia que entra: la decisión tiene varios
 dueños aunque el nombre sea uno. Y casi nunca se pregunta quién de todos ellos
@@ -515,6 +525,8 @@ Comenta SNARAI y te mando el documento con las preguntas.
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionFamiliar`
 
 - **Cierre que abre:** comparan tres cosas que no son de la misma clase → S3.2.
+- **Pausa marcada:** «…» antes del cierre; el audio inserta 0.45 s de silencio en
+  esa marca.
 
 ---
 
@@ -585,13 +597,13 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada
 Un inmueble no reparte el riesgo: lo junta en una sola dirección. Un uso, un
 calendario de gastos y un solo tipo de comprador el día que quieras salir.
 
-Antes de firmar, cuenta cuántas cosas dependen de esa puerta. Y deja escrita la
-salida antes de entrar.
-
-¿Qué día se decide?
+Antes de firmar, cuenta cuántas cosas dependen de esa puerta. Deja la salida
+escrita… ¿Esa salida ya tiene fecha y dueño?
 ```
 
-- **Cierre que abre:** ¿qué día se decide? → S3.4.
+- **Cierre que abre:** la salida se escribe con fecha y dueño → S3.4.
+- **Pausa marcada:** «…» antes de la pregunta de cierre; el audio inserta 0.45 s de
+  silencio en esa marca.
 
 ---
 
@@ -634,13 +646,14 @@ y la última de cada una:
 | S2.4 | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
 | S3.1 | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
 | S3.2 | No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel. | La que más pesa el día que quieres salir es el comprador. |
-| S3.3 | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Qué día se decide? |
+| S3.3 | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Esa salida ya tiene fecha y dueño? |
 | S3.4 | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
 
-Las cinco piezas reescritas (S1.1, S1.3, S2.2, S2.3 y S3.2) cumplen además que
-la primera frase de esta tabla **es la primera frase que se dice**: el gancho
-dejó de vivir sólo en el texto en pantalla. La medida está en
-`out/copy-test/v2/MANIFEST.md` §3 de `snarai-studio`.
+Las doce cumplen que la primera frase de esta tabla **es la primera frase que se
+dice**: el gancho dejó de vivir sólo en el texto en pantalla. Cinco se corrigieron
+en la primera pasada de la prueba de copy —S1.1, S1.3, S2.2, S2.3 y S3.2— y las
+otras cuatro en la segunda —S1.2, S2.1, S2.4 y S3.1—. La medida está en
+`out/copy-test/v3/MANIFEST.md` §3 de `snarai-studio`.
 
 Ninguna de las doce usa «como vimos», «en el vídeo anterior», «en el siguiente
 vídeo» ni «link en bio». El encadenamiento se hace por pregunta, no por
@@ -703,26 +716,26 @@ Comandos y resultado real. Nada de esto se ejecutó sobre la base ni sobre el
 calendario.
 
 ```text
-command   .venv-kokoro/bin/python scripts/copy_test_v2_check.py --copy
+command   .venv/bin/python scripts/copy_test_v3_check.py --copy
 scope     §2, §3 y §4 de este documento · 12 bloques
-result    12 de 12 dentro de límite · máximo 447 · límite 450
+result    12 de 12 dentro de límite · máximo 449 · límite 450
           posts de X: máximo 275 · límite 280
-          gancho = primera frase: 8 de 12 (las 5 reescritas y S1.4 · S3.3 · S3.4)
+          gancho = primera frase: 12 de 12
 ```
 
 | Pieza | Caracteres narrados | Límite |
 |---|---:|---:|
 | S1.1 | 441 | 450 |
-| S1.2 | 327 | 450 |
+| S1.2 | 394 | 450 |
 | S1.3 | 275 | 280 |
 | S1.4 | 441 | 450 |
-| S2.1 | 256 | 280 |
+| S2.1 | 234 | 280 |
 | S2.2 | 447 | 450 |
 | S2.3 | 427 | 450 |
-| S2.4 | 437 | 450 |
-| S3.1 | 429 | 450 |
+| S2.4 | 449 | 450 |
+| S3.1 | 449 | 450 |
 | S3.2 | 437 | 450 |
-| S3.3 | 275 | 280 |
+| S3.3 | 273 | 280 |
 | S3.4 | 269 | 280 |
 
 En los cuatro carruseles y en los cuatro posts de X el bloque es exactamente el
@@ -732,12 +745,12 @@ colapsa saltos de línea, así que equivale a leer la pieza de corrido.
 ```text
 command   grep -n -i -E "precio|rendimiento|plusval|fraccionad|fideicomiso|nom.?151|noches|renta|invierte|garantizad|últimos lugares|link en bio" docs/CONTENIDO-PILARES-1-2.md
 scope     documento completo
-result    6 líneas: 47, 48, 49, 646, 673 y 733 · todas metalenguaje, ninguna copy
+result    6 líneas: 47, 48, 49, 659, 686 y 746 · todas metalenguaje, ninguna copy
 ```
 
 ```text
-command   .venv-kokoro/bin/python scripts/copy_test_v2_check.py --copy
-scope     copy de las doce piezas (4 461 caracteres)
+command   .venv/bin/python scripts/copy_test_v3_check.py --copy
+scope     copy de las doce piezas (4 536 caracteres)
 result    banned: no · exclamaciones: 0 · emojis: no · deícticos («como vimos»,
           «en el vídeo anterior», «siguiente vídeo», «link»): 0
 ```
@@ -747,9 +760,9 @@ result    banned: no · exclamaciones: 0 · emojis: no · deícticos («como vim
 | Línea | Dónde | Por qué está |
 |---|---|---|
 | 47–49 | §0, enunciado de la regla | es la lista de exclusiones |
-| 646 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
-| 673 | §7, «lo que este documento no hace» | idem |
-| 733 | §8, el propio comando de verificación | es el comando |
+| 659 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
+| 686 | §7, «lo que este documento no hace» | idem |
+| 746 | §8, el propio comando de verificación | es el comando |
 
 **Ninguna pieza de §2, §3 o §4 contiene un término restringido:** el chequeo sobre
 los doce bloques de copy devuelve `banned: no`.
