@@ -109,17 +109,24 @@ El gancho es la primera frase (se entiende sin contexto). El cierre es la últim
 (deja la pregunta que la siguiente contesta). El copy completo, con guion y
 caption, está en `docs/CONTENIDO-PILARES-1-2.md`.
 
-**El gancho se dice.** La columna «Gancho» no es el texto que aparece en pantalla:
-es la primera frase que se oye, palabra por palabra, al principio del clip o del
-bloque. Medido sobre las doce piezas narradas: **12 de 12 lo cumplen**. Las cinco
-que se corrigieron en la primera pasada (S1.1, S1.3, S2.2, S2.3 y S3.2) ya lo
-decían; las cuatro que faltaban (S1.2, S2.1, S2.4 y S3.1) abrían con una frase
-autónoma distinta del gancho y el gancho declarado no se decía ni se publicaba:
-no estaba en el bloque, ni en la placa, ni en el guion, ni en el caption. Ahora
-esas cuatro abren con el gancho en el bloque, y en la placa —o el texto en
-pantalla—, el guion y el caption las tres que tienen esas superficies (el post de
-X es una sola: publica, guioniza y hace de caption con el mismo texto). La medida
-está en `snarai-studio/out/copy-test/v3/MANIFEST.md` §3.
+**El gancho se dice y se imprime igual.** La columna «Gancho» es una sola forma:
+la primera frase que se oye, palabra por palabra, al principio del clip o del
+bloque, y el mismo texto literal al principio de cada superficie que el formato
+tenga —bloque narrado, placa 1 (o rótulo de la escena 1), guion y caption—. Medido
+sobre las doce: **12 de 12 lo dicen primero y 12 de 12 lo tienen literal en todas
+las superficies de su formato** (el post de X es una sola: publica, guioniza y
+hace de caption con el mismo texto). Las cinco que se corrigieron en la primera
+pasada (S1.1, S1.3, S2.2, S2.3 y S3.2) ya lo decían; las cuatro que faltaban
+(S1.2, S2.1, S2.4 y S3.1) abrían con una frase autónoma distinta del gancho; y
+las cuatro que lo decían pero lo parafraseaban en el rótulo o en el caption (S1.1,
+S2.2, S2.3 y S3.2) ya dicen y ya imprimen el gancho literal en todas partes.
+
+En S2.3 y S3.2 el gancho es el **tramo inicial literal de la primera frase**: la
+frase hablada sigue después de ese tramo —el audio no se toca— y el rótulo de la
+escena 1 dice el gancho, no la frase completa, porque 98 y 86 caracteres no se
+leen en el plano 1. Una sola forma del gancho, no dos: lo que se dice primero es
+lo que se ve. La medida está en `snarai-studio/out/copy-test/v3/MANIFEST.md` §3 y
+§7.
 
 | Pieza | Serie | Pos. | Formato | Modo | Gancho | Cierre que abre |
 |---|---|---:|---|---|---|---|
@@ -129,10 +136,10 @@ está en `snarai-studio/out/copy-test/v3/MANIFEST.md` §3.
 | Décadas contra ciclos | S1 | 4 | carrusel | contraste | El documento que vas a firmar dura más que el plan con el que llegas. | ¿Qué se puede comprar cuando no alcanza para todo? |
 | El saldo no dice lo que alcanza | S2 | 1 | post X | contraste | Tu saldo no dice lo que puedes comprar. Dice lo que tenías. | ¿Cuántas semanas del año tienes previstas? |
 | El refugio tenía una condición | S2 | 2 | carrusel | pregunta | El dinero guardado en el banco te cubrió mientras alcanzaba para lo que esperabas. | Lo que sí se compra se lee de otra manera. |
-| Se mide en una fecha | S2 | 3 | reel | documento | Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha. | ¿Y quién la revisa contigo? |
+| Se mide en una fecha | S2 | 3 | reel | documento | Lo que sí se compra es el derecho sobre un inmueble. | ¿Y quién la revisa contigo? |
 | El costo que no se anota | S2 | 4 | carrusel | contraste | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
 | ¿Quién más firma? | S3 | 1 | carrusel | pregunta | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
-| Tres naturalezas | S3 | 2 | reel | contraste | No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel. | La que más pesa el día que quieres salir es el comprador. |
+| Tres naturalezas | S3 | 2 | reel | contraste | No decides porque comparas tres cosas distintas. | La que más pesa el día que quieres salir es el comprador. |
 | Una sola dirección | S3 | 3 | post X | contraste | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Esa salida ya tiene fecha y dueño? |
 | La frase sin dueño | S3 | 4 | post X | pregunta | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
 
@@ -233,7 +240,7 @@ la unidad en la que se publican**. Nada de eso está cargado a base.
 |---|---|---|
 | las doce piezas están escritas con arco y dentro de 450 caracteres | `docs/CONTENIDO-PILARES-1-2.md` §8, conteo ejecutado sobre los doce bloques | [MEDIDO] |
 | ninguna pieza usa deícticos ni anuncia el siguiente vídeo | el mismo conteo: `deícticos: 0` | [MEDIDO] |
-| el gancho se dice en la primera frase hablada y abre el bloque publicado | 12 de 12 piezas · `snarai-studio/out/copy-test/v3/MANIFEST.md` §3 | [MEDIDO] |
+| el gancho se dice en la primera frase hablada y aparece literal en todas las superficies de su formato | 12 de 12 piezas · `snarai-studio/out/copy-test/v3/MANIFEST.md` §3 y §7 | [MEDIDO] |
 | ningún término vetado aparece en el copy | `banned: no` sobre los 12 bloques | [MEDIDO] |
 | la cuenta tenía 15 clusters y 154 piezas duplicadas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |
 | los cuatro clusters mayores concentran 75 piezas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |

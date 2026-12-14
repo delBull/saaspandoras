@@ -134,7 +134,7 @@ el calendario… Y esa hoja mensual no la firma el banco.
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **La primera puerta ya no es la difícil** | "La primera puerta de una compra ya no es la difícil." |
+| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **La primera puerta de una compra ya no es la difícil** | "La primera puerta de una compra ya no es la difícil." |
 | 2 | 3.5 – 10.5 s | detalle | sello sobre una hoja, sin cifras legibles | **Se contesta y se olvida** | "Esa puerta se cruza una vez: se contesta en una oficina, con un sello, y se olvida el mismo día." |
 | 3 | 10.5 – 18.0 s | general | pasillo largo, una silla al fondo, luz de tubo | **La segunda puerta es cada mes** | "La segunda puerta no está en la oficina: se cruza cada mes, con una hoja que se repite, mientras dure el compromiso." |
 | 4 | 18.0 – 25.5 s | detalle | dos hojas sobre madera: una con un renglón, otra con muchos | **Entrar se mide una vez** | "Entrar se mide una vez. Quedarse se mide doce veces al año." |
@@ -145,9 +145,9 @@ el calendario… Y esa hoja mensual no la firma el banco.
 Caption:
 
 ```text
-La primera puerta de una compra se contesta en una oficina y se olvida el mismo
-día. La segunda puerta no está en la oficina: se contesta cada mes, con una
-hoja que se repite mientras dure el compromiso.
+La primera puerta de una compra ya no es la difícil. Esa puerta se contesta en
+una oficina y se olvida el mismo día. La segunda puerta no está en la oficina:
+se contesta cada mes, con una hoja que se repite mientras dure el compromiso.
 
 Entrar se mide una vez; quedarse, doce veces al año. El filtro no desapareció:
 cambió de lugar, y ahora está en el calendario.
@@ -335,7 +335,7 @@ un saldo ni un refugio, lo que sí se compra se lee de otra manera.
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **El dinero del banco tenía una condición** | El dinero guardado te cubrió mientras alcanzaba para lo que esperabas. |
+| 1 | **El dinero del banco tenía una condición** | El dinero guardado en el banco te cubrió mientras alcanzaba para lo que esperabas. |
 | 2 | **El día que ya no alcanza** | No hubo aviso. El mismo saldo ya no llega al mismo lugar. |
 | 3 | **Cambió de función, no de número** | Dejó de ser reserva y se volvió espera. Nadie te dice cuándo ocurrió. |
 | 4 | **Guardar con fecha y sin mirar** | Se ven iguales en el estado de cuenta. Son dos costumbres distintas. |
@@ -345,8 +345,8 @@ un saldo ni un refugio, lo que sí se compra se lee de otra manera.
 Caption:
 
 ```text
-El dinero guardado en el banco fue refugio mientras alcanzaba para lo que se
-estaba esperando.
+El dinero guardado en el banco te cubrió mientras alcanzaba para lo que
+esperabas. Ese refugio tenía una condición.
 
 El día que deja de alcanzar no hay aviso: el mismo saldo ya no llega al mismo
 lugar. El dinero no cambió de número; cambió de función. Dejó de ser reserva y
@@ -370,7 +370,10 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalend
 
 - **Serie:** S2 · posición 3 de 4
 - **Tesis:** el costo de esperar se mide en la fecha con la que se firma, no en lo que el dinero dejó de dar.
-- **Gancho (primera frase):** Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha.
+- **Gancho (primera frase):** Lo que sí se compra es el derecho sobre un inmueble.
+- **Forma publicada:** la primera frase hablada sigue después del gancho («…y no
+  se mide en dinero: se mide en una fecha»), pero el rótulo de la escena 1 dice el
+  gancho literal, no la frase completa: dos formas darían dos ganchos.
 - **Dato concreto:** un año por cada año de espera (cifra del propio lector).
 - **Modo:** `documento` · **Formato:** reel 35.5 s · 1080 × 1920 · Instagram
 
@@ -393,7 +396,7 @@ intención no… ¿Y quién la revisa contigo?
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Se mide en una fecha** | "Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha." |
+| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Lo que sí se compra es el derecho sobre un inmueble** | "Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha." |
 | 2 | 3.5 – 11.0 s | detalle | fecha escrita en un papel, ilegible a cámara | **Nadie lo sabe** | "Nadie sabe cuánto habría dado ese dinero en otro lugar, y quien lo calcula está adivinando." |
 | 3 | 11.0 – 18.5 s | medio | calendario de pared con hojas arrancadas | **Se mide en la fecha de firma** | "Lo que sí se puede ver es la fecha con la que vas a firmar." |
 | 4 | 18.5 – 26.0 s | detalle | hoja de calendario girando | **Cada año mueve un año** | "Cada año que pasa empuja esa fecha un año, y no hay manera de firmar antes sin decidir antes." |
@@ -534,7 +537,10 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionFamiliar`
 
 - **Serie:** S3 · posición 2 de 4
 - **Tesis:** no decides porque estás comparando tres cosas que no son la misma clase de cosa, y por eso la comparación no cierra nunca.
-- **Gancho (primera frase):** No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel.
+- **Gancho (primera frase):** No decides porque comparas tres cosas distintas.
+- **Forma publicada:** la primera frase hablada sigue después del gancho («…: un
+  inmueble, una sociedad y un papel»), pero el rótulo de la escena 1 dice el gancho
+  literal, no la frase completa: dos formas darían dos ganchos.
 - **Dato concreto:** tres (tres objetos, tres reglas distintas, una sola lista).
 - **Modo:** `contraste` · **Formato:** reel 37 s · 1080 × 1920 · Instagram
 
@@ -557,7 +563,7 @@ pesa el día que quieres salir es el comprador.
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **Un inmueble, una sociedad, un papel** | "No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel." |
+| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **No decides porque comparas tres cosas distintas** | "No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel." |
 | 2 | 4.0 – 11.0 s | detalle | la llave, sola sobre la madera | **El inmueble tiene llave** | "El inmueble se toca: tiene llave y un recibo mensual." |
 | 3 | 11.0 – 18.5 s | medio | cuatro sillas alrededor de una mesa de juntas, ninguna ocupada | **La sociedad se discute en mesa** | "La sociedad avanza al ritmo de una junta y depende de otros." |
 | 4 | 18.5 – 26.0 s | detalle | un papel con un solo número escrito | **El papel es un número** | "El papel sólo tiene un número que cambia de tamaño." |
@@ -567,8 +573,9 @@ pesa el día que quieres salir es el comprador.
 Caption:
 
 ```text
-Un inmueble, una sociedad y un papel en la misma lista no se pueden comparar,
-porque no son la misma clase de cosa.
+No decides porque comparas tres cosas distintas. Un inmueble, una sociedad y un
+papel en la misma lista no se pueden comparar, porque no son la misma clase de
+cosa.
 
 El inmueble se toca: tiene llave y un recibo mensual. La sociedad avanza al
 ritmo de una junta y depende de otros. El papel sólo tiene un número que cambia
@@ -651,9 +658,13 @@ y la última de cada una:
 
 Las doce cumplen que la primera frase de esta tabla **es la primera frase que se
 dice**: el gancho dejó de vivir sólo en el texto en pantalla. Cinco se corrigieron
-en la primera pasada de la prueba de copy —S1.1, S1.3, S2.2, S2.3 y S3.2— y las
-otras cuatro en la segunda —S1.2, S2.1, S2.4 y S3.1—. La medida está en
-`out/copy-test/v3/MANIFEST.md` §3 de `snarai-studio`.
+en la primera pasada de la prueba de copy —S1.1, S1.3, S2.2, S2.3 y S3.2—, las
+otras cuatro en la segunda —S1.2, S2.1, S2.4 y S3.1—, y en la tercera las cuatro
+que decían el gancho pero lo parafraseaban en el rótulo o en el caption (S1.1,
+S2.2, S2.3 y S3.2). En S2.3 y S3.2 el gancho declarado en §3 de `NARRATIVA-SERIES`
+es el tramo inicial literal de esa primera frase, y el rótulo de la escena 1 dice
+ese tramo: una sola forma del gancho, no dos. La medida está en
+`out/copy-test/v3/MANIFEST.md` §3 y §7 de `snarai-studio`.
 
 Ninguna de las doce usa «como vimos», «en el vídeo anterior», «en el siguiente
 vídeo» ni «link en bio». El encadenamiento se hace por pregunta, no por
@@ -665,7 +676,7 @@ referencia.
 
 | | Corpus anterior | Pieza nueva |
 |---|---|---|
-| S1.1 contra CL7 | «El enganche no es el único número» (s01) · «el mantenimiento llega cada mes» (tcp07) · «se rompen juntos» (tc01) | «La primera puerta ya no es la difícil» · «entrar se mide una vez, quedarse doce veces al año» · «el filtro está en el calendario» |
+| S1.1 contra CL7 | «El enganche no es el único número» (s01) · «el mantenimiento llega cada mes» (tcp07) · «se rompen juntos» (tc01) | «La primera puerta de una compra ya no es la difícil» · «entrar se mide una vez, quedarse doce veces al año» · «el filtro está en el calendario» |
 | S2.1 contra CL8 | «El dinero parado se pierde por acumulación» · «mientras decides, el plan envejece» | «Tu saldo no dice lo que puedes comprar. Dice lo que tenías» · «la hoja que sí lo dice no es el saldo» |
 | S3.2 contra CL11 | «Dos opciones sin plazo se ven iguales en el papel» · «el plazo es parte del dato» | «Un inmueble, una sociedad y un papel: tres cosas distintas en una lista» · «no cerrar se siente como decidir» |
 
@@ -720,7 +731,7 @@ command   .venv/bin/python scripts/copy_test_v3_check.py --copy
 scope     §2, §3 y §4 de este documento · 12 bloques
 result    12 de 12 dentro de límite · máximo 449 · límite 450
           posts de X: máximo 275 · límite 280
-          gancho = primera frase: 12 de 12
+          gancho al inicio del bloque: 12 de 12 · vetados 0 · deícticos 0
 ```
 
 | Pieza | Caracteres narrados | Límite |
@@ -745,7 +756,7 @@ colapsa saltos de línea, así que equivale a leer la pieza de corrido.
 ```text
 command   grep -n -i -E "precio|rendimiento|plusval|fraccionad|fideicomiso|nom.?151|noches|renta|invierte|garantizad|últimos lugares|link en bio" docs/CONTENIDO-PILARES-1-2.md
 scope     documento completo
-result    6 líneas: 47, 48, 49, 659, 686 y 746 · todas metalenguaje, ninguna copy
+result    6 líneas: 47, 48, 49, 670, 697 y 757 · todas metalenguaje, ninguna copy
 ```
 
 ```text
@@ -755,17 +766,28 @@ result    banned: no · exclamaciones: 0 · emojis: no · deícticos («como vim
           «en el vídeo anterior», «siguiente vídeo», «link»): 0
 ```
 
+```text
+command   .venv/bin/python scripts/copy_test_v3_check.py
+scope     12 wav · gancho declarado leído de NARRATIVA-SERIES.md §3 · todas las
+          superficies publicadas de cada pieza
+result    gancho literal en todas las superficies del formato: 12 de 12
+          hablado primero 12 de 12 · bloque 12 de 12 · placa 1: 4 · guion: 4 ·
+          caption: 8 (los cuatro reels y los cuatro carruseles)
+          superficies con término vetado: 0 · con deíctico: 0
+```
+
 ### 8.1 Dónde aparecen los términos restringidos
 
 | Línea | Dónde | Por qué está |
 |---|---|---|
 | 47–49 | §0, enunciado de la regla | es la lista de exclusiones |
-| 659 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
-| 686 | §7, «lo que este documento no hace» | idem |
-| 746 | §8, el propio comando de verificación | es el comando |
+| 670 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
+| 697 | §7, «lo que este documento no hace» | idem |
+| 757 | §8, el propio comando de verificación | es el comando |
 
 **Ninguna pieza de §2, §3 o §4 contiene un término restringido:** el chequeo sobre
-los doce bloques de copy devuelve `banned: no`.
+los doce bloques de copy y sobre todas las superficies publicadas —rótulo, placa,
+guion y caption— devuelve `banned: no` y `deícticos: 0`.
 
 ```text
 command   perl -CSD -ne 'print if /[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/' docs/CONTENIDO-PILARES-1-2.md
