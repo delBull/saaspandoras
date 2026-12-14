@@ -1,10 +1,22 @@
-# Contenido · pilares 1 y 2 · doce piezas nuevas
+# Contenido · pilares 1 y 2 · doce piezas, tres series
 
-**Encargo:** el pilar 1 (el muro) tiene 8.9 % de las piezas y el pilar 2 (el costo de no decidir) 4.8 %, mientras el pilar 3 concentra 36 % y 154 de 168 piezas caen en 15 clusters (`docs/AUDITORIA-CONTENIDO.md` §5 y §6.1).
+**Encargo:** el dueño cerró el diagnóstico: una pieza sola no capta a nadie; falta
+historia y faltan series que se sigan en orden. La reorganización vive en
+`docs/NARRATIVA-SERIES.md`; este documento es el copy de las doce piezas
+**reordenadas dentro de tres series con arco**, no doce piezas sueltas.
 
-**Regla de esta entrega:** ninguna pieza reutiliza una tesis, un gancho ni una formulación ya publicada. Antes de escribir se leyeron los 15 clusters, los 11 miembros de CL7, los 7 de CL8, los 8 de CL11, las 25 tesis de `apps/dashboard/src/lib/content/topic-bank.ts` y el copy completo de `docs/content/TANDA-A-REELS.md`, `TANDA-B-CARRUSELES.md`, `TANDA-C-X.md` y `TANDA-D-HISTORIAS.md`.
+**Antecedente que no cambia:** el pilar 1 (el muro) tenía 8.9 % de las piezas y el
+pilar 2 (el costo de no decidir) 4.8 %, mientras el pilar 3 concentra 36 % y 154 de
+168 piezas caen en 15 clusters (`docs/AUDITORIA-CONTENIDO.md` §5 y §6.1).
 
-**Clasificación:** documento de copy. Nada producido, nada agendado, nada cargado a base. `NO commit · NO push · NO deploy`.
+**Qué cambió respecto a la versión anterior de este archivo:** las doce tesis son
+las mismas doce; cambian el orden, el gancho y el cierre. Ninguna pieza se explica
+con otra: cada una abre con una frase que se entiende sin haber visto la anterior y
+cierra con una pregunta que la siguiente contesta. La tabla de correspondencia
+está en §1.3.
+
+**Clasificación:** documento de copy. Nada producido, nada agendado, nada cargado a
+base, ninguna fecha movida. `NO commit · NO push · NO deploy`.
 
 ---
 
@@ -12,121 +24,161 @@
 
 ```text
 idioma        español de México, sobrio, sin emojis, sin signos de exclamación
-duración reel 30–40 s · ninguna escena menor a 3.0 s
-texto pantalla máximo 8 palabras, una idea por escena
+persona       segunda del singular; frases cortas; sin adjetivos de marketing
+arranque      la primera frase se entiende sin contexto: no hay «como vimos antes»
+dato          un solo dato concreto por pieza: un lugar, una cifra del propio
+              destinatario (semanas, años, meses, cuotas) o un documento
+narración     máximo 450 caracteres narrados por pieza (contados en §8)
+cierre        abre la pieza siguiente como pregunta, sin decir «en el siguiente vídeo»
 carrusel      6 placas · título de 8 palabras o menos · copy de 1–2 líneas
 X             280 caracteres o menos · una sola tesis
 modo          declarado por pieza (documento · pregunta · contraste · lugar)
-CTA           "Comenta SNARAI", sólo en placa o escena final
+CTA           «Comenta SNARAI», sólo en placa o escena final
 ```
 
-Términos ausentes por regla: precio, rendimiento, plusvalía, fraccionada, fideicomiso, NOM-151, noches, renta, invierte, garantizado, «últimos lugares», «link en bio». Tampoco se usan cifras de dinero, de variación de valor ni conteos de disponibilidad. En el copy de las doce piezas no hay una sola cifra: las duraciones, los caracteres y las dimensiones de esta página son datos técnicos de producción, no afirmaciones del contenido.
+Términos ausentes por regla: precio, rendimiento, plusvalía, fraccionada,
+fideicomiso, NOM-151, noches, renta, invierte, garantizado, «últimos lugares»,
+«link en bio». Tampoco se usan cifras de dinero ni de variación de valor. Los
+números que sí aparecen son del destinatario (doce cuotas al año, dos años
+esperando, cuántos años tiene el documento) o de estructura (cuatro niveles, seis
+puntos, 52 semanas), y todos salen del calendario del titular y del Deal Room.
 
-CTA: se mantiene `Comenta SNARAI`, el único que la estrategia autoriza (`docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md` §3). No se inventa otro.
-
----
-
-## 1. Las doce tesis, en una línea
-
-| # | Pilar | Pieza | Tesis |
-|---|---|---|---|
-| P1.1 | 1 · El muro | Reel | El enganche dejó de separar a quien puede comprar de quien no: ahora separa a quien puede entrar de quien puede quedarse. |
-| P1.2 | 1 · El muro | Reel | El expediente de crédito anota una cuota; el edificio cobra otra, y esa segunda no tiene renglón donde anotarse. |
-| P1.3 | 1 · El muro | Carrusel | La compra completa pide un horizonte largo a alguien que ya aprendió a planear en tramos cortos. |
-| P1.4 | 1 · El muro | Carrusel | Comprar entero casi nunca lo decide una sola persona, y el acuerdo no tiene página para cuando uno de los que firman cambia. |
-| P1.5 | 1 · El muro | Post X | Un inmueble no reparte el riesgo: lo junta en una sola dirección, con un uso, un calendario de gastos y un solo tipo de comprador. |
-| P1.6 | 1 · El muro | Post X | Cuando la única puerta que queda es el crédito, la fecha en que sale tu dinero deja de ser tuya. |
-| P2.1 | 2 · No decidir | Reel | El costo de esperar se mide en la edad con la que se firma, no en lo que el dinero dejó de dar. |
-| P2.2 | 2 · No decidir | Reel | No decides porque estás comparando tres cosas que no son la misma clase de cosa, y por eso la comparación no cierra nunca. |
-| P2.3 | 2 · No decidir | Carrusel | La cuenta fue refugio mientras alcanzaba para lo que se estaba guardando; deja de serlo sin avisar. |
-| P2.4 | 2 · No decidir | Carrusel | Decidir tarde se cobra en otra parte: en la confianza de quien decide. |
-| P2.5 | 2 · No decidir | Post X | Cada vez que se dice «ahorita lo veo», la siguiente conversación empieza con una opción menos. |
-| P2.6 | 2 · No decidir | Post X | El saldo no cambia de número; lo que cambia es lo que ese número alcanza a comprar. |
-
-Reparto: pilar 1 = 2 reels + 2 carruseles + 2 posts · pilar 2 = 2 reels + 2 carruseles + 2 posts.
-Modos: `contraste` 6 · `documento` 3 · `pregunta` 3. Ninguna pieza queda con modo `UNKNOWN`, el defecto que la auditoría mide en 160 de 168. El modo `lugar` no aparece porque ninguno de los dos pilares es sobre Bucerías.
+CTA: se mantiene `Comenta SNARAI`, el único que la estrategia autoriza
+(`docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md` §3). No se inventa otro.
 
 ---
 
-# 2. Pilar 1 · El muro
+## 1. Las tres series
 
-## P1.1 · Reel · «El filtro cambió de lugar»
+### 1.1 Promesa de cada serie
 
-**Tesis:** el enganche dejó de separar a quien puede comprar de quien no; ahora separa a quien puede entrar de quien puede quedarse.
-**Gancho:** El enganche ya no filtra a nadie.
-**Formato:** reel 38.5 s · 1080 × 1920 · **Red:** Instagram · **Modo:** `contraste`
+| # | Serie | Qué aprende quien la sigue de principio a fin | Piezas | Días |
+|---|---|---|---:|---|
+| S1 | **El muro** | por qué comprar entero dejó de cerrar, y cómo medir su propio muro en una hoja | 4 | 1 semana |
+| S2 | **El derecho** | qué es lo que sí se compra y con qué hoja se comprueba | 4 | 1 semana |
+| S3 | **La decisión** | cómo se decide con otros y cómo se deja escrita la salida | 4 | 1 semana |
 
-### Ficha técnica
+### 1.2 Por qué este orden y no otro
+
+El orden es el del recorrido del lector, no el de los pilares. Si la serie 1
+abre con «qué es un Título», el lector que ya no puede comprar entero se va antes
+de la segunda pieza: primero se nombra el muro, después el objeto, al final la
+decisión.
+
+El eje de las tres es el mismo: **el monto no es el problema; el calendario sí.**
+S1 lo muestra en la compra, S2 en la forma de leer lo que se tiene, S3 en el acto
+de decidir. Por eso las tres pueden verse en tres semanas seguidas sin que el
+lector sienta que cambió de tema.
+
+### 1.3 Correspondencia con las doce piezas anteriores
+
+| Serie | Pos. | Pieza | Tesis anterior que conserva | Origen |
+|---|---|---|---|---|
+| S1 | 1 | El filtro cambió de lugar | el enganche dejó de separar a quien puede comprar de quien no | P1.1 |
+| S1 | 2 | La segunda cuota | el expediente anota una cuota; el edificio cobra otra que no tiene renglón | P1.2 |
+| S1 | 3 | La fecha no es tuya | cuando el crédito es la única puerta, la fecha deja de ser tuya | P1.6 |
+| S1 | 4 | Décadas contra ciclos | la compra completa pide un horizonte que el plan no tiene | P1.3 |
+| S2 | 1 | El saldo no dice lo que alcanza | el saldo no cambia de número; cambia lo que alcanza | P2.6 |
+| S2 | 2 | El refugio tenía una condición | la cuenta fue refugio mientras alcanzaba; deja de serlo sin avisar | P2.3 |
+| S2 | 3 | Se mide en una fecha | el costo de esperar se mide en la edad con la que se firma | P2.1 |
+| S2 | 4 | El costo que no se anota | decidir tarde se cobra en la confianza de quien decide | P2.4 |
+| S3 | 1 | ¿Quién más firma? | comprar entero casi nunca lo decide una sola persona | P1.4 |
+| S3 | 2 | Tres naturalezas | no decides porque comparas tres cosas que no son la misma clase | P2.2 |
+| S3 | 3 | Una sola dirección | un inmueble no reparte el riesgo: lo junta en una dirección | P1.5 |
+| S3 | 4 | La frase sin dueño | «ahorita lo veo» deja la siguiente conversación con una opción menos | P2.5 |
+
+Reparto por formato, igual que antes: 4 reels · 4 carruseles · 4 posts de X.
+Modos: `contraste` 6 · `documento` 3 · `pregunta` 3. Ninguna pieza queda en
+`UNKNOWN`, el defecto que la auditoría mide en 160 de 168.
+
+---
+
+## 2. Serie 1 · El muro
+
+> Promesa: al terminar las cuatro, el lector sabe por qué la compra completa dejó
+> de cerrar y puede poner su propio muro en una hoja.
+> Eje de la serie: el monto no es el problema; el calendario sí.
+
+### S1.1 · Reel · «El filtro cambió de lugar»
+
+- **Serie:** S1 · posición 1 de 4
+- **Tesis:** el enganche dejó de separar a quien puede comprar de quien no; ahora separa a quien puede entrar de quien puede quedarse.
+- **Gancho (primera frase):** La primera puerta de una compra ya no es la difícil.
+- **Dato concreto:** doce veces al año (la hoja que se repite cada mes).
+- **Modo:** `contraste` · **Formato:** reel 38 s · 1080 × 1920 · Instagram
+
+**Narración (328 caracteres):**
 
 ```text
-escenas       7 · la más corta 3.0 s
-tono          contenido; describe un mecanismo, no regaña a nadie
-objeto        una puerta, una silla al fondo de un pasillo, dos hojas
-audio         ambiente de cuarto; piano sólo desde la escena 4
-subtítulos    tercio superior, centrados
+Se contesta en una oficina y se olvida el mismo día. La segunda no se contesta
+ahí: se contesta cada mes, con la misma hoja, mientras dure el compromiso.
+Entrar se mide una vez. Quedarse se mide doce veces al año. El filtro no
+desapareció: cambió de lugar, y ahora está en el calendario. Y esa segunda hoja
+no la firma el banco.
 ```
 
-### Guion escena por escena
+- **Cierre que abre:** la segunda hoja no la firma el banco → S1.2.
+
+#### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **El enganche ya no filtra a nadie** | *(silencio)* |
-| 2 | 3.5 – 10.5 s | detalle | sello sobre una hoja, sin cifras legibles | **La primera puerta se abrió** | "La primera prueba se volvió la fácil: se contesta en una oficina y se olvida el mismo día." |
-| 3 | 10.5 – 18.0 s | general | pasillo largo, una silla al fondo, luz de tubo | **La prueba difícil viene después** | "La que sigue no se contesta ahí. Se contesta cuando el compromiso ya lleva meses corriendo." |
-| 4 | 18.0 – 25.5 s | detalle | dos hojas sobre madera: una con un renglón, otra con muchos | **Entrar se mide una vez** | "Entrar se mide una vez y se archiva. Quedarse se mide cada mes, con la misma hoja." |
-| 5 | 25.5 – 32.0 s | medio | manos doblando una hoja en cuatro | **El filtro cambió de lugar** | "El filtro no desapareció: cambió de lugar. Ya no está en la puerta; está en el calendario." |
-| 6 | 32.0 – 35.5 s | cenital | documento cerrado, mano encima, sin abrir | **Eso se pregunta primero** | "Y eso se pregunta antes de que el documento esté cerrado." |
-| 7 | 35.5 – 38.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te lo mando." |
-
-### Copy completo
+| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **La primera puerta ya no es la difícil** | *(silencio)* |
+| 2 | 3.5 – 10.5 s | detalle | sello sobre una hoja, sin cifras legibles | **Se contesta y se olvida** | "Se contesta en una oficina y se olvida el mismo día." |
+| 3 | 10.5 – 18.0 s | general | pasillo largo, una silla al fondo, luz de tubo | **La segunda es cada mes** | "La segunda no se contesta ahí: se contesta cada mes, con la misma hoja, mientras dure el compromiso." |
+| 4 | 18.0 – 25.5 s | detalle | dos hojas sobre madera: una con un renglón, otra con muchos | **Entrar se mide una vez** | "Entrar se mide una vez. Quedarse se mide doce veces al año." |
+| 5 | 25.5 – 32.0 s | medio | manos doblando una hoja en cuatro | **El filtro está en el calendario** | "El filtro no desapareció: cambió de lugar, y ahora está en el calendario." |
+| 6 | 32.0 – 35.5 s | cenital | documento cerrado, mano encima, sin abrir | **Y no la firma el banco** | "Y esa segunda hoja no la firma el banco." |
+| 7 | 35.5 – 38.0 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando las dos hojas." |
 
 Caption:
 
 ```text
-El enganche dejó de ser el filtro que era.
+La primera puerta de una compra se contesta en una oficina y se olvida el mismo
+día. La segunda se contesta cada mes, con la misma hoja.
 
-La primera puerta se contesta en una oficina y se olvida el mismo día. La
-segunda no: se contesta cada mes, con la misma hoja, durante todo el tiempo
-que dure el compromiso.
+Entrar se mide una vez; quedarse, doce veces al año. El filtro no desapareció:
+cambió de lugar.
 
-El filtro cambió de lugar. Ahora está en el calendario, y se pregunta antes
-de que el documento esté cerrado.
+Y esa segunda hoja no la firma el banco: la cobra el edificio.
 
-Comenta SNARAI y te mando el documento. Sin prisa.
+Comenta SNARAI y te mando las dos hojas.
 ```
 
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada`
 
 ---
 
-## P1.2 · Reel · «La segunda cuota»
+### S1.2 · Reel · «La segunda cuota»
 
-**Tesis:** el expediente de crédito anota una cuota; el edificio cobra otra, y esa segunda no tiene renglón donde anotarse.
-**Gancho:** El banco no vio la segunda cuota.
-**Formato:** reel 35.5 s · 1080 × 1920 · **Red:** Instagram · **Modo:** `documento`
+- **Serie:** S1 · posición 2 de 4
+- **Tesis:** el expediente de crédito anota una cuota; el edificio cobra otra, y esa segunda no tiene renglón donde anotarse.
+- **Gancho (primera frase):** En una compra completa hay dos cuotas y sólo una aparece en tu expediente.
+- **Dato concreto:** el expediente de crédito (documento: un renglón, una fecha, un nombre).
+- **Modo:** `documento` · **Formato:** reel 35.5 s · 1080 × 1920 · Instagram
 
-### Ficha técnica
+**Narración (327 caracteres):**
 
 ```text
-escenas       6 · la más corta 3.5 s
-tono          de escritorio; se muestra un papel, no se opina
-objeto        carpeta de crédito, renglón, llave, recibo doblado
-audio         ambiente mínimo; sin música hasta la escena 5
-subtítulos    tercio superior, centrados
+El expediente anota la cuota que le pagas al banco: tiene renglón, fecha y
+nombre. La otra la cobra el edificio, llega cada mes y no pasa por ningún
+comité. Nadie la revisa. Nadie te avisa si cambia. Las dos salen del mismo
+ingreso, y ese es el punto que el estudio de crédito no cubre. De las dos,
+sólo una fecha la eliges tú.
 ```
 
-### Guion escena por escena
+- **Cierre que abre:** de las dos, sólo una fecha la eliges tú → S1.3.
+
+#### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | cenital | carpeta de crédito abierta; una hoja con un solo renglón | **El banco no vio la segunda cuota** | *(silencio)* |
-| 2 | 3.5 – 11.0 s | detalle | dedo sobre el renglón, sin cifras legibles | **Una cuota en el expediente** | "El expediente anota la cuota que le pagas al banco. Tiene su renglón, su fecha y su nombre." |
-| 3 | 11.0 – 18.5 s | medio | llave sobre la mesa, luz lateral | **El edificio cobra aparte** | "El edificio cobra aparte. Esa cuota no tiene renglón, porque nadie la pidió prestada." |
-| 4 | 18.5 – 26.0 s | detalle | recibo doblado en cuatro, sin cifras | **Esa cuota no se aprueba** | "No pasa por ningún comité. No hay quien la revise ni quien te avise si cambia." |
-| 5 | 26.0 – 32.0 s | general | ventana, dos sillas, una sola mesa | **Dos cuotas, un solo ingreso** | "Y las dos salen del mismo ingreso. Ese es el punto que el expediente no cubre." |
-| 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando las dos hojas." |
-
-### Copy completo
+| 1 | 0.0 – 3.5 s | cenital | carpeta de crédito abierta; una hoja con un solo renglón | **Dos cuotas, una en el expediente** | *(silencio)* |
+| 2 | 3.5 – 11.0 s | detalle | dedo sobre el renglón, sin cifras legibles | **Renglón, fecha y nombre** | "El expediente anota la cuota que le pagas al banco: tiene renglón, fecha y nombre." |
+| 3 | 11.0 – 18.5 s | medio | llave sobre la mesa, luz lateral | **La otra la cobra el edificio** | "La otra la cobra el edificio, llega cada mes y no pasa por ningún comité." |
+| 4 | 18.5 – 26.0 s | detalle | recibo doblado en cuatro, sin cifras | **Nadie la revisa** | "Nadie la revisa. Nadie te avisa si cambia." |
+| 5 | 26.0 – 32.0 s | general | ventana, dos sillas, una sola mesa | **Un solo ingreso** | "Las dos salen del mismo ingreso, y ese es el punto que el estudio de crédito no cubre." |
+| 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "De las dos, sólo una fecha la eliges tú. Comenta SNARAI y te mando las dos hojas." |
 
 Caption:
 
@@ -138,231 +190,140 @@ La que le pagas al banco tiene renglón, fecha y nombre. La que cobra el
 edificio llega igual, cada mes, y no pasa por ningún comité: nadie la revisa,
 nadie te avisa si cambia.
 
-Las dos salen del mismo ingreso. Ese es el punto que el expediente no cubre.
+Las dos salen del mismo ingreso. Y de las dos, sólo una fecha la eliges tú.
 
-Comenta SNARAI y te mando el documento con las dos hojas. Sin prisa.
+Comenta SNARAI y te mando el documento con las dos hojas.
 ```
 
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#CreditoHipotecario`
 
 ---
 
-## P1.3 · Carrusel · «Décadas contra ciclos»
+### S1.3 · Post de X · «La fecha no es tuya»
 
-**Tesis:** la compra completa pide un horizonte largo a alguien que ya aprendió a planear en tramos cortos.
-**Gancho:** Firmas por décadas. Piensas por ciclos.
-**Formato:** carrusel 6 placas · 1080 × 1350 · **Red:** Instagram · **Modo:** `contraste`
+- **Serie:** S1 · posición 3 de 4
+- **Tesis:** cuando la única puerta que queda es el crédito, la fecha en que sale tu dinero deja de ser tuya.
+- **Gancho (primera frase):** Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma otro.
+- **Dato concreto:** «todo el plazo» (el calendario del crédito, que es un documento).
+- **Modo:** `documento` · **Formato:** post de X · **Red:** X
+
+```text
+Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma
+otro. Se acuerda una vez y se obedece todo el plazo.
+
+El muro no es el monto: es un calendario que ya no puedes mover. Y ese
+calendario tiene un largo.
+
+¿Cabe en el plan que tienes hoy?
+```
+
+- **Cierre que abre:** el calendario tiene un largo → S1.4.
+
+---
+
+### S1.4 · Carrusel · «Décadas contra ciclos»
+
+- **Serie:** S1 · posición 4 de 4 (cierra la serie)
+- **Tesis:** la compra completa pide un horizonte largo a alguien que ya aprendió a planear en tramos cortos.
+- **Gancho (primera frase):** El documento que vas a firmar dura más que el plan con el que llegas.
+- **Dato concreto:** dos cifras del propio lector en la misma hoja: los años de su plan y los años del documento.
+- **Modo:** `contraste` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
+
+**Narración (441 caracteres) = el copy de las seis placas:**
+
+```text
+El documento que vas a firmar dura más que el plan con el que llegas. Tu vida
+se revisa cada año y esa hoja no tiene a quién avisarle. Cuando el plazo es más
+largo que el plan, el que cede es el plan. Antes de ver montos, pon dos cifras
+en la misma hoja: los años de tu plan y los años del documento. El que no cabe
+no se negocia después. Y si el monto no era el problema, queda la pregunta: qué
+se puede comprar cuando no alcanza para todo.
+```
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **Décadas contra ciclos** | La compra completa pide un horizonte largo. Tu vida ya se planea en tramos cortos. |
-| 2 | **El documento no se entera** | Se firma una vez. Tus circunstancias se revisan cada año, sin avisarle a nadie. |
-| 3 | **El último año no se imagina** | Nadie firma pensando en el final del plazo. Se firma pensando en el mes que entra. |
-| 4 | **Cuando un plazo es más largo** | El que cede es el tuyo. El compromiso no se acorta porque tú cambies de plan. |
-| 5 | **Compara horizontes primero** | Antes de ver montos, pon los dos plazos en la misma hoja. El que no cabe no se negocia después. |
-| 6 | **Comenta SNARAI** | Te mando el documento con los plazos escritos. Se lee en una sentada. |
+| 1 | **Firmas por décadas** | El documento que vas a firmar dura más que el plan con el que llegas. |
+| 2 | **Tu vida se revisa cada año** | Trabajo, familia, ciudad. Lo que cambió este año no tiene a quién avisarle en esa hoja. |
+| 3 | **Cuando el plazo es más largo** | El que cede es el plan. El compromiso no se acorta porque tú cambies. |
+| 4 | **Dos cifras en la misma hoja** | Antes de ver montos: cuántos años tienes de plan y cuántos años tiene el documento. |
+| 5 | **El que no cabe no se negocia** | Se decide antes, con la hoja enfrente. Después ya se obedece. |
+| 6 | **Comenta SNARAI** | Y si el monto no era el problema, queda la pregunta: qué se puede comprar cuando no alcanza para todo. |
 
 Caption:
 
 ```text
-Casi nunca se cae por dinero. Se cae por plazo.
+El documento que vas a firmar dura más que el plan con el que llegas.
 
-Pide un horizonte largo a alguien que aprendió a planear en tramos cortos.
-El documento se firma una vez; la vida se revisa cada año, y esa revisión no
-tiene quién la reciba.
+Tu vida se revisa cada año; esa hoja no tiene a quién avisarle. Cuando el plazo
+es más largo que el plan, el que cede es el plan.
 
-Compara horizontes antes de ver montos. El que no cabe no se negocia después.
+Antes de ver montos, pon dos cifras en la misma hoja: los años de tu plan y los
+años del documento. El que no cabe no se negocia después.
 
-Comenta SNARAI y te mando el documento. Sin prisa.
+Comenta SNARAI y te mando el documento con los plazos escritos.
 ```
 
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#CompraCompleta`
 
+- **Cierre que abre:** qué se puede comprar cuando no alcanza para todo → S2.1.
+
 ---
 
-## P1.4 · Carrusel · «¿Quién más firma?»
+## 3. Serie 2 · El derecho
 
-**Tesis:** comprar entero casi nunca lo decide una sola persona, y el acuerdo no tiene página para cuando uno de los que firman cambia.
-**Gancho:** Comprar entero no lo decide uno.
-**Formato:** carrusel 6 placas · 1080 × 1350 · **Red:** Instagram · **Modo:** `pregunta`
+> Promesa: al terminar las cuatro, el lector sabe qué es lo que sí se compra y con
+> qué hoja se comprueba: no un saldo, no un refugio, sino un calendario con fecha.
+> Eje de la serie: lo que se tiene se lee, y la lectura no es el estado de cuenta.
 
-Cinco placas de pregunta, ninguna con respuesta, y la placa de cierre.
+### S2.1 · Post de X · «El saldo no dice lo que alcanza»
+
+- **Serie:** S2 · posición 1 de 4
+- **Tesis:** el saldo no cambia de número; lo que cambia es lo que ese número alcanza a comprar.
+- **Gancho (primera frase):** Tu saldo no dice lo que puedes comprar. Dice lo que tenías.
+- **Dato concreto:** las semanas del año del propio lector.
+- **Modo:** `contraste` · **Formato:** post de X · **Red:** X
+
+```text
+El saldo no cambia de número. Lo que cambia es lo que ese número alcanza a
+comprar, y eso no viene en el estado de cuenta.
+
+Guardar no detiene el mundo: sólo detiene tu parte.
+
+La hoja que sí lo dice no es el saldo. ¿Cuántas semanas del año tienes
+previstas?
+```
+
+- **Cierre que abre:** si la hoja no es el saldo, ¿cuándo dejó de servir la cuenta? → S2.2.
+
+---
+
+### S2.2 · Carrusel · «El refugio tenía una condición»
+
+- **Serie:** S2 · posición 2 de 4
+- **Tesis:** la cuenta fue refugio mientras alcanzaba para lo que se estaba guardando; deja de serlo sin avisar.
+- **Gancho (primera frase):** La cuenta te cubrió mientras alcanzaba para lo que estabas guardando.
+- **Dato concreto:** el mismo saldo en la misma hoja, un año después.
+- **Modo:** `pregunta` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
+
+**Narración (443 caracteres) = el copy de las seis placas:**
+
+```text
+La cuenta te cubrió mientras alcanzaba para lo que guardabas. El día
+que deja de alcanzar no avisa: una hoja donde el mismo saldo ya no llega al
+mismo lugar. Dejó de ser reserva y se volvió espera, sin fecha. Guardar con
+fecha y guardar sin mirar se ven idénticos en el estado de cuenta. ¿Este saldo
+todavía alcanza para lo que esperabas, o ya sólo para seguir esperando? Y si no
+es saldo ni refugio, lo que sí se compra se lee de otra manera.
+```
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **¿Quién más firma contigo?** | No en el papel. En la decisión: quién tiene que estar de acuerdo para que esto aguante varios años. |
-| 2 | **¿Quién puede decir que no?** | Si alguien puede detener la compra, también puede detener la salida. Identifícalo antes. |
-| 3 | **¿Cada cuándo se vuelve a hablar?** | Una vez al año no es un acuerdo: es una costumbre. ¿Quién pone la fecha de esa conversación? |
-| 4 | **¿Qué pasa si uno cambia?** | Un trabajo, una separación, una herencia. ¿El acuerdo tiene una página para eso? |
-| 5 | **¿Quién lleva la cuenta?** | Si nadie sabe qué se pagó este mes, el acuerdo ya se está administrando solo. |
-| 6 | **Comenta SNARAI** | Te mando el documento y las preguntas juntas, en una hoja. |
-
-Caption:
-
-```text
-Comprar entero rara vez lo decide una sola persona.
-
-Cónyuge, socio, padre que ayuda, herencia que entra: la decisión tiene varios
-dueños aunque el nombre sea uno. Y casi nunca se pregunta quién de todos
-ellos puede detenerla, ni qué pasa el día que uno cambia de circunstancia.
-
-Cinco preguntas, ninguna respuesta. Se contestan en una mesa, no en un
-comentario.
-
-Comenta SNARAI y te mando el documento con las preguntas. Sin prisa.
-```
-
-Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionFamiliar`
-
----
-
-## P1.5 · Post de X · «Una sola dirección»
-
-**Tesis:** un inmueble no reparte el riesgo: lo junta en una sola dirección, con un uso, un calendario de gastos y un solo tipo de comprador.
-**Gancho:** Todo el patrimonio en una dirección.
-**Formato:** post de X · **Red:** X · **Modo:** `contraste`
-
-```text
-Un inmueble no reparte el riesgo: lo junta en una sola dirección. Un uso, un
-calendario de gastos y un solo tipo de comprador el día que quieras salir.
-
-Antes de firmar, cuenta cuántas cosas dependen de esa puerta.
-```
-
-Verificación: 213 caracteres, dentro del límite de 280.
-
----
-
-## P1.6 · Post de X · «La fecha no es tuya»
-
-**Tesis:** cuando la única puerta que queda es el crédito, la fecha en que sale tu dinero deja de ser tuya.
-**Gancho:** La fecha de pago no es tuya.
-**Formato:** post de X · **Red:** X · **Modo:** `documento`
-
-```text
-Si la única puerta que queda es el crédito, alguien más elige la fecha en que
-tu dinero sale cada mes.
-
-El muro no es el monto: es que la fecha se firma una vez y se obedece cada
-mes, durante todo el plazo.
-```
-
-Verificación: 205 caracteres, dentro del límite de 280.
-
----
-
-# 3. Pilar 2 · El costo de no decidir
-
-## P2.1 · Reel · «Se mide en la edad»
-
-**Tesis:** el costo de esperar se mide en la edad con la que se firma, no en lo que el dinero dejó de dar.
-**Gancho:** Esperar no se mide en dinero.
-**Formato:** reel 35.5 s · 1080 × 1920 · **Red:** Instagram · **Modo:** `documento`
-
-### Ficha técnica
-
-```text
-escenas       6 · la más corta 3.5 s
-tono          sin reproche; describe una fecha, no una culpa
-objeto        pluma, papel con fecha, calendario de pared, carpeta
-audio         ambiente mínimo; una nota sostenida
-subtítulos    tercio superior, centrados
-```
-
-### Guion escena por escena
-
-| # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
-|---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Esperar no se mide en dinero** | *(silencio)* |
-| 2 | 3.5 – 11.0 s | detalle | fecha escrita en un papel, ilegible a cámara | **Se mide en una fecha** | "No se mide en lo que el dinero pudo dar. Eso nadie lo puede saber." |
-| 3 | 11.0 – 18.5 s | medio | calendario de pared con hojas arrancadas, pared limpia | **Se mide en la edad** | "Se mide en la edad con la que vas a firmar. Esa sí la puedes ver hoy." |
-| 4 | 18.5 – 26.0 s | cenital | dos hojas: una en blanco, otra con una línea escrita | **Cada año mueve esa fecha** | "Cada año que pasa empuja esa fecha un año. No hay manera de firmar antes sin decidir antes." |
-| 5 | 26.0 – 32.0 s | medio | mano cerrando una carpeta, sin prisa | **Decidir no es firmar** | "Decidir no es firmar. Es poner la fecha en la que esto se revisa, y cumplirla." |
-| 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando el documento." |
-
-### Copy completo
-
-Caption:
-
-```text
-El costo de esperar no se mide en lo que el dinero pudo dar. Eso nadie lo
-puede saber, y quien lo calcula está adivinando.
-
-Se mide en la edad con la que vas a firmar. Cada año que pasa empuja esa
-fecha un año, y no hay manera de firmar antes sin decidir antes.
-
-Decidir no es firmar: es poner la fecha en la que esto se revisa, y cumplirla.
-
-Comenta SNARAI y te mando el documento. Sin prisa.
-```
-
-Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalendario`
-
----
-
-## P2.2 · Reel · «Tres naturalezas»
-
-**Tesis:** no decides porque estás comparando tres cosas que no son la misma clase de cosa, y por eso la comparación no cierra nunca.
-**Gancho:** Tres opciones, tres naturalezas.
-**Formato:** reel 37 s · 1080 × 1920 · **Red:** Instagram · **Modo:** `contraste`
-
-### Ficha técnica
-
-```text
-escenas       6 · la más corta 4.0 s
-tono          de mesa; tres objetos, tres reglas distintas
-objeto        llave, mesa de juntas, papel con un número, lista tachada
-audio         ambiente mínimo; nada de batería
-subtítulos    tercio superior, centrados
-```
-
-### Guion escena por escena
-
-| # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
-|---|---|---|---|---|---|
-| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **Tres opciones, tres naturalezas** | *(silencio)* |
-| 2 | 4.0 – 11.0 s | detalle | la llave, sola sobre la madera | **Una tiene llave** | "Una se toca. Tiene llave, tiene puerta y tiene un recibo que llega cada mes." |
-| 3 | 11.0 – 18.5 s | medio | cuatro sillas alrededor de una mesa de juntas, ninguna ocupada | **Otra se discute en mesa** | "Otra avanza al ritmo de una junta. Depende de otras personas y de lo que esas personas decidan." |
-| 4 | 18.5 – 26.0 s | detalle | el papel con un solo número escrito | **Otra sólo tiene un número** | "La tercera no se toca. Sólo tiene un número que cambia de tamaño y una fecha para sacarlo." |
-| 5 | 26.0 – 33.0 s | cenital | la lista de tres renglones tachada de un trazo | **Nunca cierra** | "Puestas una junto a otra, no van a cerrar nunca. Y mientras no cierren, parece que estás decidiendo." |
-| 6 | 33.0 – 37.0 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando el documento." |
-
-### Copy completo
-
-Caption:
-
-```text
-Tres opciones distintas en una sola lista no se pueden comparar, porque no
-son la misma clase de cosa.
-
-Una tiene llave y un recibo que llega cada mes. Otra depende de una mesa y de
-otras personas, y avanza cuando esas personas avanzan. La tercera sólo tiene
-un número que cambia de tamaño.
-
-Mientras las tres sigan en la misma lista, la comparación no va a cerrar. Y no
-cerrar se siente como estar decidiendo; eso es lo que cuesta.
-
-Comenta SNARAI y te mando el documento. Sin prisa.
-```
-
-Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada`
-
----
-
-## P2.3 · Carrusel · «El refugio tenía una condición»
-
-**Tesis:** la cuenta fue refugio mientras alcanzaba para lo que se estaba guardando; deja de serlo sin avisar.
-**Gancho:** La cuenta deja de ser refugio.
-**Formato:** carrusel 6 placas · 1080 × 1350 · **Red:** Instagram · **Modo:** `pregunta`
-
-| # | Título | Copy |
-|---|---|---|
-| 1 | **El refugio tenía una condición** | La cuenta te cubrió mientras lo guardado alcanzaba para lo que estabas esperando. |
+| 1 | **La cuenta tenía una condición** | Te cubrió mientras lo guardado alcanzaba para lo que estabas esperando. |
 | 2 | **El día que ya no alcanza** | No hubo aviso. Sólo una hoja donde el mismo saldo ya no llega al mismo lugar. |
-| 3 | **Cambió de función, no de número** | Dejó de ser reserva y se volvió espera. Nadie te avisa cuándo ocurre ese cambio. |
-| 4 | **Guardar decidiendo o guardar sin mirar** | Son dos costumbres distintas y se ven idénticas en el estado de cuenta. |
-| 5 | **La pregunta que lo aclara** | ¿Este saldo todavía alcanza para lo que estaba esperando, o ya sólo alcanza para seguir esperando? |
-| 6 | **Comenta SNARAI** | Lo mando entero, tal como está. Se lee en una sentada. |
+| 3 | **Cambió de función, no de número** | Dejó de ser reserva y se volvió espera. Nadie te dice cuándo ocurrió. |
+| 4 | **Guardar con fecha y sin mirar** | Se ven idénticos en el estado de cuenta. Son dos costumbres distintas. |
+| 5 | **La pregunta que lo aclara** | ¿Este saldo todavía alcanza para lo que esperabas, o ya sólo alcanza para seguir esperando? |
+| 6 | **Comenta SNARAI** | Y si no es un saldo ni un refugio, lo que sí se compra se lee de otra manera. Te mando la hoja. |
 
 Caption:
 
@@ -376,221 +337,402 @@ Dejó de ser reserva y se volvió espera.
 Una pregunta para esta semana: ¿este saldo todavía alcanza para lo que estaba
 esperando, o ya sólo alcanza para seguir esperando?
 
-Comenta SNARAI y te mando el documento. Sin prisa.
+Comenta SNARAI y te mando la hoja con la que se lee.
+```
+
+Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalendario`
+
+- **Cierre que abre:** lo que se compra se lee de otra manera → S2.3.
+
+---
+
+### S2.3 · Reel · «Se mide en una fecha»
+
+- **Serie:** S2 · posición 3 de 4
+- **Tesis:** el costo de esperar se mide en la fecha con la que se firma, no en lo que el dinero dejó de dar.
+- **Gancho (primera frase):** Lo que sí se compra no se mide en dinero. Se mide en una fecha.
+- **Dato concreto:** un año por cada año de espera (cifra del propio lector).
+- **Modo:** `documento` · **Formato:** reel 35.5 s · 1080 × 1920 · Instagram
+
+**Narración (317 caracteres):**
+
+```text
+Lo que el dinero pudo dar no lo sabe nadie, y quien lo calcula está adivinando.
+Lo que sí se puede ver es la fecha con la que vas a firmar. Cada año que pasa
+empuja esa fecha un año, y no hay manera de firmar antes sin decidir antes. Una
+hoja con fecha se puede revisar. Una intención, no. ¿Y quién la revisa contigo?
+```
+
+- **Cierre que abre:** ¿y quién la revisa contigo? → S2.4.
+
+#### Guion
+
+| # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
+|---|---|---|---|---|---|
+| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Se mide en una fecha** | *(silencio)* |
+| 2 | 3.5 – 11.0 s | detalle | fecha escrita en un papel, ilegible a cámara | **Lo que el dinero pudo dar** | "Lo que el dinero pudo dar no lo sabe nadie, y quien lo calcula está adivinando." |
+| 3 | 11.0 – 18.5 s | medio | calendario de pared con hojas arrancadas | **Se mide en la fecha de firma** | "Lo que sí se puede ver es la fecha con la que vas a firmar." |
+| 4 | 18.5 – 26.0 s | detalle | hoja de calendario girando | **Cada año mueve un año** | "Cada año que pasa empuja esa fecha un año, y no hay manera de firmar antes sin decidir antes." |
+| 5 | 26.0 – 32.0 s | cenital | dos hojas: una en blanco, otra con una línea escrita | **Una hoja se revisa** | "Una hoja con fecha se puede revisar. Una intención, no." |
+| 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "¿Y quién la revisa contigo? Comenta SNARAI y te mando el documento." |
+
+Caption:
+
+```text
+El costo de esperar no se mide en lo que el dinero pudo dar. Eso nadie lo puede
+saber, y quien lo calcula está adivinando.
+
+Se mide en la fecha con la que vas a firmar. Cada año que pasa empuja esa fecha
+un año, y no hay manera de firmar antes sin decidir antes.
+
+Una hoja con fecha se puede revisar. Una intención, no.
+
+Comenta SNARAI y te mando el documento.
 ```
 
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalendario`
 
 ---
 
-## P2.4 · Carrusel · «El costo que no se anota»
+### S2.4 · Carrusel · «El costo que no se anota»
 
-**Tesis:** decidir tarde se cobra en otra parte: en la confianza de quien decide.
-**Gancho:** La cuenta que llega después.
-**Formato:** carrusel 6 placas · 1080 × 1350 · **Red:** Instagram · **Modo:** `contraste`
+- **Serie:** S2 · posición 4 de 4 (cierra la serie)
+- **Tesis:** decidir tarde se cobra en otra parte: en la confianza de quien decide.
+- **Gancho (primera frase):** Decidir tarde no se cobra en dinero. Se cobra en otra parte.
+- **Dato concreto:** una sola cosa esta semana (una acción, de las tres posibles).
+- **Modo:** `contraste` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
+
+**Narración (437 caracteres) = el copy de las seis placas:**
+
+```text
+Cuando la decisión llega tarde, lo que más se movió no está en ninguna hoja.
+Cada año sin decidir resta a la idea de que todavía puedes decidir. Después de
+una espera larga ya no se comparan opciones: se evita la conversación. Nadie
+sale igual de una espera larga: sale con menos ganas. Empezar no exige resolver
+el año. Una sola cosa esta semana: leer, preguntar, poner fecha. Y cuando por
+fin se sienta a decidir, casi nunca está solo.
+```
 
 | # | Título | Copy |
 |---|---|---|
 | 1 | **El costo que no se anota** | Cuando la decisión llega tarde, lo que más se movió no está en ninguna hoja. |
 | 2 | **La confianza también es un saldo** | Cada año sin decidir resta un poco a la idea de que todavía puedes decidir. |
 | 3 | **Primero se dejan las preguntas** | Después de una espera larga ya no se comparan opciones: se evita la conversación. |
-| 4 | **No es culpa, es desgaste** | Nadie sale igual de una espera larga. Sale con menos ganas de empezar de nuevo. |
-| 5 | **Empezar no exige resolver todo** | Una cosa esta semana: leer, preguntar, poner una fecha. No arregla el año; detiene el desgaste. |
-| 6 | **Comenta SNARAI** | Te mando el documento para que la primera cosa sea leerlo. |
+| 4 | **No es culpa, es desgaste** | Nadie sale igual de una espera larga: sale con menos ganas de empezar de nuevo. |
+| 5 | **Empezar no exige resolver el año** | Una sola cosa esta semana: leer, preguntar, poner fecha. |
+| 6 | **Comenta SNARAI** | Y cuando por fin se sienta a decidir, casi nunca está solo. Te mando el documento para que lo primero sea leerlo. |
 
 Caption:
 
 ```text
-Decidir tarde se cobra en otra parte.
+Decidir tarde se cobra en otra parte: en la confianza de quien decide.
 
-Se cobra en confianza. Después de una espera larga ya no se comparan opciones:
-se evita la conversación. Y nadie sale igual de una espera larga: sale con
-menos ganas de empezar de nuevo.
+Después de una espera larga ya no se comparan opciones: se evita la
+conversación. Y nadie sale igual de una espera larga: sale con menos ganas de
+empezar de nuevo.
 
-No hay que resolver todo el año de un golpe. Una cosa esta semana: leer,
-preguntar, poner una fecha. Eso no arregla el año; detiene el desgaste.
+No hay que resolver el año de un golpe. Una sola cosa esta semana: leer,
+preguntar, poner fecha.
 
-Comenta SNARAI y te mando el documento. Sin prisa.
+Comenta SNARAI y te mando el documento.
+```
+
+Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada`
+
+- **Cierre que abre:** casi nunca está solo → S3.1.
+
+---
+
+## 4. Serie 3 · La decisión
+
+> Promesa: al terminar las cuatro, el lector sabe con quién decide, qué está
+> comparando de verdad y cómo se deja escrita la salida antes de entrar.
+> Eje de la serie: decidir no es firmar; es poner fecha y dejarla por escrito.
+
+### S3.1 · Carrusel · «¿Quién más firma?»
+
+- **Serie:** S3 · posición 1 de 4
+- **Tesis:** comprar entero casi nunca lo decide una sola persona, y el acuerdo no tiene página para cuando uno de los que firman cambia.
+- **Gancho (primera frase):** Comprar entero casi nunca lo decide una sola persona.
+- **Dato concreto:** una vez al año (cifra del lector: la frecuencia con la que se habla del tema).
+- **Modo:** `pregunta` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
+
+**Narración (429 caracteres) = el copy de las seis placas:**
+
+```text
+Cónyuge, socio, padre que ayuda: en el papel el nombre es uno. Si alguien puede
+detener la compra, también puede detener la salida. Una vez al año no es
+acuerdo, es costumbre. ¿Quién pone la fecha de esa conversación? Un trabajo, una
+separación, una herencia: ¿el acuerdo tiene una página para eso? Si nadie sabe
+qué se pagó este mes, se administra solo. Y al sentarse a decidir, comparan tres
+cosas que no son de la misma clase.
+```
+
+| # | Título | Copy |
+|---|---|---|
+| 1 | **El nombre en el papel es uno** | Cónyuge, socio, padre que ayuda, herencia que entra: los que deciden son más. |
+| 2 | **¿Quién puede decir que no?** | Si alguien puede detener la compra, también puede detener la salida. Identifícalo antes. |
+| 3 | **¿Cada cuándo se vuelve a hablar?** | Una vez al año no es un acuerdo: es una costumbre. ¿Quién pone la fecha de esa conversación? |
+| 4 | **¿Qué pasa si uno cambia?** | Un trabajo, una separación, una herencia. ¿El acuerdo tiene una página para eso? |
+| 5 | **¿Quién lleva la cuenta?** | Si nadie sabe qué se pagó este mes, el acuerdo ya se está administrando solo. |
+| 6 | **Comenta SNARAI** | Y cuando se sientan a decidir, comparan tres cosas que no son de la misma clase. Te mando el documento con las preguntas. |
+
+Caption:
+
+```text
+Comprar entero rara vez lo decide una sola persona.
+
+Cónyuge, socio, padre que ayuda, herencia que entra: la decisión tiene varios
+dueños aunque el nombre sea uno. Y casi nunca se pregunta quién de todos ellos
+puede detenerla, ni qué pasa el día que uno cambia de circunstancia.
+
+Cinco preguntas, ninguna respuesta. Se contestan en una mesa, no en un
+comentario.
+
+Comenta SNARAI y te mando el documento con las preguntas.
+```
+
+Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionFamiliar`
+
+- **Cierre que abre:** comparan tres cosas que no son de la misma clase → S3.2.
+
+---
+
+### S3.2 · Reel · «Tres naturalezas»
+
+- **Serie:** S3 · posición 2 de 4
+- **Tesis:** no decides porque estás comparando tres cosas que no son la misma clase de cosa, y por eso la comparación no cierra nunca.
+- **Gancho (primera frase):** No decides porque estás comparando tres cosas que no son lo mismo.
+- **Dato concreto:** tres (tres objetos, tres reglas distintas, una sola lista).
+- **Modo:** `contraste` · **Formato:** reel 37 s · 1080 × 1920 · Instagram
+
+**Narración (383 caracteres):**
+
+```text
+Una se toca: tiene llave, puerta y un recibo que llega cada mes. Otra avanza al
+ritmo de una junta, y depende de lo que decidan otras personas. La tercera sólo
+tiene un número que cambia de tamaño. Puestas una junto a otra no van a cerrar
+nunca. Y no cerrar se siente como estar decidiendo; eso es lo que cuesta. De
+las tres, la que más pesa el día que quieres salir es el comprador.
+```
+
+- **Cierre que abre:** el día que quieres salir, la que pesa es el comprador → S3.3.
+
+#### Guion
+
+| # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
+|---|---|---|---|---|---|
+| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **Tres cosas, tres naturalezas** | *(silencio)* |
+| 2 | 4.0 – 11.0 s | detalle | la llave, sola sobre la madera | **Una tiene llave** | "Una se toca: tiene llave, puerta y un recibo que llega cada mes." |
+| 3 | 11.0 – 18.5 s | medio | cuatro sillas alrededor de una mesa de juntas, ninguna ocupada | **Otra se discute en mesa** | "Otra avanza al ritmo de una junta, y depende de lo que decidan otras personas." |
+| 4 | 18.5 – 26.0 s | detalle | un papel con un solo número escrito | **Otra sólo tiene un número** | "La tercera sólo tiene un número que cambia de tamaño." |
+| 5 | 26.0 – 33.0 s | cenital | la lista de tres renglones tachada de un trazo | **Nunca cierra** | "Puestas una junto a otra no van a cerrar nunca. Y no cerrar se siente como estar decidiendo; eso es lo que cuesta." |
+| 6 | 33.0 – 37.0 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "De las tres, la que más pesa el día que quieres salir es el comprador. Comenta SNARAI y te mando el documento." |
+
+Caption:
+
+```text
+Tres opciones distintas en una sola lista no se pueden comparar, porque no son
+la misma clase de cosa.
+
+Una tiene llave y un recibo que llega cada mes. Otra depende de una mesa y de
+otras personas. La tercera sólo tiene un número que cambia de tamaño.
+
+Mientras las tres sigan en la misma lista, la comparación no va a cerrar. Y no
+cerrar se siente como estar decidiendo; eso es lo que cuesta.
+
+Comenta SNARAI y te mando el documento.
 ```
 
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionInformada`
 
 ---
 
-## P2.5 · Post de X · «La frase sin dueño»
+### S3.3 · Post de X · «Una sola dirección»
 
-**Tesis:** cada vez que se dice «ahorita lo veo», la siguiente conversación empieza con una opción menos.
-**Gancho:** La frase que no tiene fecha.
-**Formato:** post de X · **Red:** X · **Modo:** `pregunta`
+- **Serie:** S3 · posición 3 de 4
+- **Tesis:** un inmueble no reparte el riesgo: lo junta en una sola dirección, con un uso, un calendario de gastos y un solo tipo de comprador.
+- **Gancho (primera frase):** Un inmueble no reparte el riesgo: lo junta en una sola dirección.
+- **Dato concreto:** un solo tipo de comprador el día de la salida.
+- **Modo:** `contraste` · **Formato:** post de X · **Red:** X
+
+```text
+Un inmueble no reparte el riesgo: lo junta en una sola dirección. Un uso, un
+calendario de gastos y un solo tipo de comprador el día que quieras salir.
+
+Antes de firmar, cuenta cuántas cosas dependen de esa puerta. Y deja escrita la
+salida antes de entrar.
+
+¿Qué día se decide?
+```
+
+- **Cierre que abre:** ¿qué día se decide? → S3.4.
+
+---
+
+### S3.4 · Post de X · «La frase sin dueño»
+
+- **Serie:** S3 · posición 4 de 4 (cierra la serie y la temporada)
+- **Tesis:** cada vez que se dice «ahorita lo veo», la siguiente conversación empieza con una opción menos.
+- **Gancho (primera frase):** «Ahorita lo veo» no tiene fecha, dueño ni revisión.
+- **Dato concreto:** una opción menos por cada vez que se repite.
+- **Modo:** `pregunta` · **Formato:** post de X · **Red:** X
 
 ```text
 «Ahorita lo veo» no tiene fecha, dueño ni revisión. Cada vez que se repite, la
-siguiente conversación empieza con una opción menos: la que se descartó sin
-haberla mirado.
+siguiente conversación empieza con una opción menos.
 
-La frase se cobra sola y no manda recibo.
+Decidir es escribir una fecha y cumplirla. Después de eso la pregunta ya no es
+si comprar: es qué parte, con qué reglas y con qué salida.
 ```
 
-Verificación: 212 caracteres, dentro del límite de 280.
+- **Cierre que abre:** qué parte, con qué reglas y con qué salida → la serie
+  siguiente (pilares 3 y 4), que todavía no está escrita como serie. Aquí se
+  cumple la regla sin anunciar un vídeo.
 
 ---
 
-## P2.6 · Post de X · «El saldo no cambia»
+## 5. Cómo se sostiene cada pieza sola
 
-**Tesis:** el saldo no cambia de número; lo que cambia es lo que ese número alcanza a comprar.
-**Gancho:** El saldo no cambia; el mundo sí.
-**Formato:** post de X · **Red:** X · **Modo:** `contraste`
+La regla se aplicó a las doce, y se puede comprobar leyendo sólo la primera frase
+y la última de cada una:
 
-```text
-El saldo no cambia de número. Lo que cambia es lo que ese número alcanza a
-comprar, y eso no viene en el estado de cuenta.
-
-Guardar no detiene el mundo: sólo detiene tu parte.
-```
-
-Verificación: 174 caracteres, dentro del límite de 280.
-
----
-
-# 4. Prueba de que no repite: dos casos, frase por frase
-
-No basta decir «es distinto». Abajo van dos piezas nuevas puestas contra el cluster más cercano, con lo que dice el corpus publicado y lo que dice la pieza nueva, y las palabras que efectivamente coinciden.
-
-Lo que sí se comparte, a propósito, es el mobiliario de marca y no la idea: el CTA `Comenta SNARAI`, el cierre «Sin prisa», la estructura de caption, los hashtags base y los encabezados de tabla. Eso es formato heredado; la tesis es lo que cambia. La medición de §6 lo confirma: fuera de ese mobiliario, **no queda una sola secuencia de seis palabras en común** con el corpus anterior.
-
-## 4.1 P1.2 «La segunda cuota» contra CL7 (11 piezas)
-
-| | Corpus publicado (CL7) | Pieza nueva (P1.2) |
+| Pieza | Primera frase (se entiende sin contexto) | Última (abre la siguiente) |
 |---|---|---|
-| Tesis | El muro son tres puertas —enganche, mantenimiento y tiempo— y se rompen juntas. | El expediente de crédito anota una cuota; el edificio cobra otra y esa segunda no tiene renglón. |
-| Frases reales | b-05: «El mantenimiento no descansa. Corre desde el primer mes, uses o no la propiedad».<br>tcp07: «El enganche se junta una vez; el mantenimiento llega cada mes».<br>s01: «El enganche no es el único número».<br>tc01: «se rompen juntos». | «El expediente anota la cuota que le pagas al banco».<br>«Esa cuota no tiene renglón, porque nadie la pidió prestada».<br>«No pasa por ningún comité».<br>«Las dos salen del mismo ingreso». |
-| Sujeto de la frase | El gasto: el mantenimiento, el enganche, el tiempo. | El instrumento que autorizó la compra: el expediente de crédito. |
-| Predicado | El gasto existe, corre solo y no se reembolsa. | El gasto existe **fuera del papel que aprobó la compra**: nadie lo evalúa. |
-| Qué se puede concluir | Que la compra es cara de sostener. | Que la compra se autorizó con información incompleta, y eso no lo arregla el comprador. |
-| Palabras compartidas | — | Ninguna de las tres palabras del cluster (enganche, mantenimiento, tiempo) aparece en la pieza. Se dice «la cuota», «el recibo», «lo que cobra el edificio». |
+| S1.1 | La primera puerta de una compra ya no es la difícil. | Y esa segunda hoja no la firma el banco. |
+| S1.2 | En una compra completa hay dos cuotas y sólo una aparece en tu expediente. | De las dos, sólo una fecha la eliges tú. |
+| S1.3 | Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma otro. | ¿Cabe en el plan que tienes hoy? |
+| S1.4 | El documento que vas a firmar dura más que el plan con el que llegas. | ¿Qué se puede comprar cuando no alcanza para todo? |
+| S2.1 | Tu saldo no dice lo que puedes comprar. Dice lo que tenías. | ¿Cuántas semanas del año tienes previstas? |
+| S2.2 | La cuenta te cubrió mientras alcanzaba para lo que estabas guardando. | Lo que sí se compra se lee de otra manera. |
+| S2.3 | Lo que sí se compra no se mide en dinero. Se mide en una fecha. | ¿Y quién la revisa contigo? |
+| S2.4 | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
+| S3.1 | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
+| S3.2 | No decides porque estás comparando tres cosas que no son lo mismo. | La que más pesa el día que quieres salir es el comprador. |
+| S3.3 | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Qué día se decide? |
+| S3.4 | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
 
-El cluster dice **cuánto pesa** la compra. La pieza nueva dice **quién autorizó sin verla**. Son dos afirmaciones distintas y llevan a dos acciones distintas: en el primer caso, presupuestar; en el segundo, pedir la segunda hoja antes de firmar.
-
-## 4.2 P2.2 «Tres naturalezas» contra CL8 y CL11
-
-| | CL8 (7 piezas) | CL11 (8 piezas) | Pieza nueva (P2.2) |
-|---|---|---|---|
-| Tesis | El dinero quieto también decide y su costo no se calcula. | Comparar sin calendario es comparar dos fotos. | La comparación no cierra porque las tres opciones no son la misma clase de cosa. |
-| Frases reales | «El dinero parado no se pierde de un golpe: se pierde por acumulación».<br>«Mientras decides, el plan envejece».<br>«Poner fecha es la decisión». | «Dos opciones sin plazo se ven iguales en el papel».<br>«Tres columnas: qué entra, qué sale, cuándo».<br>«El plazo es parte del dato». | «Una tiene llave».<br>«Otra se discute en mesa».<br>«Otra sólo tiene un número».<br>«Puestas una junto a otra, no van a cerrar nunca». |
-| Dónde pone el fallo | En el tiempo: esperar tiene costo. | En el horizonte: falta el plazo. | Antes del horizonte: falta que las opciones sean comparables entre sí. |
-| Diagnóstico implícito | Estás esperando. | Estás midiendo mal. | Estás comparando cosas que no se comparan, y por eso la espera parece prudencia. |
-| Palabras compartidas | — | «comparar», «opciones» | «comparar» y «opciones» aparecen en las dos; el resto del vocabulario es propio (llave, mesa, número, lista, cerrar). |
-
-CL11 pide **agregar una columna** al plazo. CL8 pide **poner una fecha**. P2.2 dice que ninguna de las dos cosas sirve mientras la primera opción tenga una llave, la segunda una junta y la tercera un número: no es un problema de columnas faltantes, es un problema de objetos que no pertenecen a la misma tabla.
-
-## 4.3 Chequeo de las doce tesis contra los quince clusters
-
-| Cluster | Tesis del cluster | Tesis nueva más cercana | ¿Coincide? | Por qué no |
-|---|---|---|---|---|
-| CL1 | El Título es un derecho con calendario, no un departamento | P1.6 | No | CL1 define el objeto; P1.6 habla de quién controla la fecha de pago. |
-| CL2 | 52 semanas: el año del titular manda | P1.3 | No | CL2 cuenta semanas de uso; P1.3 mide el plazo del compromiso contra el plazo del plan. |
-| CL3 | El edificio lo opera el equipo, no el titular | P1.2 | No | CL3 dice quién opera; P1.2 dice quién evalúa el costo antes de firmar. |
-| CL4 | La operación como ciclo mensual | P1.1 | No | CL4 describe el ciclo del equipo; P1.1 describe dónde se movió el filtro. |
-| CL5 | La salida está escrita antes de entrar | P1.5 | No | CL5 trata la cláusula de salida; P1.5 trata la concentración en un solo tipo de comprador. |
-| CL6 | Los límites: no es cuenta, renta, liquidez ni ingreso | P2.6 | No | CL6 niega tres cosas; P2.6 afirma una sola: que el saldo pierde alcance sin moverse. |
-| CL7 | El muro: enganche, mantenimiento y tiempo | P1.1, P1.2, P1.3 | No | CL7 enumera tres costos; las tres nuevas hablan de la función del filtro, del crédito que no los evalúa y del plazo. |
-| CL8 | El costo de no decidir / el dinero quieto | P2.1, P2.3, P2.4, P2.5, P2.6 | No | CL8 dice que esperar cuesta. Las nuevas dicen **en qué se cobra**: edad, refugio vencido, confianza, opciones perdidas, alcance del saldo. |
-| CL9 | Bucerías: ubicación, ritmo y temporada | — | No aplica | Ninguna de las doce toca el lugar. |
-| CL10 | Cuatro niveles, cuatro calendarios | — | No aplica | Ninguna de las doce describe niveles. |
-| CL11 | Comparar sin plazo / las mismas columnas | P2.2 | No | CL11 pide el plazo; P2.2 dice que las opciones no son comparables antes de eso. |
-| CL12 | La pregunta correcta: qué parte, con qué reglas, con qué salida | P1.4 | No | CL12 formula la pregunta del producto; P1.4 pregunta por las personas que deciden. |
-| CL13 | El plano: el edificio en una hoja | — | No aplica | Ninguna de las doce usa el plano. |
-| CL14 | El mito del departamento vacío | P2.6 | No | CL14 niega el mito del uso; P2.6 habla del alcance del saldo. |
-| CL15 | El documento se lee antes de firmar | P2.1, P2.4 | No | CL15 ordena leer; P2.1 y P2.4 tratan el costo de haber leído tarde, no la secuencia de lectura. |
-
-Resultado: **12 de 12 tesis sin coincidencia** con los 15 clusters. La coincidencia más forzada posible es P1.2 contra CL7, y se resuelve en §4.1: el sujeto de la frase y el predicado son distintos. La segunda más forzada es P2.2 contra CL11, resuelta en §4.2.
+Ninguna de las doce usa «como vimos», «en el vídeo anterior», «en el siguiente
+vídeo» ni «link en bio». El encadenamiento se hace por pregunta, no por
+referencia.
 
 ---
 
-# 5. Lo que este documento no hace
+## 6. Prueba de que no repite: una pieza por serie, frase por frase
+
+| | Corpus anterior | Pieza nueva |
+|---|---|---|
+| S1.1 contra CL7 | «El enganche no es el único número» (s01) · «el mantenimiento llega cada mes» (tcp07) · «se rompen juntos» (tc01) | «La primera puerta ya no es la difícil» · «entrar se mide una vez, quedarse doce veces al año» · «el filtro está en el calendario» |
+| S2.1 contra CL8 | «El dinero parado se pierde por acumulación» · «mientras decides, el plan envejece» | «Tu saldo no dice lo que puedes comprar. Dice lo que tenías» · «la hoja que sí lo dice no es el saldo» |
+| S3.2 contra CL11 | «Dos opciones sin plazo se ven iguales en el papel» · «el plazo es parte del dato» | «Una se toca, otra se discute en mesa, la tercera sólo tiene un número» · «no cerrar se siente como estar decidiendo» |
+
+Lo que se comparte con el corpus, a propósito, es el mobiliario de marca y no la
+idea: el CTA `Comenta SNARAI`, la estructura de caption, los hashtags base y los
+encabezados de tabla. Eso es formato heredado.
+
+---
+
+## 7. Lo que este documento no hace
 
 ```text
 no produce video ni placa        sólo guion y copy
-no agenda ni asigna fecha        el calendario lo decide /admin/content
+no agenda ni asigna fecha        el orden propuesto está en NARRATIVA-SERIES.md §6
 no crea filas en base            ninguna pieza está cargada
-no añade tesis al banco          las doce no tienen id en topic-bank.ts
+no mueve fechas existentes       las 65 pendientes siguen como están
+no añade tesis al banco          las doce siguen fuera de topic-bank.ts
 no promete nada                  sin precio, sin rendimiento, sin plusvalía
 ```
 
-**Clasificación de las doce piezas:** `SPECIFICATION ONLY`. Existen como guion y copy; no están renderizadas, agendadas ni publicadas.
+**Clasificación de las doce piezas:** `SPECIFICATION ONLY`. Existen como guion y
+copy; no están renderizadas, agendadas ni publicadas.
 
-**Recomendación mínima antes de producirlas:** darles id de banco, porque hoy las doce vivirían fuera de `topic-bank.ts` y volverían a entrar al calendario sin tesis declarada —el hueco que la auditoría mide en 41 piezas con `—` (`docs/AUDITORIA-CONTENIDO.md` §4.2).
-
-Ids propuestos, en el formato del banco existente:
+**Recomendación mínima antes de producirlas:** darles id de banco con el campo
+`series`, para que la serie no viva sólo en este documento. Ids propuestos, en el
+formato del banco existente:
 
 ```text
-filtro-cambio-de-lugar          modo contraste   pilar 1
-segunda-cuota-sin-renglon       modo documento   pilar 1
-horizonte-contra-ciclos         modo contraste   pilar 1
-varias-firmas-una-decision      modo pregunta    pilar 1
-concentracion-una-direccion     modo contraste   pilar 1
-fecha-de-pago-ajena             modo documento   pilar 1
-edad-de-firma                   modo documento   pilar 2
-tres-naturalezas                modo contraste   pilar 2
-refugio-con-condicion           modo pregunta    pilar 2
-confianza-como-saldo            modo contraste   pilar 2
-ahorita-lo-veo                  modo pregunta    pilar 2
-saldo-sin-alcance               modo contraste   pilar 2
+s1-01-filtro-cambio-de-lugar      modo contraste   pilar 1   serie muro        pos 1
+s1-02-segunda-cuota               modo documento   pilar 1   serie muro        pos 2
+s1-03-fecha-de-pago-ajena         modo documento   pilar 1   serie muro        pos 3
+s1-04-horizonte-contra-ciclos     modo contraste   pilar 1   serie muro        pos 4
+s2-01-saldo-sin-alcance           modo contraste   pilar 2   serie derecho     pos 1
+s2-02-refugio-con-condicion       modo pregunta    pilar 2   serie derecho     pos 2
+s2-03-edad-de-firma               modo documento   pilar 2   serie derecho     pos 3
+s2-04-confianza-como-saldo        modo contraste   pilar 2   serie derecho     pos 4
+s3-01-varias-firmas-una-decision  modo pregunta    pilar 1   serie decision    pos 1
+s3-02-tres-naturalezas            modo contraste   pilar 2   serie decision    pos 2
+s3-03-concentracion-una-direccion modo contraste   pilar 1   serie decision    pos 3
+s3-04-ahorita-lo-veo              modo pregunta    pilar 2   serie decision    pos 4
 ```
 
 ---
 
-# 6. Validación ejecutada
+## 8. Validación ejecutada
 
-Los comandos y su resultado real van abajo. Nada de esto se ejecutó sobre la base ni sobre el calendario.
-
-Sobre el cuerpo de copy (§2 y §3, 405 líneas, extraído con `awk '/^# 2\. Pilar 1/,/^# 4\. Prueba/'`):
+Comandos y resultado real. Nada de esto se ejecutó sobre la base ni sobre el
+calendario.
 
 ```text
-command   grep -n -i -E "precio|rendimiento|plusval|fraccionad|fideicomiso|nom.?151|noches|renta|invierte|garantizad|últimos lugares|link en bio" /tmp/copy-p12.txt
-scope     copy de las 12 piezas
-result    exit 1 · 0 líneas · 0 coincidencias
+command   node -e '...' extractor de los bloques ```text de las doce piezas y
+          conteo con espacios colapsados
+scope     §2, §3 y §4 de este documento
+result    12 de 12 dentro de límite · máximo 443 · límite 450
+          posts de X: máximo 275 · límite 280
+```
+
+| Pieza | Caracteres narrados | Límite |
+|---|---:|---:|
+| S1.1 | 328 | 450 |
+| S1.2 | 327 | 450 |
+| S1.3 | 261 | 280 |
+| S1.4 | 441 | 450 |
+| S2.1 | 256 | 280 |
+| S2.2 | 443 | 450 |
+| S2.3 | 317 | 450 |
+| S2.4 | 437 | 450 |
+| S3.1 | 429 | 450 |
+| S3.2 | 383 | 450 |
+| S3.3 | 275 | 280 |
+| S3.4 | 269 | 280 |
+
+En los cuatro carruseles y en los cuatro posts de X el bloque es exactamente el
+texto que se publica; en los cuatro reels es la voz en off completa. El conteo
+colapsa saltos de línea, así que equivale a leer la pieza de corrido.
+
+```text
+command   grep -n -i -E "precio|rendimiento|plusval|fraccionad|fideicomiso|nom.?151|noches|renta|invierte|garantizad|últimos lugares|link en bio" docs/CONTENIDO-PILARES-1-2.md
+scope     documento completo
+result    6 líneas: 39, 40, 41, 616, 643 y 703 · todas metalenguaje, ninguna copy
 ```
 
 ```text
-command   perl -CSD -ne 'print if /[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/' /tmp/copy-p12.txt
-scope     copy de las 12 piezas
+command   node -e 'extractor de los 12 bloques + regex de términos vetados'
+scope     copy de las doce piezas (4 184 caracteres)
+result    banned: no · exclamaciones: 0 · emojis: no · deícticos («como vimos»,
+          «anterior», «siguiente vídeo», «link»): 0
+```
+
+### 8.1 Dónde aparecen los términos restringidos
+
+| Línea | Dónde | Por qué está |
+|---|---|---|
+| 39–41 | §0, enunciado de la regla | es la lista de exclusiones |
+| 616 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
+| 643 | §7, «lo que este documento no hace» | idem |
+| 703 | §8, el propio comando de verificación | es el comando |
+
+**Ninguna pieza de §2, §3 o §4 contiene un término restringido:** el chequeo sobre
+los doce bloques de copy devuelve `banned: no`.
+
+```text
+command   perl -CSD -ne 'print if /[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]/' docs/CONTENIDO-PILARES-1-2.md
+scope     documento completo
 result    salida vacía · 0 emojis
 ```
 
 ```text
-command   grep -c "!" /tmp/copy-p12.txt
-scope     copy de las 12 piezas
-result    0 · ningún signo de exclamación
-```
-
-```text
-command   medición de caracteres de los cuatro posts de X y de los doce ganchos
-scope     §2 y §3 de este documento
-result    posts 213 · 205 · 212 · 174 caracteres (límite 280)
-          ganchos 7 · 7 · 6 · 6 · 6 · 7 · 6 · 4 · 6 · 5 · 6 · 7 palabras (límite 8)
-```
-
-```text
-command   n-gramas compartidos entre el copy nuevo (§2 y §3) y el corpus previo
-          (docs/content/*.md + docs/ESTRATEGIA-CONTENIDO-PROBLEMA.md,
-          normalizado a minúsculas y sin signos)
-scope     copy de las 12 piezas
-result    7-gramas en común: 24 · de ellos, fuera de mobiliario y encabezados: 0
-          6-gramas en común: 32 · de ellos, fuera de mobiliario y encabezados: 0
-          el mobiliario es: CTA «Comenta SNARAI», cierre «Sin prisa», hashtags base,
-          campos de ficha técnica (escenas, tono, audio, subtítulos) y encabezados
-          de la tabla de guion
-```
-
-Ese último conteo es la prueba dura de §4: dos piezas pueden hablar del mismo pilar sin compartir una sola secuencia de seis palabras que no sea formato heredado.
-
-Sobre el resto del documento, los términos restringidos aparecen **sólo como metalenguaje**: el enunciado de la regla (§0), el nombre oficial del cluster CL6 citado en el chequeo (§4.3) y la lista de lo que el documento no hace (§5). Ninguno está dentro de una pieza.
-
-```text
-command   grep -n -i -E "<lista de términos>" docs/CONTENIDO-PILARES-1-2.md
+command   grep -c "!" docs/CONTENIDO-PILARES-1-2.md
 scope     documento completo
-result    4 líneas: 1 del enunciado de la regla, 1 del nombre del cluster,
-          1 de la lista de exclusiones, 1 del propio comando. 0 en copy.
+result    1 línea, y es el propio comando de verificación · 0 en copy
+          (§8, bloque anterior: exclamaciones en los doce bloques = 0)
 ```
-
