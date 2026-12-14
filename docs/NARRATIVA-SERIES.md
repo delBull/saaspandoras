@@ -109,18 +109,27 @@ El gancho es la primera frase (se entiende sin contexto). El cierre es la últim
 (deja la pregunta que la siguiente contesta). El copy completo, con guion y
 caption, está en `docs/CONTENIDO-PILARES-1-2.md`.
 
+**El gancho se dice.** La columna «Gancho» no es el texto que aparece en pantalla:
+es la primera frase que se oye, palabra por palabra, al principio del clip o del
+bloque. Medido sobre las doce piezas narradas: 8 de 12 lo cumplen —las cinco
+reescritas y S1.4, S3.3 y S3.4—. Las otras cuatro (S1.2, S2.1, S2.4 y S3.1) abren
+con una frase autónoma distinta del gancho, y en ellas el gancho declarado no se
+dice **ni se publica**: no está en el bloque, ni en las placas, ni en el guion, ni
+en el caption; vive sólo en esta tabla. La medida está en
+`snarai-studio/out/copy-test/v2/MANIFEST.md` §3.
+
 | Pieza | Serie | Pos. | Formato | Modo | Gancho | Cierre que abre |
 |---|---|---:|---|---|---|---|
-| El filtro cambió de lugar | S1 | 1 | reel | contraste | La primera puerta de una compra ya no es la difícil. | Y esa segunda hoja no la firma el banco. |
+| El filtro cambió de lugar | S1 | 1 | reel | contraste | La primera puerta de una compra ya no es la difícil. | Y esa hoja mensual no la firma el banco. |
 | La segunda cuota | S1 | 2 | reel | documento | En una compra completa hay dos cuotas y sólo una aparece en tu expediente. | De las dos, sólo una fecha la eliges tú. |
 | La fecha no es tuya | S1 | 3 | post X | documento | Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma otro. | ¿Cabe en el plan que tienes hoy? |
 | Décadas contra ciclos | S1 | 4 | carrusel | contraste | El documento que vas a firmar dura más que el plan con el que llegas. | ¿Qué se puede comprar cuando no alcanza para todo? |
 | El saldo no dice lo que alcanza | S2 | 1 | post X | contraste | Tu saldo no dice lo que puedes comprar. Dice lo que tenías. | ¿Cuántas semanas del año tienes previstas? |
-| El refugio tenía una condición | S2 | 2 | carrusel | pregunta | La cuenta te cubrió mientras alcanzaba para lo que estabas guardando. | Lo que sí se compra se lee de otra manera. |
-| Se mide en una fecha | S2 | 3 | reel | documento | Lo que sí se compra no se mide en dinero. Se mide en una fecha. | ¿Y quién la revisa contigo? |
+| El refugio tenía una condición | S2 | 2 | carrusel | pregunta | El dinero guardado en el banco te cubrió mientras alcanzaba para lo que esperabas. | Lo que sí se compra se lee de otra manera. |
+| Se mide en una fecha | S2 | 3 | reel | documento | Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha. | ¿Y quién la revisa contigo? |
 | El costo que no se anota | S2 | 4 | carrusel | contraste | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
 | ¿Quién más firma? | S3 | 1 | carrusel | pregunta | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
-| Tres naturalezas | S3 | 2 | reel | contraste | No decides porque estás comparando tres cosas que no son lo mismo. | La que más pesa el día que quieres salir es el comprador. |
+| Tres naturalezas | S3 | 2 | reel | contraste | No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel. | La que más pesa el día que quieres salir es el comprador. |
 | Una sola dirección | S3 | 3 | post X | contraste | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Qué día se decide? |
 | La frase sin dueño | S3 | 4 | post X | pregunta | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
 
@@ -131,11 +140,12 @@ modo en `docs/MODOS-DE-CONTENIDO.md`).
 
 ### 3.1 Cómo se comprueba que cada pieza se sostiene sola
 
-Tres pruebas por pieza, todas verificables leyendo sólo su propio copy:
+Cuatro pruebas por pieza, todas verificables leyendo sólo su propio copy:
 
 | Prueba | Cómo se hace | Qué falla si no pasa |
 |---|---|---|
 | arranque autónomo | leer sólo la primera frase, sin título ni caption | si necesita un antecedente, hay que reescribir la frase, no el resto |
+| gancho hablado | comparar la primera frase del bloque narrado con el gancho de §3, palabra por palabra | si el gancho no se dice, quien escucha recibe una pieza sin gancho — aunque esté en la placa o sólo en esta tabla |
 | un solo dato | subrayar los datos concretos, contarlos | dos datos = dos piezas; ninguna cifra de dinero |
 | cierre que abre | leer la última frase aislada: ¿es una pregunta o una afirmación que pide la siguiente? | si cierra en seco, la serie se rompe ahí |
 
@@ -220,6 +230,7 @@ la unidad en la que se publican**. Nada de eso está cargado a base.
 |---|---|---|
 | las doce piezas están escritas con arco y dentro de 450 caracteres | `docs/CONTENIDO-PILARES-1-2.md` §8, conteo ejecutado sobre los doce bloques | [MEDIDO] |
 | ninguna pieza usa deícticos ni anuncia el siguiente vídeo | el mismo conteo: `deícticos: 0` | [MEDIDO] |
+| el gancho se dice en la primera frase hablada | 8 de 12 piezas · `snarai-studio/out/copy-test/v2/MANIFEST.md` §3 | [MEDIDO] |
 | ningún término vetado aparece en el copy | `banned: no` sobre los 12 bloques | [MEDIDO] |
 | la cuenta tenía 15 clusters y 154 piezas duplicadas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |
 | los cuatro clusters mayores concentran 75 piezas | `docs/AUDITORIA-CONTENIDO.md` §5 | [PREEXISTENTE] |

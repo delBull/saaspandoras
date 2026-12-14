@@ -26,9 +26,17 @@ base, ninguna fecha movida. `NO commit · NO push · NO deploy`.
 idioma        español de México, sobrio, sin emojis, sin signos de exclamación
 persona       segunda del singular; frases cortas; sin adjetivos de marketing
 arranque      la primera frase se entiende sin contexto: no hay «como vimos antes»
+gancho        el gancho declarado en NARRATIVA-SERIES.md §3 es la primera frase
+              hablada, no el texto en pantalla: lo que se dice primero es el gancho
+sustantivos   ningún sustantivo aparece sin haberse nombrado antes: no «la segunda»
+              sin una primera, no «la cuenta» sin decir cuenta de qué, no «el muro»
+              sin decir qué plazo lo forma
 dato          un solo dato concreto por pieza: un lugar, una cifra del propio
               destinatario (semanas, años, meses, cuotas) o un documento
 narración     máximo 450 caracteres narrados por pieza (contados en §8)
+pausa         «…» antes del cierre —la pregunta o la última frase—; el audio inserta
+              0.45 s de silencio en esa marca y la pregunta se dice con la curva de
+              pregunta, no plana
 cierre        abre la pieza siguiente como pregunta, sin decir «en el siguiente vídeo»
 carrusel      6 placas · título de 8 palabras o menos · copy de 1–2 líneas
 X             280 caracteres o menos · una sola tesis
@@ -107,40 +115,44 @@ Modos: `contraste` 6 · `documento` 3 · `pregunta` 3. Ninguna pieza queda en
 - **Dato concreto:** doce veces al año (la hoja que se repite cada mes).
 - **Modo:** `contraste` · **Formato:** reel 38 s · 1080 × 1920 · Instagram
 
-**Narración (328 caracteres):**
+**Narración (441 caracteres):**
 
 ```text
-Se contesta en una oficina y se olvida el mismo día. La segunda no se contesta
-ahí: se contesta cada mes, con la misma hoja, mientras dure el compromiso.
-Entrar se mide una vez. Quedarse se mide doce veces al año. El filtro no
-desapareció: cambió de lugar, y ahora está en el calendario. Y esa segunda hoja
-no la firma el banco.
+La primera puerta de una compra ya no es la difícil. Esa puerta se cruza una
+vez: se contesta en una oficina, con un sello, y se olvida el mismo día. La
+segunda puerta no está en la oficina: se cruza cada mes, con una hoja que se
+repite, mientras dure el compromiso. Entrar se mide una vez. Quedarse se mide
+doce veces al año. El filtro no desapareció: cambió de lugar, y ahora está en
+el calendario… Y esa hoja mensual no la firma el banco.
 ```
 
-- **Cierre que abre:** la segunda hoja no la firma el banco → S1.2.
+- **Cierre que abre:** la hoja mensual no la firma el banco → S1.2.
+- **Pausa marcada:** «…» antes de la última frase; el audio inserta 0.45 s de
+  silencio en esa marca.
 
 #### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **La primera puerta ya no es la difícil** | *(silencio)* |
-| 2 | 3.5 – 10.5 s | detalle | sello sobre una hoja, sin cifras legibles | **Se contesta y se olvida** | "Se contesta en una oficina y se olvida el mismo día." |
-| 3 | 10.5 – 18.0 s | general | pasillo largo, una silla al fondo, luz de tubo | **La segunda es cada mes** | "La segunda no se contesta ahí: se contesta cada mes, con la misma hoja, mientras dure el compromiso." |
+| 1 | 0.0 – 3.5 s | general fijo | fila de personas frente a una puerta de oficina; ninguna entra | **La primera puerta ya no es la difícil** | "La primera puerta de una compra ya no es la difícil." |
+| 2 | 3.5 – 10.5 s | detalle | sello sobre una hoja, sin cifras legibles | **Se contesta y se olvida** | "Esa puerta se cruza una vez: se contesta en una oficina, con un sello, y se olvida el mismo día." |
+| 3 | 10.5 – 18.0 s | general | pasillo largo, una silla al fondo, luz de tubo | **La segunda puerta es cada mes** | "La segunda puerta no está en la oficina: se cruza cada mes, con una hoja que se repite, mientras dure el compromiso." |
 | 4 | 18.0 – 25.5 s | detalle | dos hojas sobre madera: una con un renglón, otra con muchos | **Entrar se mide una vez** | "Entrar se mide una vez. Quedarse se mide doce veces al año." |
-| 5 | 25.5 – 32.0 s | medio | manos doblando una hoja en cuatro | **El filtro está en el calendario** | "El filtro no desapareció: cambió de lugar, y ahora está en el calendario." |
-| 6 | 32.0 – 35.5 s | cenital | documento cerrado, mano encima, sin abrir | **Y no la firma el banco** | "Y esa segunda hoja no la firma el banco." |
+| 5 | 25.5 – 32.0 s | medio | manos doblando una hoja en cuatro | **El filtro está en el calendario** | "El filtro no desapareció: cambió de lugar, y ahora está en el calendario…" |
+| 6 | 32.0 – 35.5 s | cenital | documento cerrado, mano encima, sin abrir | **Y no la firma el banco** | "Y esa hoja mensual no la firma el banco." |
 | 7 | 35.5 – 38.0 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "Comenta SNARAI y te mando las dos hojas." |
 
 Caption:
 
 ```text
 La primera puerta de una compra se contesta en una oficina y se olvida el mismo
-día. La segunda se contesta cada mes, con la misma hoja.
+día. La segunda puerta no está en la oficina: se contesta cada mes, con una
+hoja que se repite mientras dure el compromiso.
 
 Entrar se mide una vez; quedarse, doce veces al año. El filtro no desapareció:
-cambió de lugar.
+cambió de lugar, y ahora está en el calendario.
 
-Y esa segunda hoja no la firma el banco: la cobra el edificio.
+Y esa hoja mensual no la firma el banco: la cobra el edificio.
 
 Comenta SNARAI y te mando las dos hojas.
 ```
@@ -211,13 +223,12 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#CreditoHipotecari
 Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma
 otro. Se acuerda una vez y se obedece todo el plazo.
 
-El muro no es el monto: es un calendario que ya no puedes mover. Y ese
-calendario tiene un largo.
-
-¿Cabe en el plan que tienes hoy?
+Ese plazo lo fija un calendario que ya no puedes mover, no el monto que pides.
+Y ese calendario tiene un largo… ¿Cabe en el plan que tienes hoy?
 ```
 
 - **Cierre que abre:** el calendario tiene un largo → S1.4.
+- **Pausa marcada:** «…» antes de la pregunta de cierre.
 
 ---
 
@@ -301,41 +312,42 @@ previstas?
 
 - **Serie:** S2 · posición 2 de 4
 - **Tesis:** la cuenta fue refugio mientras alcanzaba para lo que se estaba guardando; deja de serlo sin avisar.
-- **Gancho (primera frase):** La cuenta te cubrió mientras alcanzaba para lo que estabas guardando.
+- **Gancho (primera frase):** El dinero guardado en el banco te cubrió mientras alcanzaba para lo que esperabas.
 - **Dato concreto:** el mismo saldo en la misma hoja, un año después.
 - **Modo:** `pregunta` · **Formato:** carrusel 6 placas · 1080 × 1350 · Instagram
 
-**Narración (443 caracteres) = el copy de las seis placas:**
+**Narración (447 caracteres) = el copy de las seis placas:**
 
 ```text
-La cuenta te cubrió mientras alcanzaba para lo que guardabas. El día
-que deja de alcanzar no avisa: una hoja donde el mismo saldo ya no llega al
-mismo lugar. Dejó de ser reserva y se volvió espera, sin fecha. Guardar con
-fecha y guardar sin mirar se ven idénticos en el estado de cuenta. ¿Este saldo
-todavía alcanza para lo que esperabas, o ya sólo para seguir esperando? Y si no
-es saldo ni refugio, lo que sí se compra se lee de otra manera.
+El dinero guardado en el banco te cubrió mientras alcanzaba para lo que
+esperabas. Dejó de alcanzar sin aviso: el mismo saldo ya no llega al mismo
+lugar. No cambió de número, cambió de función: la reserva se volvió espera.
+Guardar con fecha y guardar sin mirar se ven iguales en el estado de cuenta…
+¿Todavía alcanza para lo que esperabas, o sólo para seguir esperando? Y si no es
+un saldo ni un refugio, lo que sí se compra se lee de otra manera.
 ```
 
 | # | Título | Copy |
 |---|---|---|
-| 1 | **La cuenta tenía una condición** | Te cubrió mientras lo guardado alcanzaba para lo que estabas esperando. |
-| 2 | **El día que ya no alcanza** | No hubo aviso. Sólo una hoja donde el mismo saldo ya no llega al mismo lugar. |
+| 1 | **El dinero del banco tenía una condición** | El dinero guardado te cubrió mientras alcanzaba para lo que esperabas. |
+| 2 | **El día que ya no alcanza** | No hubo aviso. El mismo saldo ya no llega al mismo lugar. |
 | 3 | **Cambió de función, no de número** | Dejó de ser reserva y se volvió espera. Nadie te dice cuándo ocurrió. |
-| 4 | **Guardar con fecha y sin mirar** | Se ven idénticos en el estado de cuenta. Son dos costumbres distintas. |
-| 5 | **La pregunta que lo aclara** | ¿Este saldo todavía alcanza para lo que esperabas, o ya sólo alcanza para seguir esperando? |
+| 4 | **Guardar con fecha y sin mirar** | Se ven iguales en el estado de cuenta. Son dos costumbres distintas. |
+| 5 | **La pregunta que lo aclara** | ¿Todavía alcanza para lo que esperabas, o sólo para seguir esperando? |
 | 6 | **Comenta SNARAI** | Y si no es un saldo ni un refugio, lo que sí se compra se lee de otra manera. Te mando la hoja. |
 
 Caption:
 
 ```text
-La cuenta fue refugio mientras alcanzaba para lo que se estaba guardando.
+El dinero guardado en el banco fue refugio mientras alcanzaba para lo que se
+estaba esperando.
 
-El día que deja de alcanzar no hay aviso: sólo una hoja donde el mismo saldo
-ya no llega al mismo lugar. El dinero no cambió de número; cambió de función.
-Dejó de ser reserva y se volvió espera.
+El día que deja de alcanzar no hay aviso: el mismo saldo ya no llega al mismo
+lugar. El dinero no cambió de número; cambió de función. Dejó de ser reserva y
+se volvió espera.
 
-Una pregunta para esta semana: ¿este saldo todavía alcanza para lo que estaba
-esperando, o ya sólo alcanza para seguir esperando?
+Una pregunta para esta semana: ¿todavía alcanza para lo que estaba esperando, o
+sólo para seguir esperando?
 
 Comenta SNARAI y te mando la hoja con la que se lee.
 ```
@@ -343,6 +355,8 @@ Comenta SNARAI y te mando la hoja con la que se lee.
 Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalendario`
 
 - **Cierre que abre:** lo que se compra se lee de otra manera → S2.3.
+- **Pausa marcada:** «…» antes de la pregunta de la placa 5; el audio inserta
+  0.45 s de silencio en esa marca.
 
 ---
 
@@ -350,40 +364,46 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionConCalend
 
 - **Serie:** S2 · posición 3 de 4
 - **Tesis:** el costo de esperar se mide en la fecha con la que se firma, no en lo que el dinero dejó de dar.
-- **Gancho (primera frase):** Lo que sí se compra no se mide en dinero. Se mide en una fecha.
+- **Gancho (primera frase):** Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha.
 - **Dato concreto:** un año por cada año de espera (cifra del propio lector).
 - **Modo:** `documento` · **Formato:** reel 35.5 s · 1080 × 1920 · Instagram
 
-**Narración (317 caracteres):**
+**Narración (427 caracteres):**
 
 ```text
-Lo que el dinero pudo dar no lo sabe nadie, y quien lo calcula está adivinando.
-Lo que sí se puede ver es la fecha con la que vas a firmar. Cada año que pasa
-empuja esa fecha un año, y no hay manera de firmar antes sin decidir antes. Una
-hoja con fecha se puede revisar. Una intención, no. ¿Y quién la revisa contigo?
+Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se
+mide en una fecha. Nadie sabe cuánto habría dado ese dinero en otro lugar, y
+quien lo calcula está adivinando. Lo que sí se puede ver es la fecha con la que
+vas a firmar. Cada año que pasa empuja esa fecha un año, y no hay manera de
+firmar antes sin decidir antes. Una hoja con fecha se puede revisar. Una
+intención no… ¿Y quién la revisa contigo?
 ```
 
 - **Cierre que abre:** ¿y quién la revisa contigo? → S2.4.
+- **Pausa marcada:** «…» antes de la pregunta de cierre; el audio inserta 0.45 s
+  de silencio en esa marca.
 
 #### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Se mide en una fecha** | *(silencio)* |
-| 2 | 3.5 – 11.0 s | detalle | fecha escrita en un papel, ilegible a cámara | **Lo que el dinero pudo dar** | "Lo que el dinero pudo dar no lo sabe nadie, y quien lo calcula está adivinando." |
+| 1 | 0.0 – 3.5 s | cenital | dos manos sobre la mesa, una con pluma detenida | **Se mide en una fecha** | "Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha." |
+| 2 | 3.5 – 11.0 s | detalle | fecha escrita en un papel, ilegible a cámara | **Nadie lo sabe** | "Nadie sabe cuánto habría dado ese dinero en otro lugar, y quien lo calcula está adivinando." |
 | 3 | 11.0 – 18.5 s | medio | calendario de pared con hojas arrancadas | **Se mide en la fecha de firma** | "Lo que sí se puede ver es la fecha con la que vas a firmar." |
 | 4 | 18.5 – 26.0 s | detalle | hoja de calendario girando | **Cada año mueve un año** | "Cada año que pasa empuja esa fecha un año, y no hay manera de firmar antes sin decidir antes." |
-| 5 | 26.0 – 32.0 s | cenital | dos hojas: una en blanco, otra con una línea escrita | **Una hoja se revisa** | "Una hoja con fecha se puede revisar. Una intención, no." |
+| 5 | 26.0 – 32.0 s | cenital | dos hojas: una en blanco, otra con una línea escrita | **Una hoja se revisa** | "Una hoja con fecha se puede revisar. Una intención no…" |
 | 6 | 32.0 – 35.5 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "¿Y quién la revisa contigo? Comenta SNARAI y te mando el documento." |
 
 Caption:
 
 ```text
-El costo de esperar no se mide en lo que el dinero pudo dar. Eso nadie lo puede
-saber, y quien lo calcula está adivinando.
+Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se
+mide en una fecha.
 
-Se mide en la fecha con la que vas a firmar. Cada año que pasa empuja esa fecha
-un año, y no hay manera de firmar antes sin decidir antes.
+Nadie sabe cuánto habría dado ese dinero en otro lugar, y quien lo calcula está
+adivinando. Lo que sí se puede ver es la fecha con la que vas a firmar. Cada año
+que pasa empuja esa fecha un año, y no hay manera de firmar antes sin decidir
+antes.
 
 Una hoja con fecha se puede revisar. Una intención, no.
 
@@ -502,44 +522,49 @@ Hashtags: `#Bucerias` `#RivieraNayarit` `#TituloDePropiedad` `#DecisionFamiliar`
 
 - **Serie:** S3 · posición 2 de 4
 - **Tesis:** no decides porque estás comparando tres cosas que no son la misma clase de cosa, y por eso la comparación no cierra nunca.
-- **Gancho (primera frase):** No decides porque estás comparando tres cosas que no son lo mismo.
+- **Gancho (primera frase):** No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel.
 - **Dato concreto:** tres (tres objetos, tres reglas distintas, una sola lista).
 - **Modo:** `contraste` · **Formato:** reel 37 s · 1080 × 1920 · Instagram
 
-**Narración (383 caracteres):**
+**Narración (437 caracteres):**
 
 ```text
-Una se toca: tiene llave, puerta y un recibo que llega cada mes. Otra avanza al
-ritmo de una junta, y depende de lo que decidan otras personas. La tercera sólo
-tiene un número que cambia de tamaño. Puestas una junto a otra no van a cerrar
-nunca. Y no cerrar se siente como estar decidiendo; eso es lo que cuesta. De
-las tres, la que más pesa el día que quieres salir es el comprador.
+No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un
+papel. El inmueble se toca: tiene llave y un recibo mensual. La sociedad avanza
+al ritmo de una junta y depende de otros. El papel sólo tiene un número que
+cambia de tamaño. Ninguna se vende igual: cada una tiene su comprador. En la
+misma lista no cierran, y eso se siente como decidir… De las tres, la que más
+pesa el día que quieres salir es el comprador.
 ```
 
 - **Cierre que abre:** el día que quieres salir, la que pesa es el comprador → S3.3.
+- **Pausa marcada:** «…» antes del cierre; el audio inserta 0.45 s de silencio en
+  esa marca.
 
 #### Guion
 
 | # | Tiempo | Plano | Imagen | Texto en pantalla | Voz en off |
 |---|---|---|---|---|---|
-| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **Tres cosas, tres naturalezas** | *(silencio)* |
-| 2 | 4.0 – 11.0 s | detalle | la llave, sola sobre la madera | **Una tiene llave** | "Una se toca: tiene llave, puerta y un recibo que llega cada mes." |
-| 3 | 11.0 – 18.5 s | medio | cuatro sillas alrededor de una mesa de juntas, ninguna ocupada | **Otra se discute en mesa** | "Otra avanza al ritmo de una junta, y depende de lo que decidan otras personas." |
-| 4 | 18.5 – 26.0 s | detalle | un papel con un solo número escrito | **Otra sólo tiene un número** | "La tercera sólo tiene un número que cambia de tamaño." |
-| 5 | 26.0 – 33.0 s | cenital | la lista de tres renglones tachada de un trazo | **Nunca cierra** | "Puestas una junto a otra no van a cerrar nunca. Y no cerrar se siente como estar decidiendo; eso es lo que cuesta." |
+| 1 | 0.0 – 4.0 s | cenital | tres objetos sobre la mesa: una llave, un teléfono, un papel | **Un inmueble, una sociedad, un papel** | "No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel." |
+| 2 | 4.0 – 11.0 s | detalle | la llave, sola sobre la madera | **El inmueble tiene llave** | "El inmueble se toca: tiene llave y un recibo mensual." |
+| 3 | 11.0 – 18.5 s | medio | cuatro sillas alrededor de una mesa de juntas, ninguna ocupada | **La sociedad se discute en mesa** | "La sociedad avanza al ritmo de una junta y depende de otros." |
+| 4 | 18.5 – 26.0 s | detalle | un papel con un solo número escrito | **El papel es un número** | "El papel sólo tiene un número que cambia de tamaño." |
+| 5 | 26.0 – 33.0 s | cenital | la lista de tres renglones tachada de un trazo | **Nunca cierra** | "Ninguna se vende igual: cada una tiene su comprador. En la misma lista no cierran, y eso se siente como decidir…" |
 | 6 | 33.0 – 37.0 s | placa | logo sobre `#0A151F` | **Comenta SNARAI** | "De las tres, la que más pesa el día que quieres salir es el comprador. Comenta SNARAI y te mando el documento." |
 
 Caption:
 
 ```text
-Tres opciones distintas en una sola lista no se pueden comparar, porque no son
-la misma clase de cosa.
+Un inmueble, una sociedad y un papel en la misma lista no se pueden comparar,
+porque no son la misma clase de cosa.
 
-Una tiene llave y un recibo que llega cada mes. Otra depende de una mesa y de
-otras personas. La tercera sólo tiene un número que cambia de tamaño.
+El inmueble se toca: tiene llave y un recibo mensual. La sociedad avanza al
+ritmo de una junta y depende de otros. El papel sólo tiene un número que cambia
+de tamaño.
 
-Mientras las tres sigan en la misma lista, la comparación no va a cerrar. Y no
-cerrar se siente como estar decidiendo; eso es lo que cuesta.
+Ninguna se vende igual: cada una tiene su comprador. Mientras sigan en la misma
+lista, la comparación no va a cerrar. Y no cerrar se siente como estar
+decidiendo; eso es lo que cuesta.
 
 Comenta SNARAI y te mando el documento.
 ```
@@ -599,18 +624,23 @@ y la última de cada una:
 
 | Pieza | Primera frase (se entiende sin contexto) | Última (abre la siguiente) |
 |---|---|---|
-| S1.1 | La primera puerta de una compra ya no es la difícil. | Y esa segunda hoja no la firma el banco. |
+| S1.1 | La primera puerta de una compra ya no es la difícil. | Y esa hoja mensual no la firma el banco. |
 | S1.2 | En una compra completa hay dos cuotas y sólo una aparece en tu expediente. | De las dos, sólo una fecha la eliges tú. |
 | S1.3 | Cuando el crédito es la única puerta, la fecha en que sale tu dinero la firma otro. | ¿Cabe en el plan que tienes hoy? |
 | S1.4 | El documento que vas a firmar dura más que el plan con el que llegas. | ¿Qué se puede comprar cuando no alcanza para todo? |
 | S2.1 | Tu saldo no dice lo que puedes comprar. Dice lo que tenías. | ¿Cuántas semanas del año tienes previstas? |
-| S2.2 | La cuenta te cubrió mientras alcanzaba para lo que estabas guardando. | Lo que sí se compra se lee de otra manera. |
-| S2.3 | Lo que sí se compra no se mide en dinero. Se mide en una fecha. | ¿Y quién la revisa contigo? |
+| S2.2 | El dinero guardado en el banco te cubrió mientras alcanzaba para lo que esperabas. | Lo que sí se compra se lee de otra manera. |
+| S2.3 | Lo que sí se compra es el derecho sobre un inmueble, y no se mide en dinero: se mide en una fecha. | ¿Y quién la revisa contigo? |
 | S2.4 | Decidir tarde no se cobra en dinero. Se cobra en otra parte. | Y cuando por fin se sienta a decidir, casi nunca está solo. |
 | S3.1 | Comprar entero casi nunca lo decide una sola persona. | Comparan tres cosas que no son de la misma clase. |
-| S3.2 | No decides porque estás comparando tres cosas que no son lo mismo. | La que más pesa el día que quieres salir es el comprador. |
+| S3.2 | No decides porque comparas tres cosas distintas: un inmueble, una sociedad y un papel. | La que más pesa el día que quieres salir es el comprador. |
 | S3.3 | Un inmueble no reparte el riesgo: lo junta en una sola dirección. | ¿Qué día se decide? |
 | S3.4 | «Ahorita lo veo» no tiene fecha, dueño ni revisión. | Qué parte, con qué reglas y con qué salida. |
+
+Las cinco piezas reescritas (S1.1, S1.3, S2.2, S2.3 y S3.2) cumplen además que
+la primera frase de esta tabla **es la primera frase que se dice**: el gancho
+dejó de vivir sólo en el texto en pantalla. La medida está en
+`out/copy-test/v2/MANIFEST.md` §3 de `snarai-studio`.
 
 Ninguna de las doce usa «como vimos», «en el vídeo anterior», «en el siguiente
 vídeo» ni «link en bio». El encadenamiento se hace por pregunta, no por
@@ -624,7 +654,7 @@ referencia.
 |---|---|---|
 | S1.1 contra CL7 | «El enganche no es el único número» (s01) · «el mantenimiento llega cada mes» (tcp07) · «se rompen juntos» (tc01) | «La primera puerta ya no es la difícil» · «entrar se mide una vez, quedarse doce veces al año» · «el filtro está en el calendario» |
 | S2.1 contra CL8 | «El dinero parado se pierde por acumulación» · «mientras decides, el plan envejece» | «Tu saldo no dice lo que puedes comprar. Dice lo que tenías» · «la hoja que sí lo dice no es el saldo» |
-| S3.2 contra CL11 | «Dos opciones sin plazo se ven iguales en el papel» · «el plazo es parte del dato» | «Una se toca, otra se discute en mesa, la tercera sólo tiene un número» · «no cerrar se siente como estar decidiendo» |
+| S3.2 contra CL11 | «Dos opciones sin plazo se ven iguales en el papel» · «el plazo es parte del dato» | «Un inmueble, una sociedad y un papel: tres cosas distintas en una lista» · «no cerrar se siente como decidir» |
 
 Lo que se comparte con el corpus, a propósito, es el mobiliario de marca y no la
 idea: el CTA `Comenta SNARAI`, la estructura de caption, los hashtags base y los
@@ -673,25 +703,25 @@ Comandos y resultado real. Nada de esto se ejecutó sobre la base ni sobre el
 calendario.
 
 ```text
-command   node -e '...' extractor de los bloques ```text de las doce piezas y
-          conteo con espacios colapsados
-scope     §2, §3 y §4 de este documento
-result    12 de 12 dentro de límite · máximo 443 · límite 450
+command   .venv-kokoro/bin/python scripts/copy_test_v2_check.py --copy
+scope     §2, §3 y §4 de este documento · 12 bloques
+result    12 de 12 dentro de límite · máximo 447 · límite 450
           posts de X: máximo 275 · límite 280
+          gancho = primera frase: 8 de 12 (las 5 reescritas y S1.4 · S3.3 · S3.4)
 ```
 
 | Pieza | Caracteres narrados | Límite |
 |---|---:|---:|
-| S1.1 | 328 | 450 |
+| S1.1 | 441 | 450 |
 | S1.2 | 327 | 450 |
-| S1.3 | 261 | 280 |
+| S1.3 | 275 | 280 |
 | S1.4 | 441 | 450 |
 | S2.1 | 256 | 280 |
-| S2.2 | 443 | 450 |
-| S2.3 | 317 | 450 |
+| S2.2 | 447 | 450 |
+| S2.3 | 427 | 450 |
 | S2.4 | 437 | 450 |
 | S3.1 | 429 | 450 |
-| S3.2 | 383 | 450 |
+| S3.2 | 437 | 450 |
 | S3.3 | 275 | 280 |
 | S3.4 | 269 | 280 |
 
@@ -702,24 +732,24 @@ colapsa saltos de línea, así que equivale a leer la pieza de corrido.
 ```text
 command   grep -n -i -E "precio|rendimiento|plusval|fraccionad|fideicomiso|nom.?151|noches|renta|invierte|garantizad|últimos lugares|link en bio" docs/CONTENIDO-PILARES-1-2.md
 scope     documento completo
-result    6 líneas: 39, 40, 41, 616, 643 y 703 · todas metalenguaje, ninguna copy
+result    6 líneas: 47, 48, 49, 646, 673 y 733 · todas metalenguaje, ninguna copy
 ```
 
 ```text
-command   node -e 'extractor de los 12 bloques + regex de términos vetados'
-scope     copy de las doce piezas (4 184 caracteres)
+command   .venv-kokoro/bin/python scripts/copy_test_v2_check.py --copy
+scope     copy de las doce piezas (4 461 caracteres)
 result    banned: no · exclamaciones: 0 · emojis: no · deícticos («como vimos»,
-          «anterior», «siguiente vídeo», «link»): 0
+          «en el vídeo anterior», «siguiente vídeo», «link»): 0
 ```
 
 ### 8.1 Dónde aparecen los términos restringidos
 
 | Línea | Dónde | Por qué está |
 |---|---|---|
-| 39–41 | §0, enunciado de la regla | es la lista de exclusiones |
-| 616 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
-| 643 | §7, «lo que este documento no hace» | idem |
-| 703 | §8, el propio comando de verificación | es el comando |
+| 47–49 | §0, enunciado de la regla | es la lista de exclusiones |
+| 646 | §5, cierre del párrafo de encadenamiento | cita el término prohibido para negarlo |
+| 673 | §7, «lo que este documento no hace» | idem |
+| 733 | §8, el propio comando de verificación | es el comando |
 
 **Ninguna pieza de §2, §3 o §4 contiene un término restringido:** el chequeo sobre
 los doce bloques de copy devuelve `banned: no`.
