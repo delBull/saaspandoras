@@ -616,7 +616,50 @@ export async function runLaunchReminders(
   };
 }
 
+/**
+ * Entrega del aviso. Se prefiere **Discord por webhook** cuando está configurado
+ * (un solo secreto, sin depender de que alguien tenga Telegram vinculado) y se
+ * cae a Telegram si no hay webhook o si el webhook falla.
+ *
+ * Devuelve cuántos canales entregaron. Cero significa «no entregado» y el cron
+ * no marca el aviso, para reintentar en el siguiente tick.
+ */
 async function notifyTenant(orgId: string, text: string): Promise<number> {
+  const webhook = process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL;
+
+  if (webhook) {
+    try {
+      const res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Discord muestra el texto tal cual: el HTML del aviso se convierte.
+        body: JSON.stringify({ content: toDiscordText(text).slice(0, 1990) }),
+      });
+      if (res.ok) return 1;
+      console.warn("[launches] Discord respondió", res.status, "· se intenta Telegram");
+    } catch (error) {
+      console.warn("[launches] Discord falló:", (error as Error)?.message ?? error);
+    }
+  }
+
   const { notifyTenantTelegram } = await import("@/lib/nexus/telegram-notify");
   return notifyTenantTelegram(orgId, text);
+}
+
+/**
+ * El aviso se redacta en el subconjunto de HTML que entiende Telegram. Discord
+ * no interpreta HTML, así que se traduce a su markdown y se desescapa el texto.
+ */
+export function toDiscordText(html: string): string {
+  return html
+    .replace(/<a href="([^"]+)">([^<]*)<\/a>/g, "$2 → $1")
+    .replace(/<\/?b>/g, "**")
+    .replace(/<\/?pre>/g, "```")
+    .replace(/<\/?code>/g, "`")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
 }
