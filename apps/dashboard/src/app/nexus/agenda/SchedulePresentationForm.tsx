@@ -63,6 +63,7 @@ export function SchedulePresentationForm({ initialDeck, initialOpen = false }: S
   const [participants, setParticipants] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conflicts, setConflicts] = useState<Array<{ label: string; startsAt: string; endsAt: string }>>([]);
   const [result, setResult] = useState<CreateResult | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -70,6 +71,7 @@ export function SchedulePresentationForm({ initialDeck, initialOpen = false }: S
     setOpen(false);
     setResult(null);
     setError(null);
+    setConflicts([]);
     setParticipants("");
     setScheduledFor(defaultStart());
     setDurationMinutes(30);
@@ -78,11 +80,12 @@ export function SchedulePresentationForm({ initialDeck, initialOpen = false }: S
     setCopied(false);
   };
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent, allowOverlap = false) => {
     event.preventDefault();
     setPending(true);
     setError(null);
     setResult(null);
+    setConflicts([]);
 
     const startsAt = new Date(scheduledFor);
     if (Number.isNaN(startsAt.getTime())) {
@@ -114,11 +117,17 @@ export function SchedulePresentationForm({ initialDeck, initialOpen = false }: S
           ...(kind === "presentation" && presentationId ? { presentationId } : {}),
           ...(kind === "external" ? { title: title.trim() } : {}),
           participants: emails,
+          ...(allowOverlap ? { allowOverlap: true } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (data.code === "TIME_CONFLICT" && Array.isArray(data.conflicts)) {
+          setConflicts(data.conflicts);
+          setError(data.error ?? "Ese horario ya está ocupado.");
+          return;
+        }
         const message: string | undefined = ERROR_MESSAGES[data.code] ?? data.error;
         setError(message ?? "No se pudo crear la reunión.");
         return;
@@ -308,6 +317,38 @@ export function SchedulePresentationForm({ initialDeck, initialOpen = false }: S
                   <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                   {error}
                 </p>
+              )}
+
+              {conflicts.length > 0 && (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 space-y-1.5">
+                  <p className="text-[11px] font-mono text-amber-200">
+                    Ya tienes {conflicts.length === 1 ? "un compromiso" : `${conflicts.length} compromisos`} en ese horario:
+                  </p>
+                  <ul className="text-[11px] text-amber-100/90 space-y-0.5">
+                    {conflicts.map((conflict) => (
+                      <li key={`${conflict.startsAt}-${conflict.label}`}>
+                        · {conflict.label} ·{" "}
+                        {new Date(conflict.startsAt).toLocaleString("es-MX", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                        {" – "}
+                        {new Date(conflict.endsAt).toLocaleTimeString("es-MX", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={(event) => void submit(event, true)}
+                    className="text-[11px] font-mono px-2 py-1 rounded border border-amber-500/40 text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                  >
+                    Agendar de todas formas
+                  </button>
+                </div>
               )}
 
               <button

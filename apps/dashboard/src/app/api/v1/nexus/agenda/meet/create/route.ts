@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkNexusPermission, getNexusAuthContext } from '@saasfly/shared';
 import { AgendaCore } from '@saasfly/agenda-sdk';
+import { SovereignCalendarEngine } from '@/lib/scheduling/sovereign-calendar-engine';
 import { findPresentation, isKnownPresentation } from '@/lib/nexus/presentations-catalog';
 import { defaultAppBaseUrl, sendMeetingInvites } from '@/lib/nexus/meeting-invites';
 
@@ -132,6 +133,35 @@ export async function POST(req: NextRequest) {
     );
   }
   const canonicalOrgId = auth.canonicalOrgId || 'pandoras';
+
+  // 3.5. Cruce con los dos almacenes de agenda (sólo lectura).
+  //      El camino público vive en `scheduling_slots`; Nexus en `meetings`.
+  //      Sin esta comprobación se podía agendar encima de una cita ya tomada.
+  //      `allowOverlap` deja pasar conscientemente, pero por defecto avisa.
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  try {
+    const conflicts = await SovereignCalendarEngine.findWindowConflicts({
+      hostCollaboratorId,
+      startsAt,
+      endsAt,
+    });
+
+    if (conflicts.length > 0 && body.allowOverlap !== true) {
+      return NextResponse.json(
+        {
+          error: 'Ese horario ya está ocupado.',
+          code: 'TIME_CONFLICT',
+          conflicts,
+          hint: 'Elige otro horario o reenvía con allowOverlap: true si la reunión doble es intencional.',
+        },
+        { status: 409 }
+      );
+    }
+  } catch (conflictError) {
+    // Si la comprobación falla no se bloquea la creación: se registra y se sigue.
+    // La reunión sigue siendo válida; sólo se pierde el aviso previo.
+    console.error('[MeetCreate] No se pudo verificar disponibilidad:', conflictError);
+  }
 
   // 4. Dominio canónico
   try {

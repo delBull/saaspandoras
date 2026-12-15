@@ -125,11 +125,15 @@ export async function GET(req: NextRequest) {
           const formattedPhone = booking.leadPhone.replace(/[^+\d]/g, '');
           const timeStr = startTime.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
           const windowText = reminderWindow === '24h' ? 'mañana' : 'en 1 hora';
-          const link = booking.meetingLink || 'https://meet.google.com/pdr-sovereign-call';
+          // Sin enlace real no se inventa uno: el recordatorio se manda sin URL
+          // en vez de apuntar a una sala que no existe.
+          const link = booking.meetingLink || null;
 
           const smsText = isPandoras
-            ? `⏰ Recordatorio Pandora's: Tu sesión comienza ${windowText} (${timeStr}). Enlace: ${link}`
-            : `⏰ Recordatorio ${brandName}: Tu sesión comienza ${windowText} (${timeStr}). Enlace: ${link}`;
+            ? `⏰ Recordatorio Pandora's: Tu sesión comienza ${windowText} (${timeStr}).` +
+              (link ? ` Enlace: ${link}` : ' El enlace va en tu correo de confirmación.')
+            : `⏰ Recordatorio ${brandName}: Tu sesión comienza ${windowText} (${timeStr}).` +
+              (link ? ` Enlace: ${link}` : ' El enlace va en tu correo de confirmación.');
 
           await SignalWireService.sendSMS({
             to: formattedPhone,

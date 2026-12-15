@@ -33,7 +33,7 @@ function generateICS(event: {
         `DTEND:${formatDate(event.end)}`,
         `SUMMARY:${event.summary}`,
         `DESCRIPTION:${event.description.replace(/\n/g, "\\n")}`,
-        `LOCATION:${event.location || "Google Meet"}`,
+        `LOCATION:${event.location || "Sovereign Meet"}`,
         "END:VEVENT",
         "END:VCALENDAR"
     ].join("\r\n");

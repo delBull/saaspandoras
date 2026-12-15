@@ -27,7 +27,7 @@ export const RealEstateDiscoveryCallConfirmedEmail = ({
   leadName = "Inversionista",
   developmentName = "Desarrollo Residencial",
   appointmentDateTime = "Mañana a las 4:00 PM",
-  meetingLink = "https://meet.google.com/abc-defg-hij",
+  meetingLink = "",
   brokerName = "Carlos Mendoza",
   brokerPhone = "+52 1 322 123 4567"
 }: RealEstateDiscoveryCallConfirmedProps) => {
@@ -48,7 +48,7 @@ export const RealEstateDiscoveryCallConfirmedEmail = ({
                 {developmentName}
               </Heading>
               <Text className="text-xs text-zinc-400 m-0">
-                Agenda Soberana · Videollamada Google Meet
+                Agenda Soberana · Sovereign Meet
               </Text>
             </Section>
 
@@ -71,12 +71,14 @@ export const RealEstateDiscoveryCallConfirmedEmail = ({
                 Asesor asignado: <strong className="text-zinc-200">{brokerName}</strong> ({brokerPhone})
               </Text>
 
-              <Button
-                href={meetingLink}
-                className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs px-6 py-3 rounded-xl no-underline inline-block shadow-lg"
-              >
-                Unirse a la Videollamada (Google Meet)
-              </Button>
+              {meetingLink ? (
+                <Button
+                  href={meetingLink}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs px-6 py-3 rounded-xl no-underline inline-block shadow-lg"
+                >
+                  Entrar a la Sala Soberana
+                </Button>
+              ) : null}
             </Section>
 
             {/* Preparation Checklist */}

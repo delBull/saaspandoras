@@ -59,9 +59,19 @@ const GOLD = "#D4A853";
 export function SchedulerForm({
   userId,
   meetingType = "strategy",
+  durationMinutes,
+  meetingLabel = "Sovereign Meet",
 }: {
   userId: string;
   meetingType?: MeetingType;
+  /**
+   * Duración canónica de la sesión, resuelta en el servidor
+   * (`calendarConfig.durationMinutes`). Si no llega, se usa la del preset.
+   * Es la única fuente: el preset no puede contradecir la configuración.
+   */
+  durationMinutes?: number;
+  /** Nombre de la sala, derivado del enlace configurado. Nunca se escribe aquí. */
+  meetingLabel?: string;
 }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +95,16 @@ export function SchedulerForm({
   const timeSectionRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const config = MEETING_CONFIG[meetingType] || MEETING_CONFIG.strategy;
+  const preset = MEETING_CONFIG[meetingType] || MEETING_CONFIG.strategy;
+  // La duración manda desde la configuración; el preset sólo aporta el arquetipo
+  // de la sesión (título, descripción y el sufijo de la etiqueta).
+  const sessionMinutes =
+    typeof durationMinutes === "number" && durationMinutes > 0 ? durationMinutes : preset.duration;
+  const config = {
+    ...preset,
+    duration: sessionMinutes,
+    tag: `${sessionMinutes} min • ${preset.tag.split("•")[1]?.trim() ?? "1-on-1"}`,
+  };
 
   useEffect(() => {
     loadSlots();
@@ -327,7 +346,7 @@ export function SchedulerForm({
             <Clock className="w-3.5 h-3.5 text-[#D4A853]" /> {config.duration} minutos
           </span>
           <span className="flex items-center gap-1">
-            <Video className="w-3.5 h-3.5 text-[#D4A853]" /> Google Meet
+            <Video className="w-3.5 h-3.5 text-[#D4A853]" /> {meetingLabel}
           </span>
           <span className="flex items-center gap-1">
             <Shield className="w-3.5 h-3.5 text-[#D4A853]" /> Cifrado 1-a-1
@@ -541,7 +560,7 @@ export function SchedulerForm({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-zinc-500 font-mono text-[11px]">DURACIÓN & CANAL</span>
                     <span className="text-zinc-300">
-                      {config.duration} min • Pandora&apos;s Sovereign Meet
+                      {config.duration} min • Pandora&apos;s {meetingLabel}
                     </span>
                   </div>
                 </div>

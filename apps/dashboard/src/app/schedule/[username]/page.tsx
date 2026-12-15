@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { resolveUserByAlias, getAvailableSlots, seedDefaultSlots } from "@/actions/scheduling";
 import { SovereignCalendarEngine } from "@/lib/scheduling/sovereign-calendar-engine";
+import { meetingProviderFromLink } from "@/lib/scheduling/meeting-provider";
 import { SchedulerForm, type MeetingType } from "@/components/scheduler/SchedulerForm";
 
 export const metadata: Metadata = {
@@ -41,6 +42,11 @@ export default async function SchedulePage({
 
     const sessionDurationText = `${calendarConfig.durationMinutes || (meetingType === 'architecture' ? 20 : 30)} minutos`;
 
+    // El rótulo de la sala se deriva del enlace configurado: el motor genera una
+    // sala de Jitsi cuando no hay una propia, y la interfaz no debe prometer otra.
+    const meetingLabel = meetingProviderFromLink(calendarConfig.defaultMeetingLink);
+    const sessionDurationMinutes = calendarConfig.durationMinutes || (meetingType === 'architecture' ? 20 : 30);
+
     const isWidget = widget === 'true';
     const { slots } = await getAvailableSlots(userId, username);
     const hasSlots = slots && slots.length > 0;
@@ -50,7 +56,12 @@ export default async function SchedulePage({
             <div className="bg-black text-white min-h-screen flex items-center justify-center p-4">
                 <div className="w-full max-w-lg">
                     {hasSlots ? (
-                        <SchedulerForm userId={userId} meetingType={meetingType} />
+                        <SchedulerForm
+                            userId={userId}
+                            meetingType={meetingType}
+                            durationMinutes={sessionDurationMinutes}
+                            meetingLabel={meetingLabel}
+                        />
                     ) : (
                         <NoSlotsMessage userId={userId} />
                     )}
@@ -108,7 +119,7 @@ export default async function SchedulePage({
                                     <span className="text-lg">📹</span>
                                 </div>
                                 <div>
-                                    <div className="text-sm font-medium text-white">Google Meet / Zoom</div>
+                                    <div className="text-sm font-medium text-white">{meetingLabel}</div>
                                     <div className="text-xs text-zinc-500">Recibirás el enlace al confirmar</div>
                                 </div>
                             </div>
@@ -132,7 +143,12 @@ export default async function SchedulePage({
                     <div className="lg:col-span-3">
                         <div className="bg-zinc-900/20 border border-zinc-800/50 rounded-2xl p-6 lg:p-8">
                             {hasSlots ? (
-                                <SchedulerForm userId={userId} meetingType={meetingType} />
+                                <SchedulerForm
+                                    userId={userId}
+                                    meetingType={meetingType}
+                                    durationMinutes={sessionDurationMinutes}
+                                    meetingLabel={meetingLabel}
+                                />
                             ) : (
                                 <NoSlotsMessage userId={userId} />
                             )}

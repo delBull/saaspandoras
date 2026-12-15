@@ -17,7 +17,7 @@
  */
 
 import { db } from '@saasfly/db';
-import { schedulingSlots, schedulingBookings, projects, users } from '@saasfly/db/schema';
+import { schedulingSlots, schedulingBookings, projects, users, meetings, nexusCollaborators } from '@saasfly/db/schema';
 import { eq, and, or, gte, lte, sql, inArray } from "@saasfly/db-core";
 import crypto from 'crypto';
 
@@ -81,6 +81,18 @@ export interface IdempotentBookingResult {
   isDuplicate?: boolean;
   meetingLink?: string;
   error?: string;
+}
+
+/**
+ * Cruce entre los dos almacenes de agenda. `meeting` viene de Nexus/Deal Room,
+ * `booking` del enlace público de Agenda Soberana.
+ */
+export interface WindowConflict {
+  source: 'meeting' | 'booking';
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  label: string;
 }
 
 const DEFAULT_AVAILABILITY: SovereignCalendarConfig['availability'] = {
@@ -375,6 +387,136 @@ export class SovereignCalendarEngine {
     }
 
     return candidateSlots;
+  }
+
+  /**
+   * Conflict detection across both agenda stores.
+   *
+   * La Agenda Soberana tiene dos almacenes que no se conocen:
+   *   · `scheduling_slots` + `scheduling_bookings`  → el enlace público /schedule
+   *   · `meetings`                                   → Nexus y el Deal Room
+   *
+   * Esta consulta es de **sólo lectura**: no reserva, no escribe, no cambia el
+   * estado de nada. Sirve para avisar antes de crear una reunión, no para
+   * sustituir el hold atómico del camino público.
+   */
+  public static async findWindowConflicts(params: {
+    hostUserId?: string;
+    hostCollaboratorId?: number;
+    startsAt: Date;
+    endsAt: Date;
+  }): Promise<WindowConflict[]> {
+    const { startsAt, endsAt } = params;
+    if (!(startsAt instanceof Date) || Number.isNaN(startsAt.getTime())) return [];
+    if (!(endsAt instanceof Date) || Number.isNaN(endsAt.getTime())) return [];
+    if (endsAt.getTime() <= startsAt.getTime()) return [];
+
+    const conflicts: WindowConflict[] = [];
+    const overlaps = (aStart: Date, aEnd: Date) =>
+      aStart.getTime() < endsAt.getTime() && aEnd.getTime() > startsAt.getTime();
+
+    // Ventana de barrido: un día antes y un día después, para no perder reuniones
+    // sin `endsAt` que empiecen justo antes del rango.
+    const scanFrom = new Date(startsAt.getTime() - 24 * 60 * 60 * 1000);
+    const scanTo = new Date(endsAt.getTime() + 24 * 60 * 60 * 1000);
+
+    // 1. Reuniones de Nexus del mismo anfitrión.
+    if (typeof params.hostCollaboratorId === 'number') {
+      const rows = await db
+        .select({
+          id: meetings.id,
+          title: meetings.title,
+          startsAt: meetings.startsAt,
+          endsAt: meetings.endsAt,
+          status: meetings.status,
+        })
+        .from(meetings)
+        .where(
+          and(
+            eq(meetings.hostCollaboratorId, params.hostCollaboratorId),
+            gte(meetings.startsAt, scanFrom),
+            lte(meetings.startsAt, scanTo)
+          )
+        );
+
+      for (const row of rows) {
+        if (row.status === 'cancelled') continue;
+        if (!row.startsAt) continue;
+        const rowStart = new Date(row.startsAt);
+        const rowEnd = row.endsAt ? new Date(row.endsAt) : new Date(rowStart.getTime() + 30 * 60 * 1000);
+        if (!overlaps(rowStart, rowEnd)) continue;
+        conflicts.push({
+          source: 'meeting',
+          id: row.id,
+          startsAt: rowStart.toISOString(),
+          endsAt: rowEnd.toISOString(),
+          label: row.title?.trim() || 'Reunión en Nexus',
+        });
+      }
+    }
+
+    // 2. Citas del enlace público del mismo anfitrión.
+    //    El colaborador de Nexus y el usuario de la agenda pública no comparten
+    //    llave: se resuelven por correo. Si no hay correspondencia, se omite esta
+    //    comprobación en vez de fallar o inventar un anfitrión.
+    let hostUserId = params.hostUserId;
+    if (!hostUserId && typeof params.hostCollaboratorId === 'number') {
+      const [collaborator] = await db
+        .select({ email: nexusCollaborators.email })
+        .from(nexusCollaborators)
+        .where(eq(nexusCollaborators.id, params.hostCollaboratorId))
+        .limit(1);
+      if (collaborator?.email) {
+        const [match] = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, collaborator.email))
+          .limit(1);
+        hostUserId = match?.id;
+      }
+    }
+
+    if (hostUserId) {
+      const rows = await db
+        .select({
+          id: schedulingSlots.id,
+          startTime: schedulingSlots.startTime,
+          endTime: schedulingSlots.endTime,
+          isBooked: schedulingSlots.isBooked,
+          reservedUntil: schedulingSlots.reservedUntil,
+          bookingStatus: schedulingBookings.status,
+          leadName: schedulingBookings.leadName,
+        })
+        .from(schedulingSlots)
+        .leftJoin(schedulingBookings, eq(schedulingSlots.id, schedulingBookings.slotId))
+        .where(
+          and(
+            eq(schedulingSlots.userId, hostUserId),
+            gte(schedulingSlots.startTime, scanFrom),
+            lte(schedulingSlots.startTime, scanTo)
+          )
+        );
+
+      const now = Date.now();
+      for (const row of rows) {
+        const occupied =
+          (row.isBooked && row.bookingStatus !== 'cancelled' && row.bookingStatus !== 'rejected') ||
+          (row.reservedUntil ? new Date(row.reservedUntil).getTime() > now : false);
+        if (!occupied) continue;
+        const rowStart = new Date(row.startTime);
+        const rowEnd = new Date(row.endTime);
+        if (!overlaps(rowStart, rowEnd)) continue;
+        conflicts.push({
+          source: 'booking',
+          id: row.id,
+          startsAt: rowStart.toISOString(),
+          endsAt: rowEnd.toISOString(),
+          label: row.leadName ? `Cita con ${row.leadName}` : 'Cita en el enlace público',
+        });
+      }
+    }
+
+    return conflicts;
   }
 
   /**
