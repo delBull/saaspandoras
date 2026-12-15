@@ -122,6 +122,38 @@ bun scripts/launch-events.ts publish "LinkedIn post 01 · 79 horas de build por 
 
 Responder comentarios la primera hora. Sin vender, con el dato.
 
+### Variante en inglés (si el alcance que buscas es Estados Unidos)
+
+Mismo contenido, misma longitud. Se publica **una sola** de las dos versiones: el
+mismo día ambas compite consigo misma en el feed de tus contactos.
+
+```text
+This week I went through a Vercel invoice and found something that did not add up.
+
+202 deployments in seven days. 261 minutes of build time on the wall clock.
+And 79 hours of Build CPU billed.
+
+There is only one explanation for that ratio: the build was running on a ~30 vCPU
+machine and using a single core.
+
+The cause was simple, and I had put it there two weeks earlier: --concurrency=1,
+to stop a SIGKILL on a 6 GB build. It worked. And for two weeks we paid for thirty
+cores to use one.
+
+The fix was not elegant: pin the machine to 4 vCPU, turn on Turborepo remote
+caching, and stop building on Vercel at all. The build now runs on a machine we
+control and ships prebuilt.
+
+The real cost of that change is not technical. It is that a deploy stops being a
+button and starts needing someone with a laptop that works.
+
+I wrote the whole thing down, with the measurements and the script, in case it
+helps someone look at their own invoice.
+```
+
+**Cuál usar:** si en los próximos meses vas a buscar family offices de EE. UU.,
+publica la inglesa. Si el perfil sigue siendo México y LatAm, la española.
+
 ---
 
 ## 3 · Qué sigue en el calendario
