@@ -250,3 +250,41 @@ Y una decisión: ¿el servidor es un VPS nuevo o una máquina que ya tengas? La 
 | coste mensual actual | no hay acceso a facturación con esta clave | `UNKNOWN` |
 | las condiciones de Alibaba | documentación oficial del programa gratuito, consultada el 15 dic 2026 | [INSPECCIÓN] |
 | que migrar baje el costo | depende del monto mensual | `UNKNOWN` |
+
+---
+
+## 10. Corrección del 15 de diciembre · el §3.1 estaba mal
+
+La verificación posterior, cruzando por **hostname del endpoint** y no por nombre de proyecto, encontró cuatro de los quince «huérfanos» dentro de archivos de entorno. Dos son producción viva:
+
+```
+pandoras-prod       apps/dashboard/.env.production   "Producción real" · 77 085 filas · 259 tablas · activa hoy
+pandoras-staging    apps/dashboard/.env.staging      354 h de cómputo · 758 filas · staging real
+ark-platform        49 h · endpoint activo hoy · rama viva = testflight (864 filas), no main
+```
+
+Y el piso de tamaño también estaba mal: `logical_size` incluye WAL e historial. Una base vacía en esta cuenta mide **7.2–7.4 MB**, no 29.7 MB.
+
+**Consecuencia:** el §3.1 de este documento no debe usarse. La lista válida, con respaldos verificados, está en
+`Pandoras/Infra/neon-backups-2026-12-15/INFORME.md`. Lo que sigue siendo cierto es el §4: el costo no viene de los datos.
+
+### Lo que sí encontré con la configuración de los endpoints
+
+```
+pandoras-prod        suspend_timeout_seconds = 0     ← nunca se duerme
+pandoras-staging     300 s · autoscaling max 8 CU
+neon-pandoras-main   300 s · autoscaling max 8 CU
+paz-donation         300 s · autoscaling max 8 CU
+```
+
+Un `suspend_timeout = 0` significa cómputo encendido 24/7. Con 0.25 CU mínimo son ~182 CU-hora al mes que se pagan duerman o no. Y un techo de 8 CU permite que una consulta pesada se facture a ocho veces el mínimo; para esta carga, 1 CU alcanza.
+
+Esos dos ajustes son la palanca real de costo, y son configuración, no migración.
+
+### El borrado no se puede hacer por API
+
+```
+DELETE /projects/{id}  →  404  "action restricted; reason: organization is managed by Vercel"
+```
+
+La organización está gestionada por la integración de Vercel, así que la clave sólo lee. Dar de baja los proyectos vacíos exige hacerlo desde el panel de Vercel (Storage) o desvincular la organización. `PATCH` sobre endpoints sí funciona, y es por ahí por donde se ajusta el autosuspend.
