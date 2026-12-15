@@ -286,3 +286,79 @@ Elegiste la variante **A · T9 premium** para `s1-01`. Para que esa decisión se
 ```
 
 El punto 4 depende del copy: si `s1-01` sigue diciendo «una compra» sin nombrar qué, el brief es genérico y el arte se tira. Si dice qué, el brief es concreto y sirve para las cuatro de S1.
+
+---
+
+## 11. La guarda, puesta el 14 de diciembre
+
+**Qué se hizo.** Se respaldó la cola y se desactivó cada pieza pendiente.
+
+```text
+respaldo    out/_legado/schedule-antes-de-la-guarda-2026-12-14.json   (25 386 bytes)
+cambio      52 items  approved: true → false
+             + campo «guarda» explicando por qué
+             + claves _archivado / _nota / _guardado_en en la raíz del archivo
+intacto     los 3 items ya publicados
+```
+
+**Por qué es seguro.** El publicador ya filtra por esa bandera:
+
+```text
+scripts/publish_schedule.py:237
+  if item["status"] == "published" or not item.get("approved") or not due:
+      continue
+```
+
+**Verificación.** Simulación completa, sin publicar:
+
+```text
+.venv/bin/python scripts/publish_schedule.py --dry-run
+  → 55 líneas «pendiente» · 0 piezas listas para salir
+```
+
+Desde este momento, ni con `--confirm-duplicate-risk` sale nada de ese archivo: no hay nada aprobado.
+
+---
+
+## 12. El catálogo local, para previsualizar y validar
+
+**Qué es.** Una página autocontenida que recorre `out/`, deja fuera ARK y el resto de marcas, y muestra cada archivo de S'Narai con vista previa, ruta relativa y tamaño.
+
+```text
+archivo     out/CATALOGO.html                 134 KB
+generador   scripts/catalogo.py               (no hay git en el estudio: vive en disco)
+alcance     550 archivos · 0.85 GB · 10 secciones
+comprobado  550 referencias, 0 rutas rotas
+```
+
+| § | Sección | Archivos | Peso |
+|---:|---|---:|---:|
+| 1 | Lo que aprobaste hoy (`copy-test/v5`) | 39 | 50 MB |
+| 2 | El copy cerrado (`copy-test`: v1·v2·v3·v4) | 52 | 57 MB |
+| 3 | Producción con la voz canónica (`tanda-final`, `pilares-v2`) | 38 | 53 MB |
+| 4 | Legado vivo (`tandas`, `historias`, `carruseles`, `portadas`) | 129 | 229 MB |
+| 5 | Copia fechada (`entrega`) | 101 | 181 MB |
+| 6 | Generaciones superadas (7 carpetas) | 98 | 223 MB |
+| 7 | Pruebas sueltas | 29 | 54 MB |
+| 8 | Banco de voces | 40 | 10 MB |
+| 9 | Plantillas en prueba | 22 | 12 MB |
+| 10 | Obsoleto y archivo de la guarda | 2 | 2 MB |
+
+**Qué queda fuera a propósito.** `out/premium/` (51 M), los 30 `ark-*.mp4` sueltos (~110 M) y los 12 módulos `src/scenes/ark-*`: otra marca, y se quedan donde están por indicación del dueño. También quedan fuera los intermedios en `.work/` y `.clean/`, que no son entregables.
+
+**Cómo se usa.** Se abre en el navegador; los videos reproducen al pasar el cursor, las imágenes cargan al hacer scroll, y cada tarjeta muestra la ruta relativa exacta bajo la vista previa.
+
+---
+
+## 13. Estado tras esta pasada
+
+```text
+borrado        nada
+movido         nada
+escrito        out/_legado/schedule-antes-de-la-guarda-2026-12-14.json
+               out/schedule.json (52 desactivadas)
+               out/CATALOGO.html
+               scripts/catalogo.py
+```
+
+Los niveles A a E del §6 siguen **sin ejecutar**. El orden propuesto es: el dueño revisa el catálogo, confirma qué no necesita, y entonces se ejecuta nivel por nivel empezando por el A.
