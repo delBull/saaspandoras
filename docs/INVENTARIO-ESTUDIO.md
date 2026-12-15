@@ -73,8 +73,6 @@ Conclusión: **borrar `out/` no rompe nada de lo que está agendado.** Lo que s�
 
 ### 3.2 Sostiene al daemon: no borrar sin desactivarlo primero
 
-Estas rutas aparecen dentro de `out/schedule.json`. Si se borran, cada corrida fallará con archivo faltante.
-
 Medido: `schedule.json` sólo menciona **cuatro** carpetas, y ninguna más.
 
 ```text
@@ -104,7 +102,7 @@ Medido: `schedule.json` sólo menciona **cuatro** carpetas, y ninguna más.
 | `tanda-d/` | 39 M | cuatro piezas más de la misma serie |
 | `pilares-1-2/` | 32 M | **la versión anterior de las mismas doce** que hoy están en `tanda-final/` |
 | `tanda-a/` | 25 M | cuatro reels con voz ElevenLabs |
-| `tanda-b/` | 2.6 M | cuatro carruseles (los PNG viven en `entrega/`) |
+| `tanda-b/` | 2.6 M | cuatro carruseles (los PNG viven en `carruseles/`) |
 
 ### 3.4 Pruebas y ruido
 
@@ -183,12 +181,12 @@ Ese es el sistema real: **siete archivos**. Todo lo demás en `src/` es historia
 
 ## 6. Qué se puede borrar, por orden de seguridad
 
-### Nivel A · sin tocar nada de lo agendado · **≈ 200 M**
+### Nivel A · sin tocar nada de lo agendado · **≈ 326 M**
 
 ```text
-_obsoletos/                2.4 M   ya marcado
 tmp/                       324 M   intermedios; se regeneran
   └ tanda-real-antes 50 M · gemini-ceiling.wav 35 M · clips24 34 M · premium-check 31 M
+_obsoletos/                2.4 M   ya marcado
 ```
 
 ### Nivel B · generaciones superadas · **≈ 470 M**
@@ -263,7 +261,7 @@ Todo lo que no sea una de esas cinco líneas es historia, ruido o ARK.
 | hay dos calendarios | 58 pendientes en base · 52 en `schedule.json` | MEDIDO |
 | el daemon está neutralizado | 6 líneas «falta --confirm-duplicate-risk» en `schedule.err.log` | MEDIDO |
 | el calendario de la base no depende de `out/` | 30/30 `media_urls` son Blob · 28/28 X sin imagen | MEDIDO |
-| `entrega/` duplica a `tandas/` + `historias/` + `portadas/` | mismos nombres de archivo, reorganizados por fecha | MEDIDO |
+| `entrega/` duplica a las otras cuatro | mismos nombres de archivo, reorganizados por fecha; no aparece en `schedule.json` | MEDIDO |
 | las carpetas del Nivel B no aparecen en `schedule.json` | el archivo sólo referencia 4 carpetas: `historias` 33 · `carruseles` 32 · `tandas` 18 · `portadas` 18 | MEDIDO |
 | 93 composiciones registradas | `grep -c "<Composition" src/Root.tsx` | MEDIDO |
 | ARK son ~160 M | `out/premium` 51 M + 30 mp4 + 12 módulos | MEDIDO |
