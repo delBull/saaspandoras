@@ -97,6 +97,43 @@ Esto costó un 404 en producción el 15 de diciembre. Cualquier restauración fu
 · ark-platform                  vive en la org gratuita y se queda ahí
 ```
 
+### `api_pandoras_miniapp` · se queda como está, y hay que saber por qué
+
+Es el único servicio de `pandoras-production` que **no** usa Neon:
+
+```
+api_pandoras_miniapp   DATABASE_URL → postgres.railway.internal:5432
+```
+
+Vive en el **Postgres de Railway**, que ya está pagado dentro del proyecto. No entra
+en la migración de Neon y así se queda por decisión del dueño (15 dic 2026).
+
+**Riesgo conocido y aceptado:** esa base no tiene respaldo. Neon daba PITR
+administrado; ésta no tiene nada. Si algún día se cae el servicio Postgres de
+Railway, no hay copia. No se toca ahora, pero queda anotado.
+
+### `dsstradingbot` · eliminado por completo
+
+```
+Railway   servicio dsstradingbot borrado
+Railway   proyecto lively-mindfulness borrado (quedó vacío)
+Neon      proyecto neon-dsstradingbot borrado
+Vercel    no existía
+respaldo  neon-backups-2026-12-15/neon-dsstradingbot.dump · 17 KB · 24 filas
+```
+
+### Servicios en pausa en Railway
+
+```
+Nutrios / @nutrios/api                    SLEEPING
+Poly Bot / Polymarketwar Bot              sin despliegue (retirado a mano)
+beneficial-manifestation / focusbot       CRASHED   ← caído, no pausado
+pleasant-art / backend                    FAILED    ← caído, no pausado
+```
+
+Los cuatro sin cómputo. Los dos últimos no están limpios: sus despliegues murieron
+solos, así que al revivirlos arrancarán de un estado roto.
+
 ---
 
 ## 5 · Después del 18
