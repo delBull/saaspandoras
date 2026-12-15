@@ -305,6 +305,60 @@ export class SovereignCalendarEngine {
         endMs: new Date(row.slotEndTime).getTime(),
       }));
 
+    // 1.5. Reuniones de Nexus del mismo anfitrión.
+    //      Viven en `meetings`, no en `scheduling_slots`, así que sin este cruce
+    //      el enlace público ofrecía horarios ya ocupados por una reunión de
+    //      Nexus. Es la dirección inversa de `findWindowConflicts`.
+    //      Sólo se aplica si el anfitrión de la agenda pública corresponde a un
+    //      colaborador de Nexus (la llave es el correo). Si no hay match, se
+    //      sigue sin cruce en vez de ocultar horarios por una suposición.
+    try {
+      const [hostRow] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, hostUserId))
+        .limit(1);
+
+      if (hostRow?.email) {
+        const [collaborator] = await db
+          .select({ id: nexusCollaborators.id })
+          .from(nexusCollaborators)
+          .where(eq(nexusCollaborators.email, hostRow.email))
+          .limit(1);
+
+        if (collaborator) {
+          const meetingRows = await db
+            .select({
+              startsAt: meetings.startsAt,
+              endsAt: meetings.endsAt,
+              status: meetings.status,
+            })
+            .from(meetings)
+            .where(
+              and(
+                eq(meetings.hostCollaboratorId, collaborator.id),
+                gte(meetings.startsAt, rangeStart),
+                lte(meetings.startsAt, rangeEnd)
+              )
+            );
+
+          for (const row of meetingRows) {
+            if (row.status === 'cancelled') continue;
+            if (!row.startsAt) continue;
+            const startMs = new Date(row.startsAt).getTime();
+            const endMs = row.endsAt
+              ? new Date(row.endsAt).getTime()
+              : startMs + (config.durationMinutes || 30) * 60 * 1000;
+            occupiedIntervals.push({ startMs, endMs });
+          }
+        }
+      }
+    } catch (crossCheckError) {
+      // Si el cruce falla, la disponibilidad se calcula como antes: el motor no
+      // se cae por un fallo del otro almacén.
+      console.error('[SovereignCalendarEngine] No se pudo cruzar con reuniones de Nexus:', crossCheckError);
+    }
+
     // 2. Generate Candidate Slots Day by Day
     const candidateSlots: CalculatedSlot[] = [];
     const durationMs = (config.durationMinutes || 30) * 60 * 1000;
