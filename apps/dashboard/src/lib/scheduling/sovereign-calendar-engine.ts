@@ -309,48 +309,36 @@ export class SovereignCalendarEngine {
     //      Viven en `meetings`, no en `scheduling_slots`, así que sin este cruce
     //      el enlace público ofrecía horarios ya ocupados por una reunión de
     //      Nexus. Es la dirección inversa de `findWindowConflicts`.
-    //      Sólo se aplica si el anfitrión de la agenda pública corresponde a un
-    //      colaborador de Nexus (la llave es el correo). Si no hay match, se
-    //      sigue sin cruce en vez de ocultar horarios por una suposición.
+    //      Sólo se aplica si el anfitrión de la agenda pública está vinculado a un
+    //      colaborador de Nexus. Sin vínculo se sigue sin cruce, en vez de ocultar
+    //      horarios por una suposición.
     try {
-      const [hostRow] = await db
-        .select({ email: users.email })
-        .from(users)
-        .where(eq(users.id, hostUserId))
-        .limit(1);
+      const collaboratorId = await SovereignCalendarEngine.resolveLinkedCollaboratorId(hostUserId);
 
-      if (hostRow?.email) {
-        const [collaborator] = await db
-          .select({ id: nexusCollaborators.id })
-          .from(nexusCollaborators)
-          .where(eq(nexusCollaborators.email, hostRow.email))
-          .limit(1);
+      if (collaboratorId) {
+        const meetingRows = await db
+          .select({
+            startsAt: meetings.startsAt,
+            endsAt: meetings.endsAt,
+            status: meetings.status,
+          })
+          .from(meetings)
+          .where(
+            and(
+              eq(meetings.hostCollaboratorId, collaboratorId),
+              gte(meetings.startsAt, rangeStart),
+              lte(meetings.startsAt, rangeEnd)
+            )
+          );
 
-        if (collaborator) {
-          const meetingRows = await db
-            .select({
-              startsAt: meetings.startsAt,
-              endsAt: meetings.endsAt,
-              status: meetings.status,
-            })
-            .from(meetings)
-            .where(
-              and(
-                eq(meetings.hostCollaboratorId, collaborator.id),
-                gte(meetings.startsAt, rangeStart),
-                lte(meetings.startsAt, rangeEnd)
-              )
-            );
-
-          for (const row of meetingRows) {
-            if (row.status === 'cancelled') continue;
-            if (!row.startsAt) continue;
-            const startMs = new Date(row.startsAt).getTime();
-            const endMs = row.endsAt
-              ? new Date(row.endsAt).getTime()
-              : startMs + (config.durationMinutes || 30) * 60 * 1000;
-            occupiedIntervals.push({ startMs, endMs });
-          }
+        for (const row of meetingRows) {
+          if (row.status === 'cancelled') continue;
+          if (!row.startsAt) continue;
+          const startMs = new Date(row.startsAt).getTime();
+          const endMs = row.endsAt
+            ? new Date(row.endsAt).getTime()
+            : startMs + (config.durationMinutes || 30) * 60 * 1000;
+          occupiedIntervals.push({ startMs, endMs });
         }
       }
     } catch (crossCheckError) {
@@ -444,6 +432,60 @@ export class SovereignCalendarEngine {
   }
 
   /**
+   * Colaborador de Nexus → usuario de la app.
+   *
+   * Primero el vínculo explícito (`nexus_collaborators.user_id`); si está vacío,
+   * el correo. Se devuelve `undefined` cuando no hay forma de unir, y quien llama
+   * omite el cruce en lugar de suponer un anfitrión.
+   */
+  private static async resolveLinkedUserId(collaboratorId: number): Promise<string | undefined> {
+    const [collaborator] = await db
+      .select({ userId: nexusCollaborators.userId, email: nexusCollaborators.email })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.id, collaboratorId))
+      .limit(1);
+
+    if (!collaborator) return undefined;
+    if (collaborator.userId) return collaborator.userId;
+    if (!collaborator.email) return undefined;
+
+    const [match] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, collaborator.email))
+      .limit(1);
+
+    return match?.id;
+  }
+
+  /** Usuario de la app → colaborador de Nexus. El mismo criterio, al revés. */
+  private static async resolveLinkedCollaboratorId(hostUserId: string): Promise<number | undefined> {
+    const [linked] = await db
+      .select({ id: nexusCollaborators.id })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.userId, hostUserId))
+      .limit(1);
+
+    if (linked) return linked.id;
+
+    const [hostRow] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.id, hostUserId))
+      .limit(1);
+
+    if (!hostRow?.email) return undefined;
+
+    const [byEmail] = await db
+      .select({ id: nexusCollaborators.id })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.email, hostRow.email))
+      .limit(1);
+
+    return byEmail?.id;
+  }
+
+  /**
    * Conflict detection across both agenda stores.
    *
    * La Agenda Soberana tiene dos almacenes que no se conocen:
@@ -511,23 +553,11 @@ export class SovereignCalendarEngine {
 
     // 2. Citas del enlace público del mismo anfitrión.
     //    El colaborador de Nexus y el usuario de la agenda pública no comparten
-    //    llave: se resuelven por correo. Si no hay correspondencia, se omite esta
-    //    comprobación en vez de fallar o inventar un anfitrión.
+    //    llave: se resuelven por el vínculo explícito y, si falta, por correo.
+    //    Si no hay forma de unir, se omite esta comprobación en vez de fallar.
     let hostUserId = params.hostUserId;
     if (!hostUserId && typeof params.hostCollaboratorId === 'number') {
-      const [collaborator] = await db
-        .select({ email: nexusCollaborators.email })
-        .from(nexusCollaborators)
-        .where(eq(nexusCollaborators.id, params.hostCollaboratorId))
-        .limit(1);
-      if (collaborator?.email) {
-        const [match] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.email, collaborator.email))
-          .limit(1);
-        hostUserId = match?.id;
-      }
+      hostUserId = await SovereignCalendarEngine.resolveLinkedUserId(params.hostCollaboratorId);
     }
 
     if (hostUserId) {

@@ -4949,6 +4949,18 @@ export const nexusCollaborators = pgTable("nexus_collaborators", {
   permissions: jsonb("permissions").$type<NexusPermissionsOverride>().default({}),
   discordUserId: varchar("discord_user_id", { length: 255 }),
   whatsappPhone: varchar("whatsapp_phone", { length: 50 }),
+  /**
+   * Usuario canónico de la app al que pertenece este colaborador.
+   *
+   * La Agenda Soberana y Nexus viven en dos almacenes distintos
+   * (`scheduling_slots` + `scheduling_bookings` frente a `meetings`), y el puente
+   * entre ambos era el correo. Pero una persona puede existir en `users` con un
+   * id de wallet y sin correo: ahí el correo no une nada.
+   *
+   * Esta columna declara el vínculo una vez, en lugar de adivinarlo. NULLABLE: la
+   * resolución cae al correo cuando está vacía, así que no rompe a nadie.
+   */
+  userId: varchar("user_id", { length: 255 }).references(() => users.id, { onDelete: "set null" }),
   // ── Nexus TMA Channel Binding (Phase F2) ─────────────────────────────
   // Telegram channel identity. NULLABLE: only set when operator links their account.
   // INVARIANT: This is a channel binding, NOT an authority identity.
