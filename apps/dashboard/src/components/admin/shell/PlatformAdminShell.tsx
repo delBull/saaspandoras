@@ -39,6 +39,7 @@ import {
   Activity,
   MailCheck,
   MessagesSquare,
+  FileText,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -173,6 +174,19 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
         'ADMIN_OPERATIONS',
         'ADMIN_MARKETING',
         'MARKETING',
+      ] as PlatformRole[],
+    },
+    {
+      id: 'blog',
+      label: 'Blog',
+      href: '/admin/blog',
+      icon: FileText,
+      active: pathname.startsWith('/admin/blog'),
+      allowedRoles: [
+        'SUPER_ADMIN',
+        'ADMIN',
+        'ADMIN_OPERATIONS',
+        'ADMIN_MARKETING',
       ] as PlatformRole[],
     },
     {

@@ -1,0 +1,54 @@
+---
+import Post from '../../layouts/Post.astro';
+import { fetchPost, renderMarkdown, fallbackNotice } from '../../lib/blog';
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  Astro.response.status = 404;
+}
+
+const result = slug ? await fetchPost(slug) : { post: null, source: 'none' as const };
+const post = result.post;
+
+if (!post) {
+  Astro.response.status = 404;
+}
+
+const html = post ? await renderMarkdown(post.body_md) : '';
+---
+
+{post ? (
+  <Post
+    title={post.title}
+    date={post.published_at ?? ''}
+    author={post.author}
+    summary={post.summary ?? undefined}
+  >
+    {result.source === 'fallback' && (
+      <p
+        style="border:1px solid rgba(197,160,89,.35);background:rgba(197,160,89,.08);color:#E4C88A;border-radius:10px;padding:12px 16px;margin:0 0 28px;font-size:13.5px;line-height:1.5"
+      >
+        {fallbackNotice(result.error)}
+      </p>
+    )}
+    <Fragment set:html={html} />
+  </Post>
+) : (
+  <html lang="en">
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>Post not found</title>
+      <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    </head>
+    <body style="margin:0;background:#09090D;color:#E8E8EC;font-family:Inter,system-ui,sans-serif">
+      <main style="max-width:700px;margin:0 auto;padding:72px 24px">
+        <h1 style="font-size:32px;margin:0 0 12px">Post not found</h1>
+        <p style="color:#8A8A96">
+          This post is not published or does not exist. <a href="/" style="color:#C5A059">Back to all posts</a>.
+        </p>
+      </main>
+    </body>
+  </html>
+)}
