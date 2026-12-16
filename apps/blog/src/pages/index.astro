@@ -1,0 +1,79 @@
+---
+import '@fontsource-variable/inter';
+const posts = [
+  {
+    slug: '/posts/79-cpu-hours',
+    title: '79 CPU-hours in a week because one build flag was a workaround',
+    date: '2026-12-16',
+    summary: '202 deploys, 4.3 hours of wall-clock build time, 79 hours of Build CPU billed. Three mundane causes, one boring fix, and a real tradeoff.',
+  },
+];
+const fecha = (d: string) =>
+  new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marco Del Toro</title>
+    <meta name="description" content="Notes on infrastructure cost, data boundaries and measurement." />
+    <style is:global>
+      :root {
+        --bg: #09090D; --surface: #0F0F16; --line: #1E1E2A;
+        --ink: #E8E8EC; --muted: #8A8A96; --gold: #C5A059;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink);
+        font-family: "Inter Variable", "Inter", -apple-system, Helvetica, sans-serif;
+        font-size: 17px; line-height: 1.68; -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--gold); }
+    </style>
+    <style>
+      main { max-width: 700px; margin: 0 auto; padding: 72px 24px 120px; }
+      .marca {
+        display: flex; align-items: baseline; justify-content: space-between;
+        border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 48px;
+      }
+      .marca .n { font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+        font-weight: 600; color: var(--ink); }
+      .marca .tag { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+      h1 { font-size: 38px; line-height: 1.12; letter-spacing: -.024em; font-weight: 620; margin: 0 0 12px; }
+      .bajada { color: var(--muted); margin: 0 0 56px; max-width: 54ch; font-size: 17px; }
+      .post {
+        border-top: 1px solid var(--line); padding: 26px 0;
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .post a { text-decoration: none; }
+      .post h2 { font-size: 23px; line-height: 1.26; letter-spacing: -.015em;
+        font-weight: 600; margin: 0; color: var(--ink); }
+      .post a:hover h2 { color: var(--gold); }
+      .post p { color: var(--muted); font-size: 15.5px; margin: 0; max-width: 62ch; }
+      .fecha { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #5E5E6A; }
+      footer { border-top: 1px solid var(--line); margin-top: 60px; padding-top: 20px;
+        color: var(--muted); font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="marca">
+        <span class="n">Marco Del Toro</span>
+        <span class="tag">Pandora's</span>
+      </div>
+      <h1>Notes on infrastructure cost, data boundaries and measurement.</h1>
+      <p class="bajada">What I had to measure myself to believe.</p>
+      {posts.map((p) => (
+        <div class="post">
+          <span class="fecha">{fecha(p.date)}</span>
+          <a href={p.slug}><h2>{p.title}</h2></a>
+          <p>{p.summary}</p>
+        </div>
+      ))}
+      <footer>No trackers, no cookies, no newsletter.</footer>
+    </main>
+  </body>
+</html>

@@ -101,3 +101,7 @@ apps/dashboard/.env*.prod
 
 # Temporary Tracking Docs
 DEV_ACCESS_TRACKING.md
+
+# blog (astro)
+apps/blog/dist/
+apps/blog/.astro/
