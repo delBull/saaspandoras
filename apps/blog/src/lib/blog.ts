@@ -152,20 +152,11 @@ export async function fetchPost(slug: string): Promise<PostResult> {
   }
 }
 
-let rendererPromise: Promise<{
-  render: (content: string) => Promise<{ code: string }>;
-}> | null = null;
-
-/** Renderiza markdown con el mismo procesador que usa Astro (Sätteri). */
+/** Renderiza markdown con `marked` (JS puro, sin binding nativo). */
 export async function renderMarkdown(markdown: string): Promise<string> {
-  if (!rendererPromise) {
-    rendererPromise = import('@astrojs/markdown-satteri').then(({ createSatteriMarkdownProcessor }) =>
-      createSatteriMarkdownProcessor(),
-    );
-  }
-  const renderer = await rendererPromise;
-  const result = await renderer.render(markdown);
-  return result.code;
+  const { marked } = await import('marked');
+  const html = await marked.parse(markdown ?? '', { gfm: true, breaks: false });
+  return html as string;
 }
 
 export function fallbackNotice(error?: string): string {

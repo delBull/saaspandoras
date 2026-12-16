@@ -8,14 +8,30 @@ if (!slug) {
   Astro.response.status = 404;
 }
 
-const result = slug ? await fetchPost(slug) : { post: null, source: 'none' as const };
+let result: Awaited<ReturnType<typeof fetchPost>> = { post: null, source: 'none' as const };
+let renderError: string | null = null;
+if (slug) {
+  try {
+    result = await fetchPost(slug);
+  } catch (e) {
+    renderError = e instanceof Error ? e.message : String(e);
+  }
+}
 const post = result.post;
 
 if (!post) {
   Astro.response.status = 404;
 }
 
-const html = post ? await renderMarkdown(post.body_md) : '';
+let html = '';
+if (post) {
+  try {
+    html = await renderMarkdown(post.body_md);
+  } catch (e) {
+    renderError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    html = `<p>${post.body_md.replace(/</g, '&lt;')}</p>`;
+  }
+}
 ---
 
 {post ? (

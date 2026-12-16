@@ -12,6 +12,7 @@
     "@astrojs/vercel": "^12.0.2",
     "@fontsource-variable/inter": "^5.2.5",
     "astro": "^7.5.2",
-    "cookie": "^2.0.2"
+    "cookie": "^2.0.2",
+    "marked": "^18.4.2"
   }
 }
