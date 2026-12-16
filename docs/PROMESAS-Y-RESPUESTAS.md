@@ -221,11 +221,15 @@ promete algo. D4 tiene que existir ese día.
 | Entregable | Estado |
 |---|---|
 | D1 | **hecho** · 3 páginas A4 · `03-entregables/D1-las-dos-hojas/` |
-| D2 | no existe |
-| D3 | no existe |
+| D2 | **hecho** · 2 páginas A4 · `03-entregables/D2-el-expediente-completo/` |
+| D3 | **hecho** · 1 página A4 · `03-entregables/D3-el-ano-en-una-hoja/` |
 | D4 | **hecho** · 2 páginas A4 · `03-entregables/D4-los-cuatro-niveles/` |
-| D5 | activos existen, pieza no |
-| D6 | no existe |
-| D7 | no existe |
-| D8 | no existe |
+| D5 | **hecho** · 1 página A4 con plano y corte · `03-entregables/D5-el-plano/` |
+| D6 | **hecho** · 2 páginas A4 · `03-entregables/D6-como-opera/` |
+| D7 | **hecho** · 2 páginas A4 · `03-entregables/D7-la-salida/` |
+| D8 | **hecho** · 1 página A4 · `03-entregables/D8-la-pregunta-de-todos/` |
 | plantillas de respuesta | definidas en este documento |
+
+Los ocho entregables existen en HTML y PDF. D1 y D4 se generaron el 15 dic; D2, D3,
+D5, D6, D7 y D8 el 16 dic (9 páginas A4 nuevas, 14 en total, verificadas con
+`pdfinfo` y revisión visual página por página, 0 términos vetados).
