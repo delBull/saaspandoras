@@ -7,12 +7,23 @@ Prometer algo que no está escrito es peor que no pedir comentarios.
 
 ## 0 · Las palabras clave
 
-`S'NARAI` **no se dice en voz alta**. Es una palabra inventada y ningún sintetizador la
-pronuncia bien: Kokoro decía «Esnarai» y Gemini «es guionaray». Se queda como firma en
-pantalla y desaparece del cierre hablado.
+**Hay dos sistemas y los dos conviven. `S'NARAI` no desaparece.**
 
-En su lugar, una palabra clave **por entregable**. Comunes, cortas, y cada una dice qué
-se manda:
+### Camino A · lo que ya está en calendario y lo ya publicado → sigue siendo `SNARAI`
+
+Las veintiuna piezas programadas y todo lo publicado dicen «Comenta SNARAI». **No se
+toca**: ni el copy, ni la locución, ni las captions. Lo que ya salió, salió con
+`SNARAI`, y lo que está agendado sale igual.
+
+Quien comenta `SNARAI` recibe **el entregable que promete esa pieza concreta**, y para
+eso está la tabla del §2: cada pieza tiene su entregable asignado.
+
+### Camino B · las piezas nuevas y largas → palabra clave por entregable
+
+En el camino nuevo `S'NARAI` **no se dice en voz alta**: es una palabra inventada y
+ningún sintetizador la pronuncia bien —Kokoro decía «Esnarai», Gemini «es guionaray»—.
+En las piezas nuevas se queda como firma en pantalla y el cierre hablado usa una
+palabra común:
 
 | Palabra | Entregable | Sílabas |
 |---|---|---|
@@ -25,11 +36,19 @@ se manda:
 | **SALIDA** | D7 · La salida | 3 |
 | **PREGUNTA** | D8 · La pregunta de todos | 3 |
 
-El cierre hablado queda así: **«comenta HOJA y te las mando»**. La palabra es llana, el
-sintetizador la dice perfecta, y quien contesta el comentario sabe exactamente qué
-mandar sin preguntar nada.
+`HOJA` es la palabra por defecto del camino nuevo: once de las veintiuna piezas
+programadas prometen ese mismo documento.
 
-`HOJA` es la palabra por defecto: once de las veintiuna piezas prometen ese documento.
+### Lo que esto significa al contestar
+
+```
+comentario «SNARAI»      → buscar la pieza en la tabla del §2 y mandar su entregable
+comentario «HOJA»        → D1 · Las dos hojas
+comentario «EXPEDIENTE»  → D2
+comentario «AÑO»         → D3      y así con las ocho
+```
+
+Las dos vías llegan al mismo catálogo de entregables. La diferencia es cómo se pide.
 
 ---
 
