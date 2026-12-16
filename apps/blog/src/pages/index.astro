@@ -19,6 +19,8 @@ const fecha = (d: string) =>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Marco Del Toro</title>
     <meta name="description" content="Notes on infrastructure cost, data boundaries and measurement." />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <style is:global>
       :root {
         --bg: #09090D; --surface: #0F0F16; --line: #1E1E2A;
@@ -41,7 +43,10 @@ const fecha = (d: string) =>
       }
       .marca .n { font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
         font-weight: 600; color: var(--ink); }
-      .marca .tag { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+      .marca nav { display: flex; gap: 22px; }
+      .marca nav a { font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+        color: var(--muted); text-decoration: none; }
+      .marca nav a:hover { color: var(--gold); }
       h1 { font-size: 38px; line-height: 1.12; letter-spacing: -.024em; font-weight: 620; margin: 0 0 12px; }
       .bajada { color: var(--muted); margin: 0 0 56px; max-width: 54ch; font-size: 17px; }
       .post {
@@ -60,10 +65,13 @@ const fecha = (d: string) =>
   </head>
   <body>
     <main>
-      <div class="marca">
+      <header class="marca">
         <span class="n">Marco Del Toro</span>
-        <span class="tag">Pandora's</span>
-      </div>
+        <nav>
+          <a href="https://pandoras.finance" rel="noopener">Pandora's</a>
+          <a href="mailto:admin@pandoras.finance">Contact</a>
+        </nav>
+      </header>
       <h1>Notes on infrastructure cost, data boundaries and measurement.</h1>
       <p class="bajada">What I had to measure myself to believe.</p>
       {posts.map((p) => (

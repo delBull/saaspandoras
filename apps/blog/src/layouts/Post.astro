@@ -29,6 +29,8 @@ const fecha = Number.isNaN(parsed.getTime())
     <title>{title}</title>
     {summary && <meta name="description" content={summary} />}
     <link rel="canonical" href={Astro.url} />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <style is:global>
       :root {
         --bg: #09090D;
