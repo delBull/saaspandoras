@@ -38,6 +38,7 @@ import {
   GraduationCap,
   Activity,
   MailCheck,
+  MessagesSquare,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -152,6 +153,20 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       href: '/admin/outreach',
       icon: MailCheck,
       active: pathname.startsWith('/admin/outreach'),
+      allowedRoles: [
+        'SUPER_ADMIN',
+        'ADMIN',
+        'ADMIN_OPERATIONS',
+        'ADMIN_MARKETING',
+        'MARKETING',
+      ] as PlatformRole[],
+    },
+    {
+      id: 'engagement',
+      label: 'Engagement (comentar)',
+      href: '/admin/engagement',
+      icon: MessagesSquare,
+      active: pathname.startsWith('/admin/engagement'),
       allowedRoles: [
         'SUPER_ADMIN',
         'ADMIN',

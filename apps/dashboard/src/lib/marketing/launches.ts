@@ -137,7 +137,11 @@ const KIND_NOTICE: Record<LaunchKind, string> = {
 };
 
 let client: ReturnType<typeof postgres> | null = null;
-function sql() {
+/**
+ * Cliente del módulo. Exportado para que otros módulos de marketing
+ * (`lib/marketing/engagement.ts`) usen **el mismo pool** en lugar de abrir otro.
+ */
+export function sql() {
   if (!client) {
     const url =
       process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
@@ -409,7 +413,12 @@ async function markNotified(orgId: string, id: string, key: NoticeKey): Promise<
   return rows.length > 0;
 }
 
-function escapeHtml(value: unknown): string {
+/**
+ * Escape del subconjunto de HTML que entiende Telegram (`parse_mode: HTML`).
+ * Exportado: los avisos de engagement redactan igual y no deben tener su propia
+ * copia de la tabla de escapes.
+ */
+export function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -623,8 +632,12 @@ export async function runLaunchReminders(
  *
  * Devuelve cuántos canales entregaron. Cero significa «no entregado» y el cron
  * no marca el aviso, para reintentar en el siguiente tick.
+ *
+ * Exportada para reutilizarla en los avisos de engagement
+ * (`lib/marketing/engagement.ts`): mismo orden de canales, mismo criterio de
+ * «cero = no entregado».
  */
-async function notifyTenant(orgId: string, text: string): Promise<number> {
+export async function notifyTenant(orgId: string, text: string): Promise<number> {
   const webhook = process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL;
 
   if (webhook) {
