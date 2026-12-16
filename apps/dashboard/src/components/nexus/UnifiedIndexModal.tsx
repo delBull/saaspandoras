@@ -88,6 +88,7 @@ const SECTIONS: NexusSection[] = [
       // Aquí irá el Engine para el ciclo comercial tras presentar.
       { label: "Pitch Decks & Presentations", note: "Institutional Agent OS Pitch (Coming Soon Engine)", href: "/pitch/institutional-os" },
       { label: "Academy & Leadership Curriculum", note: "Alumnos, curriculum COO/CFO y emisión de blueprints de certificación.", href: process.env.NODE_ENV === 'development' ? 'http://academy.localhost:3000/console' : 'https://academy.pandoras.finance/console', external: true },
+      { label: "Academy Admin", note: "Consola interna de administración de Academy.", href: "/admin/academy", cap: "users.manage" },
       { label: "Pandoras Institutional Framework (Libros 0–VIII)", note: "Cuerpo documental institucional.", href: "https://pandoras.finance/libros", external: true },
       { label: "IOM System & Architecture (5 Layers)", note: "Sistema operativo institucional.", href: "https://pandoras.finance/libros/constitucion", external: true },
       { label: "Pandoras Asset Standard (PAS v1.0)", note: "Estándar de activos, Libro IV.", href: "https://pandoras.finance/libros/libro-iv", external: true },
@@ -122,26 +123,6 @@ const SECTIONS: NexusSection[] = [
     ]
   },
   {
-    id: "knowledge",
-    title: "Knowledge & Education",
-    description: "Pandoras Academy, blueprints, certificaciones y currículum institucional.",
-    icon: BookOpen,
-    color: "from-purple-500/20 to-purple-600/5",
-    border: "border-purple-500/30",
-    text: "text-purple-400",
-    bgAccent: "bg-purple-500/10",
-    links: [
-      { label: "Academy & Leadership Curriculum", note: "Alumnos, curriculum COO/CFO y emisión de blueprints de certificación.", href: "/admin/academy" },
-      { label: "Pandoras Institutional Framework (Libros 0-VIII)", note: "Cuerpo documental institucional.", href: "https://pandoras.finance/libros", external: true, superAdminOnly: true },
-      { label: "IOM System & Architecture (5 Layers)", note: "Sistema operativo institucional.", href: "https://pandoras.finance/iom", external: true, superAdminOnly: true },
-      { label: "Pandoras Asset Standard (PAS v1.0)", note: "Estándar de activos, Libro IV.", href: "https://pandoras.finance/libros/libro-iv", external: true, cap: "users.manage" },
-      { label: "Licensing Framework (Libro V)", note: "Frame de licenciamiento.", href: "https://pandoras.finance/libros/libro-v", external: true, cap: "users.manage" },
-      { label: "Tech Platform & Capital Engine (Libro VI)", note: "Plataforma tecnológica y capital.", href: "https://pandoras.finance/libros/libro-vi", external: true, superAdminOnly: true },
-      { label: "Growth & Expansion Roadmap (Libro VII)", note: "Roadmap de crecimiento.", href: "https://pandoras.finance/libros/libro-vii", external: true, superAdminOnly: true },
-      { label: "Institutional Doctrine (Libro VIII)", note: "Doctrina institucional.", href: "https://pandoras.finance/libros/libro-viii", external: true, superAdminOnly: true },
-    ]
-  },
-  {
     id: "hermes",
     title: "Hermes Cognitive",
     description: "AI OS, terminal, agentes y capas de orquestación de red.",
@@ -152,10 +133,8 @@ const SECTIONS: NexusSection[] = [
     bgAccent: "bg-rose-500/10",
     cap: "ecosystem",
     links: [
-      { label: "Hermes OS Terminal", note: "Consola conversacional para operadores (texto o voz).", href: "/nexus/settings" },
-      { label: "Cognitive Agents", note: "Agentes cognitivos y memoria vectorial.", href: "/nexus/settings" },
+      { label: "Hermes OS Terminal & Cognitive Agents", note: "Consola conversacional para operadores y agentes cognitivos.", href: "/nexus/settings" },
       { label: "Hermes HITL Inbox", note: "Command center human-in-the-loop.", href: "/growth-os/hermes/inbox" },
-      { label: "Hermes · Landing pública", note: "Agentes de IA, prueba de 72 horas y planes.", href: "https://pandoras.finance/es/hermes", external: true },
       { label: "Hermes Agent OS & Kernel Architecture (Libro IX)", note: "Arquitectura del kernel Hermes.", href: "https://pandoras.finance/libros/libro-ix", external: true },
     ]
   },

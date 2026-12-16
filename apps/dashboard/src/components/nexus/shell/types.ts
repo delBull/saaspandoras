@@ -122,10 +122,8 @@ export const SECTIONS: NexusSection[] = [
     bgAccent: "bg-rose-500/10",
     cap: "ecosystem",
     links: [
-      { label: "Hermes OS Terminal", note: "Consola conversacional para operadores (texto o voz).", href: "/nexus/settings" },
-      { label: "Cognitive Agents", note: "Agentes cognitivos y memoria vectorial.", href: "/nexus/settings" },
+      { label: "Hermes OS Terminal & Cognitive Agents", note: "Consola conversacional para operadores y agentes cognitivos.", href: "/nexus/settings" },
       { label: "Hermes HITL Inbox", note: "Command center human-in-the-loop.", href: "/growth-os/hermes/inbox" },
-      { label: "Hermes · Landing pública", note: "Agentes de IA, prueba de 72 horas y planes.", href: "https://pandoras.finance/es/hermes", external: true },
       { label: "Hermes Agent OS & Kernel Architecture (Libro IX)", note: "Arquitectura del kernel Hermes.", href: "https://pandoras.finance/libros/libro-ix", external: true },
     ]
   },

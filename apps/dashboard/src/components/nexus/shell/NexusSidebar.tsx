@@ -9,7 +9,6 @@ import {
   CheckSquare, 
   AlertOctagon, 
   Building2, 
-  Briefcase, 
   Handshake, 
   BookOpen, 
   Code2, 
@@ -116,14 +115,6 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
         { name: "My Work", href: "/nexus/ops?tab=work", icon: CheckSquare },
         { name: "Approvals", href: "/nexus/ops?tab=approvals", icon: ShieldCheck, badge: pending },
         { name: "Activity & Incidents", href: "/nexus/ops?tab=activity", icon: AlertOctagon },
-      ]
-    },
-    {
-      label: "VERTICALES",
-      items: [
-        { name: "Hermes", href: "https://pandoras.finance/es/hermes", icon: BrainCircuit, external: true },
-        { name: "Growth", href: "https://pandoras.finance/es/growth", icon: Briefcase, external: true },
-        { name: "RWA", href: "https://pandoras.finance/es/rwa", icon: Building2, external: true },
       ]
     },
     {
