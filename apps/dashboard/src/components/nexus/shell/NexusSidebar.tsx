@@ -119,6 +119,14 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
       ]
     },
     {
+      label: "VERTICALES",
+      items: [
+        { name: "Hermes", href: "https://pandoras.finance/es/hermes", icon: BrainCircuit, external: true },
+        { name: "Growth", href: "https://pandoras.finance/es/growth", icon: Briefcase, external: true },
+        { name: "RWA", href: "https://pandoras.finance/es/rwa", icon: Building2, external: true },
+      ]
+    },
+    {
       label: "CLIENTS & GROWTH",
       items: [
         { name: "Clients & CRM", href: "/nexus/ops?tab=clients", icon: Building2 },

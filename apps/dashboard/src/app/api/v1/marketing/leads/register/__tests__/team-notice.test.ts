@@ -156,7 +156,7 @@ const b2bBody = {
   scope: 'b2b',
   consent: true,
   metadata: { company: 'Fondo Ana', moduleInterest: 'RWA' },
-  origin: 'https://dash.pandoras.finance/growth-os',
+  origin: 'https://pandoras.finance/es/growth',
 };
 
 beforeEach(() => {

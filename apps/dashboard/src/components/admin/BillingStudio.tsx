@@ -28,19 +28,19 @@ interface BillingStudioProps {
 const TIER_DETAILS = {
   STARTER: {
     label: 'Starter',
-    price: '$500 USD',
-    period: 'Pago único de activación',
+    price: '$249 USD/mes',
+    period: 'Mensual, cancela cuando quieras',
     color: 'text-zinc-300',
     badge: 'bg-zinc-800 text-zinc-300 border-zinc-700',
-    features: ['3 canales activos', '5,000 mensajes/mes', 'Telegram + Web Widget', 'Knowledge: 5 documentos', 'Soporte vía email'],
+    features: ['CRM y pipeline', 'Captura con origen', 'Calendario editorial', '1 proyecto', 'Soporte vía email'],
   },
   PROFESSIONAL: {
-    label: 'Professional',
-    price: '$1,500 USD/mes',
+    label: 'Growth',
+    price: '$599 USD/mes',
     period: 'Mensual, cancela cuando quieras',
     color: 'text-indigo-300',
     badge: 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30',
-    features: ['Canales ilimitados', '50,000 mensajes/mes', 'WhatsApp + Voice + Email', 'Knowledge: ilimitado', 'Soporte prioritario + Onboarding'],
+    features: ['Todo lo de Starter', 'Analítica', 'Instagram y WhatsApp', 'Multi-proyecto', 'Soporte prioritario + Onboarding'],
   },
   ENTERPRISE: {
     label: 'Enterprise',

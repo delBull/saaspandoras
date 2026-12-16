@@ -137,7 +137,7 @@ function HermesAgentStudioContent() {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3">
             <Link 
-              href="/growth-os/hermes" 
+              href="https://pandoras.finance/es/hermes" 
               className="p-2 bg-zinc-900 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all"
             >
               <ArrowLeft className="w-4 h-4" />

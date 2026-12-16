@@ -60,7 +60,10 @@ const SECTIONS: NexusSection[] = [
     bgAccent: "bg-emerald-500/10",
     cap: ["growth.manage", "marketing.manage"],
     links: [
-      { label: "Growth OS (Ecosystem Portal)", note: "Portal del ecosistema.", href: "/growth-os" },
+      { label: "Pandora's · Hermes (landing)", note: "Agentes de IA con aprobación humana y prueba de 72 horas.", href: "https://pandoras.finance/es/hermes", external: true },
+      { label: "Pandora's · Growth (landing)", note: "CRM, captura con origen y operación en una sola plataforma.", href: "https://pandoras.finance/es/growth", external: true },
+      { label: "Pandora's · RWA (landing)", note: "Estructuración digital de activos reales y diagnóstico.", href: "https://pandoras.finance/es/rwa", external: true },
+      { label: "CRM & Pipelines · tenant pandoras", note: "Leads de las tres landings y seguimiento comercial.", href: "/growth-os/organizations/pandoras/pipeline", cap: "growth.manage" },
       { label: "Marketing Leads & Flow", note: "Campañas, funnels y leads comerciales.", href: "/admin/marketing", cap: "marketing.manage" },
       { label: "Pandora's Media Co (Demand Engine)", note: "Motor de demanda mediática.", href: "/media" },
       { label: "Pandora's Media Co (Dashboard)", note: "Consola de la media company.", href: "https://media.pandoras.finance", external: true },
@@ -152,7 +155,7 @@ const SECTIONS: NexusSection[] = [
       { label: "Hermes OS Terminal", note: "Consola conversacional para operadores (texto o voz).", href: "/nexus/settings" },
       { label: "Cognitive Agents", note: "Agentes cognitivos y memoria vectorial.", href: "/nexus/settings" },
       { label: "Hermes HITL Inbox", note: "Command center human-in-the-loop.", href: "/growth-os/hermes/inbox" },
-      { label: "Cognitive Hub & Agents", note: "Orquestación de agentes Hermes en Growth OS.", href: "/growth-os/hermes" },
+      { label: "Hermes · Landing pública", note: "Agentes de IA, prueba de 72 horas y planes.", href: "https://pandoras.finance/es/hermes", external: true },
       { label: "Hermes Agent OS & Kernel Architecture (Libro IX)", note: "Arquitectura del kernel Hermes.", href: "https://pandoras.finance/libros/libro-ix", external: true },
     ]
   },

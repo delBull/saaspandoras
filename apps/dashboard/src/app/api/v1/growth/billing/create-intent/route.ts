@@ -7,9 +7,10 @@ import { eq } from "@saasfly/db-core";
 export const runtime = "nodejs";
 
 const PANDORAS_TREASURY_WALLET = process.env.NEXT_PUBLIC_PANDORAS_TREASURY_WALLET || "0x00c9f7ee6d1808c09b61e561af6c787060bfe7c9";
+// Precios canónicos de PRODUCT_REGISTRY (GROWTH_OS starter 249 / growth 599).
 const PLAN_PRICES = {
-  "growth-starter": { amount: 1500, title: "Growth Starter - Mensual", product: "GROWTH_STARTER_MONTHLY" },
-  "growth-pro": { amount: 3000, title: "Growth Pro - Mensual", product: "GROWTH_PRO_MONTHLY" },
+  "growth-starter": { amount: 249, title: "Growth Starter - Mensual", product: "GROWTH_STARTER_MONTHLY" },
+  "growth-pro": { amount: 599, title: "Growth · plan Growth - Mensual", product: "GROWTH_PRO_MONTHLY" },
 };
 
 export async function POST(req: NextRequest) {

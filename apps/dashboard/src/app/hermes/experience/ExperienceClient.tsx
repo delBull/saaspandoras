@@ -92,7 +92,7 @@ export function ExperienceClient() {
       {/* Top Navigation */}
       <header className="w-full border-b border-zinc-850 bg-black/40 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/growth-os/hermes" className="flex items-center gap-3 group">
+          <Link href="https://pandoras.finance/es/hermes" className="flex items-center gap-3 group">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-purple-600/30 group-hover:scale-105 transition-transform">
               <Sparkles className="w-4 h-4" />
             </div>

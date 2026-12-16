@@ -292,10 +292,10 @@ export function GrowthOSLeadModal({ isOpen, onClose, tierName, source }: GrowthO
                     )}
                     {responseData?.id && (
                       <a
-                        href={`/growth-os/hermes/checkout?leadId=${responseData.id}&plan=${source?.includes('annual') ? 'annual' : 'monthly'}`}
+                        href={`/growth-os/hermes/checkout?leadId=${responseData.id}&plan=monthly`}
                         className="w-full py-3.5 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
                       >
-                        ⚡ Reserva Directa Digital ({source?.includes('annual') ? '$4,990 USD' : '$499 USD'})
+                        ⚡ Reserva Directa Digital ($699 USD/mes)
                       </a>
                     )}
                   </div>

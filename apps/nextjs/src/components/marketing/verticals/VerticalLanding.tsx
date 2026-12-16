@@ -533,7 +533,7 @@ export function VerticalLanding({
             </nav>
           </div>
           <p className="mt-8 text-[11px] text-zinc-600">
-            Pandora&apos;s Finance · pandoras.finance · Los precios y planes publicados corresponden a
+            Pandora&apos;s Finance · pandoras.finance · Los importes y planes publicados corresponden a
             la oferta vigente de cada vertical.
           </p>
         </div>

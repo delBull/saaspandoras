@@ -41,7 +41,7 @@ export interface IndustryConfig {
 // ─────────────────────────────────────────────────────────────────────────────
 // Hermes OS Engine Trace — functionality that SELLS
 // Reflects the real Hermes OS portal modules and 5-layer cognitive pipeline
-// (see /growth-os/hermes/architecture). Each step maps to a real product feature.
+// (see https://pandoras.finance/es/hermes#cto). Each step maps to a real product feature.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type HermesTraceAction =

@@ -428,7 +428,7 @@ export function SimulatorClient() {
       {/* ── Top Header ────────────────────────────────────────────────── */}
       <header className="border-b border-white/5 bg-zinc-950/80 backdrop-blur-xl h-16 px-6 flex items-center justify-between z-20">
         <div className="flex items-center gap-3">
-          <Link href="/growth-os/hermes" className="flex items-center gap-2.5 group">
+          <Link href="https://pandoras.finance/es/hermes" className="flex items-center gap-2.5 group">
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
               <Zap className="w-4 h-4" />
             </div>

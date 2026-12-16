@@ -31,8 +31,9 @@ export default function CheckoutClient({ order, paymentIntentId }: { order: any;
         throw new Error(errorText || 'Failed to activate');
       }
 
+      const data = await res.json().catch(() => null);
       toast.success('Provisioning successful!');
-      router.push('/growth-os/hermes'); // Redirect to dashboard
+      router.push(data?.organizationSlug ? `/portal/${data.organizationSlug}` : '/portal');
     } catch (err: any) {
       toast.error(err.message);
     } finally {

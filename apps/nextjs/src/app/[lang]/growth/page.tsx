@@ -13,7 +13,7 @@ export function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   return params.then(({ lang }) => {
-    const locale = lang || "es";
+    const locale = lang === "en" ? "en" : "es";
     const url = `${siteConfig.url}/${locale}${path}`;
     const title = "Growth · CRM, captación, contenido y correo en una sola operación";
     const description =

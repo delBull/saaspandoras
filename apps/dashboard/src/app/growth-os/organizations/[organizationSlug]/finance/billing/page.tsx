@@ -32,7 +32,7 @@ export default async function TenantBillingPage({
             <h2 className="text-xl font-black text-white tracking-tight">Renovación de Subscripción</h2>
             <p className="text-sm text-zinc-400 mt-1 leading-relaxed">Selecciona tu plan para continuar con el pago soberano.</p>
             <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 bg-lime-500/10 text-lime-400 border border-lime-500/20 rounded-lg text-[10px] font-bold uppercase tracking-wider font-mono">
-              <Zap className="w-3 h-3" /> Growth Starter ($499/mo)
+              <Zap className="w-3 h-3" /> Growth Starter ($249/mo)
             </div>
           </div>
           <div className="relative z-10 w-full md:w-auto">

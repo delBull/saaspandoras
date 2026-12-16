@@ -1,25 +1,10 @@
-import PropertiesPage from "~/components/price/propertiesv2";
-import type { Locale } from "~/config/i18n-config";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata = {
-  title: "Properties",
-};
-
-export default async function Page(props: {
-  params: Promise<{
-    lang: string;
-  }>;
-}) {
-  const params = await props.params;
-
-  const { lang } = params;
-
-  const supportedLangs = ["en", "es", "ja", "ko", "zh"] as const;
-  const selectedLang = supportedLangs.includes(lang as any) ? lang : "en";
-
-  return (
-    <div className="flex w-full flex-col gap-16 py-8 md:py-8">
-      <PropertiesPage lang={selectedLang as any} />
-    </div>
-  );
+/**
+ * La página vieja de "Properties" quedó reemplazada por los planes canónicos de
+ * las tres verticales en `dash.pandoras.finance/pricing` y por las landings
+ * `/[lang]/hermes`, `/[lang]/growth` y `/[lang]/rwa`.
+ */
+export default function LegacyPricingRedirectPage() {
+  permanentRedirect("https://dash.pandoras.finance/pricing");
 }

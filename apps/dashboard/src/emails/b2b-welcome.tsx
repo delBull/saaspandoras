@@ -51,8 +51,8 @@ export const B2BWelcomeEmail = ({
         ? "Estamos provisionando el entorno y evaluando la viabilidad operativa de Hermes para tu modelo de negocio."
         : "Estamos revisando tu modelo de negocio para asegurar que el motor de Pandora's pueda escalar tu visión con la velocidad necesaria.";
 
-    const bottomLinkUrl = isHermes ? "https://dash.pandoras.finance/growth-os/hermes/autonomous-closing" : "https://dash.pandoras.finance/growth-os";
-    const bottomLinkText = isHermes ? "🔗 Ver Arquitectura de Cierre Autónomo" : "🔗 Ver Ecosistema de Monetización";
+    const bottomLinkUrl = isHermes ? "https://pandoras.finance/es/hermes" : "https://pandoras.finance/es/growth";
+    const bottomLinkText = isHermes ? "Ver Hermes" : "Ver Growth";
     const masterPlanText = isHermes ? "las capacidades de cierre automatizado" : "nuestro Master Monetization Plan";
 
     return (

@@ -64,7 +64,7 @@ export class SubscriptionEngine {
                 await sendSubscriptionExpiringSoon(email, name);
                 await HermesOperationalAlerts.sendAlert(
                     sub.project.slug!,
-                    `🔔 *Hermes Growth*\nTu suscripción vence pronto. Renueva ahora y obtén +50 Reputation Points.\n\nRenueva en: https://dash.pandoras.finance/growth-os/hermes`
+                    `🔔 *Hermes Growth*\nTu suscripción vence pronto. Renueva ahora y obtén +50 Reputation Points.\n\nRenueva en: https://pandoras.finance/es/hermes`
                 );
             }
         }
@@ -90,7 +90,7 @@ export class SubscriptionEngine {
                 await sendGracePeriodStarted(email, name);
                 await HermesOperationalAlerts.sendAlert(
                     sub.project.slug!,
-                    `⚠️ *Hermes Growth*\nTu suscripción ha vencido. Hemos activado un periodo de gracia de 3 días para que no pierdas acceso al motor operativo.\n\nRenueva en: https://dash.pandoras.finance/growth-os/hermes`
+                    `⚠️ *Hermes Growth*\nTu suscripción ha vencido. Hemos activado un periodo de gracia de 3 días para que no pierdas acceso al motor operativo.\n\nRenueva en: https://pandoras.finance/es/hermes`
                 );
             }
         }
@@ -115,7 +115,7 @@ export class SubscriptionEngine {
                 await sendSubscriptionSuspended(email, name);
                 await HermesOperationalAlerts.sendAlert(
                     sub.project.slug!,
-                    `⛔ *Hermes Growth*\nTu suscripción ha sido suspendida por falta de pago. El Centro de Comando Operativo está bloqueado.\n\nReactiva tu cuenta en: https://dash.pandoras.finance/growth-os/hermes`
+                    `⛔ *Hermes Growth*\nTu suscripción ha sido suspendida por falta de pago. El Centro de Comando Operativo está bloqueado.\n\nReactiva tu cuenta en: https://pandoras.finance/es/hermes`
                 );
             }
         }

@@ -169,6 +169,16 @@ const nextConfig = {
         permanent: false,
       },
       {
+        source: '/growth-os/hermes/architecture',
+        destination: 'https://pandoras.finance/es/hermes#cto',
+        permanent: false,
+      },
+      {
+        source: '/growth-os/hermes/autonomous-closing',
+        destination: 'https://pandoras.finance/es/hermes',
+        permanent: false,
+      },
+      {
         source: '/revenue-closer',
         destination: 'https://pandoras.finance/es/hermes',
         permanent: false,

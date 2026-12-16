@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const { locales } = i18n;
   const lastModified = new Date().toISOString();
 
-  const baseRoutes = ["", "/pricing", "/invest"];
+  const baseRoutes = ["", "/invest"];
   const verticalRoutes = ["/hermes", "/growth", "/rwa"];
 
   const entries: MetadataRoute.Sitemap = [];
@@ -19,9 +19,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  // Las tres verticales de Pandora's: prioridad alta dentro del sitio.
+  // Las tres verticales de Pandora's: el contenido está en español e inglés,
+  // así que sólo se anuncian esas dos versiones (las demás locales canonicalizan a /es).
   for (const route of verticalRoutes) {
-    for (const locale of locales) {
+    for (const locale of ["es", "en"]) {
       entries.push({
         url: `${siteConfig.url}/${locale}${route}`,
         lastModified,

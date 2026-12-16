@@ -117,7 +117,10 @@ export function LeadForm({
 
   if (state === "success") {
     return (
-      <div className="rounded-3xl border border-emerald-400/25 bg-emerald-400/[0.06] p-8 md:p-10">
+      <div
+        role="status"
+        className="rounded-3xl border border-emerald-400/25 bg-emerald-400/[0.06] p-8 md:p-10"
+      >
         <CheckCircle2 className="h-6 w-6 text-emerald-300" aria-hidden="true" />
         <h3 className="mt-5 text-2xl font-semibold tracking-tight text-white">{copy.successTitle}</h3>
         <p className="mt-3 text-sm leading-relaxed text-zinc-300">{copy.successBody}</p>
@@ -284,7 +287,17 @@ export function LeadForm({
         />
         <span>
           Acepto que Pandora&apos;s me contacte por correo sobre esta solicitud y que mi correo entre a
-          su secuencia de seguimiento. Puedo darme de baja en un clic en cualquier momento.
+          su secuencia de seguimiento. Puedo darme de baja en un clic en cualquier momento. Consulta
+          el{" "}
+          <a
+            href="https://pandoras.finance/v2/legal/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-300 underline decoration-white/20 underline-offset-2 hover:text-white"
+          >
+            aviso de privacidad
+          </a>
+          .
         </span>
       </label>
 

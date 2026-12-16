@@ -97,7 +97,7 @@ export async function GET(req: Request) {
         `${lead.name ?? lead.email ?? "Lead"} · ${lead.projectSlug ?? "—"} · ${lead.crmStage}`,
         lead.nextStep ? `Paso: ${lead.nextStep}` : null,
         lead.dueAt ? `Venció: ${lead.dueAt.toISOString().slice(0, 10)}` : null,
-        "Abrir: https://dash.pandoras.finance/growth-os",
+        "Abrir: https://pandoras.finance/es/growth",
       ]
         .filter(Boolean)
         .join("\n");

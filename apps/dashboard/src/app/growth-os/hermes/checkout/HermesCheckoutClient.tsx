@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 // or use a native transfer to treasury if needed. 
 // Since user specified to focus on Fastlane for fiat, we will prioritize Fastlane UI.
 
-export default function HermesCheckoutClient({ lead, project, plan = 'monthly' }: { lead?: any, project?: any, plan?: string }) {
+export default function HermesCheckoutClient({ lead, project, plan: _plan = 'monthly' }: { lead?: any, project?: any, plan?: string }) {
     const router = useRouter();
     const account = useActiveAccount();
     const [method, setMethod] = useState<'fastlane' | 'web3'>('fastlane');
@@ -41,8 +41,8 @@ export default function HermesCheckoutClient({ lead, project, plan = 'monthly' }
                 body: JSON.stringify({
                     email: fastLaneEmail,
                     name: fastLaneName,
-                    amount: plan === 'annual' ? 4990 : 499,
-                    tier: plan === 'annual' ? 'Hermes Growth Annual' : 'Hermes Growth Monthly',
+                    amount: 699,
+                    tier: 'Hermes Growth Monthly',
                     leadId: lead?.id,
                     projectId: project?.id
                 })
@@ -76,8 +76,8 @@ export default function HermesCheckoutClient({ lead, project, plan = 'monthly' }
                     wallet: account?.address,
                     leadId: lead?.id,
                     projectId: project?.id,
-                    amount: plan === 'annual' ? 4990 : 499,
-                    tier: plan === 'annual' ? 'Hermes Growth Annual' : 'Hermes Growth Monthly'
+                    amount: 699,
+                    tier: 'Hermes Growth Monthly'
                 })
             });
         } catch (e) {
@@ -129,9 +129,9 @@ export default function HermesCheckoutClient({ lead, project, plan = 'monthly' }
                     <div className="flex justify-between items-center border-b border-zinc-800 pb-6 mb-6">
                         <div>
                             <h2 className="text-xl font-black text-white tracking-widest uppercase">Activación</h2>
-                            <p className="text-xs text-zinc-500 font-mono mt-1">Plan {plan === 'annual' ? 'Anual' : 'Mensual'}</p>
+                            <p className="text-xs text-zinc-500 font-mono mt-1">Plan Mensual</p>
                         </div>
-                        <span className="text-2xl font-black text-amber-500">${plan === 'annual' ? '4,990' : '499'} <span className="text-sm text-zinc-500">USD</span></span>
+                        <span className="text-2xl font-black text-amber-500">$699 <span className="text-sm text-zinc-500">USD</span></span>
                     </div>
 
                     <AnimatePresence mode="wait">
@@ -236,7 +236,7 @@ export default function HermesCheckoutClient({ lead, project, plan = 'monthly' }
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-zinc-500">Monto</span>
-                                        <span className="text-emerald-400 font-bold">${plan === 'annual' ? '4,990' : '499'} USD (Eq. MXN)</span>
+                                        <span className="text-emerald-400 font-bold">$699 USD (Eq. MXN)</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2 border-t border-zinc-800">
                                         <span className="text-zinc-500">Referencia</span>

@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     let sovereignKnowledgeSection = "";
     if (client.projectId) {
       try {
-        const { db, projects, hermesKnowledge, eq, and, inArray } = await import("@saasfly/db-core");
+        const { db, projects, hermesKnowledge, eq, and, inArray, desc } = await import("@saasfly/db-core");
         const [proj] = await db
           .select({ slug: projects.slug, title: projects.title })
           .from(projects)
@@ -85,7 +85,8 @@ export async function POST(req: NextRequest) {
               inArray(hermesKnowledge.classification, allowedClassifications)
             )
           )
-          .limit(15);
+          .orderBy(desc(hermesKnowledge.updatedAt))
+          .limit(25);
 
         if (facts.length > 0) {
           const formattedFacts = facts

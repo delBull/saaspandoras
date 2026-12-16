@@ -54,7 +54,7 @@ export default function PandorasMediaCoLandingPage() {
           <div className="hidden md:flex items-center gap-8 text-xs text-zinc-400 font-light">
             <a href="#prospeccion" className="hover:text-white transition-colors">Prospección Distribuida</a>
             <a href="#tri-hub" className="hover:text-white transition-colors">Comunicación Tridireccional</a>
-            <Link href="/growth-os/hermes" className="hover:text-indigo-400 transition-colors">Hermes AI OS</Link>
+            <Link href="https://pandoras.finance/es/hermes" className="hover:text-indigo-400 transition-colors">Hermes AI OS</Link>
           </div>
 
           <Button 
@@ -92,7 +92,7 @@ export default function PandorasMediaCoLandingPage() {
           </Button>
 
           <Link
-            href="/growth-os/hermes"
+            href="https://pandoras.finance/es/hermes"
             className="w-full sm:w-auto px-8 py-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 hover:text-white text-sm font-light transition-all flex items-center justify-center gap-2"
           >
             <Zap className="w-4 h-4 text-indigo-400" />
