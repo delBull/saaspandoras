@@ -5,6 +5,34 @@ Prometer algo que no está escrito es peor que no pedir comentarios.
 
 ---
 
+## 0 · Las palabras clave
+
+`S'NARAI` **no se dice en voz alta**. Es una palabra inventada y ningún sintetizador la
+pronuncia bien: Kokoro decía «Esnarai» y Gemini «es guionaray». Se queda como firma en
+pantalla y desaparece del cierre hablado.
+
+En su lugar, una palabra clave **por entregable**. Comunes, cortas, y cada una dice qué
+se manda:
+
+| Palabra | Entregable | Sílabas |
+|---|---|---|
+| **HOJA** | D1 · Las dos hojas | 2 |
+| **EXPEDIENTE** | D2 · El expediente completo | 4 |
+| **AÑO** | D3 · El año en una hoja | 1 |
+| **NIVEL** | D4 · Los cuatro niveles | 2 |
+| **PLANO** | D5 · El plano | 2 |
+| **OPERA** | D6 · Cómo opera | 3 |
+| **SALIDA** | D7 · La salida | 3 |
+| **PREGUNTA** | D8 · La pregunta de todos | 3 |
+
+El cierre hablado queda así: **«comenta HOJA y te las mando»**. La palabra es llana, el
+sintetizador la dice perfecta, y quien contesta el comentario sabe exactamente qué
+mandar sin preguntar nada.
+
+`HOJA` es la palabra por defecto: once de las veintiuna piezas prometen ese documento.
+
+---
+
 ## 1 · Lo que promete hoy el calendario
 
 Veintiuna piezas de Instagram piden comentario. Seis promesas distintas, todas
