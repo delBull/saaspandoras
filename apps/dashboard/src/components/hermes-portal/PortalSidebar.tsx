@@ -31,7 +31,8 @@ import {
   CreditCard,
   Landmark,
   Code2,
-  Users
+  Users,
+  MessageSquare
 } from 'lucide-react';
 
 interface NavItem {
@@ -65,6 +66,14 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Calendario',
     href: '/calendar',
     icon: CalendarDays,
+    requiredPermission: 'organization.read',
+    section: 'primary',
+    requiredProducts: ['HERMES', 'GROWTH_OS'],
+  },
+  {
+    label: 'Engagement',
+    href: '/engagement',
+    icon: MessageSquare,
     requiredPermission: 'organization.read',
     section: 'primary',
     requiredProducts: ['HERMES', 'GROWTH_OS'],

@@ -11,9 +11,10 @@ import { escapeHtml, notifyTenant, sql } from './launches';
  * organización y dejar registro de qué se publicó y dónde.
  *
  * Invariantes:
- *  - Todo cuelga de `canonical_org_id`. El valor lo resuelve el servidor desde la
- *    sesión (`app/admin/engagement/actions.ts`); nunca llega en el cuerpo de la
- *    petición. Un id de otro tenant no lee ni escribe nada aquí.
+ *  - Todo cuelga de `canonical_org_id`. El valor lo resuelve el servidor desde el
+ *    contexto del portal del tenant
+ *    (`app/portal/[organizationSlug]/engagement/actions.ts`); nunca llega en el
+ *    cuerpo de la petición. Un id de otro tenant no lee ni escribe nada aquí.
  *  - `engagement_targets.status` y `engagement_drafts.status` sólo cambian por
  *    acción humana (`markPosted`, `skipTarget`) o al proponer un borrador
  *    (`draftComment`).
@@ -494,6 +495,7 @@ function excerpt(value: string | null, max: number): string {
  * línea de enlace.
  */
 export function buildEngagementNotice(input: {
+  orgId: string;
   counts: Record<EngagementPlatform, number>;
   first: EngagementTargetRow | null;
   date: string;
@@ -528,7 +530,7 @@ export function buildEngagementNotice(input: {
     if (first.url) lines.push('', `<a href="${escapeHtml(first.url)}">Abrir el hilo</a>`);
   }
 
-  lines.push('', `<code>/admin/engagement</code> · ${input.date}`);
+  lines.push('', `<code>/portal/${input.orgId}/engagement</code> · ${input.date}`);
   return lines.join('\n');
 }
 
@@ -632,7 +634,7 @@ export async function runEngagementDigest(
   }
   const pending = queue.length;
   const first = queue[0] ?? null;
-  const text = buildEngagementNotice({ counts, first, date });
+  const text = buildEngagementNotice({ orgId, counts, first, date });
 
   const base = { dryRun, orgId, date, counts, pending, targetId: first?.id ?? null, text };
 

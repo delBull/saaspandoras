@@ -1,6 +1,5 @@
 import React from 'react';
-import { AdminAccessGate } from '../AdminAccessGate';
-import { resolveEngagementScope } from '@/lib/marketing/engagement-scope';
+import { requirePortalEngagement } from '@/lib/marketing/engagement-scope';
 import { criteriaFor } from '@/lib/marketing/engagement-criteria';
 import {
   ENGAGEMENT_PLATFORMS,
@@ -15,16 +14,16 @@ import EngagementClient from './EngagementClient';
 export const dynamic = 'force-dynamic';
 
 /**
- * `/admin/engagement` — cola de conversaciones donde comentar.
+ * `/portal/[organizationSlug]/engagement` — cola de conversaciones donde comentar.
  *
- * Esta pantalla **no publica en ninguna red**. Prepara el texto con el criterio
- * de la organización, deja editarlo y registra dónde quedó el comentario cuando
- * la persona lo publica desde su cuenta. No hay API de comentarios que respetar
- * porque no existe: automatizar eso rompe los términos del canal.
+ * Vive sólo en el portal Hermes del tenant; el admin de plataforma ya no tiene
+ * esta pantalla. El módulo **no publica en ninguna red**: prepara el texto con
+ * el criterio de la organización, deja editarlo y registra dónde quedó el
+ * comentario cuando la persona lo publica desde su cuenta.
  *
- * Autoridad: `resolveEngagementScope()` — la organización sale de la sesión, no
- * de la URL ni del cuerpo. Aquí no hay `searchParams.org`: un `?org=` en la
- * barra de direcciones no cambia de tenant.
+ * Autoridad: `requirePortalEngagement()` — sesión, pertenencia al tenant y
+ * permiso resueltos por `resolvePortalContext`. La organización canónica sale
+ * del contexto del portal, nunca de un valor fijo ni de `searchParams`.
  */
 
 type Group = {
@@ -33,9 +32,26 @@ type Group = {
   rows: EngagementTargetRow[];
 };
 
-export default async function AdminEngagementPage() {
-  const scope = await resolveEngagementScope();
-  if (!scope.ok) return <AdminAccessGate reason={scope.reason} />;
+export default async function PortalEngagementPage({
+  params,
+}: {
+  params: Promise<{ organizationSlug: string }>;
+}) {
+  const { organizationSlug } = await params;
+  const scope = await requirePortalEngagement(organizationSlug);
+
+  if (!scope.ok) {
+    return (
+      <div className="mx-auto max-w-3xl p-4 sm:p-6 md:p-8">
+        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-rose-300">
+            Acceso restringido
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-rose-100">{scope.reason}</p>
+        </div>
+      </div>
+    );
+  }
 
   const org = scope.orgId;
   const criteria = criteriaFor(org);
@@ -48,7 +64,7 @@ export default async function AdminEngagementPage() {
   } catch (err) {
     // Un fallo de lectura no es «no hay nada»: se dice qué pasó.
     error = err instanceof Error ? err.message : 'UNAVAILABLE';
-    console.error('[admin/engagement]', error);
+    console.error('[portal/engagement]', error);
   }
 
   const groups: Group[] = ENGAGEMENT_PLATFORMS.map((platform) => ({
@@ -75,6 +91,13 @@ export default async function AdminEngagementPage() {
           El sistema propone el texto y tú lo publicas desde tu cuenta:{' '}
           <span className="text-zinc-200">nada sale de aquí hacia una red social</span>.
         </p>
+        {!scope.canWrite && (
+          <p className="rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs leading-relaxed text-zinc-400">
+            Tu rol <span className="font-mono text-zinc-200">{scope.role}</span> es de sólo lectura:
+            puedes ver la cola, pero preparar o registrar comentarios requiere el permiso{' '}
+            <code className="font-mono text-[11px] text-zinc-300">growth.content</code>.
+          </p>
+        )}
       </header>
 
       {/* Bloque plegable: qué es, cómo funciona y qué se espera. Tres líneas. */}
@@ -118,7 +141,9 @@ export default async function AdminEngagementPage() {
 
       {!error && (
         <EngagementClient
+          organizationSlug={scope.organizationSlug}
           org={org}
+          canWrite={scope.canWrite}
           groups={groups}
           criteria={{ reglas: criteria.reglas, prohibido: criteria.prohibido }}
         />

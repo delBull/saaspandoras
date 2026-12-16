@@ -12,7 +12,7 @@
  * against actor.role so each role only sees what they're authorized to access.
  */
 
-import React, { useState, useTransition } from 'react';
+import React, { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -25,6 +25,7 @@ import {
   Wrench,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ExternalLink,
   Layers,
   Sparkles,
@@ -38,7 +39,6 @@ import {
   GraduationCap,
   Activity,
   MailCheck,
-  MessagesSquare,
   FileText,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
@@ -163,20 +163,6 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       ] as PlatformRole[],
     },
     {
-      id: 'engagement',
-      label: 'Engagement (comentar)',
-      href: '/admin/engagement',
-      icon: MessagesSquare,
-      active: pathname.startsWith('/admin/engagement'),
-      allowedRoles: [
-        'SUPER_ADMIN',
-        'ADMIN',
-        'ADMIN_OPERATIONS',
-        'ADMIN_MARKETING',
-        'MARKETING',
-      ] as PlatformRole[],
-    },
-    {
       id: 'blog',
       label: 'Blog',
       href: '/admin/blog',
@@ -268,6 +254,58 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
     },
   ].filter(item => item.allowedRoles.includes(actor.role));
 
+  // ── Secciones colapsables del sidebar ──────────────────────────────────────
+  // El estado abierto/cerrado es UI local (no persistencia). La sección que
+  // contiene la ruta activa se abre automáticamente.
+  const platformSectionDefs: { id: string; label: string; itemIds: string[] }[] = [
+    { id: 'operacion', label: 'Operación', itemIds: ['overview', 'crm', 'marketing', 'outreach'] },
+    { id: 'finanzas', label: 'Finanzas', itemIds: ['payments', 'billing', 'media-usage'] },
+    { id: 'personas', label: 'Personas', itemIds: ['identity', 'collaborators', 'academy'] },
+    { id: 'sistema', label: 'Sistema', itemIds: ['hermes', 'security', 'operations', 'guides', 'growth'] },
+    { id: 'contenido', label: 'Contenido', itemIds: ['blog'] },
+  ];
+
+  const platformSections = platformSectionDefs
+    .map((section) => ({
+      id: section.id,
+      label: section.label,
+      items: section.itemIds
+        .map((id) => platformNavItems.find((item) => item.id === id))
+        .filter((item): item is PlatformNavItem => Boolean(item)),
+    }))
+    .filter((section) => section.items.length > 0);
+
+  const TENANT_SECTION_ID = 'supervision-tenants';
+  const activePlatformSectionId =
+    platformSections.find((section) => section.items.some((item) => item.active))?.id ?? null;
+  const tenantSectionActive = tenantNavItems.some((item) => item.active);
+
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    if (activePlatformSectionId) initial[activePlatformSectionId] = true;
+    if (tenantSectionActive) initial[TENANT_SECTION_ID] = true;
+    return initial;
+  });
+
+  useEffect(() => {
+    const ids = [
+      ...(activePlatformSectionId ? [activePlatformSectionId] : []),
+      ...(tenantSectionActive ? [TENANT_SECTION_ID] : []),
+    ];
+    if (ids.length === 0) return;
+    setOpenSections((prev) => {
+      const missing = ids.filter((id) => !prev[id]);
+      if (missing.length === 0) return prev;
+      const next = { ...prev };
+      for (const id of missing) next[id] = true;
+      return next;
+    });
+  }, [activePlatformSectionId, tenantSectionActive]);
+
+  const toggleSection = (id: string) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   // ── Portal Bridge handler ───────────────────────────────────────────────────
   const handleOpenPortal = () => {
     startPortalTransition(async () => {
@@ -282,12 +320,54 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
     });
   };
 
+  const renderPlatformNavItem = (item: PlatformNavItem) => {
+    const Icon = item.icon;
+    // Portal Bridge: renders as button, not Link
+    if (item.isPortalButton) {
+      return (
+        <button
+          key={item.id}
+          onClick={handleOpenPortal}
+          disabled={isPortalPending}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-white/[0.04] disabled:opacity-50 disabled:cursor-wait"
+          title={isCollapsed ? item.label : undefined}
+        >
+          {isPortalPending
+            ? <Loader2 className="w-4 h-4 shrink-0 text-[#C5A059] animate-spin" />
+            : <Icon className="w-4 h-4 shrink-0 text-zinc-400" />
+          }
+          {!isCollapsed && (
+            <span className="truncate flex items-center gap-1.5">
+              {item.label}
+              {!isPortalPending && <ExternalLink className="w-3 h-3 opacity-50" />}
+            </span>
+          )}
+        </button>
+      );
+    }
+    // Standard Link
+    return (
+      <Link
+        key={item.id}
+        href={item.href!}
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${item.active
+          ? 'bg-[#C5A059]/10 text-[#E4C88A] border border-[#C5A059]/30 shadow-sm'
+          : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+          }`}
+        title={isCollapsed ? item.label : undefined}
+      >
+        <Icon className={`w-4 h-4 shrink-0 ${item.active ? 'text-[#C5A059]' : 'text-zinc-400'}`} />
+        {!isCollapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
+  };
+
   return (
     <PlatformInspectorProvider>
-      <div className="fixed inset-0 bg-[#08080A] text-white font-sans flex overflow-hidden">
+      <div className="fixed inset-0 bg-[#09090D] text-white font-sans flex overflow-hidden">
         {/* Responsive Sidebar */}
         <aside
-          className={`h-full bg-[#0C0C12] border-r border-white/[0.08] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 select-none ${isCollapsed ? 'w-16' : 'w-64'
+          className={`h-full bg-[#09090D] border-r border-white/[0.08] flex flex-col justify-between transition-all duration-300 z-30 shrink-0 select-none ${isCollapsed ? 'w-16' : 'w-64'
             }`}
         >
           {/* Sidebar Header */}
@@ -311,92 +391,77 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
             </div>
 
             {/* Navigation Lists */}
-            <div className="p-3 space-y-6 overflow-y-auto max-h-[calc(100vh-140px)] scrollbar-none">
-              {/* Category 1: Platform Internal */}
-              <div>
+            <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(100vh-140px)] scrollbar-none">
+              {/* Platform Internal — secciones colapsables */}
+              {platformSections.map((section) => {
+                const isOpen = openSections[section.id] ?? false;
+                return (
+                  <div key={section.id} className="pb-1">
+                    {!isCollapsed && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection(section.id)}
+                        aria-expanded={isOpen}
+                        className="w-full flex items-center justify-between px-3 py-1.5 mb-1 rounded-lg text-[10px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition-colors"
+                      >
+                        <span className="font-semibold">{section.label}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-0 text-[#C5A059]' : '-rotate-90 text-zinc-600'}`}
+                        />
+                      </button>
+                    )}
+                    {(isCollapsed || isOpen) && (
+                      <nav className="space-y-1">
+                        {section.items.map((item) => renderPlatformNavItem(item))}
+                      </nav>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Tenant Oversight — conserva tenantNavItems y sus badges */}
+              <div className="pt-1 border-t border-white/[0.06]">
                 {!isCollapsed && (
-                  <span className="px-3 text-[10px] font-mono uppercase tracking-wider text-zinc-500 font-semibold mb-2 block">
-                    Plataforma (Uso Interno)
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(TENANT_SECTION_ID)}
+                    aria-expanded={openSections[TENANT_SECTION_ID] ?? false}
+                    className="w-full flex items-center justify-between px-3 py-1.5 mb-1 rounded-lg text-[10px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition-colors"
+                  >
+                    <span className="font-semibold">Supervisión Tenants</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${openSections[TENANT_SECTION_ID] ? 'rotate-0 text-[#C5A059]' : '-rotate-90 text-zinc-600'}`}
+                    />
+                  </button>
                 )}
-                <nav className="space-y-1">
-                  {platformNavItems.map((item) => {
-                    const Icon = item.icon;
-                    // Portal Bridge: renders as button, not Link
-                    if (item.isPortalButton) {
+                {(isCollapsed || openSections[TENANT_SECTION_ID]) && (
+                  <nav className="space-y-1">
+                    {tenantNavItems.map((item) => {
+                      const Icon = item.icon;
                       return (
-                        <button
+                        <Link
                           key={item.id}
-                          onClick={handleOpenPortal}
-                          disabled={isPortalPending}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-white/[0.04] disabled:opacity-50 disabled:cursor-wait"
+                          href={item.href ?? '#'}
+                          className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${item.active
+                            ? 'bg-cyan-600/15 text-cyan-300 border border-cyan-500/30 shadow-sm'
+                            : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
+                            }`}
                           title={isCollapsed ? item.label : undefined}
                         >
-                          {isPortalPending
-                            ? <Loader2 className="w-4 h-4 shrink-0 text-purple-400 animate-spin" />
-                            : <Icon className="w-4 h-4 shrink-0 text-zinc-400" />
-                          }
-                          {!isCollapsed && (
-                            <span className="truncate flex items-center gap-1.5">
-                              {item.label}
-                              {!isPortalPending && <ExternalLink className="w-3 h-3 opacity-50" />}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Icon className={`w-4 h-4 shrink-0 ${item.active ? 'text-cyan-400' : 'text-zinc-400'}`} />
+                            {!isCollapsed && <span className="truncate">{item.label}</span>}
+                          </div>
+                          {!isCollapsed && item.badge && (
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
+                              {item.badge}
                             </span>
                           )}
-                        </button>
+                        </Link>
                       );
-                    }
-                    // Standard Link
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href!}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${item.active
-                          ? 'bg-purple-600/15 text-purple-300 border border-purple-500/30 shadow-sm'
-                          : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
-                          }`}
-                        title={isCollapsed ? item.label : undefined}
-                      >
-                        <Icon className={`w-4 h-4 shrink-0 ${item.active ? 'text-purple-400' : 'text-zinc-400'}`} />
-                        {!isCollapsed && <span className="truncate">{item.label}</span>}
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              {/* Category 2: Tenant Oversight */}
-              <div>
-                {!isCollapsed && (
-                  <span className="px-3 text-[10px] font-mono uppercase tracking-wider text-zinc-500 font-semibold mb-2 block">
-                    Supervisión Tenants
-                  </span>
+                    })}
+                  </nav>
                 )}
-                <nav className="space-y-1">
-                  {tenantNavItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href ?? '#'}
-                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${item.active
-                          ? 'bg-cyan-600/15 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                          : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
-                          }`}
-                        title={isCollapsed ? item.label : undefined}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon className={`w-4 h-4 shrink-0 ${item.active ? 'text-cyan-400' : 'text-zinc-400'}`} />
-                          {!isCollapsed && <span className="truncate">{item.label}</span>}
-                        </div>
-                        {!isCollapsed && item.badge && (
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 border border-white/[0.08]">
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </nav>
               </div>
             </div>
           </div>
@@ -408,7 +473,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
               className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-all"
               title={isCollapsed ? 'Volver a Nexus' : undefined}
             >
-              <Layers className="w-4 h-4 text-purple-400 shrink-0" />
+              <Layers className="w-4 h-4 text-[#C5A059] shrink-0" />
               {!isCollapsed && <span className="truncate">Volver a Nexus</span>}
             </Link>
 
@@ -425,7 +490,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
           {/* Topbar */}
-          <header className="h-16 px-6 border-b border-white/[0.08] flex items-center justify-between bg-[#0C0C12]/80 backdrop-blur-md z-20 shrink-0">
+          <header className="h-16 px-6 border-b border-white/[0.08] flex items-center justify-between bg-[#09090D]/80 backdrop-blur-md z-20 shrink-0">
             {/* Breadcrumb / Section info */}
             <div className="flex items-center gap-3 min-w-0">
               <span className="text-xs font-mono text-zinc-500">PLATFORM GOVERNANCE</span>
@@ -475,7 +540,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
           </main>
 
           {/* Footbar */}
-          <footer className="h-9 px-6 border-t border-white/[0.08] bg-[#0C0C12]/90 backdrop-blur-md flex items-center justify-between text-[11px] font-mono text-zinc-500 shrink-0">
+          <footer className="h-9 px-6 border-t border-white/[0.08] bg-[#09090D]/90 backdrop-blur-md flex items-center justify-between text-[11px] font-mono text-zinc-500 shrink-0">
             <div className="flex items-center gap-4">
               <span>Hermes Kernel: v2.4-Sovereign</span>
               <span className="hidden sm:inline">|</span>

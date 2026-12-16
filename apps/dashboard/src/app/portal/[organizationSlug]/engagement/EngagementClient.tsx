@@ -33,7 +33,15 @@ const TONE: Record<string, string> = {
   skipped: 'border-white/10 bg-white/[0.04] text-zinc-500',
 };
 
-function TargetCard({ target }: { target: EngagementTargetRow }) {
+function TargetCard({
+  target,
+  organizationSlug,
+  canWrite,
+}: {
+  target: EngagementTargetRow;
+  organizationSlug: string;
+  canWrite: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
@@ -139,6 +147,7 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
             onChange={(event) => setText(event.target.value)}
             rows={5}
             spellCheck
+            readOnly={!canWrite}
             className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/40 p-3 font-sans text-xs leading-relaxed text-zinc-100 outline-none focus:border-[#C5A059]/40"
           />
         ) : (
@@ -149,7 +158,7 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
         )}
       </div>
 
-      {draftId && (mode === 'posted' || mode === 'skip') && (
+      {canWrite && draftId && (mode === 'posted' || mode === 'skip') && (
         <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
           {mode === 'posted' ? (
             <>
@@ -166,7 +175,9 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
                 <button
                   type="button"
                   disabled={isBusy || !/^https?:\/\//i.test(postedUrl.trim())}
-                  onClick={() => run('posted', () => markPosted(draftId, postedUrl.trim()))}
+                  onClick={() =>
+                    run('posted', () => markPosted(organizationSlug, draftId, postedUrl.trim()))
+                  }
                   className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
                 >
                   confirmar publicado
@@ -195,7 +206,9 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
                 <button
                   type="button"
                   disabled={isBusy || !reason.trim()}
-                  onClick={() => run('skip', () => skipTarget(target.id, reason.trim()))}
+                  onClick={() =>
+                    run('skip', () => skipTarget(organizationSlug, target.id, reason.trim()))
+                  }
                   className="rounded-full border border-white/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-300 disabled:opacity-40"
                 >
                   confirmar salto
@@ -213,12 +226,13 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
         </div>
       )}
 
+      {canWrite && (
       <div className="flex flex-wrap items-center gap-2">
         {!draftId ? (
           <button
             type="button"
             disabled={isBusy}
-            onClick={() => run('draft', () => draftComment(target.id))}
+            onClick={() => run('draft', () => draftComment(organizationSlug, target.id))}
             className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
           >
             proponer borrador
@@ -231,7 +245,7 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
               onClick={() =>
                 run(
                   'save',
-                  () => updateDraft(draftId, text),
+                  () => updateDraft(organizationSlug, draftId, text),
                   () => setSaved(text),
                 )
               }
@@ -259,6 +273,7 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
         </button>
         {isBusy && <span className="font-mono text-[10px] text-zinc-500">guardando…</span>}
       </div>
+      )}
 
       {feedback && (
         <p
@@ -273,7 +288,13 @@ function TargetCard({ target }: { target: EngagementTargetRow }) {
   );
 }
 
-function ComposeForm({ groups }: { groups: Group[] }) {
+function ComposeForm({
+  groups,
+  organizationSlug,
+}: {
+  groups: Group[];
+  organizationSlug: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -288,7 +309,7 @@ function ComposeForm({ groups }: { groups: Group[] }) {
     setFeedback(null);
     startTransition(async () => {
       try {
-        const result = await createTarget({
+        const result = await createTarget(organizationSlug, {
           platform,
           url: url.trim() || null,
           author: author.trim() || null,
@@ -428,11 +449,15 @@ function ComposeForm({ groups }: { groups: Group[] }) {
 }
 
 export default function EngagementClient({
+  organizationSlug,
   org,
+  canWrite,
   groups,
   criteria,
 }: {
+  organizationSlug: string;
   org: string;
+  canWrite: boolean;
   groups: Group[];
   criteria: { reglas: string[]; prohibido: string[] };
 }) {
@@ -440,7 +465,7 @@ export default function EngagementClient({
 
   return (
     <div className="space-y-6">
-      <ComposeForm groups={groups} />
+      {canWrite && <ComposeForm groups={groups} organizationSlug={organizationSlug} />}
 
       <details className="group rounded-2xl border border-white/10 bg-[#09090D]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm text-zinc-200 hover:text-white">
@@ -495,7 +520,12 @@ export default function EngagementClient({
               </h2>
               <div className="space-y-3">
                 {group.rows.map((row) => (
-                  <TargetCard key={row.id} target={row} />
+                  <TargetCard
+                    key={row.id}
+                    target={row}
+                    organizationSlug={organizationSlug}
+                    canWrite={canWrite}
+                  />
                 ))}
               </div>
             </section>
