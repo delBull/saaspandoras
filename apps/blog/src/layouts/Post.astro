@@ -6,10 +6,19 @@ export interface Props {
   author?: string;
   summary?: string;
 }
-const { title, date, author = 'Marco Del Toro', summary } = Astro.props;
-const fecha = new Date(date).toLocaleDateString('en-US', {
-  year: 'numeric', month: 'long', day: 'numeric',
-});
+// Astro cambia dónde llega el frontmatter según la versión: a veces plano, a
+// veces dentro de `frontmatter`. Se aceptan las dos formas.
+const fm = (Astro.props as any).frontmatter ?? Astro.props;
+const { title, date, author = 'Marco Del Toro', summary } = fm;
+// El frontmatter de markdown llega como Date, no como string: `new Date(Date)`
+// devuelve Invalid Date. Se aceptan los dos casos.
+const iso = date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? '');
+// `new Date('2026-12-16')` se interpreta como UTC; se fija a mediodía para que
+// ningún huso lo mueva un día.
+const parsed = new Date(`${iso.slice(0, 10)}T12:00:00`);
+const fecha = Number.isNaN(parsed.getTime())
+  ? ''
+  : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
 <!doctype html>
@@ -48,7 +57,10 @@ const fecha = new Date(date).toLocaleDateString('en-US', {
         color: var(--ink); text-decoration: none; font-size: 12px;
         letter-spacing: .22em; text-transform: uppercase; font-weight: 600;
       }
-      header.top .tag { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+      header.top nav { display: flex; gap: 22px; }
+      header.top nav a { font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+        color: var(--muted); text-decoration: none; }
+      header.top nav a:hover { color: var(--gold); }
       h1 { font-size: 40px; line-height: 1.14; letter-spacing: -.022em; font-weight: 620; margin: 0 0 16px; }
       .meta { color: var(--muted); font-size: 14px; }
       .meta .gold { color: var(--gold); }
@@ -82,13 +94,17 @@ const fecha = new Date(date).toLocaleDateString('en-US', {
     <main>
       <header class="top">
         <a href="/">Marco Del Toro</a>
-        <span class="tag">Pandora's</span>
+        <nav>
+          <a href="https://pandoras.finance" rel="noopener">Pandora's</a>
+          <a href="mailto:admin@pandoras.finance">Contact</a>
+        </nav>
       </header>
       <h1>{title}</h1>
       <div class="meta"><span class="gold">{author}</span> · {fecha}</div>
       <article><slot /></article>
       <footer>
-        No trackers, no cookies, no newsletter. If something here is wrong, tell me.
+        No trackers, no cookies, no newsletter.
+        If something here is wrong, <a href="mailto:admin@pandoras.finance?subject=Re%3A%20{{ encodeURIComponent(title) }}">tell me</a>.
       </footer>
     </main>
   </body>

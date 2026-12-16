@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Post.astro
 title: "79 CPU-hours in a week because one build flag was a workaround"
-date: 2026-12-16
+date: "2026-12-16"
 summary: "202 deploys, 4.3 hours of wall-clock build time, 79 hours of Build CPU billed. Three mundane causes, one boring fix, and a real tradeoff."
 ---
 
