@@ -6,10 +6,11 @@ import {
   createPostAction,
   deletePostAction,
   setPostStatusAction,
+  translatePostAction,
   updatePostAction,
   type BlogPostFormInput,
 } from './actions';
-import type { BlogPostRow, BlogPostStatus } from '@/lib/blog/posts';
+import type { BlogPostLang, BlogPostRow, BlogPostStatus } from '@/lib/blog/posts';
 
 /**
  * Administración del blog, lado cliente.
@@ -29,6 +30,11 @@ const STATUS_TONE: Record<BlogPostStatus, string> = {
 const STATUS_LABEL: Record<BlogPostStatus, string> = {
   published: 'Publicado',
   draft: 'Borrador',
+};
+
+const LANG_LABEL: Record<BlogPostLang, string> = {
+  en: 'Inglés (en)',
+  es: 'Español (es)',
 };
 
 function slugify(value: string): string {
@@ -64,6 +70,7 @@ const EMPTY_FORM: BlogPostFormInput = {
   summary: '',
   body_md: '',
   author: 'Marco Del Toro',
+  lang: 'en',
 };
 
 export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPostRow[] }) {
@@ -119,6 +126,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
       summary: post.summary ?? '',
       body_md: post.body_md,
       author: post.author,
+      lang: post.lang,
     });
     setSlugTouched(true);
     setEditor({ mode: 'edit', post });
@@ -154,6 +162,45 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
   const toggleStatus = (post: BlogPostRow) => {
     const next: BlogPostStatus = post.status === 'published' ? 'draft' : 'published';
     run(`status-${post.id}`, () => setPostStatusAction(post.id, next));
+  };
+
+  const translate = (post: BlogPostRow) => {
+    const key = `translate-${post.id}`;
+    const target: BlogPostLang = post.lang === 'en' ? 'es' : 'en';
+    setBusy(key);
+    setFeedback(null);
+    startTransition(async () => {
+      try {
+        let result = await translatePostAction(post.id);
+        if (!result.success && result.needsConfirmation) {
+          const ok = window.confirm(
+            `${result.error}\n\n¿Sobrescribir la traducción existente en ${target.toUpperCase()}? Quedará como borrador para revisión.`,
+          );
+          if (!ok) {
+            setFeedback({ kind: 'ok', message: 'Traducción cancelada.' });
+            return;
+          }
+          result = await translatePostAction(post.id, { overwrite: true });
+        }
+        if (!result.success) {
+          const prefix = result.code ? `[${result.code}] ` : '';
+          setFeedback({ kind: 'error', message: `${prefix}${result.error ?? 'No se pudo traducir.'}` });
+          return;
+        }
+        setFeedback({
+          kind: 'ok',
+          message: `Traducción guardada como borrador en ${(result.lang ?? target).toUpperCase()}. Revísala y publícala.`,
+        });
+        router.refresh();
+      } catch (error) {
+        setFeedback({
+          kind: 'error',
+          message: error instanceof Error ? error.message : 'Error de red',
+        });
+      } finally {
+        setBusy(null);
+      }
+    });
   };
 
   const remove = (post: BlogPostRow) => {
@@ -247,6 +294,22 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
               />
             </label>
 
+            <label className="space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                Idioma
+              </span>
+              <select
+                value={form.lang ?? 'en'}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, lang: event.target.value as BlogPostLang }))
+                }
+                className="w-full rounded-xl border border-white/10 bg-[#0F0F16] px-3 py-2 text-sm text-white outline-none focus:border-[#C5A059]/50"
+              >
+                <option value="en">{LANG_LABEL.en}</option>
+                <option value="es">{LANG_LABEL.es}</option>
+              </select>
+            </label>
+
             <label className="space-y-1 sm:col-span-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
                 Resumen
@@ -318,6 +381,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
         {initialPosts.map((post) => {
           const statusBusy = isBusy && busy === `status-${post.id}`;
           const deleteBusy = isBusy && busy === `delete-${post.id}`;
+          const translateBusy = isBusy && busy === `translate-${post.id}`;
           return (
             <article
               key={post.id}
@@ -329,6 +393,14 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                 >
                   {STATUS_LABEL[post.status]}
                 </span>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-300">
+                  {post.lang}
+                </span>
+                {post.translated_auto && (
+                  <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-sky-200">
+                    auto
+                  </span>
+                )}
                 <h3 className="text-sm font-semibold text-white">{post.title}</h3>
                 <span className="font-mono text-[10px] text-zinc-500">/{post.slug}</span>
               </div>
@@ -344,7 +416,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                 <span>Autor: {post.author}</span>
                 {post.status === 'published' && (
                   <a
-                    href={`https://blog.pandoras.finance/posts/${post.slug}`}
+                    href={`https://blog.pandoras.finance/${post.lang}/posts/${post.slug}`}
                     target="_blank"
                     rel="noreferrer noopener"
                     className="text-[#C5A059] underline decoration-[#C5A059]/40 underline-offset-2 hover:text-[#E4C88A]"
@@ -375,6 +447,20 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                       ? 'Despublicar'
                       : 'Publicar'}
                 </button>
+                {!post.translated_auto && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => translate(post)}
+                    className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/20 disabled:opacity-50"
+                  >
+                    {translateBusy
+                      ? 'Traduciendo…'
+                      : post.lang === 'en'
+                        ? 'Traducir a ES'
+                        : 'Traducir a EN'}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={isBusy}

@@ -19,15 +19,28 @@ import { resolveBlogScope } from '@/lib/blog/scope';
 import {
   createPost,
   deletePost,
+  findTranslationPost,
+  getAdminPost,
+  saveTranslationPost,
   setPostStatus,
   updatePost,
+  type BlogPostLang,
   type BlogPostStatus,
 } from '@/lib/blog/posts';
+import { BlogTranslationError, translateBlogPost } from '@/lib/blog/translate';
 
 export type BlogActionResult = {
   success: boolean;
   error?: string;
   postId?: string;
+};
+
+export type BlogTranslateResult = BlogActionResult & {
+  code?: string;
+  lang?: BlogPostLang;
+  needsConfirmation?: boolean;
+  existingId?: string;
+  existingStatus?: BlogPostStatus;
 };
 
 type Gate = { ok: true; orgId: string; actor: string } | { ok: false; error: string };
@@ -69,6 +82,7 @@ const postSchema = z.object({
     .trim()
     .min(1, 'El autor es obligatorio.')
     .max(120, 'El autor es demasiado largo.'),
+  lang: z.enum(['en', 'es']).default('en'),
 });
 
 export type BlogPostFormInput = {
@@ -77,6 +91,7 @@ export type BlogPostFormInput = {
   summary?: string | null;
   body_md: string;
   author: string;
+  lang?: BlogPostLang;
 };
 
 function parsePostInput(input: BlogPostFormInput) {
@@ -162,6 +177,80 @@ export async function setPostStatusAction(
   } catch (error) {
     const message = error instanceof Error ? error.message : 'error';
     console.error('[admin/blog] setPostStatus', message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * Traduce el post al otro idioma con Gemini y lo guarda como BORRADOR en el
+ * mismo `group_id` (mismo slug), con `translated_auto=true` y
+ * `translation_of=<id original>`. Nunca publica solo.
+ *
+ * Si ya existe una traducción en ese idioma no se sobrescribe sin confirmación:
+ * sin `overwrite` devuelve `needsConfirmation: true` y el admin decide.
+ */
+export async function translatePostAction(
+  id: string,
+  options?: { overwrite?: boolean },
+): Promise<BlogTranslateResult> {
+  const gate = await requireBlogActor();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const idParsed = uuid.safeParse(id);
+  if (!idParsed.success) return { success: false, error: 'Identificador de post inválido.' };
+
+  try {
+    const source = await getAdminPost(gate.orgId, idParsed.data);
+    if (!source) return { success: false, error: 'El post no existe en esta organización.' };
+    if (source.translated_auto) {
+      return {
+        success: false,
+        error: 'Este post es una traducción automática. Edita el original o traduce desde él.',
+      };
+    }
+
+    const targetLang: BlogPostLang = source.lang === 'en' ? 'es' : 'en';
+    const existing = await findTranslationPost(gate.orgId, source.group_id, targetLang);
+
+    if (existing && options?.overwrite !== true) {
+      return {
+        success: false,
+        lang: targetLang,
+        needsConfirmation: true,
+        existingId: existing.id,
+        existingStatus: existing.status,
+        error: `Ya existe una traducción en ${targetLang.toUpperCase()} ("${existing.title}"). Confirma para sobrescribirla.`,
+      };
+    }
+
+    const translated = await translateBlogPost(
+      { title: source.title, summary: source.summary, body_md: source.body_md },
+      { sourceLang: source.lang, targetLang },
+    );
+
+    const saved = await saveTranslationPost(gate.orgId, {
+      groupId: source.group_id,
+      slug: source.slug,
+      lang: targetLang,
+      title: translated.title,
+      summary: translated.summary,
+      body_md: translated.body_md,
+      author: source.author,
+      translationOf: source.id,
+      overwriteId: existing?.id,
+      createdBy: gate.actor,
+    });
+    if (!saved.ok) return { success: false, error: saved.error };
+
+    revalidatePath('/admin/blog');
+    return { success: true, postId: saved.id, lang: targetLang };
+  } catch (error) {
+    if (error instanceof BlogTranslationError) {
+      console.error('[admin/blog] translatePost', error.code, error.message);
+      return { success: false, error: error.message, code: error.code };
+    }
+    const message = error instanceof Error ? error.message : 'error';
+    console.error('[admin/blog] translatePost', message);
     return { success: false, error: message };
   }
 }

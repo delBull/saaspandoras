@@ -1,0 +1,101 @@
+---
+import Post from '../../../layouts/Post.astro';
+import {
+  fetchLocalizedPost,
+  renderMarkdown,
+  fallbackNotice,
+  isBlogLang,
+  languageFallbackNotice,
+  otherLang,
+  uiCopy,
+} from '../../../lib/blog';
+
+const rawLang = Astro.params.lang ?? 'en';
+const { slug } = Astro.params;
+const langValid = isBlogLang(rawLang);
+const lang = langValid ? rawLang : 'en';
+const copy = uiCopy(lang);
+
+if (!langValid || !slug) {
+  Astro.response.status = 404;
+}
+
+let result: Awaited<ReturnType<typeof fetchLocalizedPost>> = {
+  post: null,
+  source: 'none' as const,
+  requestedLang: lang,
+  postLang: null,
+  languageFallback: false,
+};
+let renderError: string | null = null;
+if (langValid && slug) {
+  try {
+    result = await fetchLocalizedPost(slug, lang);
+  } catch (e) {
+    renderError = e instanceof Error ? e.message : String(e);
+  }
+}
+const post = result.post;
+
+if (!post) {
+  Astro.response.status = 404;
+}
+
+let html = '';
+if (post) {
+  try {
+    html = await renderMarkdown(post.body_md);
+  } catch (e) {
+    renderError = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    html = `<p>${post.body_md.replace(/</g, '&lt;')}</p>`;
+  }
+}
+---
+
+{post ? (
+  <Post
+    title={post.title}
+    date={post.published_at ?? ''}
+    author={post.author}
+    summary={post.summary ?? undefined}
+    lang={lang}
+    slug={post.slug}
+  >
+    {result.source === 'fallback' && (
+      <p
+        style="border:1px solid rgba(197,160,89,.35);background:rgba(197,160,89,.08);color:#E4C88A;border-radius:10px;padding:12px 16px;margin:0 0 20px;font-size:13.5px;line-height:1.5"
+      >
+        {fallbackNotice(result.error)}
+      </p>
+    )}
+    {result.languageFallback && (
+      <p
+        style="border:1px solid #1E1E2A;background:#0F0F16;color:#8A8A96;border-radius:10px;padding:10px 14px;margin:0 0 24px;font-size:13px;line-height:1.5"
+      >
+        {languageFallbackNotice({
+          requestedLang: result.requestedLang,
+          actualLang: result.postLang ?? otherLang(lang),
+          scope: 'post',
+        })}
+      </p>
+    )}
+    <Fragment set:html={html} />
+  </Post>
+) : (
+  <html lang={lang}>
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>{copy.notFoundTitle}</title>
+      <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    </head>
+    <body style="margin:0;background:#09090D;color:#E8E8EC;font-family:Inter,system-ui,sans-serif">
+      <main style="max-width:700px;margin:0 auto;padding:72px 24px">
+        <h1 style="font-size:32px;margin:0 0 12px">{copy.notFoundTitle}</h1>
+        <p style="color:#8A8A96">
+          {copy.notFoundBody} <a href={`/${lang}/`} style="color:#C5A059">{copy.back}</a>.
+        </p>
+      </main>
+    </body>
+  </html>
+)}

@@ -2,11 +2,13 @@
  * Fuente de datos del blog.
  *
  * La fuente de verdad es la tabla `blog_posts` del dashboard, expuesta en
- * `GET /api/blog/posts`. Los tres markdown de `src/archive/posts` quedan como
- * respaldo/archivo: si la API no responde (red caída, 5xx, timeout, JSON
- * inválido), la portada y el post muestran esos locales y lo dicen de forma
- * explícita. Un 404 de la API no es una caída: significa que el post no está
- * publicado (o se borró) y se respeta.
+ * `GET /api/blog/posts?lang=`. Los tres markdown de `src/archive/posts` quedan
+ * como respaldo/archivo (en inglés): si la API no responde (red caída, 5xx,
+ * timeout, JSON inválido), la portada y el post muestran esos locales y lo
+ * dicen de forma explícita. Un 404 de la API no es una caída: significa que el
+ * post no está publicado en ese idioma (o se borró). En ese caso se busca el
+ * otro idioma y la página lo avisa; nunca se muestra un 404 si existe en el
+ * otro idioma.
  */
 
 const rawArchive = import.meta.glob('../archive/posts/*.md', {
@@ -15,12 +17,24 @@ const rawArchive = import.meta.glob('../archive/posts/*.md', {
   eager: true,
 }) as Record<string, string>;
 
+export type BlogLang = 'en' | 'es';
+export const BLOG_LANGS: readonly BlogLang[] = ['en', 'es'] as const;
+
+export function isBlogLang(value: unknown): value is BlogLang {
+  return value === 'en' || value === 'es';
+}
+
+export function otherLang(lang: BlogLang): BlogLang {
+  return lang === 'en' ? 'es' : 'en';
+}
+
 export type BlogPostSummary = {
   slug: string;
   title: string;
   summary: string | null;
   published_at: string | null;
   author: string;
+  lang: BlogLang;
 };
 
 export type BlogPost = BlogPostSummary & {
@@ -33,10 +47,21 @@ export type PostsResult = {
   error?: string;
 };
 
+export type LocalizedPostsResult = PostsResult & {
+  requestedLang: BlogLang;
+  languageFallback: boolean;
+};
+
 export type PostResult = {
   post: BlogPost | null;
   source: 'api' | 'fallback' | 'none';
   error?: string;
+};
+
+export type LocalizedPostResult = PostResult & {
+  requestedLang: BlogLang;
+  postLang: BlogLang | null;
+  languageFallback: boolean;
 };
 
 const API_BASE = (
@@ -79,6 +104,7 @@ function localPosts(): BlogPost[] {
         summary: frontmatter.summary ?? null,
         published_at: frontmatter.date ?? null,
         author: frontmatter.author ?? 'Marco Del Toro',
+        lang: 'en' as const,
         body_md: body,
       };
     })
@@ -91,12 +117,13 @@ function localPosts(): BlogPost[] {
 }
 
 function localSummaries(): BlogPostSummary[] {
-  return localPosts().map(({ slug, title, summary, published_at, author }) => ({
+  return localPosts().map(({ slug, title, summary, published_at, author, lang }) => ({
     slug,
     title,
     summary,
     published_at,
     author,
+    lang,
   }));
 }
 
@@ -105,9 +132,24 @@ function errorMessage(error: unknown): string {
   return 'error desconocido';
 }
 
-export async function fetchPosts(): Promise<PostsResult> {
+function normalizeSummary(raw: unknown): BlogPostSummary | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Record<string, unknown>;
+  if (typeof item.slug !== 'string' || typeof item.title !== 'string') return null;
+  return {
+    slug: item.slug,
+    title: item.title,
+    summary: typeof item.summary === 'string' ? item.summary : null,
+    published_at: typeof item.published_at === 'string' ? item.published_at : null,
+    author: typeof item.author === 'string' ? item.author : 'Marco Del Toro',
+    // Si la API no manda idioma es la API antigua: todo era inglés.
+    lang: isBlogLang(item.lang) ? item.lang : 'en',
+  };
+}
+
+export async function fetchPosts(lang: BlogLang = 'en'): Promise<PostsResult> {
   try {
-    const res = await fetch(`${API_BASE}/api/blog/posts?org=${BLOG_ORG}`, {
+    const res = await fetch(`${API_BASE}/api/blog/posts?org=${BLOG_ORG}&lang=${lang}`, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(5000),
     });
@@ -119,7 +161,10 @@ export async function fetchPosts(): Promise<PostsResult> {
         ? (data as { posts: unknown[] }).posts
         : null;
     if (!list) throw new Error('respuesta inválida de la API');
-    return { posts: list as BlogPostSummary[], source: 'api' };
+    const posts = list
+      .map((item) => normalizeSummary(item))
+      .filter((item): item is BlogPostSummary => item !== null);
+    return { posts, source: 'api' };
   } catch (error) {
     const message = errorMessage(error);
     console.error('[blog] API no disponible, usando posts locales:', message);
@@ -127,10 +172,10 @@ export async function fetchPosts(): Promise<PostsResult> {
   }
 }
 
-export async function fetchPost(slug: string): Promise<PostResult> {
+export async function fetchPost(slug: string, lang: BlogLang = 'en'): Promise<PostResult> {
   try {
     const res = await fetch(
-      `${API_BASE}/api/blog/posts/${encodeURIComponent(slug)}?org=${BLOG_ORG}`,
+      `${API_BASE}/api/blog/posts/${encodeURIComponent(slug)}?org=${BLOG_ORG}&lang=${lang}`,
       {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(5000),
@@ -138,11 +183,21 @@ export async function fetchPost(slug: string): Promise<PostResult> {
     );
     if (res.status === 404) return { post: null, source: 'none' };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as BlogPost;
+    const data = (await res.json()) as Partial<BlogPost>;
     if (!data || typeof data.slug !== 'string' || typeof data.body_md !== 'string') {
       throw new Error('respuesta inválida de la API');
     }
-    return { post: data, source: 'api' };
+    const post: BlogPost = {
+      slug: data.slug,
+      title: typeof data.title === 'string' ? data.title : data.slug,
+      summary: typeof data.summary === 'string' ? data.summary : null,
+      published_at: typeof data.published_at === 'string' ? data.published_at : null,
+      author: typeof data.author === 'string' ? data.author : 'Marco Del Toro',
+      // Si la API no manda idioma es la API antigua: todo era inglés.
+      lang: isBlogLang(data.lang) ? data.lang : 'en',
+      body_md: data.body_md,
+    };
+    return { post, source: 'api' };
   } catch (error) {
     const message = errorMessage(error);
     console.error('[blog] API no disponible, buscando post local:', message);
@@ -150,6 +205,53 @@ export async function fetchPost(slug: string): Promise<PostResult> {
     if (!local) return { post: null, source: 'none', error: message };
     return { post: local, source: 'fallback', error: message };
   }
+}
+
+/** Lista del idioma pedido; si no hay piezas en ese idioma, muestra el otro con aviso. */
+export async function fetchLocalizedPosts(lang: BlogLang): Promise<LocalizedPostsResult> {
+  const primary = await fetchPosts(lang);
+  if (primary.source === 'fallback') {
+    return { ...primary, requestedLang: lang, languageFallback: lang !== 'en' };
+  }
+  if (primary.posts.length === 0) {
+    const secondary = await fetchPosts(otherLang(lang));
+    if (secondary.source === 'api' && secondary.posts.length > 0) {
+      return { ...secondary, requestedLang: lang, languageFallback: true };
+    }
+  }
+  return { ...primary, requestedLang: lang, languageFallback: false };
+}
+
+/** Post en el idioma pedido; si sólo existe en el otro, lo devuelve con aviso. */
+export async function fetchLocalizedPost(
+  slug: string,
+  lang: BlogLang,
+): Promise<LocalizedPostResult> {
+  const primary = await fetchPost(slug, lang);
+  if (primary.post) {
+    const postLang = primary.post.lang;
+    return {
+      ...primary,
+      requestedLang: lang,
+      postLang,
+      languageFallback: postLang !== lang,
+    };
+  }
+  // 404 real de la API (no caída): probar el otro idioma antes de dar 404.
+  if (primary.source === 'none' && !primary.error) {
+    const other = otherLang(lang);
+    const secondary = await fetchPost(slug, other);
+    if (secondary.post) {
+      const postLang = secondary.post.lang;
+      return {
+        ...secondary,
+        requestedLang: lang,
+        postLang,
+        languageFallback: postLang !== lang,
+      };
+    }
+  }
+  return { ...primary, requestedLang: lang, postLang: null, languageFallback: false };
 }
 
 /** Renderiza markdown con `marked` (JS puro, sin binding nativo). */
@@ -162,4 +264,53 @@ export async function renderMarkdown(markdown: string): Promise<string> {
 export function fallbackNotice(error?: string): string {
   const detail = error ? ` (${error})` : '';
   return `The blog API is unavailable${detail}. Showing the local fallback posts.`;
+}
+
+export function languageFallbackNotice(args: {
+  requestedLang: BlogLang;
+  actualLang: BlogLang;
+  scope: 'post' | 'list';
+}): string {
+  const { requestedLang, actualLang, scope } = args;
+  if (requestedLang === 'es' && actualLang === 'en') {
+    return scope === 'post'
+      ? 'Este post solo está en inglés.'
+      : 'Se muestran los posts en inglés.';
+  }
+  if (requestedLang === 'en' && actualLang === 'es') {
+    return scope === 'post'
+      ? 'This post is only available in Spanish.'
+      : 'Showing the Spanish posts.';
+  }
+  return '';
+}
+
+export const SITE_URL = 'https://blog.pandoras.finance';
+
+export function uiCopy(lang: BlogLang) {
+  return lang === 'es'
+    ? {
+        description: 'Notas sobre coste de infraestructura, límites de datos y medición.',
+        heading: 'Notas sobre coste de infraestructura, límites de datos y medición.',
+        subheading: 'Lo que tuve que medir yo mismo para creerlo.',
+        empty: 'Todavía no hay posts publicados.',
+        footer: 'Sin rastreadores, sin cookies, sin newsletter.',
+        contact: 'Contacto',
+        notFoundTitle: 'Post no encontrado',
+        notFoundBody: 'Este post no está publicado o no existe o no está disponible en este idioma.',
+        back: 'Volver a todos los posts',
+        locale: 'es-MX',
+      }
+    : {
+        description: 'Notes on infrastructure cost, data boundaries and measurement.',
+        heading: 'Notes on infrastructure cost, data boundaries and measurement.',
+        subheading: 'What I had to measure myself to believe.',
+        empty: 'No posts published yet.',
+        footer: 'No trackers, no cookies, no newsletter.',
+        contact: 'Contact',
+        notFoundTitle: 'Post not found',
+        notFoundBody: 'This post is not published or does not exist.',
+        back: 'Back to all posts',
+        locale: 'en-US',
+      };
 }

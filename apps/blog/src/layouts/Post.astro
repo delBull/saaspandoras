@@ -5,11 +5,36 @@ export interface Props {
   date: string;
   author?: string;
   summary?: string;
+  lang?: 'en' | 'es';
+  slug?: string;
 }
 // Astro cambia dónde llega el frontmatter según la versión: a veces plano, a
 // veces dentro de `frontmatter`. Se aceptan las dos formas.
 const fm = (Astro.props as any).frontmatter ?? Astro.props;
-const { title, date, author = 'Marco Del Toro', summary } = fm;
+const { title, date, author = 'Marco Del Toro', summary, slug = '' } = fm;
+const lang: 'en' | 'es' = fm.lang === 'es' ? 'es' : 'en';
+const copy =
+  lang === 'es'
+    ? {
+        locale: 'es-MX',
+        contact: 'Contacto',
+        footer: 'Sin rastreadores, sin cookies, sin newsletter.',
+        footerHelp: 'Si algo aquí está mal,',
+        footerLink: 'dímelo',
+      }
+    : {
+        locale: 'en-US',
+        contact: 'Contact',
+        footer: 'No trackers, no cookies, no newsletter.',
+        footerHelp: 'If something here is wrong,',
+        footerLink: 'tell me',
+      };
+const SITE = 'https://blog.pandoras.finance';
+const pathSuffix = slug ? `posts/${slug}` : '';
+const altEn = `${SITE}/en/${pathSuffix}`;
+const altEs = `${SITE}/es/${pathSuffix}`;
+const enHref = `/en/${pathSuffix}`;
+const esHref = `/es/${pathSuffix}`;
 // El frontmatter de markdown llega como Date, no como string: `new Date(Date)`
 // devuelve Invalid Date. Se aceptan los dos casos.
 const iso = date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? '');
@@ -18,17 +43,20 @@ const iso = date instanceof Date ? date.toISOString().slice(0, 10) : String(date
 const parsed = new Date(`${iso.slice(0, 10)}T12:00:00`);
 const fecha = Number.isNaN(parsed.getTime())
   ? ''
-  : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  : parsed.toLocaleDateString(copy.locale, { year: 'numeric', month: 'long', day: 'numeric' });
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {summary && <meta name="description" content={summary} />}
     <link rel="canonical" href={Astro.url} />
+    <link rel="alternate" hreflang="en" href={altEn} />
+    <link rel="alternate" hreflang="es" href={altEs} />
+    <link rel="alternate" hreflang="x-default" href={altEn} />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <style is:global>
@@ -55,17 +83,31 @@ const fecha = Number.isNaN(parsed.getTime())
         display: flex; align-items: baseline; justify-content: space-between;
         border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 52px;
       }
-      header.top a {
+      header.top > a {
         color: var(--ink); text-decoration: none; font-size: 12px;
         letter-spacing: .22em; text-transform: uppercase; font-weight: 600;
       }
-      header.top nav { display: flex; gap: 22px; }
+      header.top nav { display: flex; align-items: center; gap: 22px; }
       header.top nav a { font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
         color: var(--muted); text-decoration: none; }
       header.top nav a:hover { color: var(--gold); }
+      header.top nav .lang { display: flex; align-items: center; gap: 7px; }
+      header.top nav .lang span { color: #5E5E6A; font-size: 11px; }
+      header.top nav .lang a.active { color: var(--gold); }
       h1 { font-size: 40px; line-height: 1.14; letter-spacing: -.022em; font-weight: 620; margin: 0 0 16px; }
       .meta { color: var(--muted); font-size: 14px; }
       .meta .gold { color: var(--gold); }
+      .aviso {
+        border: 1px solid rgba(197, 160, 89, .35); background: rgba(197, 160, 89, .08);
+        color: #E4C88A; border-radius: 10px; padding: 12px 16px; margin: 0 0 24px;
+        font-size: 13.5px; line-height: 1.5;
+      }
+      .aviso-lang {
+        border: 1px solid var(--line); background: var(--surface);
+        color: var(--muted); border-radius: 10px; padding: 10px 14px; margin: 0 0 24px;
+        font-size: 13px; line-height: 1.5;
+      }
+      .aviso-lang a { color: var(--gold); text-decoration: none; }
       article { margin-top: 46px; }
       article :global(h2) { font-size: 24px; letter-spacing: -.015em; font-weight: 600; margin: 48px 0 12px; }
       article :global(p) { margin: 0 0 20px; }
@@ -95,18 +137,23 @@ const fecha = Number.isNaN(parsed.getTime())
   <body>
     <main>
       <header class="top">
-        <a href="/">Marco Del Toro</a>
+        <a href={`/${lang}/`}>Marco Del Toro</a>
         <nav>
+          <span class="lang" aria-label="Language">
+            <a href={enHref} hreflang="en" class={lang === 'en' ? 'active' : ''} aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+            <span>|</span>
+            <a href={esHref} hreflang="es" class={lang === 'es' ? 'active' : ''} aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
+          </span>
           <a href="https://pandoras.finance" rel="noopener">Pandora's</a>
-          <a href="mailto:admin@pandoras.finance">Contact</a>
+          <a href="mailto:admin@pandoras.finance">{copy.contact}</a>
         </nav>
       </header>
       <h1>{title}</h1>
       <div class="meta"><span class="gold">{author}</span> · {fecha}</div>
       <article><slot /></article>
       <footer>
-        No trackers, no cookies, no newsletter.
-        If something here is wrong, <a href="mailto:admin@pandoras.finance?subject=Re%3A%20{{ encodeURIComponent(title) }}">tell me</a>.
+        {copy.footer}
+        {copy.footerHelp} <a href={`mailto:admin@pandoras.finance?subject=Re%3A%20${encodeURIComponent(title)}`}>{copy.footerLink}</a>.
       </footer>
     </main>
   </body>

@@ -11,9 +11,15 @@ import { sql } from '@/lib/marketing/launches';
  *    aquí ni por id ni por slug.
  *  - Un fallo de escritura se propaga o devuelve `{ ok: false, error }`; nunca
  *    se convierte en éxito ni en lista vacía.
- *  - El esquema lo crean tanto la migración `drizzle/0142_blog_posts.sql` como
- *    `ensureBlogSchema()` con las MISMAS definiciones. `create table if not
- *    exists` no reconcilia columnas: si cambias una, cambia la otra.
+ *  - El esquema lo crean tanto la migración `drizzle/0142_blog_posts.sql` +
+ *    `drizzle/0143_blog_i18n.sql` como `ensureBlogSchema()` con las MISMAS
+ *    definiciones. `create table if not exists` no reconcilia columnas: si
+ *    cambias una, cambia la otra.
+ *  - Bilingüe: una pieza lógica son filas con el mismo `group_id` y distinto
+ *    `lang` ('en' | 'es'). La unicidad es (canonical_org_id, lang, slug), así
+ *    que ambos idiomas comparten slug. `translation_of` apunta a la fila
+ *    original y `translated_auto` marca las traducciones de Gemini. Una
+ *    traducción nunca se publica sola: nace y se actualiza como borrador.
  *  - La semilla de los tres posts originales vive **sólo** en la migración.
  *    Este módulo no siembra filas en runtime: un post borrado no resucita.
  */
@@ -22,6 +28,13 @@ export const BLOG_DEFAULT_ORG = 'pandoras' as const;
 export const BLOG_DEFAULT_AUTHOR = 'Marco Del Toro' as const;
 export const BLOG_STATUSES = ['draft', 'published'] as const;
 export type BlogPostStatus = (typeof BLOG_STATUSES)[number];
+export const BLOG_LANGUAGES = ['en', 'es'] as const;
+export type BlogPostLang = (typeof BLOG_LANGUAGES)[number];
+export const BLOG_DEFAULT_LANG: BlogPostLang = 'en';
+
+export function isBlogLanguage(value: unknown): value is BlogPostLang {
+  return typeof value === 'string' && (BLOG_LANGUAGES as readonly string[]).includes(value);
+}
 
 export type BlogPostRow = {
   id: string;
@@ -32,6 +45,10 @@ export type BlogPostRow = {
   body_md: string;
   author: string;
   status: BlogPostStatus;
+  lang: BlogPostLang;
+  group_id: string;
+  translation_of: string | null;
+  translated_auto: boolean;
   /** `timestamptz` llega como `Date`: se pide `::text` para tipar la verdad. */
   published_at: string | null;
   created_by: string | null;
@@ -46,6 +63,7 @@ export type BlogPostSummary = {
   summary: string | null;
   published_at: string | null;
   author: string;
+  lang: BlogPostLang;
 };
 
 const SCHEMA_STATEMENTS = [
@@ -59,13 +77,45 @@ const SCHEMA_STATEMENTS = [
      author           text not null default 'Marco Del Toro',
      status           text not null default 'draft'
                       check (status in ('draft','published')),
+     lang             text not null default 'en'
+                      check (lang in ('en','es')),
+     group_id         uuid not null default gen_random_uuid(),
+     translation_of   uuid references blog_posts(id) on delete set null,
+     translated_auto  boolean not null default false,
      published_at     timestamptz,
      created_by       text,
      created_at       timestamptz default now(),
      updated_at       timestamptz default now(),
-     unique (canonical_org_id, slug))`,
+     unique (canonical_org_id, lang, slug))`,
+  // Reconciliación aditiva para tablas creadas con 0142 (create table if not
+  // exists no añade columnas nuevas).
+  `alter table blog_posts add column if not exists lang text not null default 'en'`,
+  `do $$ begin
+     if not exists (select 1 from pg_constraint
+                    where conname = 'blog_posts_lang_check'
+                      and conrelid = 'blog_posts'::regclass) then
+       alter table blog_posts add constraint blog_posts_lang_check check (lang in ('en','es'));
+     end if;
+   end $$`,
+  `alter table blog_posts add column if not exists group_id uuid`,
+  `update blog_posts set group_id = id where group_id is null`,
+  `alter table blog_posts alter column group_id set not null`,
+  `alter table blog_posts alter column group_id set default gen_random_uuid()`,
+  `alter table blog_posts add column if not exists translation_of uuid references blog_posts(id) on delete set null`,
+  `alter table blog_posts add column if not exists translated_auto boolean not null default false`,
+  `alter table blog_posts drop constraint if exists blog_posts_canonical_org_id_slug_key`,
+  `do $$ begin
+     if not exists (select 1 from pg_constraint
+                    where conname = 'blog_posts_canonical_org_id_lang_slug_key'
+                      and conrelid = 'blog_posts'::regclass) then
+       alter table blog_posts add constraint blog_posts_canonical_org_id_lang_slug_key
+         unique (canonical_org_id, lang, slug);
+     end if;
+   end $$`,
   `create index if not exists blog_posts_org_status_published_idx
      on blog_posts (canonical_org_id, status, published_at desc)`,
+  `create index if not exists blog_posts_org_lang_status_published_idx
+     on blog_posts (canonical_org_id, lang, status, published_at desc)`,
 ];
 
 let ready: Promise<void> | null = null;
@@ -89,9 +139,10 @@ const cleanText = (value: string | null | undefined, max = 4000): string | null 
   return text ? text.slice(0, max) : null;
 };
 
-/** Lista pública: sólo publicados, lo más reciente primero. */
+/** Lista pública: sólo publicados de ese idioma, lo más reciente primero. */
 export async function listPublishedPosts(
   orgId: string,
+  lang: BlogPostLang = BLOG_DEFAULT_LANG,
   limit = 100,
 ): Promise<BlogPostSummary[]> {
   await ensureBlogSchema();
@@ -101,9 +152,11 @@ export async function listPublishedPosts(
            title,
            summary,
            published_at::text as published_at,
-           author
+           author,
+           lang
     from blog_posts
     where canonical_org_id = ${orgId}
+      and lang = ${lang}
       and status = 'published'
     order by published_at desc nulls last, created_at desc, slug asc
     limit ${limit}
@@ -114,17 +167,20 @@ export async function listPublishedPosts(
 export async function getPublishedPost(
   orgId: string,
   slug: string,
+  lang: BlogPostLang = BLOG_DEFAULT_LANG,
 ): Promise<BlogPostRow | null> {
   await ensureBlogSchema();
   const db = sql();
   const rows = await db<BlogPostRow[]>`
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
+           lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
            created_by,
            created_at::text as created_at,
            updated_at::text as updated_at
     from blog_posts
     where canonical_org_id = ${orgId}
+      and lang = ${lang}
       and slug = ${slug}
       and status = 'published'
     limit 1
@@ -132,12 +188,13 @@ export async function getPublishedPost(
   return rows[0] ?? null;
 }
 
-/** Lista del admin: todos los estados, publicados primero. */
+/** Lista del admin: todos los estados e idiomas, publicados primero. */
 export async function listAdminPosts(orgId: string, limit = 200): Promise<BlogPostRow[]> {
   await ensureBlogSchema();
   const db = sql();
   return db<BlogPostRow[]>`
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
+           lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
            created_by,
            created_at::text as created_at,
@@ -152,12 +209,56 @@ export async function listAdminPosts(orgId: string, limit = 200): Promise<BlogPo
   `;
 }
 
+/** Un post del admin por id (cualquier estado/idioma), acotado a la org. */
+export async function getAdminPost(orgId: string, id: string): Promise<BlogPostRow | null> {
+  await ensureBlogSchema();
+  const db = sql();
+  const rows = await db<BlogPostRow[]>`
+    select id, canonical_org_id, slug, title, summary, body_md, author, status,
+           lang, group_id, translation_of, translated_auto,
+           published_at::text as published_at,
+           created_by,
+           created_at::text as created_at,
+           updated_at::text as updated_at
+    from blog_posts
+    where canonical_org_id = ${orgId}
+      and id = ${id}::uuid
+    limit 1
+  `;
+  return rows[0] ?? null;
+}
+
+/** Pieza hermana (mismo group_id) en otro idioma, en cualquier estado. */
+export async function findTranslationPost(
+  orgId: string,
+  groupId: string,
+  lang: BlogPostLang,
+): Promise<BlogPostRow | null> {
+  await ensureBlogSchema();
+  const db = sql();
+  const rows = await db<BlogPostRow[]>`
+    select id, canonical_org_id, slug, title, summary, body_md, author, status,
+           lang, group_id, translation_of, translated_auto,
+           published_at::text as published_at,
+           created_by,
+           created_at::text as created_at,
+           updated_at::text as updated_at
+    from blog_posts
+    where canonical_org_id = ${orgId}
+      and group_id = ${groupId}::uuid
+      and lang = ${lang}
+    limit 1
+  `;
+  return rows[0] ?? null;
+}
+
 export type BlogPostInput = {
   slug: string;
   title: string;
   summary?: string | null;
   body_md: string;
   author: string;
+  lang?: BlogPostLang;
 };
 
 export type BlogMutationResult =
@@ -170,7 +271,7 @@ const isUniqueViolation = (error: unknown): boolean => {
   return code === '23505';
 };
 
-/** Crea un post. El slug es único por organización: un duplicado se dice, no se pisa. */
+/** Crea un post. El slug es único por organización e idioma: un duplicado se dice, no se pisa. */
 export async function createPost(
   orgId: string,
   input: BlogPostInput & { status: BlogPostStatus },
@@ -179,21 +280,25 @@ export async function createPost(
   await ensureBlogSchema();
   const db = sql();
   const summary = cleanText(input.summary, 2000);
+  const lang = isBlogLanguage(input.lang) ? input.lang : BLOG_DEFAULT_LANG;
   const publishedAt = input.status === 'published' ? new Date() : null;
 
+  // id y group_id compartidos: una pieza original es su propio grupo.
   const rows = await db<{ id: string }[]>`
+    with new_id as (select gen_random_uuid() as id)
     insert into blog_posts
-      (canonical_org_id, slug, title, summary, body_md, author, status, published_at, created_by)
-    values
-      (${orgId}, ${input.slug}, ${input.title}, ${summary}, ${input.body_md},
-       ${input.author}, ${input.status}, ${publishedAt}, ${cleanText(createdBy, 200)})
-    on conflict (canonical_org_id, slug) do nothing
+      (id, group_id, canonical_org_id, slug, lang, title, summary, body_md, author, status, published_at, created_by)
+    select new_id.id, new_id.id, ${orgId}, ${input.slug}, ${lang}, ${input.title}, ${summary},
+           ${input.body_md}, ${input.author}, ${input.status}, ${publishedAt},
+           ${cleanText(createdBy, 200)}
+    from new_id
+    on conflict (canonical_org_id, lang, slug) do nothing
     returning id
   `;
 
   const row = rows[0];
   if (!row) {
-    return { ok: false, error: `Ya existe un post con el slug "${input.slug}".` };
+    return { ok: false, error: `Ya existe un post con el slug "${input.slug}" en ${lang.toUpperCase()}.` };
   }
   return { ok: true, id: row.id };
 }
@@ -207,11 +312,13 @@ export async function updatePost(
   await ensureBlogSchema();
   const db = sql();
   const summary = cleanText(input.summary, 2000);
+  const lang = isBlogLanguage(input.lang) ? input.lang : BLOG_DEFAULT_LANG;
 
   try {
     const rows = await db<{ id: string }[]>`
       update blog_posts
          set slug = ${input.slug},
+             lang = ${lang},
              title = ${input.title},
              summary = ${summary},
              body_md = ${input.body_md},
@@ -226,10 +333,87 @@ export async function updatePost(
     return { ok: true, id: row.id };
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return { ok: false, error: `Ya existe un post con el slug "${input.slug}".` };
+      return { ok: false, error: `Ya existe un post con el slug "${input.slug}" en ${lang.toUpperCase()}.` };
     }
     throw error;
   }
+}
+
+export type BlogTranslationInput = {
+  groupId: string;
+  slug: string;
+  lang: BlogPostLang;
+  title: string;
+  summary: string | null;
+  body_md: string;
+  author: string;
+  translationOf: string;
+  /** Si ya existe una fila en ese idioma/grupo, su id; se actualiza como borrador. */
+  overwriteId?: string;
+  createdBy: string | null;
+};
+
+/**
+ * Guarda una traducción automática. Nace SIEMPRE como borrador y con
+ * `translated_auto = true`; el admin la revisa y la publica con el flujo normal.
+ * En sobrescritura vuelve a `draft` para forzar revisión humana: nunca se
+ * publica sola una traducción nueva.
+ */
+export async function saveTranslationPost(
+  orgId: string,
+  input: BlogTranslationInput,
+): Promise<BlogMutationResult> {
+  await ensureBlogSchema();
+  const db = sql();
+  const summary = cleanText(input.summary, 2000);
+
+  if (input.overwriteId) {
+    try {
+      const rows = await db<{ id: string }[]>`
+        update blog_posts
+           set slug = ${input.slug},
+               title = ${input.title},
+               summary = ${summary},
+               body_md = ${input.body_md},
+               author = ${input.author},
+               status = 'draft',
+               translation_of = ${input.translationOf}::uuid,
+               translated_auto = true,
+               updated_at = now()
+         where id = ${input.overwriteId}::uuid
+           and canonical_org_id = ${orgId}
+           and group_id = ${input.groupId}::uuid
+           and lang = ${input.lang}
+        returning id
+      `;
+      const row = rows[0];
+      if (!row) return { ok: false, error: 'La traducción existente no está en esta organización.' };
+      return { ok: true, id: row.id };
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        return { ok: false, error: `Ya existe un post con el slug "${input.slug}" en ${input.lang.toUpperCase()}.` };
+      }
+      throw error;
+    }
+  }
+
+  const rows = await db<{ id: string }[]>`
+    insert into blog_posts
+      (canonical_org_id, slug, lang, group_id, translation_of, translated_auto,
+       title, summary, body_md, author, status, published_at, created_by)
+    values
+      (${orgId}, ${input.slug}, ${input.lang}, ${input.groupId}::uuid,
+       ${input.translationOf}::uuid, true,
+       ${input.title}, ${summary}, ${input.body_md}, ${input.author},
+       'draft', null, ${cleanText(input.createdBy, 200)})
+    on conflict (canonical_org_id, lang, slug) do nothing
+    returning id
+  `;
+  const row = rows[0];
+  if (!row) {
+    return { ok: false, error: `Ya existe un post con el slug "${input.slug}" en ${input.lang.toUpperCase()}.` };
+  }
+  return { ok: true, id: row.id };
 }
 
 /** Publica o despublica. Publicar fija `published_at` la primera vez y lo conserva. */
