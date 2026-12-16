@@ -173,10 +173,10 @@ promete algo. D4 tiene que existir ese día.
 
 | Entregable | Estado |
 |---|---|
-| D1 | no existe |
+| D1 | **hecho** · 3 páginas A4 · `03-entregables/D1-las-dos-hojas/` |
 | D2 | no existe |
 | D3 | no existe |
-| D4 | no existe |
+| D4 | **hecho** · 2 páginas A4 · `03-entregables/D4-los-cuatro-niveles/` |
 | D5 | activos existen, pieza no |
 | D6 | no existe |
 | D7 | no existe |
