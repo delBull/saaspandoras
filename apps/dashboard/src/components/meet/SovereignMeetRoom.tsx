@@ -2,7 +2,7 @@
 
 import { JitsiMeeting } from "@jitsi/react-sdk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronUp, ChevronDown, Loader2, MonitorPlay, PhoneOff, X, BookOpen, NotebookPen, Save, Link2, Check, ClipboardList, PanelLeftClose, PanelLeftOpen, MicOff, Mic } from "lucide-react";
+import { AlertTriangle, ChevronUp, ChevronDown, Loader2, MonitorPlay, PhoneOff, X, BookOpen, NotebookPen, Save, Link2, Check, ClipboardList, PanelLeftClose, PanelLeftOpen, Mic } from "lucide-react";
 import { findPresentation } from "@/lib/nexus/presentations-catalog";
 import { MeetClosedScreen } from "./MeetClosedScreen";
 import { shortMeetingPath, shareOrCopyMeeting } from "@/lib/meet/meeting-links";
@@ -39,6 +39,7 @@ const DESKTOP_TOOLBAR: string[] = [
     'videoquality',
     'closedcaptions',
     'reactions',
+    'participants-pane',
     'mute-everyone',
     'security',
 ];
@@ -51,6 +52,7 @@ const MOBILE_TOOLBAR: string[] = [
     'chat',
     'raisehand',
     'tileview',
+    'participants-pane',
 ];
 
 // Host-only extras (added on top of desktop set)
@@ -148,9 +150,12 @@ export function SovereignMeetRoom({
     const applyIframePermissions = useCallback(() => {
         const frame = containerRef.current?.querySelector("iframe");
         if (!frame) return false;
-        // Forma "bare": cada feature se concede al origen del propio iframe (8x8.vc).
-        // Es la sintaxis que entienden Chromium, Firefox y Safari; `*` no es universal.
-        frame.allow = "camera; microphone; display-capture; fullscreen; autoplay; clipboard-write";
+        // Conserva lo que ya declaró el SDK (el external_api de Jitsi incluye
+        // speaker-selection, hid, etc.) y añade lo necesario para el host.
+        // Reescribir `allow` completo puede recortar permisos del iframe ya cargado.
+        const required = ["camera", "microphone", "display-capture", "fullscreen", "autoplay", "clipboard-write"];
+        const existing = (frame.getAttribute("allow") || "").split(";").map((v) => v.trim()).filter(Boolean);
+        frame.setAttribute("allow", Array.from(new Set([...existing, ...required])).join("; "));
         frame.allowFullscreen = true;
         return true;
     }, []);
@@ -552,21 +557,32 @@ export function SovereignMeetRoom({
             if (display.getAudioTracks().length === 0) {
                 display.getTracks().forEach((track) => track.stop());
                 setRecordingError(
-                    "No compartiste el audio. Elige la pestaña de la reunión y activa \u201cCompartir audio de la pestaña\u201d."
+                    "No compartiste el audio. Elige la pestaña de la reunión y deja activado \u201cCompartir audio de la pestaña\u201d."
                 );
                 return;
             }
-            display.getVideoTracks().forEach((track) => track.stop());
 
+            // No detener el video track: en Chrome la pista de audio de la pestaña
+            // está ligada a la sesión de captura y cerrarla aquí termina la grabación.
+            // Se mantiene viva (no se conecta al recorder) hasta stopRecording/cleanup.
             let mic: MediaStream | null = null;
             try {
-                mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const micPromise = navigator.mediaDevices.getUserMedia({ audio: true });
+                mic = await Promise.race([
+                    micPromise,
+                    new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+                ]);
+                if (!mic) {
+                    // Si el permiso se concede tarde, liberar el stream huérfano.
+                    void micPromise.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => undefined);
+                }
             } catch {
                 mic = null; // sin micrófono: se graba solo el audio de la pestaña
             }
 
             const AudioCtx = window.AudioContext;
             const ctx = new AudioCtx();
+            if (ctx.state === "suspended") await ctx.resume().catch(() => undefined);
             const destination = ctx.createMediaStreamDestination();
             [display, mic].forEach((stream) => {
                 if (!stream) return;
@@ -577,7 +593,9 @@ export function SovereignMeetRoom({
 
             const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
                 ? "audio/webm;codecs=opus"
-                : "audio/webm";
+                : MediaRecorder.isTypeSupported("audio/webm")
+                    ? "audio/webm"
+                    : "audio/mp4";
             const recorder = new MediaRecorder(destination.stream, {
                 mimeType,
                 audioBitsPerSecond: 24000,
@@ -585,6 +603,11 @@ export function SovereignMeetRoom({
             recordChunksRef.current = [];
             recorder.ondataavailable = (event) => {
                 if (event.data.size > 0) recordChunksRef.current.push(event.data);
+            };
+            recorder.onerror = (event) => {
+                console.error("[Sovereign Meet] MediaRecorder error", event);
+                setRecordingError("La grabación se interrumpió por un error del navegador. Intenta de nuevo.");
+                cleanupRecording();
             };
             recorder.onstop = () => {
                 const blob = new Blob(recordChunksRef.current, { type: mimeType });
@@ -604,12 +627,15 @@ export function SovereignMeetRoom({
                     if (previous) URL.revokeObjectURL(previous);
                     return URL.createObjectURL(blob);
                 });
-                const file = new File([blob], `reunion-${meetingId}.webm`, { type: mimeType });
+                const extension = mimeType.includes("mp4") ? "m4a" : "webm";
+                const file = new File([blob], `reunion-${meetingId}.${extension}`, { type: mimeType });
                 void processRecording(file);
             };
-            display.getAudioTracks()[0]?.addEventListener("ended", () => {
+            const stopIfActive = () => {
                 if (recorder.state !== "inactive") recorder.stop();
-            });
+            };
+            display.getAudioTracks()[0]?.addEventListener("ended", stopIfActive);
+            display.getVideoTracks()[0]?.addEventListener("ended", stopIfActive);
 
             recordStreamsRef.current = mic ? [display, mic] : [display];
             recordAudioCtxRef.current = ctx;
@@ -619,9 +645,15 @@ export function SovereignMeetRoom({
             setRecordSeconds(0);
             recordTimerRef.current = setInterval(() => setRecordSeconds((value) => value + 1), 1000);
         } catch (error) {
-            const name = (error as { name?: string } | null)?.name;
+            const err = error as { name?: string; message?: string } | null;
+            console.error("[Sovereign Meet] startRecording failed", err?.name, err?.message);
+            const name = err?.name;
             setRecordingError(
-                name === "NotAllowedError" ? "Cancelaste el permiso de grabación." : "No se pudo iniciar la grabación."
+                name === "NotAllowedError"
+                    ? "Cancelaste o el navegador bloqueó la captura de pantalla. Permite compartir la pestaña con audio."
+                    : name === "NotFoundError"
+                        ? "No se encontró una pantalla o pestaña para compartir."
+                        : "No se pudo iniciar la grabación. Intenta de nuevo."
             );
         }
     }, [cleanupRecording, isHost, meetingId, processRecording]);
@@ -966,27 +998,6 @@ export function SovereignMeetRoom({
                                 <span className="hidden">{linkCopied ? "Copiada" : "Liga"}</span>
                             </button>
 
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const api = externalApiRef.current;
-                                    try {
-                                        api?.executeCommand?.("muteEveryone");
-                                    } catch {
-                                        try {
-                                            api?.executeCommand?.("mute-everyone");
-                                        } catch {
-                                            /* si el SDK no expone el comando, se usa el toolbar nativo */
-                                        }
-                                    }
-                                }}
-                                className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-2 text-[10px] font-mono uppercase tracking-wider text-amber-200 transition-colors hover:bg-amber-500/20 justify-center px-2"
-                                data-tip="Silenciar a todos. Para bloquear el auto-desmuteo, usa el diálogo nativo de Jitsi (Mute everyone → desmarcar 'Permitir que se desmuteen')."
-                            >
-                                <MicOff className="h-3.5 w-3.5 shrink-0" />
-                                <span className="hidden">Silenciar</span>
-                            </button>
-
                             <div className="mt-1 border-t border-white/10 pt-1.5">
                                 <button
                                     type="button"
@@ -1259,23 +1270,6 @@ export function SovereignMeetRoom({
                 </div>
             )}
 
-            {(recording || recordingError) && (
-                <div className="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2">
-                    <div
-                        className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest backdrop-blur ${
-                            recording
-                                ? "border-red-400/40 bg-red-500/20 text-red-100"
-                                : "border-amber-400/40 bg-amber-500/20 text-amber-100"
-                        }`}
-                    >
-                        {recording && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}
-                        {recording
-                            ? `Grabando ${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
-                            : recordingError}
-                    </div>
-                </div>
-            )}
-
             {showEndConfirm && !meetingEnded && (
                 <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
                     <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
@@ -1350,19 +1344,44 @@ export function SovereignMeetRoom({
             */}
             {isHost && !recording && !meetingEnded && !exitState && (
                 <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
-                    <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-lime-500/25 bg-zinc-950/85 px-3 py-2 shadow-xl backdrop-blur">
-                        <Mic className="h-4 w-4 shrink-0 text-lime-300" />
-                        <p className="min-w-0 flex-1 text-[11px] leading-snug text-zinc-300">
-                            Esta sesión no se está grabando. Graba el audio para que Hermes arme el resumen y las tareas.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => void startRecording()}
-                            className="shrink-0 rounded-lg border border-lime-500/40 bg-lime-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25"
-                        >
-                            Grabar ahora
-                        </button>
-                    </div>
+                    {recordingError ? (
+                        <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-zinc-950/90 px-3 py-2 shadow-xl backdrop-blur">
+                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
+                            <p className="min-w-0 flex-1 text-[11px] leading-snug text-amber-100">{recordingError}</p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setRecordingError(null);
+                                    void startRecording();
+                                }}
+                                className="shrink-0 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-amber-100 hover:bg-amber-500/25"
+                            >
+                                Reintentar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRecordingError(null)}
+                                className="shrink-0 text-zinc-400 hover:text-white"
+                                aria-label="Cerrar aviso de grabación"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-lime-500/25 bg-zinc-950/85 px-3 py-2 shadow-xl backdrop-blur">
+                            <Mic className="h-4 w-4 shrink-0 text-lime-300" />
+                            <p className="min-w-0 flex-1 text-[11px] leading-snug text-zinc-300">
+                                Esta sesión no se está grabando. Graba el audio para que Hermes arme el resumen y las tareas.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => void startRecording()}
+                                className="shrink-0 rounded-lg border border-lime-500/40 bg-lime-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25"
+                            >
+                                Grabar ahora
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -1424,7 +1443,12 @@ export function SovereignMeetRoom({
                         subject: deckTitle && deckTitle !== "Presentación" ? deckTitle : "Sovereign Meet",
                         startWithAudioMuted: false,
                         startWithVideoMuted: false,
-                        prejoinPageEnabled: true,
+                        startSilent: false,
+                        disableInitialGUM: false,
+                        // Entrar directo a la sala: la pantalla de prejoin de Jitsi
+                        // arrancaba los micrófonos silenciados y confundía el acceso.
+                        prejoinPageEnabled: false,
+                        prejoinConfig: { enabled: false },
                         disableDeepLinking: true,
 
                         // --- Performance: optimized for 1:1 booking calls ---
@@ -1472,6 +1496,18 @@ export function SovereignMeetRoom({
 
                         externalApi.on("videoConferenceJoined", () => {
                             console.log("[Sovereign Meet] Joined room.");
+                            // Entrar con micrófono activo si el navegador ya dio permiso.
+                            // Si el permiso está bloqueado, el toggle no hace nada dañino:
+                            // Jitsi mostrará su aviso nativo de micrófono.
+                            const api = externalApi as unknown as {
+                                isAudioMuted?: () => Promise<boolean>;
+                                executeCommand?: (command: string) => void;
+                            };
+                            window.setTimeout(() => {
+                                void api.isAudioMuted?.().then((muted) => {
+                                    if (muted) api.executeCommand?.("toggleAudio");
+                                }).catch(() => undefined);
+                            }, 700);
                         });
 
                         externalApi.on("readyToClose", () => {

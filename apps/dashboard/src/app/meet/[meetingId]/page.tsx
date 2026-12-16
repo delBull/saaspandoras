@@ -7,6 +7,8 @@ import { SovereignMeetClient } from "@/components/meet/SovereignMeetClient";
 import { getNexusAuth } from '@/lib/nexus/server-auth';
 import { resolveParticipantJoin } from "@/lib/meet/participant-join";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
     title: "Sovereign Meet | Pandora's",
     description: "Espacio soberano de colaboración.",
@@ -102,10 +104,13 @@ export default async function MeetPage({
         ? authCtx.email
         : participantIdentity || "guest@pandoras.finance";
 
+    // El `ref` de la URL caduca en 15 min, pero esta página lo re-firma en cada
+    // carga. El ref de sala debe durar toda la reunión (acciones de host, presencia
+    // y minuta lo usan); 6 h cubre de sobra el token de Jitsi de 4 h.
     const joinRef = jwt.sign(
         { meetingId, collaboratorId: String(collaboratorId), orgId, name, email },
         MEET_JOIN_SECRET,
-        { algorithm: "HS256", expiresIn: "15m" }
+        { algorithm: "HS256", expiresIn: "6h" }
     );
 
     return (

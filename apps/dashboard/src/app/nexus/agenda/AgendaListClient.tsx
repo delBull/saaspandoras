@@ -245,7 +245,10 @@ export function AgendaListClient({ agendaRows, collaboratorId, now, joinUrls, in
               )}
               {canJoin && (
                 <Link
-                  href={joinUrl || "#"}
+                  /* El host entra por /m/<code> → /meet/<id>, que re-firma la sala
+                     en cada carga. El joinUrl con ?ref= de 15 min queda solo para
+                     el botón de copiar enlace de anfitrión. */
+                  href={(isHost ? shortMeetingPath(row.meeting.id) : joinUrl) || "#"}
                   className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-mono uppercase tracking-widest transition-colors ${
                     isLive
                       ? "bg-lime-500 text-black hover:bg-lime-400 font-bold"
