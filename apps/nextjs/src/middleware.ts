@@ -19,6 +19,10 @@ const noNeedProcessRoute = [
   ".*\\.opengraph-image.png",
   "/__next_devtools__/client(.*)",
   "/en/__next_devtools__/client(.*)",
+  "/sitemap\\.xml",
+  "/robots\\.txt",
+  "/favicon\\.ico",
+  "/manifest\\.webmanifest",
 ];
 
 // /libros/* is protected via HMAC magic link (server-side token gate) — no locale redirect needed

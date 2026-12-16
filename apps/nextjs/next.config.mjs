@@ -12,6 +12,20 @@ const nextConfig = {
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/:lang(es|en|zh|ko|ja)/pricing",
+        destination: "https://dash.pandoras.finance/pricing",
+        permanent: true,
+      },
+      {
+        source: "/pricing",
+        destination: "https://dash.pandoras.finance/pricing",
+        permanent: true,
+      },
+    ];
+  },
   // Ensure we can bundle Node.js built-ins and ignore optional peer deps
   webpack: (config, { isServer }) => {
     config.resolve.alias = {
