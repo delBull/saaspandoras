@@ -38,6 +38,7 @@ export const SiteFooter: React.FC<{ dict: Dictionary, params: { lang: Locale }, 
                             <div className="grid grid-cols-3 gap-4">
                                 <Link href="/" className="font-mono text-white text-sm hover:text-gray-100 transition-colors hover:underline-offset-1 hover:underline z-50">{dict.marketing.main_nav_home}</Link>
                                 <Link href={`/${lang}/about`} className="font-mono text-white text-sm hover:text-gray-100 transition-colors hover:underline-offset-1 hover:underline z-50">{dict.marketing.main_nav_about}</Link>
+                                <a href="https://blog.pandoras.finance" className="font-mono text-white text-sm hover:text-gray-100 transition-colors hover:underline-offset-1 hover:underline z-50">Blog</a>
                                 <Link href={`/${lang}/activos`} className="font-mono uppercase bg-white text-black py-1 rounded-sm text-sm text-center hover:bg-gray-100 transition-colors z-50">{dict.marketing.main_nav_assets}</Link>
                             </div>
                             <h2 ref={ref} style={{ fontSize }} className="w-full text-center font-mono font-bold uppercase mb-4 whitespace-nowrap scale-y-150">{dict.footer.title}</h2>
