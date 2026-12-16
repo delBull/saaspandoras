@@ -302,8 +302,9 @@ Palabras clave: solo donde el entregable existe y la pieza lo pide. `S2.3` → `
 ## Calendario camino B · programado el 16 dic 2026
 
 Las doce piezas están en `content_publications` (org `pandoras`, `kind='reel'`,
-20:00 CDMX, video y portada en Blob). Quedan `approved=false` hasta aprobar el lote
-en `/admin/content`; el calendario A no se movió.
+20:00 CDMX, video y portada en Blob). Aprobadas el 16 dic por el fundador
+(`approved=true`, `approved_by='marco (aprobación 16 dic)'`); el calendario A no se
+movió.
 
 | Fecha (CDMX) | Serie | Título | Cierre / palabra clave |
 |---|---|---|---|
