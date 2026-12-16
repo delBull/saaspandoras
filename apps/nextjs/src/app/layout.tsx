@@ -72,6 +72,13 @@ export const metadata = {
     "bienes raices en rentado",
     "inversión inmobiliaria",
     "inversión en bienes raices",
+    "agentes de IA para empresas",
+    "automatización de atención",
+    "CRM con atribución",
+    "tokenización de activos reales",
+    "Pandora's Hermes",
+    "Pandora's Growth",
+    "Pandora's RWA",
   ],
   authors: [
     {

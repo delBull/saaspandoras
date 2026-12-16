@@ -208,23 +208,29 @@ function TopBar() {
       </div>
 
       <nav className="hidden md:flex items-center gap-8">
+        <Link
+          href="/es/hermes"
+          className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+        >
+          Hermes
+        </Link>
+        <Link
+          href="/es/growth"
+          className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+        >
+          Growth
+        </Link>
+        <Link
+          href="/es/rwa"
+          className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+        >
+          RWA
+        </Link>
         <a
           href="#projects"
           className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
         >
           Proyectos
-        </a>
-        <a
-          href="#process"
-          className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
-        >
-          Cómo funciona
-        </a>
-        <a
-          href="#why"
-          className="text-[11px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
-        >
-          Por qué Pandoras
         </a>
       </nav>
 
@@ -351,6 +357,24 @@ function Footer() {
           </span>
         </div>
         <div className="flex items-center gap-8">
+          <Link
+            href="/es/hermes"
+            className="text-[9px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+          >
+            Hermes
+          </Link>
+          <Link
+            href="/es/growth"
+            className="text-[9px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+          >
+            Growth
+          </Link>
+          <Link
+            href="/es/rwa"
+            className="text-[9px] text-zinc-500 hover:text-white transition-colors uppercase tracking-widest"
+          >
+            RWA
+          </Link>
           <a
             href="https://x.com/pandorasfinance"
             target="_blank"
@@ -383,9 +407,8 @@ function Footer() {
         <p className="text-[8px] text-zinc-700 leading-relaxed">
           AVISO LEGAL: La información contenida en este sitio es de carácter informativo y no
           constituye asesoramiento financiero, legal o de inversión. La participación en cualquier
-          protocolo conlleva riesgos. Pandoras Finance no garantiza rendimientos ni resultados
-          específicos. El acceso a ciertas funciones puede estar restringido en determinadas
-          jurisdicciones.
+          protocolo conlleva riesgos. Pandoras Finance no garantiza resultados específicos. El
+          acceso a ciertas funciones puede estar restringido en determinadas jurisdicciones.
         </p>
       </div>
     </footer>

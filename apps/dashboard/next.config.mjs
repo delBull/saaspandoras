@@ -155,6 +155,24 @@ const nextConfig = {
         destination: '/schedule/:slug/:path*',
         permanent: false,
       },
+      // ── Landings públicas antiguas → verticales canónicas en pandoras.finance ──
+      // Las rutas operativas (`/growth-os/organizations/...`, `/growth-os/hermes/checkout`,
+      // `/growth-os/hermes/sandbox`, etc.) no se tocan: sólo las portadas viejas.
+      {
+        source: '/growth-os',
+        destination: 'https://pandoras.finance/es/growth',
+        permanent: false,
+      },
+      {
+        source: '/growth-os/hermes',
+        destination: 'https://pandoras.finance/es/hermes',
+        permanent: false,
+      },
+      {
+        source: '/revenue-closer',
+        destination: 'https://pandoras.finance/es/hermes',
+        permanent: false,
+      },
     ];
   },
   async headers() {

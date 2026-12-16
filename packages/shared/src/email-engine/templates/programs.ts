@@ -9,6 +9,7 @@
 
 import { SECUENCIA_BASE, type ProgramaEmail } from './narai/program';
 import { SECUENCIA_SAAS } from './pandoras/program';
+import { SECUENCIA_RWA } from './pandoras/rwa-program';
 
 export interface ProgramaEmailSecuencia {
   /** Id canónico: es también la columna `sequence` de `email_sends`. */
@@ -29,7 +30,53 @@ export const PROGRAMAS_EMAIL: Record<string, ProgramaEmailSecuencia> = {
     label: 'Pandoras Growth OS · comprador de plataforma',
     steps: SECUENCIA_SAAS,
   },
+  pandoras_rwa: {
+    id: 'pandoras_rwa',
+    label: "Pandora's RWA · diagnóstico de activo",
+    steps: SECUENCIA_RWA,
+  },
 };
+
+export type EmailProgramSourceKind = 'source' | 'tenant' | 'default' | 'missing';
+
+export interface SourceProgramSelection {
+  selection: EmailProgramSelection;
+  matchedBy: EmailProgramSourceKind;
+  matchedSource: string | null;
+}
+
+/**
+ * Elige programa para una fuente concreta (`email_consents.source`).
+ *
+ * Si el tenant declaró `tenantRuntimeConfig.emailProgramBySource[source]`, ese
+ * programa manda para los consentimientos de esa fuente. Si la fuente no tiene
+ * mapeo, se usa la selección por organización. Un programa mapeado que no existe
+ * no cae al de la organización: se reporta como faltante (fail-closed).
+ */
+export function selectEmailProgramForSource(input: {
+  selection: EmailProgramSelection;
+  bySource?: Record<string, string> | null;
+  source?: string | null;
+}): SourceProgramSelection {
+  const source = typeof input.source === 'string' ? input.source.trim() : '';
+  const mapped = source && input.bySource ? input.bySource[source] : undefined;
+  if (source && typeof mapped === 'string' && mapped.trim()) {
+    const selection = selectEmailProgram(mapped.trim());
+    return {
+      selection,
+      matchedBy: selection.program ? 'source' : 'missing',
+      matchedSource: source,
+    };
+  }
+  if (!input.selection.program) {
+    return { selection: input.selection, matchedBy: 'missing', matchedSource: source || null };
+  }
+  return {
+    selection: input.selection,
+    matchedBy: input.selection.source,
+    matchedSource: source || null,
+  };
+}
 
 export const PROGRAMA_EMAIL_DEFAULT = 'narai_base';
 

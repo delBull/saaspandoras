@@ -38,6 +38,29 @@ export interface TenantPipeline {
   stages: Array<{ id: LeadStage; label: string; count: number; totalValue: number }>;
 }
 
+/**
+ * Contexto inicial del lead cuando viene de una landing vertical.
+ *
+ * Sólo usa campos reales que el formulario mandó en `metadata`: si no hay
+ * ninguno, devuelve cadena vacía en lugar de inventar texto.
+ */
+function buildLeadNotes(meta: Record<string, unknown>): string {
+  const lines: string[] = [];
+  const label = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+
+  const company = label(meta.company);
+  const role = label(meta.role);
+  const interest = label(meta.interest);
+  const message = label(meta.message);
+
+  if (company) lines.push(`Empresa: ${company}`);
+  if (role) lines.push(`Rol: ${role}`);
+  if (interest) lines.push(`Interés: ${interest}`);
+  if (message) lines.push(message);
+  return lines.join("\n");
+}
+
 export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> {
   const cleanSlug = String(slug || '').replace(/^org_/, '').trim();
 
@@ -79,29 +102,48 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
     : [];
   const ownerById = new Map(owners.map((o) => [o.id, o.name || o.email]));
 
-  const leads: TenantLeadDTO[] = rows.map((l) => ({
-    id: String(l.id),
-    name: l.name || l.email || `Lead ${String(l.id).slice(0, 6)}`,
-    email: l.email || undefined,
-    phone: l.phoneNumber || undefined,
-    stage: STAGE_FROM_DB[String(l.crmStage)] ?? 'DISCOVERY',
-    source: l.source || 'sin origen',
-    score: Number(l.score ?? 0),
-    tags: l.quality ? [String(l.quality)] : [],
-    estimatedValue: l.conversionValue != null ? Number(l.conversionValue) : undefined,
-    lastInteractionAt: l.lastEngagementAt ? l.lastEngagementAt.toISOString() : undefined,
-    createdAt: l.createdAt.toISOString(),
-    consent: Boolean(l.consent),
-    quality: l.quality ? String(l.quality) : undefined,
-    lastAction: l.lastAction ?? null,
-    nextStep: l.nextStep ?? null,
-    nextStepDueAt: l.nextStepDueAt ? l.nextStepDueAt.toISOString() : null,
-    ownerCollaboratorId: l.ownerCollaboratorId ?? null,
-    ownerName: l.ownerCollaboratorId ? ownerById.get(l.ownerCollaboratorId) ?? null : null,
-    notes: (l.metadata as Record<string, unknown> | null)?.notes
-      ? String((l.metadata as Record<string, unknown>).notes)
-      : null,
-  }));
+  const leads: TenantLeadDTO[] = rows.map((l) => {
+    const meta = (l.metadata as Record<string, unknown> | null) ?? {};
+    const metaTags = Array.isArray(meta.tags)
+      ? meta.tags.filter((tag): tag is string => typeof tag === "string" && tag.trim().length > 0)
+      : [];
+    const vertical = typeof meta.vertical === "string" && meta.vertical.trim()
+      ? meta.vertical.trim().toUpperCase()
+      : null;
+    const tags = Array.from(
+      new Set([
+        ...(l.quality ? [String(l.quality)] : []),
+        ...metaTags,
+        ...(vertical ? [`B2B_${vertical}`, `VERTICAL_${vertical}`] : []),
+      ]),
+    );
+
+    const notes = typeof meta.notes === "string" && meta.notes.trim()
+      ? meta.notes
+      : buildLeadNotes(meta);
+
+    return {
+      id: String(l.id),
+      name: l.name || l.email || `Lead ${String(l.id).slice(0, 6)}`,
+      email: l.email || undefined,
+      phone: l.phoneNumber || undefined,
+      stage: STAGE_FROM_DB[String(l.crmStage)] ?? 'DISCOVERY',
+      source: l.source || 'sin origen',
+      score: Number(l.score ?? 0),
+      tags,
+      estimatedValue: l.conversionValue != null ? Number(l.conversionValue) : undefined,
+      lastInteractionAt: l.lastEngagementAt ? l.lastEngagementAt.toISOString() : undefined,
+      createdAt: l.createdAt.toISOString(),
+      consent: Boolean(l.consent),
+      quality: l.quality ? String(l.quality) : undefined,
+      lastAction: l.lastAction ?? null,
+      nextStep: l.nextStep ?? null,
+      nextStepDueAt: l.nextStepDueAt ? l.nextStepDueAt.toISOString() : null,
+      ownerCollaboratorId: l.ownerCollaboratorId ?? null,
+      ownerName: l.ownerCollaboratorId ? ownerById.get(l.ownerCollaboratorId) ?? null : null,
+      notes: notes || null,
+    };
+  });
 
   const stages = (Object.keys(STAGE_LABEL) as LeadStage[]).map((id) => {
     const matching = leads.filter((lead) => lead.stage === id);

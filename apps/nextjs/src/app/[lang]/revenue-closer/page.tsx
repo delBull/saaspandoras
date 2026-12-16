@@ -1,21 +1,17 @@
-import { RevenueCloserLanding } from "~/components/marketing/revenue-closer/RevenueCloserLanding";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata = {
-  title: "Hermes Revenue Closer | Tu Equipo Comercial Inmobiliario 24/7",
-  description: "Convierte WhatsApp, tu sitio web y tus campañas en una máquina de ventas inmobiliarias que responde, califica, da seguimiento, resuelve objeciones y agenda compradores listos.",
-  openGraph: {
-    title: "Hermes Revenue Closer | Tu Equipo Comercial Inmobiliario 24/7",
-    description: "Capa de conversión cognitiva para desarrolladores, agencias y brokers inmobiliarios.",
-  }
-};
-
-export default async function RevenueCloserPage(props: {
-  params: Promise<{
-    lang: string;
-  }>;
+/**
+ * La landing vieja de "Revenue Closer" quedó absorbida por la vertical de
+ * Hermes en `/[lang]/hermes`. Se redirige de forma permanente para no dejar
+ * dos discursos comerciales con precios y promesas distintas.
+ */
+export default async function RevenueCloserRedirectPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
 }) {
-  const params = await props.params;
-  const { lang } = params;
-
-  return <RevenueCloserLanding lang={lang} />;
+  const { lang } = await params;
+  const supported = ["es", "en", "zh", "ko", "ja"];
+  const locale = supported.includes(lang) ? lang : "es";
+  permanentRedirect(`/${locale}/hermes`);
 }

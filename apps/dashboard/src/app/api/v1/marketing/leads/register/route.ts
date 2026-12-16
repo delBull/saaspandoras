@@ -139,10 +139,15 @@ export async function POST(req: NextRequest) {
     let origin = body.origin || requestOrigin;
     let intent = (body.intent || body.metadata?.intent || 'explore').toLowerCase();
     
-    // High-Intent Detection (Narai specific keywords)
+    // High-Intent Detection (Narai specific keywords).
+    // Los leads de las landings verticales declaran su vertical en
+    // `metadata.vertical`; para ellos el intent explícito manda y el texto del
+    // mensaje no lo sobreescribe (p. ej. un dueño que escribe «departamento» no
+    // es un inversionista VIP).
     const highIntentKeywords = ['full_unit', 'full unit', 'departamento', 'unidad', 'inversionista', 'investor', 'full unit narai'];
+    const hasDeclaredVertical = typeof body.metadata?.vertical === 'string' && body.metadata.vertical.trim().length > 0;
     const bodyString = JSON.stringify(body).toLowerCase();
-    const isHighIntent = highIntentKeywords.some(k => bodyString.includes(k));
+    const isHighIntent = !hasDeclaredVertical && highIntentKeywords.some(k => bodyString.includes(k));
     
     if (isHighIntent) {
       intent = 'invest';

@@ -11,6 +11,7 @@ import {
   resolveStepPlaceholders,
   type EmailSendRow,
 } from "../sequence-runner";
+import { applyHumanizer } from "../../content/humanizer-gate";
 
 /**
  * Marcadores del programa de email.
@@ -317,4 +318,57 @@ describe("filas de email_sends", () => {
     // Y no es candidato a envío: `nextDueStep` sólo mira el programa.
     expect(SECUENCIA_BASE.map((step) => step.id)).not.toContain("narai_05_quien_opera");
   });
+});
+
+/**
+ * Programas de Pandora's (`pandoras_saas` para Hermes/Growth y `pandoras_rwa`
+ * para RWA). La configuración simula `projects.extra_config.community` del
+ * tenant `pandoras`; si falta una URL el runner bloquea el paso, por eso todos
+ * los pasos deben resolverse con esa configuración declarada.
+ */
+describe("programas de Pandora's", () => {
+  const PANDORAS_COMMUNITY = {
+    panelUrl: "https://dash.pandoras.finance",
+    arquitecturaUrl: "https://pandoras.finance/es/hermes#cto",
+    auditoriaUrl: "https://pandoras.finance/es/rwa#como-opera",
+    embudoUrl: "https://pandoras.finance/es/growth#como-opera",
+    agendaUrl: "https://dash.pandoras.finance/schedule/pandoras?type=strategy",
+    rwaUrl: "https://pandoras.finance/es/rwa",
+    rwaEstructuraUrl: "https://pandoras.finance/es/rwa#capabilities",
+    rwaAuditoriaUrl: "https://pandoras.finance/es/rwa#como-opera",
+  };
+  const values = buildEmailVariables(PANDORAS_COMMUNITY).values;
+
+  for (const programId of ["pandoras_saas", "pandoras_rwa"] as const) {
+    it(`${programId}: todos los pasos resuelven marcadores y pasan el humanizador`, () => {
+      const program = PROGRAMAS_EMAIL[programId]!;
+      expect(program.steps.length).toBe(5);
+      for (const step of program.steps) {
+        const resolution = resolveStepPlaceholders(step, values);
+        expect(resolution.ok, `paso ${step.id} sin resolver`).toBe(true);
+        if (!resolution.ok) continue;
+
+        const html = renderEmailHtml({
+          org: "pandoras",
+          fromName: "Pandora's",
+          step: resolution.step,
+          unsubscribe: "https://dash.pandoras.finance/api/email/unsubscribe?c=x&t=y",
+          community: null,
+        });
+        expect(html, `paso ${step.id} deja marcadores`).not.toContain("{{");
+
+        // El humanizador bloquea términos prohibidos; no debe lanzar.
+        expect(() =>
+          applyHumanizer(resolution.step.subject, { org: "pandoras", surface: "email_sequence", minScore: 60 }),
+        ).not.toThrow();
+        expect(() =>
+          applyHumanizer(resolution.step.body.join("\n\n"), {
+            org: "pandoras",
+            surface: "email_sequence",
+            minScore: 60,
+          }),
+        ).not.toThrow();
+      }
+    });
+  }
 });

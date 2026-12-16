@@ -134,6 +134,15 @@ export async function executeGrowthActions(
                 }
 
                 case 'SEND_WELCOME_B2B_D1': {
+                    // Los leads de landings verticales traen su propio programa de
+                    // secuencia (`pandoras_saas` / `pandoras_rwa`, elegido por
+                    // `source` en el runner). No se les manda además el correo B2B
+                    // genérico para no duplicar ni mezclar discursos.
+                    const declaredVertical = lead.metadata?.vertical;
+                    if (typeof declaredVertical === 'string' && declaredVertical.trim()) {
+                        success = true;
+                        break;
+                    }
                     if (lead.email) {
                         const res = await sendB2BWelcomeEmail({
                             to: lead.email as string,

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import postgres from "postgres";
 import {
   selectEmailProgram,
+  selectEmailProgramForSource,
   sendEmail,
   type ProgramaEmail,
   type ProgramaEmailSecuencia,
@@ -61,8 +62,10 @@ import { safeDiscordInvite } from "@/lib/community/discord";
 
 export interface SequenceSummary {
   org: string;
-  /** Programa aplicado; `null` si no se pudo resolver. */
+  /** Programa por defecto de la organización; `null` si no se pudo resolver. */
   program: string | null;
+  /** Programas efectivamente usados en la corrida (por defecto o por fuente). */
+  programs: string[];
   checked: number;
   sent: number;
   skipped: number;
@@ -468,18 +471,30 @@ export function partitionProgramSteps(
 export async function resolveOrgEmailProgram(org: string): Promise<{
   selection: ReturnType<typeof selectEmailProgram>;
   configured: string | null;
+  /** Mapa `source → programa` declarado por el tenant (`emailProgramBySource`). */
+  bySource: Record<string, string>;
   error: string | null;
 }> {
   const db = sql();
   try {
-    const rows = await db<Array<{ program: string | null }>>`
-      select tenant_runtime_config->>'emailProgram' as program
+    const rows = await db<Array<{ program: string | null; bySource: unknown }>>`
+      select tenant_runtime_config->>'emailProgram' as program,
+             tenant_runtime_config->'emailProgramBySource' as "bySource"
       from projects
       where slug = ${org}
       limit 1
     `;
     const configured = rows[0]?.program ? String(rows[0].program).trim() : null;
-    return { selection: selectEmailProgram(configured), configured, error: null };
+    const bySource: Record<string, string> = {};
+    const rawBySource = rows[0]?.bySource;
+    if (rawBySource && typeof rawBySource === "object" && !Array.isArray(rawBySource)) {
+      for (const [key, value] of Object.entries(rawBySource as Record<string, unknown>)) {
+        if (typeof key === "string" && key.trim() && typeof value === "string" && value.trim()) {
+          bySource[key.trim()] = value.trim();
+        }
+      }
+    }
+    return { selection: selectEmailProgram(configured), configured, bySource, error: null };
   } catch (error) {
     const message = error instanceof Error ? error.message : "error";
     return {
@@ -489,6 +504,7 @@ export async function resolveOrgEmailProgram(org: string): Promise<{
         reason: `no se pudo leer projects.tenantRuntimeConfig.emailProgram: ${message}`,
       },
       configured: null,
+      bySource: {},
       error: `NOT_CONFIGURED: ${message}`,
     };
   }
@@ -527,6 +543,7 @@ export async function runEmailSequence(input: {
   const summary: SequenceSummary = {
     org,
     program: null,
+    programs: [],
     checked: 0,
     sent: 0,
     skipped: 0,
@@ -564,8 +581,8 @@ export async function runEmailSequence(input: {
 
   const db = sql();
 
-  const consents = await db<Array<{ id: string; email: string; granted_at: string }>>`
-    select id, email, granted_at
+  const consents = await db<Array<{ id: string; email: string; granted_at: string; source: string | null }>>`
+    select id, email, granted_at, source
     from email_consents
     where canonical_org_id = ${org} and revoked_at is null
     order by granted_at
@@ -586,12 +603,32 @@ export async function runEmailSequence(input: {
     return summary;
   }
   const values = templateVariables.variables.values;
+  const programsUsed = new Set<string>();
 
   for (const consent of consents) {
     summary.checked++;
     /** Fila reclamada de este consentimiento: si algo truena, no queda en SENDING. */
     let claimedId: string | null = null;
     try {
+      // El programa puede variar por fuente (`landing_rwa` → `pandoras_rwa`).
+      // Si la fuente apunta a un programa inexistente no se cae al de la
+      // organización: se reporta y ese consentimiento no se toca.
+      const programPick = selectEmailProgramForSource({
+        selection: resolved.selection,
+        bySource: resolved.bySource,
+        source: consent.source,
+      });
+      if (!programPick.selection.program) {
+        const error = `NOT_CONFIGURED: ${programPick.selection.reason}${
+          programPick.matchedSource ? ` (source ${programPick.matchedSource})` : ""
+        }`.slice(0, 300);
+        if (!summary.errors.includes(error)) summary.errors.push(error);
+        summary.skipped++;
+        continue;
+      }
+      const consentProgram: ProgramaEmailSecuencia = programPick.selection.program;
+      programsUsed.add(consentProgram.id);
+
       const rows = await db<EmailSendRow[]>`
         select step, status, error, sent_at, scheduled_at
         from email_sends
@@ -602,7 +639,7 @@ export async function runEmailSequence(input: {
        * Un paso retirado del programa no se envía ni cuenta como fallo: sólo se
        * reporta, para que el operador sepa que sus filas siguen en la tabla.
        */
-      const partition = partitionProgramSteps(rows, program.steps);
+      const partition = partitionProgramSteps(rows, consentProgram.steps);
       for (const stepId of partition.retired) {
         if (!summary.retired.includes(stepId)) summary.retired.push(stepId);
       }
@@ -621,7 +658,7 @@ export async function runEmailSequence(input: {
       }
 
       const daysSince = Math.floor((Date.now() - new Date(consent.granted_at).getTime()) / DAY_MS);
-      const step = nextDueStep(daysSince, blocked, program.steps);
+      const step = nextDueStep(daysSince, blocked, consentProgram.steps);
       if (!step) {
         summary.skipped++;
         continue;
@@ -686,7 +723,7 @@ export async function runEmailSequence(input: {
        */
       const claimed = await db<Array<{ id: string }>>`
         insert into email_sends (consent_id, sequence, step, template_id, scheduled_at, status)
-        values (${consent.id}::uuid, ${program.id}, ${step.id}, ${step.id}, now(), 'SENDING')
+        values (${consent.id}::uuid, ${consentProgram.id}, ${step.id}, ${step.id}, now(), 'SENDING')
         on conflict (consent_id, sequence, step) do update
            set status = 'SENDING', scheduled_at = now(), error = null
          where email_sends.status = 'FAILED'
@@ -743,7 +780,7 @@ export async function runEmailSequence(input: {
         verdict: gated.humanizer.verdict,
         minScore: gated.humanizer.minScore,
         email: consent.email,
-        reference: `${program.id}:${step.id}:${sendRowId}`,
+        reference: `${consentProgram.id}:${step.id}:${sendRowId}`,
       });
       if (!humanizerLog.ok) {
         summary.errors.push(`humanizer: ${humanizerLog.error}`);
@@ -768,7 +805,7 @@ export async function runEmailSequence(input: {
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
         tags: [
-          { name: "sequence", value: program.id },
+          { name: "sequence", value: consentProgram.id },
           { name: "humanizer", value: `${gated.humanizer.verdict.toLowerCase()}:${Math.round(gated.humanizer.score)}` },
         ],
       });
@@ -813,5 +850,6 @@ export async function runEmailSequence(input: {
     }
   }
 
+  summary.programs = [...programsUsed];
   return summary;
 }

@@ -1,60 +1,164 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { PRODUCT_REGISTRY, type ProductKey } from '@saasfly/shared';
 
 export const metadata: Metadata = {
-  title: "Pandora's | Productos y diagnóstico",
+  title: "Pandora's | Planes de Hermes, Growth y RWA",
   description:
-    'Tres productos para crecer con datos: Growth OS, Hermes y Media Co. Y un diagnóstico pagado de 100 USD que se descuenta si contratas.',
+    "Planes vigentes de las tres verticales de Pandora's: Hermes (agentes de IA), Growth (CRM y operación) y RWA (estructuración digital de activos). Prueba de 72 horas sin tarjeta y diagnóstico opcional.",
 };
 
-const products = [
+const LANDINGS = {
+  hermes: 'https://pandoras.finance/es/hermes',
+  growth: 'https://pandoras.finance/es/growth',
+  rwa: 'https://pandoras.finance/es/rwa',
+} as const;
+
+const TRIAL_URL = 'https://dash.pandoras.finance/hermes/experience';
+
+const verticals: Array<{
+  key: keyof typeof LANDINGS;
+  product: ProductKey;
+  name: string;
+  tagline: string;
+  description: string;
+  cta: string;
+  bullets: string[];
+}> = [
   {
-    name: 'Growth OS',
-    tagline: 'Demanda medible, no intuición',
-    description:
-      'Captación, CRM y reporting sobre un solo embudo. Cada lead con origen, cada etapa con dueño y cada cifra con fuente.',
-    href: 'https://nexus.pandoras.finance/growth-os',
-    cta: 'Ver Growth OS',
-    bullets: ['CRM con pipeline y aprobaciones', 'Reporting semanal reproducible', 'Atribución por canal'],
-  },
-  {
+    key: 'hermes',
+    product: 'HERMES',
     name: 'Hermes',
-    tagline: 'Operación asistida por agentes',
+    tagline: 'Agentes con aprobación humana',
     description:
-      'Agentes que proponen y ejecutan bajo gobierno: identidad, capability y aprobación explícita antes de cada acción sensible.',
-    href: 'https://nexus.pandoras.finance/growth-os/hermes',
+      'Agentes que atienden, califican y dan seguimiento sobre el conocimiento aprobado de tu negocio. Lo sensible espera autorización y queda registrado.',
     cta: 'Ver Hermes',
-    bullets: ['Atención y precalificación', 'Aprobaciones auditables', 'Canales conectados'],
+    bullets: ['Atención y precalificación', 'Aprobaciones auditables', 'Web, Telegram, correo y API'],
   },
   {
-    name: 'Media Co',
-    tagline: 'Contenido con entrega controlada',
+    key: 'growth',
+    product: 'GROWTH_OS',
+    name: 'Growth',
+    tagline: 'Cada prospecto con origen y dueño',
     description:
-      'Producción de piezas con aprobación humana obligatoria y entrega por enlace firmado: nunca una URL pública permanente.',
-    href: 'https://nexus.pandoras.finance/media',
-    cta: 'Ver Media Co',
-    bullets: ['Versiones y aprobación por otra identidad', 'Entrega con token revocable', 'Trazabilidad por pieza'],
+      'Captura con origen, CRM y pipeline, calendario editorial con aprobación, correo con consentimiento y reportes con fuente visible.',
+    cta: 'Ver Growth',
+    bullets: ['CRM con pipeline operable', 'Contenido y correo con aprobación', 'Reportes con fuente'],
   },
-] as const;
+  {
+    key: 'rwa',
+    product: 'TOKENIZATION',
+    name: 'RWA',
+    tagline: 'Activos reales con estructura digital',
+    description:
+      'Deal Room privado, expediente documental, firma electrónica EIP-712, registro en EVM y portal para titulares.',
+    cta: 'Ver RWA',
+    bullets: ['Estructuración del instrumento', 'Deal Room con NDA y firma', 'Evidencia y portal de titulares'],
+  },
+];
+
+const PLAN_LABEL: Record<string, string> = {
+  sandbox: 'Prueba',
+  starter: 'Starter',
+  growth: 'Growth',
+  enterprise: 'Enterprise',
+};
+
+function formatPeriod(period: string): string {
+  if (period === 'trial') return 'sin tarjeta';
+  if (period === 'month') return 'USD / mes';
+  if (period === 'project') return 'USD / proyecto';
+  if (period === 'year') return 'USD / año';
+  return '';
+}
+
+function formatPrice(price: number | null): string {
+  if (price === null) return 'A medida';
+  if (price === 0) return '$0';
+  return `$${price.toLocaleString('en-US')}`;
+}
 
 export default function PricingPage() {
   return (
     <main className="mx-auto max-w-6xl px-5 py-16">
-      <header className="mb-14 max-w-3xl">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-purple-400">
+      <header className="mb-12 max-w-3xl">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-violet-400">
           Pandora&apos;s
         </p>
         <h1 className="text-4xl font-bold leading-tight text-white md:text-5xl">
-          Elige cómo trabajamos
+          Tres verticales. Planes claros.
         </h1>
         <p className="mt-4 text-lg text-zinc-400">
-          Tres productos para operar con datos. Y si aún no lo tienes claro, empezamos por un
-          diagnóstico pagado: <strong className="text-zinc-200">100 USD</strong> que se descuentan
-          si decides contratar.
+          Hermes, Growth y RWA comparten la misma infraestructura y se contratan por separado. Los
+          planes salen del registro de producto vigente.
         </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <a
+            href={TRIAL_URL}
+            className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+          >
+            Probar Hermes 72 horas gratis
+          </a>
+          <span className="text-xs text-zinc-500">
+            Tenant real y aislado · sin tarjeta · tu información queda preservada al terminar
+          </span>
+        </div>
       </header>
 
-      <section aria-labelledby="diagnostico" className="mb-16">
+      <section aria-labelledby="verticales" className="mb-14">
+        <h2 id="verticales" className="mb-6 text-2xl font-bold text-white">
+          Verticales
+        </h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {verticals.map((vertical) => {
+            const product = PRODUCT_REGISTRY[vertical.product];
+            const plans = (['starter', 'growth', 'enterprise'] as const).map((planKey) => ({
+              label: PLAN_LABEL[planKey] ?? planKey,
+              pricing: product.pricing[planKey],
+            }));
+            return (
+              <article
+                key={vertical.key}
+                className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-6"
+              >
+                <h3 className="text-lg font-bold text-white">{vertical.name}</h3>
+                <p className="mt-1 text-sm text-violet-300">{vertical.tagline}</p>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-400">{vertical.description}</p>
+                <ul className="mt-4 space-y-1.5 text-xs text-zinc-400">
+                  {vertical.bullets.map((bullet) => (
+                    <li key={bullet}>· {bullet}</li>
+                  ))}
+                </ul>
+                <dl className="mt-5 space-y-2 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
+                  {plans.map((plan) => (
+                    <div key={plan.label} className="flex items-baseline justify-between gap-3">
+                      <dt className="text-zinc-400">{plan.label}</dt>
+                      <dd className="text-right font-semibold text-white">
+                        {formatPrice(plan.pricing.price)}
+                        <span className="ml-1 text-[10px] font-normal text-zinc-500">
+                          {formatPeriod(plan.pricing.period)}
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <a
+                  href={LANDINGS[vertical.key]}
+                  className="mt-5 block rounded-lg border border-white/15 px-4 py-2 text-center text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                >
+                  {vertical.cta}
+                </a>
+              </article>
+            );
+          })}
+        </div>
+        <p className="mt-5 text-xs text-zinc-500">
+          Los importes mostrados son la referencia vigente del catálogo de producto. El alcance de
+          cada operación se confirma en la conversación inicial.
+        </p>
+      </section>
+
+      <section aria-labelledby="diagnostico" className="mb-14">
         <div className="rounded-2xl border border-purple-500/30 bg-purple-500/[0.06] p-6 md:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
@@ -82,7 +186,7 @@ export default function PricingPage() {
                 <li>· Revisión de tu embudo actual y puntos de fuga</li>
                 <li>· Plan de 30 días priorizado, con responsables</li>
                 <li>· Qué métricas instrumentar y con qué fuente</li>
-                <li>· Recomendación explícita: qué producto necesitas (o si no necesitas ninguno)</li>
+                <li>· Recomendación explícita: qué vertical necesitas (o si no necesitas ninguna)</li>
               </ul>
             </div>
             <div>
@@ -100,65 +204,39 @@ export default function PricingPage() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
-              href="/asesoria"
+              href="/schedule/pandoras?type=strategy"
               className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
             >
               Reservar diagnóstico
             </Link>
             <span className="text-xs text-zinc-500">
-              Pago seguro · agenda confirmada al recibir el pago
+              Agenda confirmada al reservar · horario CDMX
             </span>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="productos" className="mb-14">
-        <h2 id="productos" className="mb-6 text-2xl font-bold text-white">
-          Productos
-        </h2>
-        <div className="grid gap-4 md:grid-cols-3">
-          {products.map((product) => (
-            <article
-              key={product.name}
-              className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-6"
-            >
-              <h3 className="text-lg font-bold text-white">{product.name}</h3>
-              <p className="mt-1 text-sm text-purple-300">{product.tagline}</p>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">
-                {product.description}
-              </p>
-              <ul className="mt-4 space-y-1.5 text-xs text-zinc-400">
-                {product.bullets.map((bullet) => (
-                  <li key={bullet}>· {bullet}</li>
-                ))}
-              </ul>
-              <a
-                href={product.href}
-                className="mt-5 block rounded-lg border border-white/15 px-4 py-2 text-center text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
-              >
-                {product.cta}
-              </a>
-            </article>
-          ))}
-        </div>
-        <p className="mt-5 text-xs text-zinc-500">
-          Los productos se cotizan según alcance y volumen. El diagnóstico es la forma de saber
-          cuál te corresponde antes de comprometer un presupuesto.
-        </p>
-      </section>
-
       <footer className="rounded-2xl border border-white/10 p-6">
         <h2 className="text-lg font-bold text-white">¿No sabes cuál elegir?</h2>
         <p className="mt-2 text-sm text-zinc-400">
-          Empieza por el diagnóstico. Sales con un plan y con una recomendación honesta, incluso si
-          la respuesta es que no necesitas contratarnos todavía.
+          Puedes empezar por la prueba de 72 horas de Hermes o por la landing de cada vertical. Si
+          aún tienes dudas, el diagnóstico te da un plan y una recomendación honesta, incluso si la
+          respuesta es que todavía no necesitas contratarnos.
         </p>
-        <Link
-          href="/asesoria"
-          className="mt-4 inline-block rounded-xl bg-purple-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-400"
-        >
-          Reservar diagnóstico — 100 USD
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href={TRIAL_URL}
+            className="inline-block rounded-xl bg-purple-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-purple-400"
+          >
+            Iniciar prueba de 72 horas
+          </a>
+          <Link
+            href="/schedule/pandoras?type=strategy"
+            className="inline-block rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white"
+          >
+            Reservar diagnóstico
+          </Link>
+        </div>
       </footer>
     </main>
   );
