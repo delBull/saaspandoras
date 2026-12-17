@@ -32,7 +32,8 @@ import {
   Landmark,
   Code2,
   Users,
-  MessageSquare
+  MessageSquare,
+  Compass
 } from 'lucide-react';
 
 interface NavItem {
@@ -51,6 +52,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Overview',
     href: '',
     icon: LayoutDashboard,
+    requiredPermission: 'organization.read',
+    section: 'primary',
+  },
+  {
+    label: 'SMAV',
+    href: '/smav',
+    icon: Compass,
     requiredPermission: 'organization.read',
     section: 'primary',
   },

@@ -23,6 +23,7 @@ import {
   MonitorPlay,
   CalendarDays,
   Package,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 import type { NexusAuthContext } from "@saasfly/shared";
@@ -121,6 +122,7 @@ export function NexusSidebar({ auth, hermesEnabled = false, onAction }: NexusSid
       label: "CLIENTS & GROWTH",
       items: [
         { name: "Clients & CRM", href: "/nexus/ops?tab=clients", icon: Building2 },
+        { name: "SMAV · Diagnósticos", href: "/nexus/smav", icon: Compass },
         { name: "Agenda", href: "/nexus/agenda", icon: CalendarDays },
         { name: "Deal Rooms", href: "/nexus/rooms", icon: Handshake, show: permissions.dealRoom },
       ]

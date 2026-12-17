@@ -102,6 +102,7 @@ export function middleware(request: NextRequest) {
       "/checkout",
       "/invite",
       "/private-terminal",
+      "/smav",
     ];
     const isNexusSubmodule = nexusSubmodules.some(sub => pathname === sub || pathname.startsWith(`${sub}/`));
     

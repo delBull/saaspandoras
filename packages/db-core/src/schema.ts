@@ -5416,6 +5416,30 @@ export const hermesTenantNotifications = pgTable("hermes_tenant_notifications", 
 }));
 
 /**
+ * SMAV Pandora's — diagnóstico de crecimiento y visibilidad por tenant.
+ *
+ * Un registro por organización (slug). `internalState` guarda el trabajo manual
+ * del equipo y NUNCA se devuelve al tenant; el tenant sólo ve intake, solicitudes,
+ * envíos y resultados publicados.
+ */
+export const smavEngagements = pgTable("smav_engagements", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  organizationSlug: varchar("organization_slug", { length: 128 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("INTAKE_RECEIVED"),
+  intake: jsonb("intake").notNull().default({}),
+  dataRequests: jsonb("data_requests").notNull().default([]),
+  dataSubmissions: jsonb("data_submissions").notNull().default([]),
+  results: jsonb("results"),
+  internalState: jsonb("internal_state").notNull().default({}),
+  activity: jsonb("activity").notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgUnique: uniqueIndex("smav_engagements_org_unique").on(t.organizationSlug),
+  orgUpdatedIdx: index("smav_engagements_org_updated_idx").on(t.organizationSlug, t.updatedAt),
+}));
+
+/**
  * Registro de mensajes directos por red (ADR-020 §2.4-bis).
  *
  * Meta permite una sola respuesta privada por comentario: el índice único
