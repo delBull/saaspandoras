@@ -5,7 +5,7 @@ import { base, sepolia } from 'viem/chains';
 import { db } from "@saasfly/db-core";
 import { paymentLinks, transactions } from "@saasfly/db-core";
 import { eq } from "@saasfly/db-core";
-import { updatePaymentStatus } from "@/actions/clients";
+import { markPaymentConfirmed } from "@/lib/payments/payment-lifecycle";
 import { sendPaymentNotification } from "@/lib/discord/notifier";
 
 // USDC addresses (native) per chain
@@ -141,8 +141,24 @@ export async function POST(request: Request) {
 
         console.log("💰 [CRYPTO_PAYMENT] On-chain verified:", { linkId, txHash });
 
-        const res = await updatePaymentStatus(linkId, 'paid', 'crypto');
-        if (!res.success) throw new Error(res.error);
+        // Insert ledger transaction directly (public route must not rely on the
+        // admin-guarded server action) and then run the canonical post-payment flow.
+        await db
+          .insert(transactions)
+          .values({
+            linkId: link.id,
+            clientId: link.clientId,
+            amount: link.amount,
+            currency: link.currency || "USD",
+            method: "crypto",
+            status: "completed",
+            processedAt: new Date(),
+          })
+          .onConflictDoNothing({ target: [transactions.linkId, transactions.status] });
+
+        const { processPaymentSuccess } = await import("@/actions/clients");
+        await processPaymentSuccess(link.id, { skipReceipt: true });
+        await markPaymentConfirmed({ linkId: link.id, method: "crypto", actor: "onchain_verification" });
 
         // Notify
         await sendPaymentNotification({

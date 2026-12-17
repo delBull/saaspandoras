@@ -44,6 +44,7 @@ vi.mock('@saasfly/db-core', () => {
 
   return {
     db,
+    sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
     and: (...args: any[]) => args,
     eq: (...args: any[]) => args,
     desc: (...args: any[]) => args,
@@ -116,6 +117,33 @@ describe('renderDmTemplate · captura de correo', () => {
     expect(text).toContain('https://api.whatsapp.com/send?phone=18336529213');
     expect(text).not.toContain('deja tu correo aquí');
     expect(text).not.toContain('{{captureUrl}}');
+  });
+
+  it('resuelve los marcadores del entregable y conserva el orden con el correo', () => {
+    const text = renderDmTemplate(
+      {
+        cta: 'none',
+        text:
+          'Aquí está: {{deliverableTitle}}.\n\n{{deliverableUrl}}\n\no si prefieres, deja tu correo aquí y te lo mando: {{captureUrl}}',
+      },
+      {
+        projectTitle: "S'Narai",
+        whatsappNumber: '18336529213',
+        keyword: 'HOJA',
+        captureUrl: 'https://dash.pandoras.finance/c/snarai?d=D1&src=ig_hoja',
+        deliverableCode: 'D1',
+        deliverableTitle: 'Las dos hojas',
+        deliverableUrl: 'https://dash.pandoras.finance/r/snarai/hoja',
+      },
+    );
+
+    expect(text).toContain('Las dos hojas');
+    expect(text.indexOf('https://dash.pandoras.finance/r/snarai/hoja')).toBeGreaterThan(-1);
+    expect(text.indexOf('deja tu correo aquí')).toBeGreaterThan(
+      text.indexOf('https://dash.pandoras.finance/r/snarai/hoja'),
+    );
+    expect(text).not.toContain('{{');
+    expect(text).not.toContain('api.whatsapp.com');
   });
 
   it('sin {{wa}} en el texto, el enlace se agrega igual y antes del correo', () => {

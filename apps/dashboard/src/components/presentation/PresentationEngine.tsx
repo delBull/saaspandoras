@@ -102,7 +102,7 @@ export function PresentationEngine({ slides, initialSlide, deckTitle }: Presenta
   );
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center bg-black overflow-hidden selection:bg-white/20">
+    <div className="relative w-full min-h-[100dvh] flex items-center justify-center bg-black overflow-hidden selection:bg-white/20">
       {/* Marca de la casa: presente en todos los decks, sin tapar el contenido */}
       <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 h-px bg-gradient-to-r from-transparent via-lime-400/40 to-transparent" />
       <div className="pointer-events-none absolute right-6 top-5 z-20 flex items-center gap-3 sm:right-9 sm:top-7">
@@ -158,7 +158,7 @@ export function PresentationEngine({ slides, initialSlide, deckTitle }: Presenta
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           exit={{ opacity: 0, y: -20, filter: "blur(4px)" }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 w-full max-w-7xl px-8 md:px-16 flex flex-col justify-center items-center text-center"
+          className="relative z-10 w-full max-w-7xl px-8 py-24 md:px-16 md:py-28 flex flex-col justify-center items-center text-center"
         >
           {slides[currentSlide]?.content}
         </motion.div>

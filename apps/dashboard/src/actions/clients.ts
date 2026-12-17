@@ -117,9 +117,11 @@ export async function updatePaymentStatus(linkId: string, status: 'pending' | 'p
                 linkId, 
                 { metadata: { adminApproved: true } },
                 async () => {
-                    await processPaymentSuccess(linkId);
+                    await processPaymentSuccess(linkId, { skipReceipt: true });
                 }
             );
+            const { markPaymentConfirmed } = await import("@/lib/payments/payment-lifecycle");
+            await markPaymentConfirmed({ linkId, method, actor: "admin" });
 
             // Notify Discord (H9: Asynchronous side effect)
             sendPaymentNotification({
@@ -164,7 +166,7 @@ async function resolveProjectContext({ leadId, userId, email }: { leadId?: strin
     return null;
 }
 
-export async function processPaymentSuccess(linkId: string) {
+export async function processPaymentSuccess(linkId: string, options: { skipReceipt?: boolean } = {}) {
     try {
         // Fetch Link & Client details
         const link = await db.query.paymentLinks.findFirst({
@@ -281,7 +283,9 @@ export async function processPaymentSuccess(linkId: string) {
 
         // 4. Send Receipt
         // H9: Asynchronous side effect
-        sendReceiptEmail(client.email, client.name || "Builder", link.title, link.amount).catch(() => {});
+        if (!options.skipReceipt) {
+            sendReceiptEmail(client.email, client.name || "Builder", link.title, link.amount).catch(() => {});
+        }
 
         return { success: true };
     } catch (e) {

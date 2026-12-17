@@ -49,6 +49,9 @@ const STATEMENTS = [
      unique (canonical_org_id, series))`,
   `create index if not exists content_publications_due on content_publications (status, scheduled_at)`,
   `create index if not exists content_publications_org on content_publications (canonical_org_id, scheduled_at desc)`,
+  `alter table content_publications add column if not exists promise_keyword text`,
+  `alter table content_publications add column if not exists deliverable_code varchar(8)`,
+  `create index if not exists content_publications_media_id_idx on content_publications (media_id) where media_id is not null`,
   `create table if not exists content_metrics (
      id bigserial primary key,
      publication_id uuid not null references content_publications(id) on delete cascade,
@@ -102,6 +105,8 @@ const STATEMENTS = [
      status text not null default 'pending' check (status in ('pending','sent','failed','skipped')),
      error text,
      unique (consent_id, sequence, step))`,
+  `alter table email_consents add column if not exists deliverable_code varchar(8)`,
+  `alter table email_consents add column if not exists keyword varchar(64)`,
   `create index if not exists email_sends_due on email_sends (status, scheduled_at)`,
 ];
 

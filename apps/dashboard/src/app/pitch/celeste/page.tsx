@@ -2,6 +2,8 @@ import type { Slide } from "@/components/presentation/PresentationEngine";
 import { PresentationEngine } from "@/components/presentation/PresentationEngine";
 import { Building2, Target, Workflow, CalendarRange, Wallet, LineChart, ArrowRight, ShieldCheck } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Deck comercial — Celeste Beach Residences & Spa
  *
@@ -243,6 +245,14 @@ const slides: Slide[] = [
         <p className="text-sm text-zinc-400 mt-4">
           El documento de aceptación se firma en el Deal Room de Celeste.
         </p>
+        <a
+          href="/propuesta/celeste?deal=PDR-63C2E9"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+        >
+          Anexo · Ver propuesta formal (PDF)
+        </a>
       </div>
     ),
   },
@@ -334,7 +344,15 @@ function PriceCard({ label, value, note, accent }: { label: string; value: strin
   );
 }
 
-export default function CelestePitchPage() {
+export default async function CelestePitchPage() {
+  // Si el deck está sembrado en DB (fuente de verdad del CMS), servirlo desde
+  // `/pitch/deck/celeste` para no mostrar una versión estática desactualizada.
+  // Si la DB no responde, se usa este respaldo explícito.
+  const { getDeck } = await import("@/lib/nexus/deck-repository");
+  const { redirect } = await import("next/navigation");
+  const deck = await getDeck("celeste");
+  if (deck) redirect("/pitch/deck/celeste");
+
   // La sala inyecta este deck en un iframe con `?embed=1&slide=N` y lo controla
   // por postMessage (`pandora:presentation:go`). El motor lee esos parámetros solo.
   return <PresentationEngine slides={slides} />;

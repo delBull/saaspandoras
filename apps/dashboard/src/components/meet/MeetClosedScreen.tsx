@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, RotateCcw, ShieldCheck, Video } from "lucide-react";
 import { LobbyGlobe } from "./LobbyGlobe";
 
@@ -34,6 +34,13 @@ interface MeetClosedScreenProps {
   showInternalLinks?: boolean;
   processingAudio?: boolean;
   audioMessage?: string | null;
+  /** Opciones content-aware: sólo se ofrecen si la sesión realmente las tuvo. */
+  hasDeck?: boolean;
+  hasProposal?: boolean;
+  hasTasks?: boolean;
+  hasRecap?: boolean;
+  /** Aviso de que el correo automático de cierre ya salió. */
+  autoFollowUpNotice?: string | null;
 }
 
 /**
@@ -59,17 +66,38 @@ export function MeetClosedScreen({
   showInternalLinks = true,
   processingAudio = false,
   audioMessage = null,
+  hasDeck = false,
+  hasProposal = false,
+  hasTasks = false,
+  hasRecap = false,
+  autoFollowUpNotice = null,
 }: MeetClosedScreenProps) {
   const ended = reason === "ended";
 
   const [message, setMessage] = useState("");
-  const [includeDeck, setIncludeDeck] = useState(true);
-  const [includeProposal, setIncludeProposal] = useState(false);
-  const [includeTasks, setIncludeTasks] = useState(true);
-  const [includeRecap, setIncludeRecap] = useState(true);
+  const [includeDeck, setIncludeDeck] = useState(hasDeck);
+  const [includeProposal, setIncludeProposal] = useState(hasProposal);
+  const [includeTasks, setIncludeTasks] = useState(hasTasks);
+  const [includeRecap, setIncludeRecap] = useState(hasRecap);
   const [extraEmailsText, setExtraEmailsText] = useState("");
   const [extraEmailsError, setExtraEmailsError] = useState<string | null>(null);
 
+  // Content-aware: si la capacidad aparece después (p. ej. tareas de la IA al
+  // terminar de procesar la grabación), se activa sola.
+  useEffect(() => {
+    if (hasDeck) setIncludeDeck(true);
+  }, [hasDeck]);
+  useEffect(() => {
+    if (hasProposal) setIncludeProposal(true);
+  }, [hasProposal]);
+  useEffect(() => {
+    if (hasTasks) setIncludeTasks(true);
+  }, [hasTasks]);
+  useEffect(() => {
+    if (hasRecap) setIncludeRecap(true);
+  }, [hasRecap]);
+
+  const hasAnyOption = hasDeck || hasProposal || hasTasks || hasRecap;
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const handleSend = () => {
@@ -90,10 +118,10 @@ export function MeetClosedScreen({
     setExtraEmailsError(null);
     void onSendSummary({
       message: message.trim(),
-      includeDeck,
-      includeProposal,
-      includeTasks,
-      includeRecap,
+      includeDeck: hasDeck && includeDeck,
+      includeProposal: hasProposal && includeProposal,
+      includeTasks: hasTasks && includeTasks,
+      includeRecap: hasRecap && includeRecap,
       extraEmails: Array.from(new Set(raw)),
     });
   };
@@ -271,6 +299,12 @@ export function MeetClosedScreen({
                   : "Se envía el seguimiento y el material que marques. Sin resumen IA, el correo sale como seguimiento de la sesión."}
               </p>
 
+              {autoFollowUpNotice && (
+                <p className="mt-2 rounded-lg border border-lime-500/25 bg-lime-500/10 px-3 py-2 text-[10px] leading-relaxed text-lime-200">
+                  {autoFollowUpNotice}
+                </p>
+              )}
+
               <textarea
                 value={message}
                 onChange={(event) => setMessage(event.target.value.slice(0, 2000))}
@@ -280,44 +314,58 @@ export function MeetClosedScreen({
               />
               <p className="mt-1 text-right text-[9px] font-mono text-zinc-600">{message.length}/2000</p>
 
-              <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={includeDeck}
-                    onChange={(event) => setIncludeDeck(event.target.checked)}
-                    className="h-3.5 w-3.5 accent-lime-500"
-                  />
-                  Presentación
-                </label>
-                <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={includeProposal}
-                    onChange={(event) => setIncludeProposal(event.target.checked)}
-                    className="h-3.5 w-3.5 accent-lime-500"
-                  />
-                  Propuesta
-                </label>
-                <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={includeTasks}
-                    onChange={(event) => setIncludeTasks(event.target.checked)}
-                    className="h-3.5 w-3.5 accent-lime-500"
-                  />
-                  Tareas
-                </label>
-                <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
-                  <input
-                    type="checkbox"
-                    checked={includeRecap}
-                    onChange={(event) => setIncludeRecap(event.target.checked)}
-                    className="h-3.5 w-3.5 accent-lime-500"
-                  />
-                  Lo que vimos
-                </label>
-              </div>
+              {hasAnyOption ? (
+                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {hasDeck && (
+                    <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={includeDeck}
+                        onChange={(event) => setIncludeDeck(event.target.checked)}
+                        className="h-3.5 w-3.5 accent-lime-500"
+                      />
+                      Presentación
+                    </label>
+                  )}
+                  {hasProposal && (
+                    <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={includeProposal}
+                        onChange={(event) => setIncludeProposal(event.target.checked)}
+                        className="h-3.5 w-3.5 accent-lime-500"
+                      />
+                      Propuesta
+                    </label>
+                  )}
+                  {hasTasks && (
+                    <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={includeTasks}
+                        onChange={(event) => setIncludeTasks(event.target.checked)}
+                        className="h-3.5 w-3.5 accent-lime-500"
+                      />
+                      Tareas
+                    </label>
+                  )}
+                  {hasRecap && (
+                    <label className="flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={includeRecap}
+                        onChange={(event) => setIncludeRecap(event.target.checked)}
+                        className="h-3.5 w-3.5 accent-lime-500"
+                      />
+                      Lo que vimos
+                    </label>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[10px] leading-relaxed text-zinc-500">
+                  Esta sesión no tuvo presentación ni propuesta. El correo lleva sólo tu mensaje.
+                </p>
+              )}
 
               <input
                 value={extraEmailsText}

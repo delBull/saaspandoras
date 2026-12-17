@@ -67,7 +67,11 @@ export function PaymentsDashboard() {
         }
     };
 
-    const handleTransactionAction = async (id: string, status: 'completed' | 'rejected') => {
+    const handleTransactionAction = async (id: string, status: 'completed' | 'rejected', method?: string) => {
+        if (status === 'completed') {
+            const label = method === 'wire' ? 'transferencia bancaria' : 'pago';
+            if (!window.confirm(`¿Confirmas que llegó el ${label} y deseas aprobar este pago?`)) return;
+        }
         toast.loading("Procesando...", { id: "tx-action" });
         const res = await updateTransactionStatus(id, status);
         toast.dismiss("tx-action");
@@ -148,7 +152,7 @@ export function PaymentsDashboard() {
                 <Card className="bg-yellow-950/20 border-yellow-500/20 animate-in slide-in-from-top-4">
                     <CardHeader>
                         <CardTitle className="text-yellow-500 flex items-center gap-2">
-                            ⚠️ Aprobaciones Pendientes
+                            ⚠️ Transferencias y pagos por confirmar
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -156,30 +160,36 @@ export function PaymentsDashboard() {
                             {pendingTransactions.map((tx: any) => (
                                 <div key={tx.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-3 bg-zinc-950/50 rounded-lg border border-yellow-500/10 gap-4">
                                     <div className="flex-1">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             <span className="font-bold text-white">{Number(tx.amount).toLocaleString()} {tx.currency}</span>
-                                            <Badge variant="outline" className="border-yellow-500/50 text-yellow-500 uppercase text-[10px]">Wire</Badge>
+                                            <Badge variant="outline" className="border-yellow-500/50 text-yellow-500 uppercase text-[10px]">
+                                                {tx.method === 'wire' ? 'Transferencia bancaria' : tx.method === 'crypto' ? 'Crypto' : (tx.type || 'Pago')}
+                                            </Badge>
                                         </div>
-                                        <p className="text-xs text-zinc-400 mt-1">
-                                            Concepto: <span className="text-zinc-300">{tx.linkTitle}</span> • Client ID: {tx.clientId}
+                                        <p className="text-xs text-zinc-300 mt-1">
+                                            Cliente: <span className="font-medium text-white">{tx.clientName || tx.clientId || '—'}</span>
+                                            {tx.clientEmail && <span className="text-zinc-400"> · {tx.clientEmail}</span>}
                                         </p>
-                                        <p className="text-[10px] text-zinc-500 mt-0.5">
-                                            Reportado: {new Date(tx.processedAt).toLocaleString()}
+                                        <p className="text-xs text-zinc-400 mt-1">
+                                            Concepto: <span className="text-zinc-300">{tx.linkTitle}</span>
+                                        </p>
+                                        <p className="text-[10px] text-zinc-500 mt-0.5 font-mono">
+                                            {tx.linkId ? `Enlace: ${tx.linkId}` : ''} · Reportado: {new Date(tx.processedAt || tx.createdAt).toLocaleString()}
                                         </p>
                                     </div>
                                     <div className="flex gap-2">
                                         <Button
                                             size="sm"
                                             className="bg-green-500 hover:bg-green-600 text-black h-8 font-medium"
-                                            onClick={() => handleTransactionAction(tx.id, 'completed')}
+                                            onClick={() => handleTransactionAction(tx.id, 'completed', tx.method)}
                                         >
-                                            Aprobar Pago
+                                            Aprobar pago
                                         </Button>
                                         <Button
                                             size="sm"
                                             variant="destructive"
                                             className="h-8 bg-red-950/50 hover:bg-red-900 border border-red-900"
-                                            onClick={() => handleTransactionAction(tx.id, 'rejected')}
+                                            onClick={() => handleTransactionAction(tx.id, 'rejected', tx.method)}
                                         >
                                             Rechazar
                                         </Button>

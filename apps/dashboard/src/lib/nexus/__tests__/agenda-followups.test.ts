@@ -293,6 +293,27 @@ describe("📬 Seguimiento post-presentación (audiencia y honestidad)", () => {
     expect(updates.some((u) => u.patch.summarySentAt instanceof Date)).toBe(true);
   });
 
+  it("FU-09: sin resumen IA no duplica la cortesía ya enviada al finalizar", async () => {
+    meetingRows[0].aiSummary = null;
+    participantRows = [
+      {
+        id: "p1",
+        meetingId: MEETING_ID,
+        identityId: "uno@celeste.com",
+        joinToken: TOKEN,
+        joinedAt: new Date(),
+        followUpStatus: "sent",
+        summarySentAt: null,
+      },
+    ];
+
+    const result = await sendMeetingSummaryFollowUp(MEETING_ID);
+
+    expect(result.sent).toBe(0);
+    expect(result.skipped).toBe(1);
+    expect(emailCalls).toHaveLength(0);
+  });
+
   it("FU-08: si el host desactivó el seguimiento, la cortesía no envía nada", async () => {
     meetingRows[0].followUpEnabled = false;
     participantRows = [

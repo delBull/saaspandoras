@@ -100,7 +100,7 @@ export default async function CelesteNotesPage() {
           <li>Cuello de botella declarado: generación de interesados.</li>
           <li>Estancia Discovery: <strong>USD 250/noche</strong>, descontable del anticipo (condiciones por confirmar).</li>
           <li>Equipo: 1 asesora en Huatulco + 2 vendedores en CDMX.</li>
-          <li>Posadas/Curamoria comercializa inventario no vendido y cobra <strong>8%</strong>.</li>
+          <li>Inventario objetivo: <strong>104 fracciones disponibles</strong> (50% restante del inventario fraccional). Foco en venta fraccional, no en operación hotelera.</li>
         </ul>
         <p className="mt-3 text-xs text-amber-200/80">
           NO usar: subdivisiones 1/8 ni 1/16, ticket de USD 80,000, tasas de conversión ni metas de visitas.
@@ -127,7 +127,7 @@ export default async function CelesteNotesPage() {
           rows={[
             ['01 Portada', 'Agradecer y encuadrar: “venimos a resolver captación, no a vender tecnología”.', 'No hablar de plataforma ni módulos.'],
             ['02 Oportunidad', 'Repetir sus números y validarlos con él: “¿siguen siendo 104 y este rango?”.', 'No corregirlo en público si algún dato cambió: anotar.'],
-            ['03 Diagnóstico', 'Nombrar el cuello de botella con sus palabras: interesados, no precio.', 'No culpar a Posadas/Curamoria; es contexto, no enemigo.'],
+            ['03 Diagnóstico', 'Nombrar el cuello de botella con sus palabras: interesados, no precio.', 'No culpar a terceros ni desviar la conversación a operación hotelera.'],
             ['04 Solución', 'Enfatizar el modelo: nosotros operamos 1-2-3, ustedes cierran.', 'No prometer ventas automáticas.'],
             ['05 Cómo', 'Recorrer el embudo con un ejemplo concreto de prospecto.', 'No entrar en detalle técnico del asistente.'],
             ['06 Plan', 'Comprometer fechas y responsables; pedir acceso a activos ya.', 'No prometer 20 visitas ni resultados.'],
@@ -145,7 +145,7 @@ export default async function CelesteNotesPage() {
           rows={[
             ['“Es caro”', 'El total son $7,900 por 90 días ≈ $87/día. Una sola fracción vendida atribuible son $155k de ticket.'],
             ['“¿Garantizan ventas?”', 'No. Garantizamos proceso, operación y medición. El cierre lo hace su equipo.'],
-            ['“Ya trabajamos con Posadas”', 'Perfecto: Posadas trae demanda que no controlas y cobra 8%. Nosotros construimos demanda propia y medible.'],
+            ['“Ya tenemos equipo de marketing”', 'Perfecto: no lo reemplazamos. Le damos sistema, datos, contenido y operación de captación para vender el inventario fraccional restante.'],
             ['“¿Y si no funciona?”', 'El piloto termina a los 90 días con reporte y entrega de activos. Sin penalización por no renovar.'],
             ['“Quiero pagar por resultado”', 'Posible, pero se negocia aparte: base = importe cobrado, ventana de 90 días, excluye prospectos preexistentes.'],
           ]}
@@ -155,7 +155,7 @@ export default async function CelesteNotesPage() {
       <Section title="5. Defensa del precio (uso interno)">
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li>Setup $2,500: estrategia, landing/catálogo, CRM, guiones y estructura de campañas.</li>
-          <li>$1,800/mes × 3: operación de campañas, 8 piezas/mes, seguimiento y reporte semanal.</li>
+          <li>$1,800/mes × 3: operación de campañas, 4 piezas/mes incluidas (8 como ampliación), seguimiento y reporte semanal.</li>
           <li>Antes de enviar: validar horas internas por entregable y margen; si no cierra, ajustar alcance, no el precio.</li>
           <li>Pauta es pass-through: nunca absorberla en honorarios.</li>
         </ul>

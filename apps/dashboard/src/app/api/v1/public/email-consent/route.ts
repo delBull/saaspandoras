@@ -56,6 +56,34 @@ function sql() {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+const CONSENT_SOURCE_VALUES = new Set([
+  "instagram_dm",
+  "web",
+  "manual",
+  "portal",
+  "telegram",
+  "whatsapp",
+  "landing_hermes",
+  "landing_growth",
+  "landing_rwa",
+]);
+
+/**
+ * `email_consents.source` tiene un CHECK cerrado. Los orígenes nuevos (por
+ * ejemplo `capture_page` o `ig_hoja`) se guardan como `web` en la fila de
+ * consentimiento y el valor original se conserva en `source_detail` del lead.
+ */
+function normalizeConsentSource(raw: string): string {
+  const value = raw.trim().slice(0, 40) || "web";
+  if (CONSENT_SOURCE_VALUES.has(value)) return value;
+  if (value.startsWith("telegram:") || value.startsWith("whatsapp:")) return value.slice(0, 40);
+  return "web";
+}
+
+function normalizeDeliverableCode(value: unknown): string | null {
+  const raw = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return /^D[1-8]$/.test(raw) ? raw : null;
+}
 
 type AttributionOutcome = "NONE" | "RECORDED" | "DUPLICATE" | "NO_LEAD" | "ERROR";
 
@@ -84,6 +112,8 @@ async function ensureConsentSchema() {
         )
       `,
       db`create unique index if not exists email_consents_org_email_unique on email_consents (canonical_org_id, email)`,
+      db`alter table email_consents add column if not exists deliverable_code varchar(8)`,
+      db`alter table email_consents add column if not exists keyword varchar(64)`,
     ]).catch((error) => {
       ready = null;
       throw error;
@@ -93,9 +123,14 @@ async function ensureConsentSchema() {
 }
 
 export async function POST(request: NextRequest) {
-  let body: { org?: unknown; email?: unknown; source?: unknown } & Partial<
-    Record<(typeof ATTRIBUTION_FIELDS)[number], unknown>
-  >;
+  let body: {
+    org?: unknown;
+    email?: unknown;
+    source?: unknown;
+    keyword?: unknown;
+    deliverable_code?: unknown;
+    deliverableCode?: unknown;
+  } & Partial<Record<(typeof ATTRIBUTION_FIELDS)[number], unknown>>;
   try {
     body = await request.json();
   } catch {
@@ -104,7 +139,13 @@ export async function POST(request: NextRequest) {
 
   const email = String(body.email ?? "").trim().toLowerCase().slice(0, 160);
   const org = normalizeOrgSlug(typeof body.org === "string" ? body.org : "pandoras");
-  const source = String(body.source ?? "web").trim().slice(0, 40) || "web";
+  const rawSource = String(body.source ?? "web").trim().slice(0, 40) || "web";
+  const source = normalizeConsentSource(rawSource);
+  const deliverableCode = normalizeDeliverableCode(body.deliverable_code ?? body.deliverableCode);
+  const keyword =
+    typeof body.keyword === "string" && body.keyword.trim()
+      ? body.keyword.trim().slice(0, 64)
+      : null;
 
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ ok: false, error: "INVALID_EMAIL" }, { status: 400 });
@@ -122,12 +163,15 @@ export async function POST(request: NextRequest) {
     const userAgent = (request.headers.get("user-agent") ?? "").slice(0, 300) || null;
 
     await db`
-      insert into email_consents (canonical_org_id, email, source, ip, user_agent)
-      values (${org}, ${email}, ${source}, ${ip}, ${userAgent})
+      insert into email_consents
+        (canonical_org_id, email, source, deliverable_code, keyword, ip, user_agent)
+      values (${org}, ${email}, ${source}, ${deliverableCode}, ${keyword}, ${ip}, ${userAgent})
       on conflict (canonical_org_id, email) do update
         set revoked_at = null,
             granted_at = now(),
-            source = excluded.source
+            source = excluded.source,
+            deliverable_code = coalesce(excluded.deliverable_code, email_consents.deliverable_code),
+            keyword = coalesce(excluded.keyword, email_consents.keyword)
     `;
 
     // Un consentimiento crea lead en el proyecto del tenant. Un fallo aquí no
@@ -138,6 +182,9 @@ export async function POST(request: NextRequest) {
         org,
         email,
         source,
+        sourceDetail: rawSource,
+        deliverableCode,
+        keyword,
         origin: request.headers.get("referer"),
       });
     } catch (error) {
@@ -187,7 +234,15 @@ export async function POST(request: NextRequest) {
  */
 async function registerConsentLead(
   db: ReturnType<typeof postgres>,
-  input: { org: string; email: string; source: string; origin: string | null },
+  input: {
+    org: string;
+    email: string;
+    source: string;
+    sourceDetail: string;
+    deliverableCode: string | null;
+    keyword: string | null;
+    origin: string | null;
+  },
 ): Promise<LeadOutcome> {
   const [project] = await db<Array<{ id: number }>>`
     select id from projects where slug = ${input.org} limit 1
@@ -200,7 +255,11 @@ async function registerConsentLead(
     return "NO_PROJECT";
   }
 
-  const leadSource = input.source.toLowerCase().startsWith("telegram") ? "telegram" : "capture";
+  const leadSource = input.source.toLowerCase().startsWith("telegram")
+    ? "telegram"
+    : input.source === "instagram_dm"
+      ? "instagram_dm"
+      : "capture";
 
   const inserted = await db<Array<{ id: string }>>`
     insert into marketing_leads (project_id, email, source, consent, metadata)
@@ -210,7 +269,10 @@ async function registerConsentLead(
       ${leadSource},
       true,
       ${db.json({
-        source_detail: input.source,
+        source_detail: input.sourceDetail,
+        source_normalized: input.source,
+        deliverable_code: input.deliverableCode,
+        keyword: input.keyword,
         source_api: "/api/v1/public/email-consent",
       })}
     )
@@ -231,7 +293,9 @@ async function registerConsentLead(
     leadId: inserted[0]!.id,
     email: input.email,
     origin: input.origin,
-    sourceDetail: input.source,
+    sourceDetail: input.deliverableCode
+      ? `${input.sourceDetail}:${input.deliverableCode}`
+      : input.sourceDetail,
   });
 
   if (notice.outcome !== "SENT") {

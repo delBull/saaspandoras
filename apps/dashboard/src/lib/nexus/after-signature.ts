@@ -88,7 +88,14 @@ export async function afterSignature(params: {
   wallet?: string | null;
   signature?: string | null;
   signedAt?: Date | null;
-}): Promise<{ emailed: boolean; attached: boolean; documentSentAt: Date | null; podContactId?: string }> {
+}): Promise<{
+  emailed: boolean;
+  attached: boolean;
+  documentSentAt: Date | null;
+  podContactId?: string;
+  clientAcceptance?: unknown;
+  paymentUrl?: string | null;
+}> {
   const { room, signerEmail, name } = params;
   const email = (signerEmail || "").toLowerCase();
   const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -246,5 +253,61 @@ export async function afterSignature(params: {
     }
   }
 
-  return { emailed, attached: Boolean(attachment), documentSentAt: emailed ? now : null, podContactId };
+  // 5. Si es una propuesta que quedó aceptada (SIGNED), cerrar el ciclo:
+  //    alta oficial como cliente, Growth OS de Pandora's, insignia, correos de
+  //    bienvenida/cuestionario y aviso enriquecido al operador. Idempotente:
+  //    reenviar la copia firmada no vuelve a crear cliente ni a duplicar correos.
+  let clientAcceptance: unknown = null;
+  let paymentUrl: string | null = null;
+  if (room.kind === "PROPOSAL" && room.status === "SIGNED") {
+    try {
+      const { handleClientAcceptance } = await import("./client-acceptance");
+      const acceptanceResult = await handleClientAcceptance({
+        room,
+        signerEmail: email,
+        name: params.name,
+        phone: params.phone ?? null,
+        company: params.company ?? null,
+        role: params.role ?? null,
+        wallet: params.wallet ?? null,
+        signature: params.signature ?? null,
+        signedAt: params.signedAt ?? now,
+      });
+      clientAcceptance = acceptanceResult;
+
+      // Después de la firma: opción de pago automática de la configuración
+      // inicial (USD 2,500), idempotente y con actualización en Growth OS.
+      try {
+        const { ensureClientSetupPaymentEmail } = await import("./client-payments");
+        const payment = await ensureClientSetupPaymentEmail({
+          clientId: acceptanceResult.clientId,
+          email,
+          dealPublicId: room.publicId,
+          actor: "after_signature",
+        });
+        if (payment.ok && payment.url) {
+          paymentUrl = `${base}${payment.url}`;
+        } else {
+          console.error(
+            "[afterSignature] payment option failed:",
+            payment.code ?? "UNKNOWN",
+            payment.error ?? "",
+          );
+        }
+      } catch (err: any) {
+        console.error("[afterSignature] payment option error:", err?.message || err);
+      }
+    } catch (err: any) {
+      console.error("[afterSignature] client acceptance failed:", err?.message || err);
+    }
+  }
+
+  return {
+    emailed,
+    attached: Boolean(attachment),
+    documentSentAt: emailed ? now : null,
+    podContactId,
+    clientAcceptance,
+    paymentUrl,
+  };
 }

@@ -75,6 +75,10 @@
     {
       "path": "/api/cron/seo-visibility",
       "schedule": "0 9 * * 1"
+    },
+    {
+      "path": "/api/cron/client-onboarding",
+      "schedule": "*/30 * * * *"
     }
   ]
 }

@@ -13,7 +13,7 @@
     "El 8% de Posadas/Curamoria se menciona como información del cliente y se marca como 'a confirmar de qué se calcula'.",
     "Los ~$16.12M USD son inventario nominal, NO ventas ni ingreso atribuible a Pandora's.",
     "Publicidad fondeada por Celeste y separada de honorarios.",
-    "Honorarios: implementación USD 4,500 + operación USD 2,500/mes × 3 = USD 12,000. No descontar la implementación.",
+    "Honorarios: configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900. No descontar la configuración.",
     "Incentivo por ventas: porcentaje ABIERTO (no dar cifra); es adicional, no sustituye honorarios y requiere revisión legal.",
     "Contenido: 4 piezas/mes incluidas; 8 solo mediante ampliación cotizada.",
     "Activos (dominio, landing, catálogo, CRM, datos, cuentas, campañas y documentación) bajo control de Celeste; Pandora's conserva metodología, herramientas y PI preexistente.",
@@ -306,11 +306,11 @@
       "title": "Inversión: implementación + operación",
       "minutes": 5,
       "notes": [
-        "Di: «Son dos mil quinientos al mes de operación, más cuatro mil quinientos de implementación. En noventa días son doce mil.»",
-        "Di: «La implementación no se repite: es lo que queda construido y es tuyo.»",
+        "Di: «Son mil ochocientos al mes de operación, más dos mil quinientos de configuración inicial. En noventa días son siete mil novecientos.»",
+        "Di: «La configuración no se repite: es lo que queda construido y es tuyo.»",
         "Di: «La publicidad va aparte: entre mil quinientos y tres mil al mes, pagados directo a las plataformas.»",
         "Pregunta: «¿cómo se ve ese número contra lo que ya invierten en vender?»",
-        "Ojo: si te piden descuento, quita alcance. No bajes la implementación."
+        "Ojo: si te piden descuento, quita alcance. No bajes la configuración."
       ],
       "blocks": [
         {
@@ -322,23 +322,23 @@
           "type": "prices",
           "items": [
             {
-              "label": "Implementación",
-              "value": "$4,500",
+              "label": "Configuración inicial",
+              "value": "$2,500",
               "note": "Pago único"
             },
             {
               "label": "Operación",
-              "value": "$2,500",
+              "value": "$1,800",
               "note": "Por mes · 3 meses"
             },
             {
               "label": "Total 90 días",
-              "value": "$12,000",
-              "note": "Implementación + operación",
+              "value": "$7,900",
+              "note": "Honorarios de servicio",
               "accent": true
             }
           ],
-          "footnote": "Implementación USD 4,500 + operación USD 2,500 × 3 = USD 12,000. Publicidad aparte: USD 1,500–3,000/mes pagada por Celeste a plataformas. No incluye impuestos, viajes, producción audiovisual especial, servicios extraordinarios, tokenización, migración ni comisión por ventas. Incentivo por ventas opcional en la siguiente diapositiva."
+          "footnote": "Configuración inicial USD 2,500 + operación USD 1,800 × 3 = USD 7,900. Publicidad aparte: USD 1,500–3,000/mes pagada por Celeste a plataformas. No incluye impuestos, viajes, producción audiovisual especial, servicios extraordinarios, tokenización, migración ni comisión por ventas. Incentivo por ventas opcional en la siguiente diapositiva."
         }
       ]
     },

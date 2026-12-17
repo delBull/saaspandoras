@@ -122,6 +122,35 @@ describe('/api/v1/public/email-consent — consentimiento y lead', () => {
     expect(String(inserts[0]!.values[3])).toContain('telegram:documento');
   });
 
+  it('normaliza el origen desconocido a web y guarda el entregable en el lead', async () => {
+    await POST(
+      request({
+        org: 'snarai',
+        email: 'ana@example.com',
+        source: 'ig_hoja',
+        keyword: 'HOJA',
+        deliverable_code: 'd1',
+      }),
+    );
+
+    const consent = queries.find((q) => q.text.startsWith('insert into email_consents'));
+    expect(consent).toBeDefined();
+    // source normalizado (`web`), deliverable_code `D1` y keyword `HOJA`.
+    expect(consent!.values).toContain('web');
+    expect(consent!.values).toContain('D1');
+    expect(consent!.values).toContain('HOJA');
+
+    const inserts = leadInserts();
+    expect(inserts).toHaveLength(1);
+    const metadata = String(inserts[0]!.values[3]);
+    expect(metadata).toContain('ig_hoja');
+    expect(metadata).toContain('D1');
+    expect(metadata).toContain('HOJA');
+    expect(notifyLeadCreated.mock.calls[0]![0]).toMatchObject({
+      sourceDetail: 'ig_hoja:D1',
+    });
+  });
+
   it('una organización sin proyecto no rompe el consentimiento y lo declara', async () => {
     state.hasProject = false;
 

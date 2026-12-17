@@ -49,9 +49,9 @@ export const NEXUS_PRESENTATIONS: NexusPresentation[] = [
     subtitle:
       "Infraestructura comercial para Celeste Beach Residences & Spa. Implementación + operación de 90 días con atribución y medición semanal.",
     category: "Deal activo · Hospitalidad",
-    tags: ["Celeste Beach Residences", "104 fracciones", "Implementación USD 4,500", "Operación USD 2,500/mes", "Incentivo por definir"],
+    tags: ["Celeste Beach Residences", "104 fracciones", "Configuración USD 2,500", "Operación USD 1,800/mes", "Incentivo por definir"],
     href: "/pitch/deck/celeste",
-    proposalHref: "/propuesta/celeste",
+    proposalHref: "/propuesta/celeste?deal=PDR-63C2E9",
     status: "Listo para presentar",
     targetMinutes: 38,
     guardrails: [
@@ -61,7 +61,7 @@ export const NEXUS_PRESENTATIONS: NexusPresentation[] = [
       "El 8% de Posadas/Curamoria se menciona como información del cliente y se marca como 'a confirmar de qué se calcula'.",
       "Los ~$16.12M USD son inventario nominal, NO ventas ni ingreso atribuible a Pandora's.",
       "Publicidad fondeada por Celeste y separada de honorarios.",
-      "Honorarios: implementación USD 4,500 + operación USD 2,500/mes × 3 = USD 12,000. No descontar la implementación.",
+      "Honorarios: configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900. No descontar la configuración.",
       "Incentivo por ventas: porcentaje ABIERTO (no dar cifra); es adicional, no sustituye honorarios y requiere revisión legal.",
       "Contenido: 4 piezas/mes incluidas; 8 solo mediante ampliación cotizada.",
       "Activos (dominio, landing, catálogo, CRM, datos, cuentas, campañas y documentación) bajo control de Celeste; Pandora's conserva metodología, herramientas y PI preexistente.",

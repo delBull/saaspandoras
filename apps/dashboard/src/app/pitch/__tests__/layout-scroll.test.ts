@@ -39,3 +39,38 @@ describe("página /pitch/snarai", () => {
     expect(source).toMatch(/<main[^>]*min-h-screen/);
   });
 });
+
+/**
+ * Village y Patria cayeron en el mismo defecto que S'Narai: `<main h-full
+ * overflow-y-auto>` dentro de un padre `min-h-screen` nunca obtiene un alto
+ * definido y el documento queda atorado. El scroll debe ser del documento.
+ */
+describe.each(["village", "patria"])("página /pitch/%s", (slug) => {
+  const source = readFileSync(new URL(`../${slug}/page.tsx`, import.meta.url), "utf8");
+
+  it("no crea un contenedor de scroll anidado", () => {
+    expect(source).not.toMatch(/<main[^>]*overflow-y-auto/);
+    expect(source).not.toMatch(/<main[^>]*\bh-full\b/);
+  });
+
+  it("deja que el documento crezca", () => {
+    expect(source).toMatch(/<main[^>]*min-h-screen/);
+  });
+});
+
+/**
+ * Los decks usan PresentationEngine: el contenedor no puede quedar pegado al
+ * borde superior en pantallas bajas. Exige alto mínimo de viewport y padding
+ * vertical en el slide.
+ */
+describe("PresentationEngine · márgenes del deck", () => {
+  const source = readFileSync(
+    new URL("../../../components/presentation/PresentationEngine.tsx", import.meta.url),
+    "utf8"
+  );
+
+  it("ocupa al menos el viewport y deja aire arriba/abajo", () => {
+    expect(source).toMatch(/min-h-\[100dvh\]/);
+    expect(source).toMatch(/py-24/);
+  });
+});

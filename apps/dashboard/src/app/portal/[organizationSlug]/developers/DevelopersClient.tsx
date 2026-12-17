@@ -208,7 +208,7 @@ export function DevelopersClient({ initialKeys, organizationSlug }: { initialKey
               Add Endpoint
             </button>
             <div className="mt-4 text-xs font-mono text-zinc-600 uppercase tracking-wider">
-              🟢 UI PREPARADA — ENDPOINTS EN DESARROLLO
+              WEBHOOKS DISPONIBLES SEGÚN EL ALCANCE ACORDADO
             </div>
           </GlassCard>
         </div>
@@ -249,17 +249,17 @@ export function DevelopersClient({ initialKeys, organizationSlug }: { initialKey
               <button className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-600/20 transition-all">
                 Vincular Agente Externo
               </button>
-              <a href="/nexus/developers/media-co" target="_blank" rel="noopener noreferrer" className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl text-sm font-medium transition-all border border-white/5">
+              <a href="/developers/docs" target="_blank" rel="noopener noreferrer" className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl text-sm font-medium transition-all border border-white/5">
                 Ver Documentación API
               </a>
             </div>
             <div className="mt-6 text-xs font-mono text-zinc-600 uppercase tracking-wider">
-              🟢 UI PREPARADA — FLUJO OAUTH/WEBHOOK EN DESARROLLO
+              AGENTES EXTERNOS Y WEBHOOKS SEGÚN EL ALCANCE ACORDADO
             </div>
           </GlassCard>
         </div>
       )}
-          <EndpointsCard />
+          <EndpointsCard organizationSlug={organizationSlug} />
     </div>
   );
 }

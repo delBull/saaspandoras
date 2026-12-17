@@ -550,6 +550,12 @@ export async function sendMeetingSummaryFollowUp(
       result.skipped++;
       continue;
     }
+    // Sin resumen IA no se repite la cortesía que ya salió al finalizar.
+    // Con resumen sí se envía aunque la cortesía ya hubiera salido.
+    if (!summaryText && participant.followUpStatus === 'sent') {
+      result.skipped++;
+      continue;
+    }
     if (!participant.identityId) {
       result.skipped++;
       continue;

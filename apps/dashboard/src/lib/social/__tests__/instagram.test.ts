@@ -25,6 +25,7 @@ const PROJECT_ROWS: any[] = [
 ];
 
 let integrationRows: any[] = [];
+let publicationRows: any[] = [];
 let claimed = new Set<string>();
 let updates: Array<{ set: any }> = [];
 
@@ -42,6 +43,7 @@ vi.mock('@saasfly/db-core', () => {
         };
       },
     }),
+    execute: async () => publicationRows,
     insert: () => ({
       values: (row: any) => ({
         onConflictDoNothing: () => ({
@@ -64,6 +66,7 @@ vi.mock('@saasfly/db-core', () => {
 
   return {
     db,
+    sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
     and: (...args: any[]) => args,
     eq: (...args: any[]) => args,
     desc: (...args: any[]) => args,
@@ -111,6 +114,7 @@ beforeEach(() => {
   clearEnv();
   Object.assign(process.env, SENTINEL);
   integrationRows = [];
+  publicationRows = [];
   claimed = new Set();
   updates = [];
   // La configuración del tenant no se filtra entre pruebas: varias la mutan.
@@ -169,6 +173,49 @@ describe('parseInstagramWebhook', () => {
 
     expect(parsed.events).toHaveLength(1);
     expect(parsed.events[0]).toMatchObject({ kind: 'message', externalId: 'mid.2', senderId: 'u-2' });
+  });
+
+  it('ignora los comentarios y DMs que publica la propia cuenta (anti-bucle)', () => {
+    const parsed = parseInstagramWebhook({
+      entry: [{
+        id: '17841400000000001',
+        changes: [
+          {
+            field: 'comments',
+            value: {
+              id: 'reply-1',
+              text: '¡Gracias por escribir! Te acabo de enviar un mensaje directo.',
+              from: { id: '17841400000000001' },
+              media: { id: 'm-1' },
+            },
+          },
+          {
+            field: 'comments',
+            value: {
+              id: 'c-real',
+              text: 'HOJA',
+              from: { id: 'u-77' },
+              media: { id: 'm-1' },
+            },
+          },
+          {
+            field: 'messages',
+            value: {
+              sender: { id: '17841400000000001' },
+              message: { mid: 'mid-self', text: 'HOJA' },
+            },
+          },
+        ],
+      }],
+    });
+
+    expect(parsed.events).toEqual([{
+      kind: 'comment',
+      externalId: 'c-real',
+      senderId: 'u-77',
+      text: 'HOJA',
+      mediaId: 'm-1',
+    }]);
   });
 
   it('devuelve cero eventos si el campo no es accionable', () => {
@@ -328,37 +375,37 @@ const COMMENT = {
 };
 
 describe('handleInstagramEvent', () => {
-  it('acusa el comentario en público aunque no traiga la palabra clave', async () => {
+  it('ignora un evento cuyo autor es la propia cuenta aunque el parser lo deje pasar', async () => {
+    const outcome = await handleInstagramEvent({
+      identity: IDENTITY,
+      event: { ...COMMENT, senderId: IDENTITY.igUserId, text: 'HOJA' },
+    });
+    expect(outcome).toBe('SKIPPED_NO_KEYWORD');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('sin palabra clave no manda DM ni acuse público', async () => {
     const outcome = await handleInstagramEvent({
       identity: IDENTITY,
       event: { ...COMMENT, text: 'qué bonito edificio' },
     });
 
-    // Sin keyword no hay DM, pero el acuse público sí sale: quien comentó ve respuesta.
+    // No hay promesa que cumplir: ni DM ni acuse falso.
     expect(outcome).toBe('SKIPPED_NO_KEYWORD');
-    expect(fetch).toHaveBeenCalledTimes(1);
-
-    const [url, init] = (fetch as any).mock.calls[0];
-    expect(url).toBe('https://graph.instagram.com/v21.0/c-100/replies');
-    expect(JSON.parse(init.body).message).toContain("S'Narai");
-
-    expect(claimed.has('c-100:reply')).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(claimed.has('c-100:reply')).toBe(false);
     expect(claimed.has('c-100')).toBe(false);
   });
 
-  it('responde en privado al comentario con el puente de WhatsApp', async () => {
+  it('responde en privado primero y acusa en público sólo tras el DM', async () => {
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
     expect(outcome).toBe('SENT');
 
     const calls = (fetch as any).mock.calls;
     expect(calls).toHaveLength(2);
 
-    // 1) Acuse público bajo el post.
-    expect(calls[0][0]).toBe('https://graph.instagram.com/v21.0/c-100/replies');
-    expect(JSON.parse(calls[0][1].body).message).toContain("S'Narai");
-
-    // 2) DM con el puente de WhatsApp.
-    const [url, init] = calls[1];
+    // 1) DM con el puente de WhatsApp.
+    const [url, init] = calls[0];
     expect(url).toBe('https://graph.instagram.com/v21.0/17841400000000001/messages');
     expect(init.headers.Authorization).toBe('Bearer token-snarai');
 
@@ -366,7 +413,96 @@ describe('handleInstagramEvent', () => {
     expect(payload.recipient).toEqual({ comment_id: 'c-100' });
     expect(payload.message.text).toContain('api.whatsapp.com/send?phone=18336529213');
     expect(payload.message.text).toContain('SNARAI%20god2f7wy');
-    expect(updates.at(-1)?.set.status).toBe('SENT');
+
+    // 2) Acuse público bajo el post, después del DM exitoso.
+    expect(calls[1][0]).toBe('https://graph.instagram.com/v21.0/c-100/replies');
+    expect(JSON.parse(calls[1][1].body).message).toContain("S'Narai");
+
+    expect(updates.some((row) => row.set.status === 'SENT')).toBe(true);
+  });
+
+  it('HOJA entrega D1: DM con la landing y acuse después', async () => {
+    PROJECT_ROWS[0].extraConfig.community = {
+      igUserId: '17841400000000001',
+      whatsappNumber: '+1 833 652-9213',
+      keyword: 'SNARAI',
+      captureUrl: 'https://dash.pandoras.finance/c/snarai',
+      keywords: { HOJA: 'D1' },
+      deliverables: {
+        D1: {
+          title: 'Las dos hojas',
+          slug: 'hoja',
+          url: 'https://dash.pandoras.finance/r/snarai/hoja',
+          pdfUrl: 'https://blob.example/d1.pdf',
+        },
+      },
+      dmTemplatesByKeyword: {
+        HOJA: {
+          cta: 'none',
+          text:
+            'Aquí está: {{deliverableTitle}}.\n\n{{deliverableUrl}}\n\no si prefieres, deja tu correo aquí y te lo mando: {{captureUrl}}',
+        },
+      },
+    };
+
+    const outcome = await handleInstagramEvent({
+      identity: IDENTITY,
+      event: { kind: 'comment', externalId: 'c-hoja', senderId: 'u-hoja', text: 'Hoja', mediaId: 'm-1' },
+    });
+
+    expect(outcome).toBe('SENT');
+    const calls = (fetch as any).mock.calls;
+    expect(calls).toHaveLength(2);
+
+    const dm = JSON.parse(calls[0][1].body).message.text;
+    expect(dm).toContain('Las dos hojas');
+    expect(dm).toContain('https://dash.pandoras.finance/r/snarai/hoja');
+    expect(dm).not.toContain('api.whatsapp.com');
+    expect(dm).toContain('https://dash.pandoras.finance/c/snarai?d=D1&src=ig_hoja');
+
+    expect(calls[1][0]).toBe('https://graph.instagram.com/v21.0/c-hoja/replies');
+  });
+
+  it('sin URL del entregable falla cerrado: no manda DM ni acuse', async () => {
+    PROJECT_ROWS[0].extraConfig.community.keywords = { HOJA: 'D1' };
+    PROJECT_ROWS[0].extraConfig.community.deliverables = { D1: { title: 'Las dos hojas' } };
+    PROJECT_ROWS[0].extraConfig.community.dmTemplatesByKeyword = {
+      HOJA: { cta: 'none', text: 'Aquí está: {{deliverableTitle}}.\n\n{{deliverableUrl}}' },
+    };
+
+    const outcome = await handleInstagramEvent({
+      identity: IDENTITY,
+      event: { kind: 'comment', externalId: 'c-no-url', senderId: 'u-x', text: 'HOJA' },
+    });
+
+    expect(outcome).toBe('SKIPPED_NO_DELIVERABLE');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(updates.at(-1)?.set.status).toBe('SKIPPED_NO_DELIVERABLE');
+  });
+
+  it('SNARAI legacy resuelve el entregable por media_id de la publicación', async () => {
+    publicationRows = [{ series: '04', promise_keyword: 'HOJA', deliverable_code: 'D1' }];
+    PROJECT_ROWS[0].extraConfig.community.keywords = { HOJA: 'D1' };
+    PROJECT_ROWS[0].extraConfig.community.captureUrl = 'https://dash.pandoras.finance/c/snarai';
+    PROJECT_ROWS[0].extraConfig.community.deliverables = {
+      D1: { title: 'Las dos hojas', url: 'https://dash.pandoras.finance/r/snarai/hoja' },
+    };
+    PROJECT_ROWS[0].extraConfig.community.dmTemplatesByDeliverable = {
+      D1: {
+        cta: 'none',
+        text: 'Te paso {{deliverableTitle}}: {{deliverableUrl}}',
+      },
+    };
+
+    const outcome = await handleInstagramEvent({
+      identity: IDENTITY,
+      event: { ...COMMENT, externalId: 'c-legacy', text: 'SNARAI', mediaId: 'm-42' },
+    });
+
+    expect(outcome).toBe('SENT');
+    const dm = JSON.parse((fetch as any).mock.calls[0][1].body).message.text;
+    expect(dm).toContain('Las dos hojas');
+    expect(dm).toContain('https://dash.pandoras.finance/r/snarai/hoja');
   });
 
   it('un reintento del webhook no envía un segundo DM ni repite el acuse', async () => {
@@ -375,7 +511,7 @@ describe('handleInstagramEvent', () => {
 
     expect(first).toBe('SENT');
     expect(second).toBe('DUPLICATE');
-    // Acuse público + DM del primer intento; el reintento no manda nada.
+    // DM + acuse público del primer intento; el reintento no manda nada.
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -403,9 +539,9 @@ describe('handleInstagramEvent', () => {
     expect(outcome).toBe('SENT');
 
     const calls = (fetch as any).mock.calls;
-    expect(calls[0][0]).toBe('https://graph.facebook.com/v21.0/c-fb/replies');
-    expect(calls[1][0])
+    expect(calls[0][0])
       .toBe('https://graph.facebook.com/v21.0/17841400000000001/messages');
+    expect(calls[1][0]).toBe('https://graph.facebook.com/v21.0/c-fb/replies');
 
     delete PROJECT_ROWS[0].extraConfig.community.igApiBase;
   });
@@ -424,22 +560,20 @@ describe('handleInstagramEvent', () => {
     PROJECT_ROWS[0].extraConfig.community.whatsappNumber = '';
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
 
-    // El acuse público no necesita número; el DM sí, y por eso no sale.
+    // El DM necesita número; sin él no sale ni hay acuse público falso.
     expect(outcome).toBe('SKIPPED_NO_CREDENTIALS');
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect((fetch as any).mock.calls[0][0]).toBe('https://graph.instagram.com/v21.0/c-100/replies');
+    expect(fetch).not.toHaveBeenCalled();
     expect(String(updates.at(-1)?.set.detail)).toContain('sin número de WhatsApp');
 
     PROJECT_ROWS[0].extraConfig.community.whatsappNumber = '+1 833 652-9213';
   });
 
-  it('marca FAILED si Meta rechaza el envío', async () => {
+  it('marca FAILED si Meta rechaza el envío y no acusa en público', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"rate limit"}', { status: 429 })));
 
     const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
     expect(outcome).toBe('FAILED');
-    // El acuse público también falla, pero no impide intentar el DM.
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(String(updates.at(-1)?.set.detail)).toContain('429');
     expect(updates.at(-1)?.set.status).toBe('FAILED');
   });

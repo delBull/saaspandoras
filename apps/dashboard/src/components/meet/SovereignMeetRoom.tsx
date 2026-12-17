@@ -59,6 +59,7 @@ const MOBILE_TOOLBAR: string[] = [
 const HOST_EXTRAS: string[] = ['recording', 'mute-everyone', 'security'];
 
 const PRESENTATION_POLL_MS = 3000; // fallback si el navegador no soporta SSE
+const MAX_RECORDING_BYTES = 20 * 1024 * 1024;
 
 interface PresentationState {
     open: boolean;
@@ -139,6 +140,7 @@ export function SovereignMeetRoom({
     const [sendFollowUpOnEnd, setSendFollowUpOnEnd] = useState(true);
     const [sendingSummary, setSendingSummary] = useState(false);
     const [summarySendMessage, setSummarySendMessage] = useState<string | null>(null);
+    const [autoFollowUpNotice, setAutoFollowUpNotice] = useState<string | null>(null);
     // null = desconocido (no se muestra aviso). Solo aplica a invitados.
     const [hostPresent, setHostPresent] = useState<boolean | null>(null);
     // Grabación de la reunión (host): captura audio de la pestaña + micrófono.
@@ -571,25 +573,57 @@ export function SovereignMeetRoom({
             setMinutesError("Solo se aceptan archivos de audio (MP3, M4A, WAV, OGG, WebM).");
             return;
         }
-        if (file.size > 10 * 1024 * 1024) {
-            setMinutesError("El audio es demasiado grande (máx. 10 MB ≈ 40 min a 32 kbps).");
+        if (file.size > MAX_RECORDING_BYTES) {
+            setMinutesError("El audio es demasiado grande (máx. 20 MB).");
             return;
         }
 
         setProcessingRecording(true);
         setRecordingSummary(null);
         try {
-            const form = new FormData();
-            form.append("meetingId", meetingId);
-            form.append("ref", joinRef);
-            form.append("file", file);
-            const res = await fetch("/api/v1/internal/nexus/meets/process", { method: "POST", body: form });
+            // Subida directa a Vercel Blob: el audio de una reunión larga supera
+            // el límite de body de la función serverless (~4.5 MB).
+            let blobUrl = "";
+            try {
+                const { upload } = await import("@vercel/blob/client");
+                const extension = file.name.split(".").pop() || (file.type.includes("mp4") ? "m4a" : "webm");
+                const blob = await upload(
+                    `meetings/${meetingId}/reunion-${Date.now()}.${extension}`,
+                    file,
+                    {
+                        access: "public",
+                        handleUploadUrl: "/api/v1/meet/recording-upload",
+                        clientPayload: JSON.stringify({ meetingId, ref: joinRef }),
+                        contentType: file.type,
+                        multipart: file.size > 5 * 1024 * 1024,
+                    }
+                );
+                blobUrl = blob.url;
+            } catch (uploadError) {
+                console.error("[Sovereign Meet] audio upload failed", uploadError);
+                setMinutesError(
+                    "No se pudo subir la grabación. Usa «Descargar audio de la sesión» y vuelve a intentarlo."
+                );
+                return;
+            }
+
+            const res = await fetch("/api/v1/internal/nexus/meets/process", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    meetingId,
+                    ref: joinRef,
+                    audioUrl: blobUrl,
+                    mimeType: file.type,
+                    fileName: file.name,
+                }),
+            });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
                 setMinutesError(
                     data.code === "AI_NOT_CONFIGURED"
                         ? "La IA no está configurada en producción. Falta GEMINI_API_KEY."
-                        : data.error ?? "No se pudo procesar la grabación."
+                        : data.error ?? `No se pudo procesar la grabación (HTTP ${res.status}).`
                 );
                 return;
             }
@@ -612,6 +646,12 @@ export function SovereignMeetRoom({
     useEffect(() => {
         if (showMinutes && isHost && !minutesLoaded) void loadMinutes();
     }, [showMinutes, isHost, minutesLoaded, loadMinutes]);
+
+    // Al cerrar la reunión se carga la minuta (resumen/tareas) para que la
+    // pantalla de cierre sepa qué material existe realmente (content-aware).
+    useEffect(() => {
+        if (meetingEnded && isHost) void loadMinutes();
+    }, [meetingEnded, isHost, loadMinutes]);
 
     // --- Grabación de la reunión (solo host) ---
     // Jitsi vive en un iframe cross-origin: la única forma de capturar también la
@@ -716,16 +756,17 @@ export function SovereignMeetRoom({
                     setRecordingError("La grabación quedó vacía. Intenta de nuevo.");
                     return;
                 }
-                if (blob.size > 10 * 1024 * 1024) {
-                    setRecordingError(
-                        `La grabación pesa ${(blob.size / 1024 / 1024).toFixed(1)} MB (máx. 10 MB). Súbela manualmente en Minuta.`
-                    );
-                    return;
-                }
+                // Siempre se conserva la descarga local, aunque falle la subida.
                 setRecordingUrl((previous) => {
                     if (previous) URL.revokeObjectURL(previous);
                     return URL.createObjectURL(blob);
                 });
+                if (blob.size > MAX_RECORDING_BYTES) {
+                    setRecordingError(
+                        `La grabación pesa ${(blob.size / 1024 / 1024).toFixed(1)} MB (máx. 20 MB). Descárgala y súbela manualmente en Minuta.`
+                    );
+                    return;
+                }
                 const extension = mimeType.includes("mp4") ? "m4a" : "webm";
                 const file = new File([blob], `reunion-${meetingId}.${extension}`, { type: mimeType });
                 void processRecording(file);
@@ -812,6 +853,13 @@ export function SovereignMeetRoom({
                 body: JSON.stringify({ meetingId, ref: joinRef, sendFollowUp }),
             });
             if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                const dispatched = Number(data?.followUp?.dispatched ?? 0);
+                if (dispatched > 0) {
+                    setAutoFollowUpNotice(
+                        `El correo de seguimiento ya se envió a ${dispatched} participante${dispatched === 1 ? "" : "s"} al finalizar.`
+                    );
+                }
                 setMeetingEnded(true);
                 // Detiene la grabación: `onstop` arma el archivo y lo sube para el resumen.
                 stopRecording();
@@ -832,6 +880,7 @@ export function SovereignMeetRoom({
             includeDeck?: boolean;
             includeProposal?: boolean;
             includeTasks?: boolean;
+            includeRecap?: boolean;
             extraEmails?: string[];
         }) => {
             setSendingSummary(true);
@@ -1670,6 +1719,11 @@ export function SovereignMeetRoom({
                     onProcessAudio={processRecording}
                     processingAudio={processingRecording}
                     audioMessage={minutesError}
+                    hasDeck={hasDeck}
+                    hasProposal={Boolean(hasDeck && catalogPresentation?.proposalHref)}
+                    hasRecap={hasDeck}
+                    hasTasks={minutesItems.length > 0 || Boolean(recordingSummary)}
+                    autoFollowUpNotice={autoFollowUpNotice}
                 />
             )}
 
