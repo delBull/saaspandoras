@@ -93,7 +93,11 @@ create table if not exists email_consents (
   id               uuid primary key default gen_random_uuid(),
   canonical_org_id text not null,
   email            text not null,
-  source           text not null check (source in ('instagram_dm','web','manual','portal')),
+  source           text not null check (
+    source in ('instagram_dm','web','manual','portal','telegram','whatsapp','landing_hermes','landing_growth','landing_rwa')
+    or source like 'telegram:%'
+    or source like 'whatsapp:%'
+  ),
   granted_at       timestamptz not null default now(),
   revoked_at       timestamptz,
   ip               inet,
