@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: "Prueba de Pandora's (Hermes + Growth · 72 h) | Pandora's Growth OS",
+  title: "Prueba de Pandora's (Hermes + Growth · 72 h)",
   description:
     "Prueba de 72 horas de Pandora's: tenant real y aislado con acceso a Hermes (agentes, conocimiento y aprobaciones) y Growth (CRM, captura, estrategia, contenido y correo).",
 };

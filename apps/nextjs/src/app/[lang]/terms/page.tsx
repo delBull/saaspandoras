@@ -21,7 +21,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const dict = await getDictionary(lang);
-  const title = `${dict.terms.title} | Pandora's Finance`;
+  const title = dict.terms.title;
   const description =
     lang === "en"
       ? "Terms of service and privacy notice for Pandora's Finance: Hermes, Growth and RWA."
