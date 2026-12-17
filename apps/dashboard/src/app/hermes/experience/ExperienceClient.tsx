@@ -64,7 +64,7 @@ export function ExperienceClient() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || 'Error al inicializar Hermes Experience.');
+        throw new Error(data.error || data.message || 'Error al inicializar la prueba de 72 horas.');
       }
 
       if (data.isReplayed) {
@@ -97,8 +97,8 @@ export function ExperienceClient() {
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold tracking-wide text-white">Pandoras Hermes</span>
-              <span className="text-[10px] block font-mono text-purple-400">HERMES EXPERIENCE</span>
+              <span className="text-sm font-semibold tracking-wide text-white">Pandora&apos;s</span>
+              <span className="text-[10px] block font-mono text-purple-400">PRUEBA 72 H · HERMES + GROWTH</span>
             </div>
           </Link>
 
@@ -127,16 +127,18 @@ export function ExperienceClient() {
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight text-white leading-[1.15]">
-            Entra. Este es Hermes.{' '}
+            Entra. Este es tu tenant de Pandora&apos;s.{' '}
             <span className="bg-gradient-to-r from-purple-300 via-purple-400 to-indigo-300 bg-clip-text text-transparent font-normal">
-              Úsalo durante 72 horas.
+              Prueba Hermes y Growth durante 72 horas.
             </span>
           </h1>
 
           <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-light max-w-2xl">
-            No es un simulador ni una animación de marketing. Al completar tus datos, Pandoras
+            No es un simulador ni una animación de marketing. Al completar tus datos, Pandora&apos;s
             despliega un <strong>Tenant Soberano real</strong> en nuestra nube con base de datos
-            dedicada, ledger de créditos y canales de distribución autónoma.
+            dedicada, ledger de créditos y canales de distribución autónoma. La misma prueba te da
+            acceso a Hermes (agentes, conocimiento y aprobaciones) y a Growth (CRM, captura,
+            estrategia, contenido y correo).
           </p>
 
           {/* Feature Grid */}
@@ -154,10 +156,10 @@ export function ExperienceClient() {
             <div className="p-4 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 space-y-2">
               <div className="flex items-center gap-2 text-indigo-400 text-sm font-medium">
                 <Cpu className="w-4 h-4" />
-                <span>Motor de Estrategia</span>
+                <span>Estrategia y Growth</span>
               </div>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Diseña y planifica hasta 3 campañas completas alineadas a metas de negocio, conversión y captación de demanda.
+                Diseña hasta 3 campañas alineadas a metas de negocio y opera el CRM, la captura con origen, el calendario editorial y el correo con consentimiento de Growth.
               </p>
             </div>
 
@@ -261,7 +263,7 @@ export function ExperienceClient() {
 
               <div>
                 <label className="block text-xs font-mono text-zinc-300 mb-2">
-                  TIER DE EVALUACIÓN HERMES
+                  TIER DE EVALUACIÓN PANDORA&apos;S (HERMES + GROWTH)
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -314,7 +316,7 @@ export function ExperienceClient() {
                     </>
                   ) : (
                     <>
-                      <span>Comenzar Experiencia Hermes (72h)</span>
+                      <span>Comenzar prueba de 72 horas</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </>
                   )}

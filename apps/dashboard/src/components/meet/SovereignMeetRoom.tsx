@@ -135,6 +135,7 @@ export function SovereignMeetRoom({
     const [recording, setRecording] = useState(false);
     const [recordSeconds, setRecordSeconds] = useState(0);
     const [recordingError, setRecordingError] = useState<string | null>(null);
+    const [recordingReminderDismissed, setRecordingReminderDismissed] = useState(false);
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
     const recorderRef = useRef<MediaRecorder | null>(null);
     const recordChunksRef = useRef<Blob[]>([]);
@@ -553,11 +554,22 @@ export function SovereignMeetRoom({
         }
         setRecordingError(null);
         try {
-            const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+            const displayConstraints: DisplayMediaStreamOptions & {
+                preferCurrentTab?: boolean;
+                selfBrowserSurface?: "include" | "exclude";
+                surfaceSwitching?: "include" | "exclude";
+            } = {
+                video: true,
+                audio: true,
+                preferCurrentTab: true,
+                selfBrowserSurface: "include",
+                surfaceSwitching: "include",
+            };
+            const display = await navigator.mediaDevices.getDisplayMedia(displayConstraints);
             if (display.getAudioTracks().length === 0) {
                 display.getTracks().forEach((track) => track.stop());
                 setRecordingError(
-                    "No compartiste el audio. Elige la pestaña de la reunión y deja activado \u201cCompartir audio de la pestaña\u201d."
+                    "No compartiste el audio. Elige la pestaña de esta reunión (no Ventana ni Pantalla completa) y deja activado \u201cCompartir audio de la pestaña\u201d."
                 );
                 return;
             }
@@ -883,6 +895,7 @@ export function SovereignMeetRoom({
                             {isHost && (
                                 <button
                                     type="button"
+                                    aria-label={recording ? "Detener grabación" : "Grabar reunión"}
                                     onClick={() => {
                                         if (recording) {
                                             stopRecording();
@@ -901,15 +914,12 @@ export function SovereignMeetRoom({
                                             : "Grabar la reunión (comparte la pestaña con audio) para la minuta"
                                     }
                                 >
-                                    <Mic className="h-3.5 w-3.5 shrink-0" />
-                                    {recording ? (
-                                        <span className="text-[9px] tabular-nums">
-                                            {Math.floor(recordSeconds / 60)}:
-                                            {String(recordSeconds % 60).padStart(2, "0")}
-                                        </span>
-                                    ) : (
-                                        <span className="text-[9px]">Grabar</span>
-                                    )}
+                                    <Mic className={`h-3.5 w-3.5 shrink-0 ${recording ? "animate-pulse" : ""}`} />
+                                    <span className="hidden">
+                                        {recording
+                                            ? `${Math.floor(recordSeconds / 60)}:${String(recordSeconds % 60).padStart(2, "0")}`
+                                            : "Grabar"}
+                                    </span>
                                 </button>
                             )}
 
@@ -1342,7 +1352,7 @@ export function SovereignMeetRoom({
               un gesto del usuario para capturar la pestaña, así que no se puede
               arrancar sola: este aviso la deja a un clic.
             */}
-            {isHost && !recording && !meetingEnded && !exitState && (
+            {isHost && !recording && !meetingEnded && !exitState && !recordingReminderDismissed && (
                 <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
                     {recordingError ? (
                         <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-zinc-950/90 px-3 py-2 shadow-xl backdrop-blur">
@@ -1360,7 +1370,10 @@ export function SovereignMeetRoom({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setRecordingError(null)}
+                                onClick={() => {
+                                    setRecordingError(null);
+                                    setRecordingReminderDismissed(true);
+                                }}
                                 className="shrink-0 text-zinc-400 hover:text-white"
                                 aria-label="Cerrar aviso de grabación"
                             >
@@ -1379,6 +1392,14 @@ export function SovereignMeetRoom({
                                 className="shrink-0 rounded-lg border border-lime-500/40 bg-lime-500/15 px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25"
                             >
                                 Grabar ahora
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRecordingReminderDismissed(true)}
+                                className="shrink-0 text-zinc-400 hover:text-white"
+                                aria-label="Cerrar aviso de grabación"
+                            >
+                                <X className="h-3.5 w-3.5" />
                             </button>
                         </div>
                     )}

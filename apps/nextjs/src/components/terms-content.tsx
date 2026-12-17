@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import {
   Tabs as TabsRoot,
@@ -9,31 +11,30 @@ import type { Dictionary, Section } from "~/types";
 
 export function TermsContent({ dict }: { dict: Dictionary }) {
   const renderSectionItems = (items: string[]) => (
-    <ul className="list-disc pl-6 space-y-2">
+    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-zinc-600">
       {items.map((item: string, i: number) => (
         <li key={i}>{item}</li>
       ))}
     </ul>
   );
 
-  const renderSection = (
-    section: Section,
-    index: number,
-    prefix = "",
-  ) => {
+  const renderSection = (section: Section, index: number, prefix = "") => {
     if (!section) return null;
     return (
-      <section key={`${prefix}-section-${index}`} className="mt-8">
-        <h2 className="text-xl font-semibold mb-4 text-foreground">
+      <section
+        key={`${prefix}-section-${index}`}
+        className="border-t border-white/[0.06] pt-6 first:border-t-0 first:pt-0"
+      >
+        <h2 className="text-lg font-semibold tracking-tight text-white md:text-xl">
           {index + 1}. {section.title}
         </h2>
         {section.content && (
-          <p className="mb-4 text-muted-foreground">{section.content}</p>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-400">{section.content}</p>
         )}
-        {section.items &&
-          section.items.length > 0 &&
-          renderSectionItems(section.items)}
-        {section.email && <p className="mt-2">📩 {section.email}</p>}
+        {section.items && section.items.length > 0 && renderSectionItems(section.items)}
+        {section.email && (
+          <p className="mt-3 text-sm text-violet-200">{section.email}</p>
+        )}
       </section>
     );
   };
@@ -67,62 +68,56 @@ export function TermsContent({ dict }: { dict: Dictionary }) {
     "contact",
   ];
 
+  const privacyTitle = (dict.privacy as { title?: string }).title;
+
   return (
-    <>
-      <h1 className="mb-8 text-center text-4xl font-bold">
+    <div className="space-y-10">
+      <h1 className="text-center text-3xl font-semibold tracking-tight text-white md:text-5xl">
         {dict.terms.title}
       </h1>
 
-      <div className="rounded-lg border bg-card p-8 text-card-foreground shadow-sm">
+      <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6 md:p-10">
         <TabsRoot defaultValue="terms" className="w-full">
-          <TabsListRoot className="grid w-full grid-cols-2 mb-8 bg-muted rounded-lg p-1">
+          <TabsListRoot className="mb-8 grid w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
             <TabsTriggerRoot
               value="terms"
-              className="py-2.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-md"
+              className="rounded-lg py-2.5 text-sm font-medium text-zinc-400 outline-none transition data-[state=active]:bg-white/10 data-[state=active]:text-white"
             >
               {dict.terms.tabTerms}
             </TabsTriggerRoot>
             <TabsTriggerRoot
               value="privacy"
-              className="py-2.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-md"
+              className="rounded-lg py-2.5 text-sm font-medium text-zinc-400 outline-none transition data-[state=active]:bg-white/10 data-[state=active]:text-white"
             >
               {dict.terms.tabPrivacy}
             </TabsTriggerRoot>
           </TabsListRoot>
 
-          <TabsContentRoot value="terms" className="space-y-6 outline-none">
-            <div className="prose prose-gray dark:prose-invert max-w-none">
-              <p className="text-sm text-muted-foreground mb-8">
-                {dict.terms.lastUpdate}
-              </p>
-
-              {TERMS_SECTIONS.map((key, index) => {
-                const section = dict.terms.sections[key];
-                return section ? renderSection(section, index, "terms") : null;
-              })}
-            </div>
+          <TabsContentRoot value="terms" className="space-y-8 outline-none">
+            <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">
+              {dict.terms.lastUpdate}
+            </p>
+            {TERMS_SECTIONS.map((key, index) => {
+              const section = dict.terms.sections[key];
+              return section ? renderSection(section, index, "terms") : null;
+            })}
           </TabsContentRoot>
 
-          <TabsContentRoot value="privacy" className="space-y-6 outline-none">
-            <div className="prose prose-gray dark:prose-invert max-w-none">
-              <p className="text-sm text-muted-foreground mb-8">
-                {dict.privacy.lastUpdate}
-              </p>
-
-              <p className="mb-8 text-muted-foreground">
-                {dict.privacy.introduction}
-              </p>
-
-              {PRIVACY_SECTIONS.map((key, index) => {
-                const section = dict.privacy.sections[key];
-                return section
-                  ? renderSection(section, index, "privacy")
-                  : null;
-              })}
-            </div>
+          <TabsContentRoot value="privacy" className="space-y-8 outline-none">
+            {privacyTitle ? (
+              <h2 className="text-2xl font-semibold tracking-tight text-white">{privacyTitle}</h2>
+            ) : null}
+            <p className="text-xs uppercase tracking-[0.18em] text-zinc-500">
+              {dict.privacy.lastUpdate}
+            </p>
+            <p className="text-sm leading-relaxed text-zinc-300">{dict.privacy.introduction}</p>
+            {PRIVACY_SECTIONS.map((key, index) => {
+              const section = dict.privacy.sections[key];
+              return section ? renderSection(section, index, "privacy") : null;
+            })}
           </TabsContentRoot>
         </TabsRoot>
       </div>
-    </>
+    </div>
   );
 }

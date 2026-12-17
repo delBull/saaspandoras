@@ -94,7 +94,7 @@ const HERMES: VerticalContent = {
   primaryCta: { label: "Probar 72 horas gratis", href: TRIAL_URL },
   secondaryCta: { label: "Hablar con el equipo", href: "#contacto" },
   proof: [
-    "Prueba de 72 horas, sin tarjeta",
+    "Prueba de 72 horas (Hermes + Growth), sin tarjeta",
     "Aprobación humana en acciones sensibles",
     "Aislamiento por organización",
     "Web, Telegram, correo y API",
@@ -184,17 +184,17 @@ const HERMES: VerticalContent = {
   plansKicker: "Planes",
   plansTitle: "Empieza con 72 horas. Después eliges.",
   plansNote:
-    "La prueba de 72 horas se activa desde el portal, sin tarjeta. Al terminar, tu información queda preservada y eliges el plan que corresponde a tu operación.",
+    "La prueba de 72 horas es la prueba general de Pandora's para Hermes y Growth: se activa desde el portal, sin tarjeta, y crea un tenant de evaluación con ambas capacidades. Al terminar, tu información queda preservada y eliges el plan que corresponde a tu operación.",
   plans: [
     {
       name: "Prueba 72 h",
       price: "$0",
       period: "72 horas",
-      description: "Un tenant aislado para evaluar el runtime con tu propio caso.",
+      description: "Un tenant de evaluación de Pandora's con acceso a Hermes y Growth.",
       features: [
         "Tenant de evaluación aislado",
+        "Hermes + Growth",
         "Hasta 5 fuentes de conocimiento",
-        "Estrategia y canales base",
         "Sin tarjeta",
       ],
       ctaLabel: "Iniciar prueba",
@@ -299,7 +299,7 @@ const GROWTH: VerticalContent = {
   primaryCta: { label: "Probar 72 horas gratis", href: TRIAL_URL },
   secondaryCta: { label: "Hablar con el equipo", href: "#contacto" },
   proof: [
-    "Prueba de 72 horas, sin tarjeta",
+    "Prueba de 72 horas (Hermes + Growth), sin tarjeta",
     "Atribución por publicación",
     "Aprobación antes de publicar o enviar",
     "Reportes con fuente visible",
@@ -389,14 +389,14 @@ const GROWTH: VerticalContent = {
   plansKicker: "Planes",
   plansTitle: "Empieza con 72 horas. Después eliges.",
   plansNote:
-    "La prueba de 72 horas se activa desde el portal, sin tarjeta. Al terminar, tu información queda preservada y eliges el plan que corresponde a tu operación.",
+    "La prueba de 72 horas es la prueba general de Pandora's para Hermes y Growth: se activa desde el portal, sin tarjeta, y crea un tenant de evaluación con acceso a ambas capacidades. Al terminar, tu información queda preservada y eliges el plan que corresponde a tu operación.",
   plans: [
     {
       name: "Prueba 72 h",
       price: "$0",
       period: "72 horas",
-      description: "Un tenant aislado para evaluar la operación con tus propios datos.",
-      features: ["Acceso de evaluación", "Operación aislada", "72 horas", "Sin tarjeta"],
+      description: "Un tenant de evaluación de Pandora's con acceso a Hermes y Growth.",
+      features: ["Acceso de evaluación a Hermes y Growth", "Operación aislada", "72 horas", "Sin tarjeta"],
       ctaLabel: "Iniciar prueba",
       ctaHref: TRIAL_URL,
     },
@@ -434,6 +434,10 @@ const GROWTH: VerticalContent = {
     },
   ],
   faq: [
+    {
+      q: "¿La prueba de 72 horas es solo para Hermes?",
+      a: "No. La prueba de 72 horas es la prueba general de Pandora's para Hermes y Growth: crea un tenant de evaluación con acceso a ambas capacidades. RWA no tiene prueba automática; se trabaja por diagnóstico.",
+    },
     {
       q: "¿Puedo migrar mis leads actuales?",
       a: "Sí. La importación se hace con origen explícito y sin inventar atribución. Si un lead llega sin fuente, queda marcado como tal.",
