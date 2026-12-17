@@ -28,6 +28,7 @@ import {
   ChevronRight,
   Lock,
   ShieldCheck,
+  Compass,
 } from 'lucide-react';
 
 interface GrowthOsSidebarProps {
@@ -78,6 +79,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
 
   const navItems: GrowthNavItem[] = [
     { label: 'Overview', href: '', icon: LayoutDashboard, section: 'ops' },
+    { label: 'SMAV & Visibilidad', href: '/smav', icon: Compass, section: 'ops' },
     { label: 'Growth Campaigns', href: '/growth/marketing', icon: BarChart2, section: 'ops', capability: 'growth.email' },
     { label: 'Calendario', href: '/calendar', icon: CalendarDays, section: 'ops' },
     { label: 'Mission Control', href: '/missions', icon: Target, section: 'ops' },

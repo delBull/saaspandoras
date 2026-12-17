@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const baseRoutes = ["", "/invest"];
   const verticalRoutes = ["/hermes", "/growth", "/rwa"];
+  const localizedContentRoutes = ["/blog", "/terms"];
 
   const entries: MetadataRoute.Sitemap = [];
 
@@ -19,6 +20,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
+  // Landing principal v3 (pública, sin variantes por locale).
+  entries.push({
+    url: `${siteConfig.url}/v3`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  });
+
   // Las tres verticales de Pandora's: el contenido está en español e inglés,
   // así que sólo se anuncian esas dos versiones (las demás locales canonicalizan a /es).
   for (const route of verticalRoutes) {
@@ -28,6 +37,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
         lastModified,
         changeFrequency: "weekly",
         priority: 0.9,
+      });
+    }
+  }
+
+  // Blog y legales: sólo es/en son versiones canónicas con contenido propio.
+  for (const route of localizedContentRoutes) {
+    for (const locale of ["es", "en"]) {
+      entries.push({
+        url: `${siteConfig.url}/${locale}${route}`,
+        lastModified,
+        changeFrequency: route === "/blog" ? "weekly" : "yearly",
+        priority: route === "/blog" ? 0.7 : 0.3,
       });
     }
   }

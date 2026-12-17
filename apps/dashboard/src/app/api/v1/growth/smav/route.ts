@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resolvePortalContext } from "@/lib/portal/resolve-portal-context";
-import { hasPortalPermission } from "@/lib/portal/permissions";
+import { portalSessionFromCookieHeader, resolveGrowthActor } from "@/lib/growth/tenant-actor";
 import {
   getSmavTenantState,
   submitSmavIntake,
@@ -13,50 +12,75 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * `/api/v1/portal/smav` — flujo SMAV del tenant.
+ * `/api/v1/growth/smav` — flujo SMAV del tenant en Growth OS.
  *
- * Autoridad: `resolvePortalContext` (sesión de portal + organización de la URL).
- * El tenant sólo puede leer su propio estado y escribir su intake / respuestas
- * a solicitudes de datos. Los resultados se publican desde el equipo.
+ * Autoridad: `resolveGrowthActor` — staff de Pandora's o persona del tenant.
+ * El tenant sólo lee su propio estado y escribe su intake / respuestas /
+ * mensajes. Los resultados y solicitudes los publica el equipo.
  */
 
-async function authorize(slug: string, permission: "organization.read" | "organization.update") {
+async function authorize(
+  req: NextRequest,
+  slug: string,
+  mode: "read" | "write",
+): Promise<
+  | { ok: true; slug: string; actorId: string; kind: "staff" | "tenant_user" | "tenant_installation" }
+  | { ok: false; response: NextResponse }
+> {
   const clean = slug.trim().toLowerCase();
   if (!clean) {
     return {
-      ok: false as const,
+      ok: false,
       response: NextResponse.json({ ok: false, error: "INVALID_ORG" }, { status: 400 }),
     };
   }
-  let portal;
+
+  const portalToken =
+    req.cookies.get("pandoras_portal_session")?.value ??
+    portalSessionFromCookieHeader(req.headers.get("cookie"));
+
+  let actor;
   try {
-    portal = await resolvePortalContext(clean);
-  } catch (error: unknown) {
-    const code = (error as { code?: string } | null)?.code;
-    if (code === "NO_SESSION" || code === "INVALID_SESSION") {
-      return {
-        ok: false as const,
-        response: NextResponse.json({ ok: false, error: "UNAUTHENTICATED" }, { status: 401 }),
-      };
-    }
+    actor = await resolveGrowthActor({
+      requestHeaders: req.headers,
+      portalSessionToken: portalToken,
+      requestedSlug: clean,
+    });
+  } catch (error) {
+    console.error("[growth/smav authorize]", error instanceof Error ? error.message : error);
     return {
-      ok: false as const,
-      response: NextResponse.json({ ok: false, error: "FORBIDDEN" }, { status: 403 }),
+      ok: false,
+      response: NextResponse.json({ ok: false, error: "UNAUTHENTICATED" }, { status: 401 }),
     };
   }
-  if (portal.organization.slug.toLowerCase() !== clean) {
+
+  if (!actor) {
     return {
-      ok: false as const,
+      ok: false,
+      response: NextResponse.json({ ok: false, error: "UNAUTHENTICATED" }, { status: 401 }),
+    };
+  }
+
+  const canAccess =
+    actor.kind === "staff"
+      ? actor.canWrite || actor.orgSlug === clean
+      : actor.orgSlug === clean;
+
+  if (!canAccess) {
+    return {
+      ok: false,
       response: NextResponse.json({ ok: false, error: "ORG_MISMATCH" }, { status: 403 }),
     };
   }
-  if (!hasPortalPermission(portal.tenant.permissions, permission)) {
+
+  if (mode === "write" && !actor.canWrite) {
     return {
-      ok: false as const,
+      ok: false,
       response: NextResponse.json({ ok: false, error: "FORBIDDEN_PERMISSION" }, { status: 403 }),
     };
   }
-  return { ok: true as const, portal };
+
+  return { ok: true, slug: clean, actorId: actor.actorId, kind: actor.kind };
 }
 
 const socialHandlesSchema = z.object({
@@ -111,18 +135,17 @@ const sendMessageSchema = z.object({
 
 export async function GET(req: NextRequest) {
   const slug = new URL(req.url).searchParams.get("organizationSlug") ?? "";
-  const auth = await authorize(slug, "organization.read");
+  const auth = await authorize(req, slug, "read");
   if (!auth.ok) return auth.response;
   try {
-    const state = await getSmavTenantState(auth.portal.organization.slug);
+    const state = await getSmavTenantState(auth.slug);
     return NextResponse.json({
       ok: true,
-      organizationSlug: auth.portal.organization.slug,
-      organizationName: auth.portal.organization.name,
+      organizationSlug: auth.slug,
       state,
     });
   } catch (error) {
-    console.error("[portal/smav GET]", error instanceof Error ? error.message : error);
+    console.error("[growth/smav GET]", error instanceof Error ? error.message : error);
     return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
   }
 }
@@ -142,9 +165,8 @@ export async function POST(req: NextRequest) {
       ? String((raw as { organizationSlug?: unknown }).organizationSlug ?? "")
       : "";
 
-  const auth = await authorize(slug, "organization.update");
+  const auth = await authorize(req, slug, "write");
   if (!auth.ok) return auth.response;
-  const canonicalSlug = auth.portal.organization.slug;
 
   if (action === "submit_intake") {
     const parsed = intakeSchema.safeParse(raw);
@@ -157,16 +179,16 @@ export async function POST(req: NextRequest) {
     try {
       const { consent: _consent, ...payload } = parsed.data;
       const result = await submitSmavIntake({
-        slug: canonicalSlug,
+        slug: auth.slug,
         payload,
-        actorId: auth.portal.tenant.actorId,
+        actorId: auth.actorId,
       });
       if (!result.ok) {
         return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
       }
       return NextResponse.json({ ok: true, state: result.data });
     } catch (error) {
-      console.error("[portal/smav submit_intake]", error instanceof Error ? error.message : error);
+      console.error("[growth/smav submit_intake]", error instanceof Error ? error.message : error);
       return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
     }
   }
@@ -181,17 +203,17 @@ export async function POST(req: NextRequest) {
     }
     try {
       const result = await submitSmavTenantData({
-        slug: canonicalSlug,
+        slug: auth.slug,
         responses: parsed.data.responses,
         note: parsed.data.note,
-        actorId: auth.portal.tenant.actorId,
+        actorId: auth.actorId,
       });
       if (!result.ok) {
         return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
       }
       return NextResponse.json({ ok: true, state: result.data });
     } catch (error) {
-      console.error("[portal/smav submit_data]", error instanceof Error ? error.message : error);
+      console.error("[growth/smav submit_data]", error instanceof Error ? error.message : error);
       return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
     }
   }
@@ -206,16 +228,16 @@ export async function POST(req: NextRequest) {
     }
     try {
       const result = await submitSmavTenantMessage({
-        slug: canonicalSlug,
+        slug: auth.slug,
         body: parsed.data.message,
-        actorId: auth.portal.tenant.actorId,
+        actorId: auth.actorId,
       });
       if (!result.ok) {
         return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
       }
       return NextResponse.json({ ok: true, state: result.data });
     } catch (error) {
-      console.error("[portal/smav send_message]", error instanceof Error ? error.message : error);
+      console.error("[growth/smav send_message]", error instanceof Error ? error.message : error);
       return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
     }
   }

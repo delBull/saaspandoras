@@ -296,7 +296,7 @@ async function insertTenantNotice(input: {
         severity: input.severity ?? "info",
         title: input.title.slice(0, 200),
         body: input.body.slice(0, 2000),
-        link: `/portal/${input.slug}/smav`,
+        link: `/growth-os/organizations/${input.slug}/smav`,
         dedupeKey: input.dedupeKey.slice(0, 160),
         metadataJson: null,
       })

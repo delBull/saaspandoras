@@ -35,6 +35,11 @@ export default async function TenantMarketingPage({
 
   const sections = [
     {
+      href: `/growth-os/organizations/${organizationSlug}/smav`,
+      title: 'SMAV · Diagnóstico',
+      description: 'Cuéntanos de tu negocio, responde solicitudes de datos y recibe resultados de crecimiento y visibilidad.',
+    },
+    {
       href: `/growth-os/organizations/${organizationSlug}/email`,
       title: 'Email Marketing',
       description: 'Campañas de email del tenant: crear, revisar y programar (requiere aprobación).',
@@ -60,7 +65,7 @@ export default async function TenantMarketingPage({
         </p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {sections.map((section) => (
           <Link
             key={section.href}

@@ -202,7 +202,7 @@ export function SmavPortalClient({
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/portal/smav", {
+      const res = await fetch("/api/v1/growth/smav", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -239,7 +239,7 @@ export function SmavPortalClient({
     }
     setSubmittingData(true);
     try {
-      const res = await fetch("/api/v1/portal/smav", {
+      const res = await fetch("/api/v1/growth/smav", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -275,7 +275,7 @@ export function SmavPortalClient({
     }
     setSendingMessage(true);
     try {
-      const res = await fetch("/api/v1/portal/smav", {
+      const res = await fetch("/api/v1/growth/smav", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
