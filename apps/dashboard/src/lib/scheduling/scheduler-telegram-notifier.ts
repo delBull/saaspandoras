@@ -30,12 +30,17 @@ export interface SchedulerTelegramNotificationParams {
   } | null;
   hostUserId?: string;
   hostRole?: 'FOUNDER' | 'OPERATIONS' | 'MEMBER';
+  /** booking = aviso de nueva cita; reminder_* = recordatorio 24h/1h */
+  kind?: 'booking' | 'reminder_24h' | 'reminder_1h';
 }
 
 export async function sendSchedulerTelegramAlert(
   params: SchedulerTelegramNotificationParams
 ): Promise<{ success: boolean; channel: 'tenant' | 'pandoras_founder' | 'pandoras_ops' | 'skipped'; error?: string }> {
   const { bookingId, startTime, lead, meetingLink, tenantSlug, project, hostUserId, hostRole } = params;
+  const kind = params.kind ?? 'booking';
+  const reminderWindow = kind === 'reminder_24h' ? 'en 24 horas (mañana)' : kind === 'reminder_1h' ? 'en 1 hora' : '';
+  const isReminder = kind !== 'booking';
 
   const dateStr = new Intl.DateTimeFormat('es-MX', {
     dateStyle: 'full',
@@ -77,7 +82,9 @@ export async function sendSchedulerTelegramAlert(
     }
 
     const messageHtml = [
-      `📅 <b>[Nueva Cita Agendada - ${tenantTitle}]</b>`,
+      isReminder
+        ? `⏰ <b>[Recordatorio de Cita ${reminderWindow} - ${tenantTitle}]</b>`
+        : `📅 <b>[Nueva Cita Agendada - ${tenantTitle}]</b>`,
       ``,
       `👤 <b>Prospecto:</b> ${lead.name}`,
       `📧 <b>Email:</b> ${lead.email}`,
@@ -149,14 +156,18 @@ export async function sendSchedulerTelegramAlert(
       process.env.MARCO_TELEGRAM_ID ||
       process.env.FOUNDER_TELEGRAM_ID ||
       process.env.TELEGRAM_ADMIN_CHAT_ID;
-    headerTitle = `👑 <b>[Pandora's Founder Session] Nueva Reunión VIP</b>`;
+    headerTitle = isReminder
+      ? `⏰ <b>[Pandora's Founder Session] Recordatorio de reunión ${reminderWindow}</b>`
+      : `👑 <b>[Pandora's Founder Session] Nueva Reunión VIP</b>`;
     assignedLabel = `Marco (Founder & SuperAdmin)`;
   } else {
     targetRole = 'pandoras_ops';
     targetChatId =
       process.env.TELEGRAM_OPS_CHAT_ID ||
       process.env.TELEGRAM_ADMIN_CHAT_ID;
-    headerTitle = `⚙️ <b>[Pandora's Operations] Cita de Pipeline Agendada</b>`;
+    headerTitle = isReminder
+      ? `⏰ <b>[Pandora's Operations] Recordatorio de cita ${reminderWindow}</b>`
+      : `⚙️ <b>[Pandora's Operations] Cita de Pipeline Agendada</b>`;
     assignedLabel = `Equipo de Operaciones & Growth`;
   }
 

@@ -49,26 +49,70 @@ export interface SyncBookingPipelineParams {
  * Sin esto la reunión se creaba con host_collaborator_id NULL y por eso NO aparecía
  * en la Agenda del operador (la agenda filtra por host o participante).
  */
-async function resolveHostCollaboratorId(hostUserId?: string): Promise<number | null> {
-  if (!hostUserId) return null;
+export async function resolveHostCollaboratorId(hostUserId?: string, canonicalOrgId?: string): Promise<number | null> {
   try {
-    const [host] = await db
-      .select({ email: users.email })
-      .from(users)
-      .where(eq(users.id, hostUserId))
-      .limit(1);
-    if (!host?.email) return null;
+    if (hostUserId) {
+      // 1. Vínculo explícito users.id ↔ nexus_collaborators.user_id (funciona
+      //    incluso cuando el usuario es sólo wallet y no tiene correo).
+      const [byUserId] = await db
+        .select({ id: nexusCollaborators.id })
+        .from(nexusCollaborators)
+        .where(
+          sql`${nexusCollaborators.userId} = ${hostUserId} AND ${nexusCollaborators.status} = 'ACTIVE'`,
+        )
+        .limit(1);
+      if (byUserId) return byUserId.id;
 
-    const [collab] = await db
-      .select({ id: nexusCollaborators.id })
-      .from(nexusCollaborators)
-      .where(eq(nexusCollaborators.email, host.email))
-      .limit(1);
-    return collab?.id ?? null;
+      // 2. Fallback histórico por correo.
+      const [host] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, hostUserId))
+        .limit(1);
+      if (host?.email) {
+        const [byEmail] = await db
+          .select({ id: nexusCollaborators.id })
+          .from(nexusCollaborators)
+          .where(
+            sql`lower(${nexusCollaborators.email}) = ${host.email.toLowerCase()} AND ${nexusCollaborators.status} = 'ACTIVE'`,
+          )
+          .limit(1);
+        if (byEmail) return byEmail.id;
+      }
+    }
+
+    // 3. Fallback por tenant: el calendario público (/schedule/pandoras) puede
+    //    resolver un usuario de plataforma sin vínculo; el anfitrión canónico es
+    //    un operador activo de esa organización. Sin esto la reunión nace con
+    //    host NULL y desaparece de /nexus/agenda.
+    if (canonicalOrgId) {
+      const candidates = await db
+        .select({ id: nexusCollaborators.id, role: nexusCollaborators.role })
+        .from(nexusCollaborators)
+        .where(
+          sql`${nexusCollaborators.canonicalOrgId} = ${canonicalOrgId} AND ${nexusCollaborators.status} = 'ACTIVE'`,
+        );
+      const priority: Record<string, number> = {
+        SUPER_ADMIN: 0,
+        OWNER: 1,
+        ADMIN: 2,
+        ADMIN_OPERATIONS: 3,
+        ADMIN_MARKETING: 4,
+        OPERATOR: 5,
+        MARKETING: 6,
+        COLLABORATOR: 7,
+      };
+      const chosen = candidates.sort(
+        (a, b) =>
+          (priority[String(a.role || '').toUpperCase()] ?? 99) -
+          (priority[String(b.role || '').toUpperCase()] ?? 99),
+      )[0];
+      if (chosen) return chosen.id;
+    }
   } catch (error) {
     console.error('[SyncBookingPipeline] No se pudo resolver el host:', error);
-    return null;
   }
+  return null;
 }
 
 export async function syncBookingToPipeline(params: SyncBookingPipelineParams): Promise<{
@@ -125,7 +169,9 @@ export async function syncBookingToPipeline(params: SyncBookingPipelineParams): 
     tenantSlug === 'pandoras';
 
   const brandName = isPandoras ? "Pandora's" : (targetProject?.title || tenantSlug || 'Tenant');
-  const canonicalOrgId = targetProject?.organizationId || tenantSlug || 'pandoras';
+  // La Agenda de Nexus y los colaboradores usan el slug canónico ('pandoras',
+  // 'snarai'), no el UUID de `projects.organization_id`.
+  const canonicalOrgId = targetProject?.slug || tenantSlug || 'pandoras';
 
   // 1.5. Create Sovereign Meeting Entity (host + participante con token de asistencia)
   const appBaseUrl =
@@ -136,7 +182,7 @@ export async function syncBookingToPipeline(params: SyncBookingPipelineParams): 
   let sovereignMeetingId: string | null = null;
   try {
     const { AgendaCore } = await import('@saasfly/agenda-sdk');
-    const hostCollaboratorId = await resolveHostCollaboratorId(hostUserId);
+    const hostCollaboratorId = await resolveHostCollaboratorId(hostUserId, canonicalOrgId);
     const durationMinutes = Math.max(
       15,
       Math.round((slotEndTime.getTime() - slotStartTime.getTime()) / 60000)

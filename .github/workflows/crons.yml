@@ -5,6 +5,7 @@ on:
     - cron: '0 * * * *'    # Recordatorios de reunión + webhooks rápidos (cada hora)
     - cron: '0 */2 * * *'   # Marketing, agendas, reminders y nexus (cada 2 horas en vez de cada 15 min)
     - cron: '0 */6 * * *'   # Gas checks, workflows pesados y reconciliaciones (cada 6 horas)
+    - cron: '*/15 * * * *'  # Recordatorios de citas/reuniones (ventana T-1h)
 
 jobs:
   dispatch-webhooks:
@@ -58,7 +59,7 @@ jobs:
             "https://dash.pandoras.finance/api/admin/marketing/cron/process-nurture"
 
   scheduling-reminders:
-    if: github.event.schedule == '0 */2 * * *'
+    if: github.event.schedule == '*/15 * * * *'
     runs-on: ubuntu-latest
     steps:
       - name: Call scheduling-reminders
@@ -68,7 +69,7 @@ jobs:
             "https://dash.pandoras.finance/api/cron/scheduling-reminders"
 
   meeting-reminders:
-    if: github.event.schedule == '0 * * * *'
+    if: github.event.schedule == '*/15 * * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,7 +1,7 @@
 import { shortMeetingUrl } from "@/lib/meet/meeting-links";
 import { db } from "@saasfly/db";
 import { meetings, meetingParticipants } from "@saasfly/db/schema";
-import { and, eq, gte, lte } from "@saasfly/db-core";
+import { and, eq, gte, isNull, lte } from "@saasfly/db-core";
 import { sendEmail } from "@saasfly/shared";
 import { findPresentation } from "@/lib/nexus/presentations-catalog";
 import { defaultAppBaseUrl } from "@/lib/nexus/meeting-invites";
@@ -88,10 +88,20 @@ async function sendRemindersForWindow(
     now.getTime() + (kind === "24h" ? 24.5 * HOUR_MS : 70 * 60 * 1000)
   );
 
+  // Las reuniones creadas por una cita de /schedule (appointment_id != NULL)
+  // las recuerda `scheduling-reminders` (email/SMS + aviso al host). Aquí sólo
+  // se cubren las reuniones de Nexus/presentaciones para evitar doble correo.
   const dueMeetings = await db
     .select()
     .from(meetings)
-    .where(and(eq(meetings.status, "scheduled"), gte(meetings.startsAt, from), lte(meetings.startsAt, to)));
+    .where(
+      and(
+        eq(meetings.status, "scheduled"),
+        isNull(meetings.appointmentId),
+        gte(meetings.startsAt, from),
+        lte(meetings.startsAt, to),
+      ),
+    );
 
   if (dueMeetings.length === 0) return;
   if (kind === "24h") summary.window24h = dueMeetings.length;

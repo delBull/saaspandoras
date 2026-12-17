@@ -3,6 +3,7 @@ import { db } from '@saasfly/db';
 import { schedulingBookings, schedulingSlots, clients, projects } from '@saasfly/db/schema';
 import { eq, and, gte, lte, or, sql } from "@saasfly/db-core";
 import { sendBookingReminderEmail } from '@/lib/email/scheduler-mailer';
+import { sendSchedulerTelegramAlert } from '@/lib/scheduling/scheduler-telegram-notifier';
 import { SignalWireService } from '@saasfly/shared';
 
 export async function GET(req: NextRequest) {
@@ -76,23 +77,28 @@ export async function GET(req: NextRequest) {
       let brandName = "Pandora's";
       let isPandoras = true;
       let logoUrl: string | undefined = undefined;
+      let tenantSlug: string | undefined;
+      let targetProject: any = null;
 
       try {
         const clientRecord = await db.query.clients.findFirst({
           where: eq(clients.email, booking.leadEmail.toLowerCase().trim()),
         });
         const clientMetadata = (clientRecord?.metadata as any) || {};
-        const tenantSlug = clientMetadata?.lastBooking?.tenantSlug;
+        tenantSlug = clientMetadata?.lastBooking?.tenantSlug;
 
         if (tenantSlug && tenantSlug !== 'pandoras' && tenantSlug !== 'saaspandoras') {
           const tenantProject = await db.query.projects.findFirst({
             where: eq(projects.slug, tenantSlug),
           });
           if (tenantProject) {
+            targetProject = tenantProject;
             brandName = tenantProject.title;
             isPandoras = false;
             logoUrl = tenantProject.logoUrl || undefined;
           }
+        } else if (tenantSlug === 'pandoras' || tenantSlug === 'saaspandoras') {
+          tenantSlug = 'pandoras';
         }
       } catch (clientErr) {
         console.warn('[SchedulingReminders] Error resolving brand identity:', clientErr);
@@ -144,7 +150,29 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      // 3. Mark reminder as sent atomically in booking notes and client metadata
+      // 3. Aviso interno del recordatorio al anfitrión/equipo (mismo canal que
+      //    recibió la cita). Independiente de que el lead abra su correo.
+      try {
+        await sendSchedulerTelegramAlert({
+          bookingId: booking.id,
+          startTime,
+          lead: {
+            name: booking.leadName,
+            email: booking.leadEmail,
+            phone: booking.leadPhone || undefined,
+            notes: booking.notes || undefined,
+          },
+          meetingLink: booking.meetingLink || undefined,
+          tenantSlug,
+          project: targetProject,
+          hostUserId: slot.userId || undefined,
+          kind: reminderWindow === '24h' ? 'reminder_24h' : 'reminder_1h',
+        });
+      } catch (hostReminderErr) {
+        console.error(`[SchedulingReminders] Failed host reminder for ${booking.id}:`, hostReminderErr);
+      }
+
+      // 4. Mark reminder as sent atomically in booking notes and client metadata
       const updatedNotes = notes ? `${notes} ${reminderTag}` : reminderTag;
       await db
         .update(schedulingBookings)

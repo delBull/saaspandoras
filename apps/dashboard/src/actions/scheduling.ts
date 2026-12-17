@@ -185,8 +185,8 @@ export async function bookSlot(slotId: string, leadData: { name: string, email: 
             return { success: true, bookingId: bookResult.bookingId };
         }
 
-        // 1. ATOMIC TRANSACTION: Lock slot FIRST
-        return await db.transaction(async (tx) => {
+        // 1. ATOMIC TRANSACTION: Lock slot FIRST y confirma el booking.
+        const bookingTx = await db.transaction(async (tx) => {
           let updatedSlot;
           try {
             const [res] = await tx.update(schedulingSlots)
@@ -211,16 +211,15 @@ export async function bookSlot(slotId: string, leadData: { name: string, email: 
           } catch (slotErr: any) {
             if (slotErr?.message?.includes('reserved_until') || slotErr?.message?.includes('reserved_by') || slotErr?.code === '42703') {
               console.error('[Scheduler] 🚨 SCHEMA CAPABILITY ERROR in bookSlot: missing reservation columns. Aborting to prevent phantom booking.');
-              return { success: false, error: "Scheduling unavailable: schema migration required (missing reserved_until/reserved_by)" };
+              return { success: false as const, error: "Scheduling unavailable: schema migration required (missing reserved_until/reserved_by)" };
             }
             throw slotErr;
           }
 
           if (!updatedSlot) {
-            return { success: false, error: "Slot no longer available or held by another person" };
+            return { success: false as const, error: "Slot no longer available or held by another person" };
           }
 
-          // 2. Create Booking
           const bookingId = crypto.randomUUID();
           await tx.insert(schedulingBookings).values({
               id: bookingId,
@@ -234,19 +233,32 @@ export async function bookSlot(slotId: string, leadData: { name: string, email: 
               confirmedAt: new Date()
           });
 
-          // 3. Centralized Pipeline Sync & Multi-channel notifications
-          const { syncBookingToPipeline } = await import('@/lib/scheduling/syncBookingPipeline');
-          const synced = await syncBookingToPipeline({
-              bookingId,
-              slotStartTime: updatedSlot.startTime,
-              slotEndTime: updatedSlot.endTime,
-              leadData,
-              projectId,
-              hostUserId: updatedSlot.userId
-          });
-
-          return { success: true, bookingId, meetingLink: synced.meetingLink };
+          return {
+            success: true as const,
+            bookingId,
+            slotStartTime: updatedSlot.startTime,
+            slotEndTime: updatedSlot.endTime,
+            hostUserId: updatedSlot.userId,
+          };
         });
+
+        if (!bookingTx.success) {
+          return { success: false, error: bookingTx.error };
+        }
+
+        // 2. Pipeline sync FUERA de la transacción: `AgendaCore.createMeeting`
+        //    referencia `scheduling_bookings.id` por FK y debe ver el commit.
+        const { syncBookingToPipeline } = await import('@/lib/scheduling/syncBookingPipeline');
+        const synced = await syncBookingToPipeline({
+            bookingId: bookingTx.bookingId,
+            slotStartTime: bookingTx.slotStartTime,
+            slotEndTime: bookingTx.slotEndTime,
+            leadData,
+            projectId,
+            hostUserId: bookingTx.hostUserId
+        });
+
+        return { success: true, bookingId: bookingTx.bookingId, meetingLink: synced.meetingLink };
 
     } catch (error) {
         console.error("[Scheduler] Booking failed:", error);
