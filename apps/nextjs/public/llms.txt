@@ -1,0 +1,23 @@
+# Pandora's Finance
+
+> Infraestructura para operar tu negocio con agentes de IA gobernados (Hermes), CRM y crecimiento con origen (Growth) y estructuración digital de activos reales (RWA).
+
+## Sitios oficiales
+
+- [Pandora's Finance](https://pandoras.finance): información de las tres verticales y punto de entrada.
+- [Hermes](https://pandoras.finance/es/hermes): agentes de IA con conocimiento aprobado, canales multicanal y aprobación humana en acciones sensibles.
+- [Growth](https://pandoras.finance/es/growth): captura de leads con consentimiento, CRM con atribución, pipeline y seguimiento con origen verificable.
+- [RWA](https://pandoras.finance/es/rwa): estructuración digital de activos reales con expediente, gobierno, firma electrónica y salida documentada.
+- [Dashboard y portal](https://dash.pandoras.finance): operación del tenant, portal y Nexus.
+- [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes de Hermes, Growth y RWA.
+
+## Documentación
+
+- [Términos y aviso de privacidad (ES)](https://pandoras.finance/es/terms)
+- [Terms and privacy notice (EN)](https://pandoras.finance/en/terms)
+- [Sitemap](https://pandoras.finance/sitemap.xml)
+- [Robots](https://pandoras.finance/robots.txt)
+
+## Condiciones
+
+Los precios, condiciones y alcance vigentes se confirman en el sitio o en una sesión con el equipo. No se prometen rendimientos ni resultados garantizados.
