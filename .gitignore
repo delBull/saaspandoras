@@ -105,3 +105,6 @@ DEV_ACCESS_TRACKING.md
 # blog (astro)
 apps/blog/dist/
 apps/blog/.astro/
+
+# Estrategia maestra privada (SMAV-360) y exports de investigación
+docs/smav-360/
