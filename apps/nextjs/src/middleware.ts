@@ -21,6 +21,7 @@ const noNeedProcessRoute = [
   "/en/__next_devtools__/client(.*)",
   "/sitemap\\.xml",
   "/robots\\.txt",
+  "/llms\\.txt",
   "/favicon\\.ico",
   "/manifest\\.webmanifest",
 ];
