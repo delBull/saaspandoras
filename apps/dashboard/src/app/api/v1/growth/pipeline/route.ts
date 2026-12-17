@@ -20,6 +20,7 @@ import { requireGrowthPermission } from '@/lib/growth/require-growth-permission'
 import type { GetPipelineResponseDTO, TenantLeadDTO, LeadStage } from '@saasfly/shared';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const sessionTokenService = new SessionTokenService();
 

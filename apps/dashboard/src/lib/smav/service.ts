@@ -233,6 +233,18 @@ function activityItem(
   };
 }
 
+/** Tipos de actividad que el tenant puede ver (nunca notas/operación interna). */
+const TENANT_VISIBLE_ACTIVITY_TYPES = new Set([
+  "INTAKE_SUBMITTED",
+  "INTAKE_APPROVED",
+  "DATA_REQUESTED",
+  "DATA_SUBMITTED",
+  "TEAM_MESSAGE",
+  "TENANT_MESSAGE",
+  "ANALYZING",
+  "RESULTS_PUBLISHED",
+]);
+
 function tenantStateFromRow(row: SmavRow): SmavTenantState {
   return {
     organizationSlug: row.organizationSlug,
@@ -242,9 +254,8 @@ function tenantStateFromRow(row: SmavRow): SmavTenantState {
     dataSubmissions: normalizeSubmissions(row.dataSubmissions),
     messages: normalizeMessages(row.messages),
     approvedAt: row.approvedAt ? toIso(row.approvedAt) : null,
-    approvedBy: row.approvedBy ?? null,
     results: normalizeResults(row.results),
-    activity: normalizeActivity(row.activity).filter((item) => item.actor !== "system"),
+    activity: normalizeActivity(row.activity).filter((item) => TENANT_VISIBLE_ACTIVITY_TYPES.has(item.type)),
     updatedAt: toIso(row.updatedAt),
   };
 }
@@ -254,7 +265,10 @@ function adminFromRow(row: SmavRow, projectTitle: string | null): SmavAdminEngag
     ...tenantStateFromRow(row),
     id: row.id,
     projectTitle,
+    approvedBy: row.approvedBy ?? null,
     internalState: normalizeInternal(row.internalState),
+    // El equipo ve la actividad completa (incluye operación interna).
+    activity: normalizeActivity(row.activity),
     createdAt: toIso(row.createdAt),
   };
 }

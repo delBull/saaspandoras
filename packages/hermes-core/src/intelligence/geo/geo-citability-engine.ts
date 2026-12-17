@@ -50,9 +50,9 @@ export class GeoCitabilityEngine {
       title = parsed.title;
       hasSchema = parsed.jsonLd.length > 0;
     } else {
-      text = 'S\'Narai es un desarrollo eco-turístico tokenizado en Tulum, México. Ofrece rendimientos anuales proyectados entre 12% y 15% mediante certificados respaldados en fideicomiso.';
-      title = "S'Narai — Fracciones Inmobiliarias RWA";
-      hasSchema = true;
+      // Sin HTML no se inventan hechos ni schema: el score refleja la ausencia
+      // real de contenido y queda explícito en recomendaciones.
+      recommendations.push('Sin HTML disponible para analizar: no se pudieron verificar hechos citables ni schema.');
     }
 
     const atomicFactsCount = this.countAtomicFacts(text);
@@ -77,7 +77,7 @@ export class GeoCitabilityEngine {
 
     // 5. Generación de llms.txt Recomendado
     const generatedLlmsTxt = this.generateLlmsTxt({
-      title: title || "Proyecto Soberano Pandoras",
+      title: title || input.url,
       description: text.slice(0, 200),
       url: input.url,
       factsCount: atomicFactsCount,
@@ -105,31 +105,70 @@ export class GeoCitabilityEngine {
       };
     }
 
-    const lower = content.toLowerCase();
+    // Parseo por grupos `User-agent` + directivas. Antes un `Disallow: /admin`
+    // se confundía con `Disallow: /` y marcaba a todos los bots IA como bloqueados.
+    const groups: Array<{ agents: string[]; disallow: string[]; allow: string[] }> = [];
+    let current: { agents: string[]; disallow: string[]; allow: string[] } = { agents: [], disallow: [], allow: [] };
+    let hasDirectives = false;
+    const flush = () => {
+      if (current.agents.length > 0 || current.disallow.length > 0 || current.allow.length > 0) {
+        groups.push(current);
+      }
+      current = { agents: [], disallow: [], allow: [] };
+      hasDirectives = false;
+    };
+
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.replace(/#.*$/, '').trim();
+      if (!line) continue;
+      const colon = line.indexOf(':');
+      if (colon <= 0) continue;
+      const key = line.slice(0, colon).trim().toLowerCase();
+      const value = line.slice(colon + 1).trim();
+      if (key === 'user-agent') {
+        if (hasDirectives) flush();
+        if (value) current.agents.push(value.toLowerCase());
+      } else if (key === 'disallow') {
+        current.disallow.push(value);
+        hasDirectives = true;
+      } else if (key === 'allow') {
+        current.allow.push(value);
+        hasDirectives = true;
+      }
+    }
+    flush();
+
+    const isRootDisallow = (rule: string) => {
+      const clean = rule.trim();
+      return clean === '/' || clean === '/*';
+    };
+
+    const evaluate = (userAgent: string): { blocked: boolean; directive: string; viaWildcard: boolean } => {
+      const uaLower = userAgent.toLowerCase();
+      const specific = groups.find((group) => group.agents.includes(uaLower));
+      const wildcard = groups.find((group) => group.agents.includes('*'));
+      const group = specific ?? wildcard;
+      if (!group) return { blocked: false, directive: 'Allow', viaWildcard: false };
+      if (group.disallow.some(isRootDisallow)) {
+        return {
+          blocked: true,
+          directive: specific ? 'Disallow: /' : 'Disallow: / (Wildcard)',
+          viaWildcard: !specific,
+        };
+      }
+      return { blocked: false, directive: 'Allow', viaWildcard: false };
+    };
+
     const botPolicies: AiBotPolicy[] = [];
     let blockedCount = 0;
-
     for (const bot of AI_BOTS) {
-      const uaRegex = new RegExp(`user-agent:\\s*${bot.userAgent.toLowerCase()}[\\s\\S]*?(?:user-agent:|$)`, 'i');
-      const match = lower.match(uaRegex);
-      let allowed = true;
-      let directive = 'Allow';
-
-      if (match && match[0]?.includes('disallow: /')) {
-        allowed = false;
-        directive = 'Disallow: /';
-        blockedCount++;
-      } else if (lower.includes('user-agent: *') && lower.match(/user-agent:\s*\*[\s\S]*?disallow:\s*\//i)) {
-        allowed = false;
-        directive = 'Disallow: / (Wildcard)';
-        blockedCount++;
-      }
-
+      const verdict = evaluate(bot.userAgent);
+      if (verdict.blocked) blockedCount++;
       botPolicies.push({
         botName: bot.name,
         userAgent: bot.userAgent,
-        allowed,
-        directive,
+        allowed: !verdict.blocked,
+        directive: verdict.directive,
       });
     }
 

@@ -23,7 +23,8 @@ export default async function SmavGrowthPage({
 }: {
   params: Promise<{ organizationSlug: string }>;
 }) {
-  const { organizationSlug } = await params;
+  const { organizationSlug: rawSlug } = await params;
+  const organizationSlug = String(rawSlug ?? "").trim().toLowerCase();
   const actor = await resolveGrowthActorFromRequest(organizationSlug);
 
   const canAccess = Boolean(

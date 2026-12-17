@@ -105,16 +105,17 @@ export interface SmavTenantState {
   dataSubmissions: SmavDataSubmission[];
   messages: SmavMessage[];
   approvedAt: string | null;
-  approvedBy: string | null;
   results: SmavResults | null;
   activity: SmavActivityItem[];
   updatedAt: string;
 }
 
-/** Lo que ve el equipo en Nexus (incluye internalState). */
+/** Lo que ve el equipo en Nexus (incluye internalState y actor de aprobación). */
 export interface SmavAdminEngagement extends SmavTenantState {
   id: string;
   projectTitle: string | null;
+  /** Identificador interno del equipo que aprobó; nunca se expone al tenant. */
+  approvedBy: string | null;
   internalState: SmavInternalState;
   createdAt: string;
   notify?: { sent: boolean; reason?: string };

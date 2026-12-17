@@ -189,12 +189,18 @@ async function auditGeo(target: VisibilityTarget): Promise<Record<string, unknow
     fetchText(`${origin}/robots.txt`),
     fetchText(`${origin}/llms.txt`),
   ]);
+  if (!page.ok) {
+    return { url, error: page.error ?? `HTTP_${page.status}` };
+  }
+  // Un 200 con HTML (catch-all de la SPA) no es un llms.txt válido.
+  const llmsLooksLikeText =
+    llms.ok && llms.text.trim().length > 0 && !/^\s*<(!doctype|html)\b/i.test(llms.text);
   try {
     const report = await GeoCitabilityEngine.analyze({
       url,
-      htmlContent: page.ok ? page.text : undefined,
+      htmlContent: page.text,
       robotsTxtContent: robots.ok ? robots.text : "",
-      llmsTxtContent: llms.ok ? llms.text : "",
+      llmsTxtContent: llmsLooksLikeText ? llms.text : "",
     });
     return {
       url,
