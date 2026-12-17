@@ -1,62 +1,21 @@
-name: Publicar contenido
+name: Publicar contenido (retirado)
 
-# Publica las piezas del manifiesto que ya cumplieron su hora.
-# No construye nada en Vercel: corre en Actions y sólo llama a la API de Meta.
+# Retirado: el calendario de Instagram vive en `content_publications` y lo
+# publica el cron de Vercel (`/api/cron/publish-content`). El manifiesto local
+# (`scripts/publish/manifest.json`) quedó desfasado y no debe ejecutarse: si se
+# reactiva, duplicaría piezas ya publicadas o piezas del calendario actual.
+#
+# Se conserva el archivo sólo como aviso manual; no tiene schedule.
 
 on:
-  schedule:
-    # Cada 15 minutos. La ventana de publicación es 20:00 CDMX y el job es
-    # idempotente, así que repetir no duplica.
-    - cron: '*/15 * * * *'
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Sólo mostrar qué publicaría'
-        type: boolean
-        default: false
-
-concurrency:
-  group: publish-content
-  cancel-in-progress: false
-
-permissions:
-  contents: write
 
 jobs:
-  publish:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Publicar lo que toca
-        env:
-          IG_TOKEN: ${{ secrets.META_IG_ACCESS_TOKEN_SNARAI }}
-          IG_USER_ID: ${{ secrets.META_IG_USER_ID_SNARAI }}
+      - name: Aviso de ruta retirada
         run: |
-          if [ -z "$IG_TOKEN" ] || [ -z "$IG_USER_ID" ]; then
-            echo "faltan los secrets META_IG_ACCESS_TOKEN_SNARAI / META_IG_USER_ID_SNARAI; no se publica"
-            exit 0
-          fi
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python scripts/publish/run.py --dry-run
-          else
-            python scripts/publish/run.py
-          fi
-
-      - name: Guardar estado y manifiesto
-        if: always()
-        run: |
-          if [ -n "$(git status --porcelain scripts/publish)" ]; then
-            git config user.name "snarai-publisher"
-            git config user.email "publisher@users.noreply.github.com"
-            git add scripts/publish
-            git commit -m "chore(publicación): estado $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push
-          else
-            echo "sin cambios de estado"
-          fi
+          echo "Publicar contenido fue retirado."
+          echo "La fuente de verdad es content_publications y el cron de Vercel /api/cron/publish-content."
+          echo "No ejecutar scripts/publish/run.py: el manifiesto/estado local está desfasado."

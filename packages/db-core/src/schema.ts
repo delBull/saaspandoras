@@ -1736,6 +1736,41 @@ export const meetingPresenceSessions = pgTable("meeting_presence_sessions", {
   source: varchar("source", { length: 32 }).notNull().default("client"), // client | provider-webhook
 });
 
+/**
+ * 🚪 Sala de espera de Sovereign Meet.
+ *
+ * El invitado que abre su enlace personal espera en el portal (no en Jitsi).
+ * Aquí se registra su solicitud para que el host la vea dentro de la sala y
+ * decida admitirlo o rechazarlo. `identity` es la misma clave canónica que usa
+ * `meeting_presence_sessions` (`participant:<id>` o `collaborator:<id>`).
+ */
+export const meetingLobbyEntries = pgTable(
+  "meeting_lobby_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    meetingId: text("meeting_id").notNull().references(() => meetings.id, { onDelete: "cascade" }),
+    participantId: text("participant_id"),
+    identity: text("identity").notNull(),
+    displayName: text("display_name"),
+    status: varchar("status", { length: 16 }).notNull().default("waiting"), // waiting | admitted | denied | left
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+  },
+  (table) => ({
+    meetingIdentityIdx: uniqueIndex("meeting_lobby_entries_meeting_identity_idx").on(
+      table.meetingId,
+      table.identity
+    ),
+    meetingStatusIdx: index("meeting_lobby_entries_meeting_status_idx").on(
+      table.meetingId,
+      table.status,
+      table.requestedAt
+    ),
+  })
+);
+
 export const meetingActionItemStatusEnum = pgEnum("meeting_action_item_status", [
   "pending",
   "in_progress",

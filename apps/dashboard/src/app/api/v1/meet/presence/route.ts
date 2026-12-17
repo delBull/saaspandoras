@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
 import { meetingPresenceSessions, meetings } from "@saasfly/db-core";
 import { and, desc, eq, isNull } from "@saasfly/db-core";
-import { resolveRoomActor } from "@/lib/meet/room-credentials";
+import {
+  isMeetingHost,
+  resolveRoomActor,
+  roomPresenceIdentity,
+} from "@/lib/meet/room-credentials";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +45,12 @@ export async function POST(req: NextRequest) {
     }
 
     const [meeting] = await db
-      .select({ id: meetings.id, status: meetings.status })
+      .select({
+        id: meetings.id,
+        status: meetings.status,
+        hostCollaboratorId: meetings.hostCollaboratorId,
+        startedAt: meetings.startedAt,
+      })
       .from(meetings)
       .where(eq(meetings.id, actor.meetingId))
       .limit(1);
@@ -53,16 +62,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "La reunión fue cancelada", code: "MEETING_CANCELLED" }, { status: 409 });
     }
 
-    // Identidad canónica de presencia:
+    // Identidad canónica de presencia (misma clave que usa la sala de espera):
     //   - invitado con link personal → participant:<id>
     //   - host (sesión O joinRef firmado) → collaborator:<id>
-    // Antes, el host que entraba con enlace temporal quedaba como "140" y
-    // host-presence (que busca "collaborator:140") no lo detectaba.
-    const identity = actor.participantId
-      ? `participant:${actor.participantId}`
-      : `collaborator:${actor.actorCollaboratorId}`;
+    const identity = roomPresenceIdentity(actor);
 
     const now = new Date();
+
+    // Al entrar el host, una reunión programada pasa a `live` para que la agenda
+    // muestre "En vivo" mientras dura la sesión. No se toca `ended`/`cancelled`.
+    if (event !== "leave" && meeting.status === "scheduled" && isMeetingHost(meeting, actor.actorCollaboratorId)) {
+      await db
+        .update(meetings)
+        .set({
+          status: "live",
+          startedAt: meeting.startedAt ?? now,
+          updatedAt: now,
+        })
+        .where(and(eq(meetings.id, meeting.id), eq(meetings.status, "scheduled")));
+    }
 
     // Sesión abierta más reciente para esta identidad en esta reunión
     const [openSession] = await db

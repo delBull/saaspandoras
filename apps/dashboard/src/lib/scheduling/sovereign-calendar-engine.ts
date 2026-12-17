@@ -154,6 +154,33 @@ export class SovereignCalendarEngine {
           };
         }
 
+        if (!resolvedHost) {
+          const assignedHost = typeof (extra.sovereignCalendar as any)?.assignedHostUserId === 'string'
+            ? String((extra.sovereignCalendar as any).assignedHostUserId).trim()
+            : '';
+          if (assignedHost) resolvedHost = assignedHost;
+        }
+
+        if (!resolvedHost) {
+          const collaborators = await db
+            .select({ userId: nexusCollaborators.userId, role: nexusCollaborators.role })
+            .from(nexusCollaborators)
+            .where(
+              and(
+                eq(nexusCollaborators.canonicalOrgId, slug),
+                eq(nexusCollaborators.status, 'ACTIVE'),
+                sql`${nexusCollaborators.userId} IS NOT NULL`,
+              ),
+            );
+          const priority: Record<string, number> = {
+            SUPER_ADMIN: 0, OWNER: 1, ADMIN: 2, ADMIN_OPERATIONS: 3,
+          };
+          const linked = collaborators.sort(
+            (a, b) => (priority[String(a.role || '').toUpperCase()] ?? 99) - (priority[String(b.role || '').toUpperCase()] ?? 99),
+          )[0];
+          if (linked?.userId) resolvedHost = linked.userId;
+        }
+
         if (!resolvedHost && project.applicantWalletAddress) {
           const ownerUser = await db.query.users.findFirst({
             where: eq(users.walletAddress, project.applicantWalletAddress.toLowerCase()),

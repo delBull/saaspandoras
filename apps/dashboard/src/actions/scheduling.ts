@@ -4,7 +4,7 @@ import { shortMeetingUrl } from '@/lib/meet/meeting-links';
 import crypto from "crypto";
 
 import { db } from "@saasfly/db-core";
-import { schedulingSlots, schedulingBookings, users, marketingLeads, clients, projects } from "@saasfly/db-core";
+import { schedulingSlots, schedulingBookings, users, marketingLeads, clients, projects, nexusCollaborators } from "@saasfly/db-core";
 import { eq, and, gte, desc, lt, or, sql } from "@saasfly/db-core";
 import { Resend } from 'resend';
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
@@ -620,7 +620,29 @@ export async function resolveUserByAlias(alias: string) {
         const LANDING_ALIASES = ["founders", "protocol", "protocol-story", "start", "utility-protocol", "pandoras"];
 
         if (LANDING_ALIASES.includes(cleanAlias.toLowerCase())) {
-            // Map to the Lead Admin in DB with fallback to first user
+            // El calendario público genérico pertenece al anfitrión canónico del
+            // tenant: primero un colaborador activo con `user_id` vinculado, para
+            // que la cita nazca con host real y no caiga en el admin equivocado.
+            const collaborators = await db
+                .select({ id: nexusCollaborators.id, userId: nexusCollaborators.userId, role: nexusCollaborators.role })
+                .from(nexusCollaborators)
+                .where(
+                    and(
+                        eq(nexusCollaborators.canonicalOrgId, 'pandoras'),
+                        eq(nexusCollaborators.status, 'ACTIVE'),
+                        sql`${nexusCollaborators.userId} IS NOT NULL`,
+                    ),
+                );
+            const priority: Record<string, number> = {
+                SUPER_ADMIN: 0, OWNER: 1, ADMIN: 2, ADMIN_OPERATIONS: 3,
+            };
+            const linked = collaborators.sort(
+                (a, b) => (priority[String(a.role || '').toUpperCase()] ?? 99) - (priority[String(b.role || '').toUpperCase()] ?? 99),
+            )[0];
+            if (linked?.userId) {
+                return { success: true, userId: linked.userId, name: "Equipo Pandora's" };
+            }
+
             const admin = await db.query.users.findFirst({
                 where: or(eq(users.role, 'super_admin'), eq(users.role, 'admin'))
             }) || await db.query.users.findFirst();
@@ -649,6 +671,28 @@ export async function resolveUserByAlias(alias: string) {
         });
 
         if (project) {
+            // Preferir un colaborador activo del tenant vinculado a un usuario de
+            // la app (agenda por anfitrión), no un admin global cualquiera.
+            const projectCollaborators = await db
+                .select({ id: nexusCollaborators.id, userId: nexusCollaborators.userId, role: nexusCollaborators.role })
+                .from(nexusCollaborators)
+                .where(
+                    and(
+                        eq(nexusCollaborators.canonicalOrgId, project.slug),
+                        eq(nexusCollaborators.status, 'ACTIVE'),
+                        sql`${nexusCollaborators.userId} IS NOT NULL`,
+                    ),
+                );
+            const priority: Record<string, number> = {
+                SUPER_ADMIN: 0, OWNER: 1, ADMIN: 2, ADMIN_OPERATIONS: 3,
+            };
+            const linked = projectCollaborators.sort(
+                (a, b) => (priority[String(a.role || '').toUpperCase()] ?? 99) - (priority[String(b.role || '').toUpperCase()] ?? 99),
+            )[0];
+            if (linked?.userId) {
+                return { success: true, userId: linked.userId, name: project.title || "Equipo" };
+            }
+
             // Find owner user from applicant wallet address
             if (project.applicantWalletAddress) {
                 const ownerUser = await db.query.users.findFirst({

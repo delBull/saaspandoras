@@ -262,12 +262,30 @@ export async function upsertLaunchEvent(
 }
 
 /**
+ * Ventana de aviso para un cron horario.
+ *
+ * Con un tick cada hora, la ventana debe cubrir una hora completa antes del
+ * evento: `(hoursBefore - 1, hoursBefore]`. Antes de esto la ventana era
+ * `(hoursBefore / 2, hoursBefore]`; un evento a las :30 quedaba justo fuera
+ * del límite estricto y se perdía el aviso de 1 h (y el de 24 h si el tick se
+ * retrasaba). Para 24 h la ventana es `(23, 24]`; para 1 h, `(0, 1]`.
+ */
+export function reminderWindow(hoursBefore: number): {
+  minExclusiveHours: number;
+  maxInclusiveHours: number;
+} {
+  if (!Number.isFinite(hoursBefore) || hoursBefore <= 0) {
+    throw new Error(`hoursBefore inválido: ${hoursBefore}`);
+  }
+  return {
+    minExclusiveHours: Math.max(0, hoursBefore - 1),
+    maxInclusiveHours: hoursBefore,
+  };
+}
+
+/**
  * Eventos que necesitan el aviso de `hoursBefore` horas antes y todavía no lo
  * recibieron.
- *
- * Ventana `(hoursBefore / 2, hoursBefore]`: con un cron horario el aviso sale
- * una sola vez aunque el tick se retrase, y un evento cargado con poca
- * antelación no dispara de golpe el aviso de 24 h.
  */
 export async function dueForReminder(
   orgId: string,
@@ -279,6 +297,7 @@ export async function dueForReminder(
   // deduplicación es literal para que no se pueda inventar una ventana nueva
   // sin añadirla también aquí.
   const key = `${hoursBefore}h` as ReminderKey;
+  const window = reminderWindow(hoursBefore);
   const db = sql();
   const at = now.toISOString();
   const rows = await db<LaunchEvent[]>`
@@ -288,8 +307,8 @@ export async function dueForReminder(
     from launch_events
     where canonical_org_id = ${orgId}
       and status in ('planned','ready')
-      and scheduled_at > ${at}::timestamptz + (${hoursBefore / 2} || ' hours')::interval
-      and scheduled_at <= ${at}::timestamptz + (${hoursBefore} || ' hours')::interval
+      and scheduled_at > ${at}::timestamptz + (${window.minExclusiveHours} || ' hours')::interval
+      and scheduled_at <= ${at}::timestamptz + (${window.maxInclusiveHours} || ' hours')::interval
       and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
     order by scheduled_at
   `;

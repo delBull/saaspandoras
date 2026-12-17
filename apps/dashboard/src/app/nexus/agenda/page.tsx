@@ -11,6 +11,7 @@ import { LaunchImmediateMeetingButton } from "./LaunchImmediateMeetingButton";
 import { SchedulePresentationForm } from "./SchedulePresentationForm";
 import { AgendaListClient } from "./AgendaListClient";
 import { shortMeetingPath } from "@/lib/meet/meeting-links";
+import { reapStaleLiveMeetings } from "@/lib/nexus/meeting-reaper";
 export const dynamic = "force-dynamic";
 
 export default async function NexusAgendaPage({ searchParams }: { searchParams: Promise<{ token?: string; deck?: string; schedule?: string; meeting?: string }> }) {
@@ -59,6 +60,15 @@ export default async function NexusAgendaPage({ searchParams }: { searchParams: 
     );
   }
   const orgId = canonicalOrgId;
+  const now = new Date();
+
+  // Higiene al abrir la agenda: si la sesión ya terminó y no queda nadie en
+  // sala, se marca `ended` de inmediato (no espera al siguiente cron).
+  try {
+    await reapStaleLiveMeetings(now, { orgId, emptyGraceMs: 0 });
+  } catch (reaperError) {
+    console.error("[NexusAgenda] Reaper error:", reaperError);
+  }
 
   // Reuniones donde soy participante. `identity_id` guarda el email o el id con el
   // que se invitó (así lo escribe AgendaCore), por eso se compara también por email.
@@ -136,8 +146,6 @@ export default async function NexusAgendaPage({ searchParams }: { searchParams: 
     entry.total += 1;
     if (row.sentAt) entry.sent += 1;
   }
-
-  const now = new Date();
 
   // Pre-calculate join URLs
   const joinUrls: Record<string, string | null> = {};

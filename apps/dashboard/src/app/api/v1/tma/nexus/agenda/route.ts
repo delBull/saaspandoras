@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
-import { eq, or, and, inArray, isNull } from "@saasfly/db-core";
+import { eq, or, and, inArray, isNull, sql } from "@saasfly/db-core";
 import {
   meetings,
   meetingParticipants,
@@ -9,6 +9,7 @@ import {
 } from '@saasfly/db/schema';
 import { getNexusAuthContext } from '@saasfly/shared';
 import jwt from 'jsonwebtoken';
+import { reapStaleLiveMeetings } from '@/lib/nexus/meeting-reaper';
 
 const MEET_JOIN_SECRET = process.env.MEET_JOIN_SECRET;
 
@@ -23,14 +24,29 @@ export async function GET(req: Request) {
     const { canonicalOrgId, collaboratorId } = authCtx;
     const orgId = canonicalOrgId ?? 'pandoras';
 
+    // Higiene: sesiones terminadas/vacías se marcan `ended` antes de listar.
+    try {
+      await reapStaleLiveMeetings(new Date(), { orgId, emptyGraceMs: 0 });
+    } catch (reaperError) {
+      console.error('[NexusTMA_Agenda] Reaper error:', reaperError);
+    }
+
     // 1. Fetch meetings where the collaborator is either the host OR a participant
     // Since we are optimizing for "Upcoming", we want meetings that end in the future or are active.
     
     // Find meetings where user is participant
+    const email = authCtx.email?.toLowerCase().trim() || null;
     const participantRows = await db
       .select({ meetingId: meetingParticipants.meetingId })
       .from(meetingParticipants)
-      .where(eq(meetingParticipants.identityId, collaboratorId.toString()));
+      .where(
+        email
+          ? or(
+              eq(meetingParticipants.identityId, collaboratorId.toString()),
+              sql`lower(${meetingParticipants.identityId}) = ${email}`,
+            )
+          : eq(meetingParticipants.identityId, collaboratorId.toString()),
+      );
 
     const participantMeetingIds = participantRows.map((r) => r.meetingId);
 

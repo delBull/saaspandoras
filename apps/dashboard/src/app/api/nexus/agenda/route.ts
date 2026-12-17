@@ -4,6 +4,7 @@ import { db } from "@saasfly/db-core";
 import { eq, and, or, inArray, isNull, sql } from "@saasfly/db-core";
 import { meetings, meetingParticipants, meetingPresenceSessions, nexusCollaborators } from "@saasfly/db-core/schema";
 import { shortMeetingPath } from "@/lib/meet/meeting-links";
+import { reapStaleLiveMeetings } from "@/lib/nexus/meeting-reaper";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +47,13 @@ export async function GET(request: Request) {
     const orgId = canonicalOrgId;
     const collaboratorId = auth.collaboratorId;
     const email = auth.email?.toLowerCase().trim() || null;
+
+    // Higiene: sesiones terminadas/vacías se marcan `ended` antes de listar.
+    try {
+      await reapStaleLiveMeetings(new Date(), { orgId, emptyGraceMs: 0 });
+    } catch (reaperError) {
+      console.error("[NexusAgenda] Reaper error:", reaperError);
+    }
 
     // 1) Reuniones donde soy host
     const hosted = await db

@@ -64,8 +64,10 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
     };
 
     // Lobby propio (no depende de Jitsi): el invitado espera aquí hasta que el host
-    // esté dentro. `hostPresent === null` significa "no se pudo saber" → se deja pasar.
+    // lo admita desde la sala. El host ve la solicitud y decide en `/api/v1/meet/lobby`.
     const [hostPresent, setHostPresent] = useState<boolean | null>(null);
+    const [lobbyStatus, setLobbyStatus] = useState<string>("waiting");
+    const [admitted, setAdmitted] = useState(false);
     const [entered, setEntered] = useState(false);
     const [entering, setEntering] = useState(false);
     const [origin, setOrigin] = useState<{ lat: number; lon: number } | null>(null);
@@ -115,6 +117,8 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
         fetchToken();
     }, [joinRef]);
 
+    // Presencia del anfitrión: sólo alimenta el mensaje del lobby. La entrada ya
+    // no es automática; el host debe admitir al invitado desde su sala.
     useEffect(() => {
         if (role === "host" || !meetingId || entered) return;
         let cancelled = false;
@@ -128,14 +132,9 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
                 if (!res.ok) return;
                 const data = await res.json();
                 if (cancelled) return;
-                const present = typeof data.hostPresent === "boolean" ? data.hostPresent : null;
-                setHostPresent(present);
-                if (present === true) {
-                    setEntering(true);
-                    window.setTimeout(() => setEntered(true), 650);
-                }
+                setHostPresent(typeof data.hostPresent === "boolean" ? data.hostPresent : null);
             } catch {
-                /* si falla, no se bloquea la entrada */
+                /* si falla, no cambia el estado del lobby */
             }
         };
 
@@ -147,8 +146,101 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
         };
     }, [role, meetingId, entered]);
 
+    // Sala de espera: registra la solicitud del invitado, late mientras espera y
+    // sondea si el host ya lo admitió. Al entrar (admitido o por su cuenta) avisa
+    // `leave` para que desaparezca de la lista de espera del host.
+    useEffect(() => {
+        if (role === "host" || !meetingId || entered) return;
+        let cancelled = false;
+        let admittedLocally = false;
+
+        const enterNow = () => {
+            if (cancelled || admittedLocally) return;
+            admittedLocally = true;
+            setAdmitted(true);
+            setLobbyStatus("admitted");
+            setEntering(true);
+            window.setTimeout(() => {
+                if (!cancelled) setEntered(true);
+            }, 650);
+        };
+
+        const post = async (event: "request" | "heartbeat") => {
+            try {
+                const res = await fetch("/api/v1/meet/lobby", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ meetingId, ref: joinRef, event }),
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (cancelled) return;
+                if (data.status === "admitted") {
+                    enterNow();
+                } else if (typeof data.status === "string") {
+                    setLobbyStatus(data.status);
+                }
+            } catch {
+                /* red intermitente: el siguiente heartbeat reintenta */
+            }
+        };
+
+        const poll = async () => {
+            try {
+                const res = await fetch(
+                    `/api/v1/meet/lobby?meetingId=${encodeURIComponent(meetingId)}&ref=${encodeURIComponent(joinRef)}`,
+                    { cache: "no-store" }
+                );
+                if (!res.ok) return;
+                const data = await res.json();
+                if (cancelled) return;
+                if (data.meetingStatus === "ended" || data.meetingStatus === "cancelled") {
+                    setLobbyStatus("ended");
+                    return;
+                }
+                if (data.status === "admitted") {
+                    enterNow();
+                } else if (typeof data.status === "string") {
+                    setLobbyStatus(data.status);
+                }
+            } catch {
+                /* el lobby sigue abierto aunque falle un sondeo */
+            }
+        };
+
+        const sendLeave = () => {
+            try {
+                const payload = JSON.stringify({ meetingId, ref: joinRef, event: "leave" });
+                const blob = new Blob([payload], { type: "application/json" });
+                navigator.sendBeacon?.("/api/v1/meet/lobby", blob);
+            } catch {
+                /* sin beacon: la entrada expira por lastSeenAt */
+            }
+        };
+
+        void post("request");
+        const heartbeat = window.setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            void post("heartbeat");
+        }, 15_000);
+        const pollTimer = window.setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            void poll();
+        }, 3_000);
+        window.addEventListener("pagehide", sendLeave);
+
+        return () => {
+            cancelled = true;
+            clearInterval(heartbeat);
+            clearInterval(pollTimer);
+            window.removeEventListener("pagehide", sendLeave);
+            sendLeave();
+        };
+    }, [role, meetingId, entered, joinRef]);
+
     const enterRoom = () => {
         if (entering || entered) return;
+        setAdmitted(true);
         setEntering(true);
         window.setTimeout(() => setEntered(true), 650);
     };
@@ -240,8 +332,8 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
     const waitingForHost = shouldShowLobby({
         hasMeeting: Boolean(meetingId),
         isHost,
-        hostPresent,
         entered,
+        admitted,
         previewLobby,
     });
     const deck = findPresentation(presentationId);
@@ -317,11 +409,25 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
                                 className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider ${
                                     lobbyPreview
                                         ? "border-purple-500/30 bg-purple-500/10 text-purple-300"
-                                        : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                                        : lobbyStatus === "denied"
+                                          ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                                          : "border-amber-500/30 bg-amber-500/10 text-amber-300"
                                 }`}
                             >
-                                <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${lobbyPreview ? "bg-purple-400" : "bg-amber-400"}`} />
-                                {lobbyPreview ? "Vista previa" : "En espera"}
+                                <span
+                                    className={`h-1.5 w-1.5 rounded-full animate-pulse ${
+                                        lobbyPreview
+                                            ? "bg-purple-400"
+                                            : lobbyStatus === "denied"
+                                              ? "bg-rose-400"
+                                              : "bg-amber-400"
+                                    }`}
+                                />
+                                {lobbyPreview
+                                    ? "Vista previa"
+                                    : lobbyStatus === "denied"
+                                      ? "No admitido"
+                                      : "En espera"}
                             </span>
                         </div>
 
@@ -350,12 +456,22 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
                                 </span>
                                 {lobbyPreview
                                     ? "Así verá el invitado la sala mientras espera"
-                                    : "El anfitrión todavía no ha abierto la sala"}
+                                    : lobbyStatus === "denied"
+                                      ? "El anfitrión no admitió tu entrada"
+                                      : lobbyStatus === "ended"
+                                        ? "La reunión ya terminó"
+                                        : hostPresent === false
+                                          ? "El anfitrión todavía no ha abierto la sala"
+                                          : "Estás en la sala de espera"}
                             </div>
                             <p className="text-xs leading-relaxed text-zinc-500">
                                 {lobbyPreview
                                     ? "Entra para probar la transición. Esta vista no cambia tu rol de anfitrión."
-                                    : "Entrarás automáticamente cuando esté dentro. Puedes dejar esta ventana abierta."}
+                                    : lobbyStatus === "denied"
+                                      ? "Puedes ingresar por tu cuenta o pedirle al anfitrión que te admita."
+                                      : lobbyStatus === "ended"
+                                        ? "La sesión fue cerrada. Puedes cerrar esta ventana."
+                                        : "El anfitrión te verá en su sala y podrá admitirte. Puedes dejar esta ventana abierta."}
                             </p>
                             {origin && (
                                 <p className="text-[10px] leading-relaxed text-zinc-600">
@@ -374,7 +490,8 @@ export function SovereignMeetClient({ joinRef, previewLobby = false }: Sovereign
                         <button
                             type="button"
                             onClick={enterRoom}
-                            className="w-full rounded-xl border border-lime-500/30 bg-lime-500/10 px-4 py-3 text-[11px] font-mono uppercase tracking-widest text-lime-200 transition-colors hover:bg-lime-500/20"
+                            disabled={lobbyStatus === "ended"}
+                            className="w-full rounded-xl border border-lime-500/30 bg-lime-500/10 px-4 py-3 text-[11px] font-mono uppercase tracking-widest text-lime-200 transition-colors hover:bg-lime-500/20 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             {lobbyPreview ? "Entrar a la sala" : "Entrar de todos modos"}
                         </button>

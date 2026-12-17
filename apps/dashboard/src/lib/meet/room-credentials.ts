@@ -114,3 +114,18 @@ export function isMeetingHost(
 ): boolean {
   return meeting.hostCollaboratorId !== null && String(meeting.hostCollaboratorId) === actorCollaboratorId;
 }
+
+/**
+ * Identidad canónica de presencia/lobby para un actor de sala.
+ *  - invitado con link personal → participant:<participantId>
+ *  - host (sesión o joinRef firmado) → collaborator:<id>
+ *  - invitado sin link personal → collaborator:guest:<meetingId>
+ * La misma clave se usa en `meeting_presence_sessions` y `meeting_lobby_entries`.
+ */
+export function roomPresenceIdentity(
+  actor: Pick<RoomActor, "participantId" | "actorCollaboratorId">
+): string {
+  return actor.participantId
+    ? `participant:${actor.participantId}`
+    : `collaborator:${actor.actorCollaboratorId}`;
+}

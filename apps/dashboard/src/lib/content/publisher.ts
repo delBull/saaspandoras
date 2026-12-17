@@ -137,9 +137,19 @@ export async function runDue(limit = 3) {
   const results: Array<{ series: string; ok: boolean; mediaId?: string; error?: string }> = [];
 
   for (const row of due) {
-    await db`update content_publications
-             set status = 'publishing', locked_until = now() + interval '10 minutes', attempts = attempts + 1
-             where id = ${row.id} and status = 'pending'`;
+    // Reclamo atómico: dos crons solapados pueden seleccionar la misma fila,
+    // pero sólo uno gana el UPDATE y publica. El perdedor la salta.
+    const claimed = await db<Array<{ id: string }>>`
+      update content_publications
+         set status = 'publishing',
+             locked_until = now() + interval '10 minutes',
+             attempts = attempts + 1
+       where id = ${row.id}
+         and status = 'pending'
+         and (locked_until is null or locked_until < now() - interval '10 minutes')
+      returning id
+    `;
+    if (!claimed.length) continue;
     try {
       const mediaId = await publishNow(row);
       await db`update content_publications

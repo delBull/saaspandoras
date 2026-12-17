@@ -81,34 +81,10 @@ export async function resolveHostCollaboratorId(hostUserId?: string, canonicalOr
       }
     }
 
-    // 3. Fallback por tenant: el calendario público (/schedule/pandoras) puede
-    //    resolver un usuario de plataforma sin vínculo; el anfitrión canónico es
-    //    un operador activo de esa organización. Sin esto la reunión nace con
-    //    host NULL y desaparece de /nexus/agenda.
-    if (canonicalOrgId) {
-      const candidates = await db
-        .select({ id: nexusCollaborators.id, role: nexusCollaborators.role })
-        .from(nexusCollaborators)
-        .where(
-          sql`${nexusCollaborators.canonicalOrgId} = ${canonicalOrgId} AND ${nexusCollaborators.status} = 'ACTIVE'`,
-        );
-      const priority: Record<string, number> = {
-        SUPER_ADMIN: 0,
-        OWNER: 1,
-        ADMIN: 2,
-        ADMIN_OPERATIONS: 3,
-        ADMIN_MARKETING: 4,
-        OPERATOR: 5,
-        MARKETING: 6,
-        COLLABORATOR: 7,
-      };
-      const chosen = candidates.sort(
-        (a, b) =>
-          (priority[String(a.role || '').toUpperCase()] ?? 99) -
-          (priority[String(b.role || '').toUpperCase()] ?? 99),
-      )[0];
-      if (chosen) return chosen.id;
-    }
+    // 3. Sin vínculo explícito NO se adivina otro operador: cada usuario de
+    //    Nexus tiene sus propias reuniones y la cita no debe caer en la agenda
+    //    de un admin ajeno. El alias genérico (/schedule/pandoras) ya resuelve
+    //    al usuario canónico vinculado a un colaborador.
   } catch (error) {
     console.error('[SyncBookingPipeline] No se pudo resolver el host:', error);
   }

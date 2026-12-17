@@ -2,7 +2,7 @@
 
 import { JitsiMeeting } from "@jitsi/react-sdk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronUp, ChevronDown, Loader2, MonitorPlay, PhoneOff, X, BookOpen, NotebookPen, Save, Link2, Check, ClipboardList, PanelLeftClose, PanelLeftOpen, Mic } from "lucide-react";
+import { AlertTriangle, ChevronUp, ChevronDown, Loader2, MonitorPlay, PhoneOff, X, BookOpen, NotebookPen, Save, Link2, Check, ClipboardList, PanelLeftClose, PanelLeftOpen, Mic, Users } from "lucide-react";
 import { findPresentation } from "@/lib/nexus/presentations-catalog";
 import { MeetClosedScreen } from "./MeetClosedScreen";
 import { shortMeetingPath, shareOrCopyMeeting } from "@/lib/meet/meeting-links";
@@ -111,6 +111,16 @@ export function SovereignMeetRoom({
 
     // Minuta de la sesión (acciones) + resumen de grabación
     const [showMinutes, setShowMinutes] = useState(false);
+    const [showLobby, setShowLobby] = useState(false);
+    const [lobbyWaiting, setLobbyWaiting] = useState<
+        Array<{ id: string; displayName: string; requestedAt: string }>
+    >([]);
+    const [lobbyInRoom, setLobbyInRoom] = useState<
+        Array<{ identity: string; displayName: string; isHost: boolean; joinedAt: string }>
+    >([]);
+    const [lobbyBusyId, setLobbyBusyId] = useState<string | null>(null);
+    const [lobbyError, setLobbyError] = useState<string | null>(null);
+    const lobbyLastWaitingCountRef = useRef(0);
     const [dockOpen, setDockOpen] = useState(true);
     const [minutesItems, setMinutesItems] = useState<Array<{ id: string; task: string; assigneeName?: string | null; status: string }>>([]);
     const [minutesLoaded, setMinutesLoaded] = useState(false);
@@ -197,6 +207,9 @@ export function SovereignMeetRoom({
                 const data = await res.json();
                 if (cancelled) return;
                 setHostPresent(typeof data.hostPresent === "boolean" ? data.hostPresent : null);
+                if (data.status === "ended" || data.status === "cancelled") {
+                    setMeetingEnded(true);
+                }
             } catch {
                 /* silencioso: es un aviso de UI, no un requisito para entrar */
             }
@@ -209,6 +222,80 @@ export function SovereignMeetRoom({
             clearInterval(timer);
         };
     }, [isHost, meetingId]);
+
+    // Sala de espera + roster de la sala (solo host): sondeo ligero mientras
+    // dura la reunión. La primera solicitud abre el panel automáticamente para
+    // que el anfitrión no pierda a nadie esperando fuera.
+    useEffect(() => {
+        if (!isHost || meetingEnded) return;
+        let cancelled = false;
+
+        const load = async () => {
+            try {
+                const res = await fetch(
+                    `/api/v1/meet/lobby?meetingId=${encodeURIComponent(meetingId)}&ref=${encodeURIComponent(joinRef)}`,
+                    { cache: "no-store" }
+                );
+                if (!res.ok) return;
+                const data = await res.json();
+                if (cancelled) return;
+                const waiting: Array<{ id: string; displayName: string; requestedAt: string }> =
+                    Array.isArray(data.waiting) ? data.waiting : [];
+                setLobbyWaiting(waiting);
+                setLobbyInRoom(Array.isArray(data.inRoom) ? data.inRoom : []);
+                const previousWaiting = lobbyLastWaitingCountRef.current;
+                lobbyLastWaitingCountRef.current = waiting.length;
+                if (waiting.length > previousWaiting) {
+                    setShowLobby(true);
+                    setShowScript(false);
+                    setShowNotes(false);
+                    setShowMinutes(false);
+                }
+            } catch {
+                /* red intermitente: el siguiente sondeo reintenta */
+            }
+        };
+
+        void load();
+        const timer = setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            void load();
+        }, 3_000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [isHost, meetingId, joinRef, meetingEnded]);
+
+    const handleLobbyDecision = useCallback(
+        async (entryId: string, decision: "admit" | "deny") => {
+            setLobbyBusyId(entryId);
+            setLobbyError(null);
+            try {
+                const res = await fetch("/api/v1/meet/lobby", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        meetingId,
+                        ref: joinRef,
+                        event: decision,
+                        entryId,
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    setLobbyError(data.error ?? "No se pudo actualizar la solicitud.");
+                    return;
+                }
+                setLobbyWaiting((previous) => previous.filter((entry) => entry.id !== entryId));
+            } catch {
+                setLobbyError("Error de red al actualizar la solicitud.");
+            } finally {
+                setLobbyBusyId(null);
+            }
+        },
+        [meetingId, joinRef]
+    );
 
     // Cuando la reunión se cierra (el host finaliza o el estado pasa a 'ended'),
     // los participantes deben salir de la sala, no quedarse colgados como en un
@@ -895,6 +982,37 @@ export function SovereignMeetRoom({
                             {isHost && (
                                 <button
                                     type="button"
+                                    onClick={() => {
+                                        setShowLobby((v) => !v);
+                                        setShowScript(false);
+                                        setShowNotes(false);
+                                        setShowMinutes(false);
+                                    }}
+                                    className={`relative flex w-full items-center justify-center gap-2 rounded-lg border px-2 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors justify-center px-2 ${
+                                        showLobby
+                                            ? "border-amber-400/50 bg-amber-500/30 text-amber-100"
+                                            : "border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/10 hover:text-white"
+                                    }`}
+                                    data-tip={
+                                        lobbyWaiting.length > 0
+                                            ? `Sala de espera (${lobbyWaiting.length}) e integrantes en sala`
+                                            : "Sala de espera e integrantes en sala"
+                                    }
+                                    aria-label="Abrir sala de espera e integrantes en sala"
+                                >
+                                    <Users className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="hidden">Sala</span>
+                                    {lobbyWaiting.length > 0 && (
+                                        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold leading-none text-black">
+                                            {lobbyWaiting.length}
+                                        </span>
+                                    )}
+                                </button>
+                            )}
+
+                            {isHost && (
+                                <button
+                                    type="button"
                                     aria-label={recording ? "Detener grabación" : "Grabar reunión"}
                                     onClick={() => {
                                         if (recording) {
@@ -929,6 +1047,7 @@ export function SovereignMeetRoom({
                                     setShowMinutes((v) => !v);
                                     setShowScript(false);
                                     setShowNotes(false);
+                                    setShowLobby(false);
                                 }}
                                 className={`flex w-full items-center justify-center gap-2 rounded-lg border px-2 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors justify-center px-2 ${
                                     showMinutes
@@ -947,6 +1066,7 @@ export function SovereignMeetRoom({
                                     setShowNotes((v) => !v);
                                     setShowScript(false);
                                     setShowMinutes(false);
+                                    setShowLobby(false);
                                 }}
                                 className={`flex w-full items-center justify-center gap-2 rounded-lg border px-2 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors justify-center px-2 ${
                                     showNotes
@@ -966,6 +1086,7 @@ export function SovereignMeetRoom({
                                         setShowScript((v) => !v);
                                         setShowNotes(false);
                                         setShowMinutes(false);
+                                        setShowLobby(false);
                                     }}
                                     className={`flex w-full items-center justify-center gap-2 rounded-lg border px-2 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors justify-center px-2 ${
                                         showScript
@@ -1132,6 +1253,109 @@ export function SovereignMeetRoom({
                             {notesSaving ? "Guardando..." : "Guardar"}
                         </button>
                     </div>
+                </aside>
+            )}
+
+            {/* Sala de espera + roster de la sala (host) */}
+            {isHost && showLobby && !meetingEnded && (
+                <aside className="absolute top-28 right-3 z-30 w-[min(22rem,calc(100vw-1.5rem))] max-h-[70dvh] overflow-y-auto rounded-xl bg-black/85 border border-amber-500/30 backdrop-blur p-4 space-y-4 sm:top-20">
+                    <header className="flex items-center justify-between">
+                        <div>
+                            <p className="text-[10px] font-mono uppercase tracking-widest text-amber-300">
+                                Sala de espera
+                            </p>
+                            <p className="text-[10px] text-zinc-500">
+                                Admitir invitados y ver quién está en la sala
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowLobby(false)}
+                            className="text-zinc-500 hover:text-white"
+                            aria-label="Cerrar sala de espera"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </header>
+
+                    {lobbyError && (
+                        <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200">
+                            {lobbyError}
+                        </p>
+                    )}
+
+                    <section className="space-y-2">
+                        <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+                            En espera ({lobbyWaiting.length})
+                        </p>
+                        {lobbyWaiting.length === 0 ? (
+                            <p className="text-[11px] text-zinc-500">
+                                Nadie está esperando para entrar.
+                            </p>
+                        ) : (
+                            <ul className="space-y-2">
+                                {lobbyWaiting.map((entry) => (
+                                    <li
+                                        key={entry.id}
+                                        className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs text-white">{entry.displayName}</p>
+                                            <p className="text-[10px] font-mono text-zinc-500">
+                                                {new Date(entry.requestedAt).toLocaleTimeString("es-MX", {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                })}
+                                            </p>
+                                        </div>
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                disabled={lobbyBusyId === entry.id}
+                                                onClick={() => void handleLobbyDecision(entry.id, "admit")}
+                                                className="rounded-md border border-lime-500/40 bg-lime-500/15 px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-lime-200 hover:bg-lime-500/25 disabled:opacity-50"
+                                            >
+                                                {lobbyBusyId === entry.id ? "..." : "Admitir"}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={lobbyBusyId === entry.id}
+                                                onClick={() => void handleLobbyDecision(entry.id, "deny")}
+                                                className="rounded-md border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] font-mono uppercase tracking-wider text-zinc-400 hover:bg-white/10 hover:text-white disabled:opacity-50"
+                                            >
+                                                Rechazar
+                                            </button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+
+                    <section className="space-y-2 border-t border-white/10 pt-3">
+                        <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+                            En sala ({lobbyInRoom.length})
+                        </p>
+                        {lobbyInRoom.length === 0 ? (
+                            <p className="text-[11px] text-zinc-500">
+                                Nadie está dentro de la sala en este momento.
+                            </p>
+                        ) : (
+                            <ul className="space-y-1.5">
+                                {lobbyInRoom.map((occupant) => (
+                                    <li key={occupant.identity} className="flex items-center gap-2 text-[11px] text-zinc-300">
+                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime-400" />
+                                        <span className="min-w-0 flex-1 truncate">{occupant.displayName}</span>
+                                        {occupant.isHost && (
+                                            <span className="rounded border border-lime-500/30 bg-lime-500/10 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-lime-300">
+                                                Anfitrión
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
                 </aside>
             )}
 
@@ -1353,7 +1577,7 @@ export function SovereignMeetRoom({
               arrancar sola: este aviso la deja a un clic.
             */}
             {isHost && !recording && !meetingEnded && !exitState && !recordingReminderDismissed && (
-                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                <div className="pointer-events-none absolute inset-x-0 top-7 z-30 flex justify-center px-3">
                     {recordingError ? (
                         <div className="pointer-events-auto flex max-w-[min(680px,96vw)] flex-wrap items-center gap-2.5 rounded-xl border border-amber-500/35 bg-zinc-950/90 px-3 py-2 shadow-xl backdrop-blur">
                             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
@@ -1407,7 +1631,7 @@ export function SovereignMeetRoom({
             )}
 
             {recording && !meetingEnded && !exitState && (
-                <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-3">
+                <div className="pointer-events-none absolute inset-x-0 top-7 z-30 flex justify-center px-3">
                     <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-red-500/40 bg-zinc-950/90 px-3 py-1.5 shadow-xl backdrop-blur">
                         <span className="relative flex h-2 w-2">
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-70" />
