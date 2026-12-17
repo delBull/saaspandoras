@@ -17,11 +17,16 @@ import type { NexusAuthContext } from "@saasfly/shared";
 
 const STAGE_FROM_DB: Record<string, LeadStage> = {
   LEAD: 'DISCOVERY',
+  DISCOVERY: 'DISCOVERY',
   QUALIFIED: 'QUALIFIED',
+  ENGAGED: 'QUALIFIED',
   ASSESSMENT: 'PRESENTATION',
+  PRESENTATION: 'PRESENTATION',
   PROPOSAL: 'NEGOTIATION',
+  NEGOTIATION: 'NEGOTIATION',
   CLOSED_WON: 'CLOSED_WON',
   CLOSED_LOST: 'CLOSED_LOST',
+  NURTURING: 'DISCOVERY',
 };
 
 const STAGE_LABEL: Record<LeadStage, string> = {

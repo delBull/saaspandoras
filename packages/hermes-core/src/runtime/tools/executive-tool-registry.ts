@@ -70,6 +70,20 @@ const TOOL_SCHEMAS: ExecutiveToolSchema[] = [
   CancelPlanTool,
 ];
 
+const UUID_IDENTIFIER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `projects.organization_id` es uuid: compararlo con un slug lanza error de
+ * Postgres (`invalid input syntax for type uuid`). Según el identificador que
+ * llegue del contexto, filtramos por la columna correcta.
+ */
+function projectScopeCondition(identifier: string) {
+  const clean = String(identifier || '').replace(/^org_/, '').trim();
+  return UUID_IDENTIFIER_RE.test(clean)
+    ? eq(projects.organizationId, clean)
+    : eq(projects.slug, clean);
+}
+
 function isExecutive(context: Record<string, unknown> | undefined): boolean {
   return Boolean(context) && (
     (context as any).actorIsBoss === true ||
@@ -607,29 +621,77 @@ export function registerCrmTools(executor: HermesToolExecutor): void {
     const { name, email, phone, source, notes } = (params as any) || {};
     if (!name && !email) throw new Error('crm_capture_lead requires name or email');
 
-    const [project] = await db.select({ id: projects.id, wallet: projects.applicantWalletAddress })
+    const [project] = await db
+      .select({ id: projects.id, slug: projects.slug, discordWebhookUrl: projects.discordWebhookUrl })
       .from(projects)
-      .where(or(eq(projects.organizationId, callerOrg), eq(projects.slug, callerOrg)))
+      .where(projectScopeCondition(callerOrg))
       .limit(1);
     if (!project) throw new Error(`Tenant project not found for '${callerOrg}'`);
 
-    const { marketingLeads: leadsTable } = await import('@saasfly/db-core');
-    const [inserted] = await (await import('@saasfly/db-core')).db
-      .insert(leadsTable)
+    const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+    const cleanPhone = phone ? String(phone).trim() : null;
+    const { marketingLeads, db: coreDb, and: coreAnd, or: coreOr, eq: coreEq } = await import('@saasfly/db-core');
+
+    // Dedupe within the tenant: capture enriches, never duplicates.
+    const matchConditions = [];
+    if (cleanEmail) matchConditions.push(coreEq((marketingLeads as any).email, cleanEmail));
+    if (cleanPhone) matchConditions.push(coreEq((marketingLeads as any).phoneNumber, cleanPhone));
+    const [existing] = matchConditions.length
+      ? await coreDb
+          .select({
+            id: (marketingLeads as any).id,
+            name: (marketingLeads as any).name,
+            email: (marketingLeads as any).email,
+            metadata: (marketingLeads as any).metadata,
+          })
+          .from(marketingLeads)
+          .where(coreAnd(coreEq((marketingLeads as any).projectId, project.id), coreOr(...matchConditions)))
+          .limit(1)
+      : [];
+
+    if (existing) {
+      const prevMeta = (existing.metadata as Record<string, unknown> | null) ?? {};
+      await coreDb
+        .update(marketingLeads)
+        .set({
+          name: existing.name || (name ? String(name).trim() : null),
+          metadata: {
+            ...prevMeta,
+            notes: notes ? String(notes).slice(0, 4000) : (prevMeta as any).notes ?? '',
+            createdVia: (prevMeta as any).createdVia || 'hermes_omnichannel',
+            updatedVia: 'hermes_omnichannel',
+          },
+          lastEngagementAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(coreEq((marketingLeads as any).id, existing.id));
+      return {
+        captured: true,
+        existing: true,
+        leadId: existing.id,
+        name: existing.name,
+        email: existing.email,
+        tenant: callerOrg,
+      };
+    }
+
+    const [inserted] = await coreDb
+      .insert(marketingLeads)
       .values({
         projectId: project.id,
         name: name ? String(name).trim() : null,
-        email: email ? String(email).trim().toLowerCase() : null,
-        phoneNumber: phone ? String(phone).trim() : null,
+        email: cleanEmail,
+        phoneNumber: cleanPhone,
         source: source ? String(source).trim() : 'Hermes Conversational',
         status: 'active',
         intent: 'explore' as any,
         score: 50,
         quality: 'medium' as any,
-        ownerContext: 'client',
+        ownerContext: project.slug === 'pandoras' ? 'pandora' : 'client',
         scope: 'b2c',
+        crmStage: 'LEAD',
         metadata: {
-          notes: notes || '',
+          notes: notes ? String(notes).slice(0, 4000) : '',
           createdVia: 'hermes_omnichannel',
           actorId: String((context as any)?.actorId || 'unknown'),
           channel: String((context as any)?.channel || 'unknown'),
@@ -638,8 +700,25 @@ export function registerCrmTools(executor: HermesToolExecutor): void {
       })
       .returning();
 
+    if (inserted?.id && project.slug) {
+      try {
+        const { notifyLeadCaptured } = await import('../../notifications/lead-notifier');
+        await notifyLeadCaptured({
+          canonicalOrgId: project.slug,
+          leadId: String(inserted.id),
+          name: inserted.name || cleanEmail || cleanPhone,
+          source: source ? String(source) : 'Hermes Conversational',
+          origin: String((context as any)?.channel || 'hermes'),
+          projectWebhookUrl: project.discordWebhookUrl ?? null,
+        });
+      } catch (noticeErr) {
+        console.warn('[CRM Tool] Non-blocking lead notice warning:', noticeErr);
+      }
+    }
+
     return {
       captured: true,
+      existing: false,
       leadId: inserted?.id,
       name: inserted?.name,
       email: inserted?.email,
@@ -652,17 +731,59 @@ export function registerCrmTools(executor: HermesToolExecutor): void {
     if (!callerOrg) throw new Error('CRM_GATE_DENY: organizationId required.');
     const [project] = await db.select({ id: projects.id })
       .from(projects)
-      .where(or(eq(projects.organizationId, callerOrg), eq(projects.slug, callerOrg)))
+      .where(projectScopeCondition(callerOrg))
       .limit(1);
     if (!project) throw new Error(`Tenant '${callerOrg}' not found`);
     const { marketingLeads } = await import('@saasfly/db-core');
     const leads = await (await import('@saasfly/db-core')).db
-      .select({ id: (marketingLeads as any).id, name: (marketingLeads as any).name, email: (marketingLeads as any).email, status: (marketingLeads as any).status, score: (marketingLeads as any).score })
+      .select({
+        id: (marketingLeads as any).id,
+        name: (marketingLeads as any).name,
+        email: (marketingLeads as any).email,
+        phone: (marketingLeads as any).phoneNumber,
+        status: (marketingLeads as any).status,
+        crmStage: (marketingLeads as any).crmStage,
+        score: (marketingLeads as any).score,
+        quality: (marketingLeads as any).quality,
+        source: (marketingLeads as any).source,
+        lastEngagementAt: (marketingLeads as any).lastEngagementAt,
+      })
       .from(marketingLeads)
       .where(eq((marketingLeads as any).projectId, project.id))
       .limit(20);
     return { tenant: callerOrg, pipelineCount: leads.length, leads };
   });
+
+  const crmUpdateStageHandler = async (params: Record<string, unknown> | undefined, context: Record<string, unknown> | undefined) => {
+    const callerOrg = String((context as any)?.organizationId || '').replace(/^org_/, '');
+    if (!callerOrg) throw new Error('CRM_GATE_DENY: organizationId required.');
+    const { leadId, stage } = (params as any) || {};
+    if (!leadId || !stage) throw new Error('leadId and stage are required');
+    const [project] = await db.select({ id: projects.id })
+      .from(projects)
+      .where(projectScopeCondition(callerOrg))
+      .limit(1);
+    if (!project) throw new Error(`Tenant '${callerOrg}' not found`);
+    const { CrmUpdateStageCapability } = await import('../../execution/capabilities/crm-update-stage');
+    const capability = new CrmUpdateStageCapability();
+    const result = await capability.execute(
+      { leadId: String(leadId), projectId: project.id, stage: String(stage) },
+      {
+        organizationId: callerOrg,
+        intentId: `hermes-tool-${Date.now()}`,
+        actorId: String((context as any)?.actorId || 'hermes'),
+        missionId: 'crm',
+        correlationId: `hermes-tool-${Date.now()}`,
+        idempotencyKey: `hermes-tool-${Date.now()}`,
+      },
+    );
+    if (result.status !== 'succeeded') {
+      throw new Error((result as any).error?.message || 'No se pudo actualizar la etapa del CRM.');
+    }
+    return { updated: true, tenant: callerOrg, ...(result as any).data };
+  };
+  executor.registerHandler('crm_update_stage', crmUpdateStageHandler);
+  executor.registerHandler('crm.update_stage', crmUpdateStageHandler);
 
   executor.registerHandler('crm_qualify_lead', async (params, context) => {
     const callerOrg = String((context as any)?.organizationId || '').replace(/^org_/, '');
@@ -672,7 +793,7 @@ export function registerCrmTools(executor: HermesToolExecutor): void {
     const { marketingLeads } = await import('@saasfly/db-core');
     const [project] = await db.select({ id: projects.id })
       .from(projects)
-      .where(or(eq(projects.organizationId, callerOrg), eq(projects.slug, callerOrg)))
+      .where(projectScopeCondition(callerOrg))
       .limit(1);
     if (!project) throw new Error(`Tenant '${callerOrg}' not found`);
     const [updated] = await (await import('@saasfly/db-core')).db
@@ -797,7 +918,7 @@ export function registerNftTools(executor: HermesToolExecutor): void {
     // Resolve projectId server-side
     const [project] = await db.select({ id: projects.id })
       .from(projects)
-      .where(or(eq(projects.organizationId, callerOrg), eq(projects.slug, callerOrg)))
+      .where(projectScopeCondition(callerOrg))
       .limit(1);
     if (!project) throw new Error(`Tenant '${callerOrg}' not found.`);
 
@@ -1048,7 +1169,7 @@ export function registerProjectInfoTools(executor: HermesToolExecutor): void {
     const [project] = await db
       .select({ id: projects.id, title: projects.title, w2eConfig: projects.w2eConfig })
       .from(projects)
-      .where(or(eq(projects.organizationId, callerOrg), eq(projects.slug, callerOrg)))
+      .where(projectScopeCondition(callerOrg))
       .limit(1);
 
     if (!project) throw new Error(`Tenant project not found for '${callerOrg}'`);

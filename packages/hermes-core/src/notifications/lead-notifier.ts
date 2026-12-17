@@ -44,8 +44,10 @@ export function buildLeadNotice(input: LeadCapturedNoticeInput) {
     ? [{ name: 'Origen', value: String(input.origin).slice(0, 300), inline: false }]
     : [];
 
+  const pipelinePath = `/growth-os/organizations/${encodeURIComponent(input.canonicalOrgId)}/pipeline`;
+
   return {
-    link: `/portal/${encodeURIComponent(input.canonicalOrgId)}/crm`,
+    link: pipelinePath,
     inApp: {
       kind: 'LEAD',
       title: `Nuevo lead · ${input.canonicalOrgId}`,
@@ -57,7 +59,7 @@ export function buildLeadNotice(input: LeadCapturedNoticeInput) {
       embeds: [
         {
           title: 'Nuevo lead capturado',
-          url: `${base}${'/portal/' + encodeURIComponent(input.canonicalOrgId) + '/crm'}`,
+          url: `${base}${pipelinePath}`,
           description: `**${who}**${origin}`,
           color: 0x10b981,
           fields: [

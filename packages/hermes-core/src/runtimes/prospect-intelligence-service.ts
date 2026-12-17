@@ -67,6 +67,27 @@ export class ProspectIntelligenceService {
         classification: 'FACT',
         sensitivity: 'NORMAL',
       });
+
+      // Contexto de cierre escrito por el equipo en Growth OS. Lo usa Hermes
+      // para cerrar el lead sin inventar: es la misma narrativa que ve en CRM.
+      const leadMeta = (lead.metadata as Record<string, unknown> | null) ?? {};
+      const contact = (lead.contactContext as Record<string, unknown> | null) ?? {};
+      const closingNote =
+        (typeof contact.hermesNarrative === 'string' && contact.hermesNarrative.trim()) ||
+        (typeof leadMeta.hermesNarrative === 'string' && leadMeta.hermesNarrative.trim()) ||
+        '';
+      if (closingNote) {
+        facts.push({
+          id: `fact_hermes_narrative_${lead.id}`,
+          category: 'journey',
+          value: `Contexto de cierre desde Growth OS: ${closingNote.slice(0, 1200)}`,
+          source: 'CRM',
+          observedAt: new Date(),
+          confidence: 1.0,
+          classification: 'FACT',
+          sensitivity: 'NORMAL',
+        });
+      }
     }
 
     // 2. Academy Resolution (using email as legacy matching attribute, Canonical is root)

@@ -75,9 +75,9 @@ function baseUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || DEFAULT_BASE_URL).replace(/\/$/, "");
 }
 
-/** Bandeja de leads del tenant. */
+/** Pipeline de Growth OS del tenant (CRM & Leads). */
 export function leadLink(orgSlug: string): string {
-  return `${baseUrl()}/portal/${encodeURIComponent(orgSlug)}/crm`;
+  return `${baseUrl()}/growth-os/organizations/${encodeURIComponent(orgSlug)}/pipeline`;
 }
 
 function escapeHtml(value: string): string {

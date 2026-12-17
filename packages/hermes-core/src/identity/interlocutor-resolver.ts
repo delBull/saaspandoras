@@ -618,7 +618,8 @@ export class InterlocutorResolver {
             perms = ['portal.view', 'schedule.book'];
           }
 
-          const welcomeDirective = (lead.metadata as any)?.customWelcome || undefined;
+          const leadMeta = (lead.metadata as any) || {};
+          const welcomeDirective = leadMeta.customWelcome || leadMeta.hermesNarrative || undefined;
 
           return {
             isBoss: false,
@@ -646,65 +647,78 @@ export class InterlocutorResolver {
     const effectiveName = query.nameHint || (rawPhone ? `Contacto ${rawPhone.slice(-4)}` : (query.telegramUsername ? `@${query.telegramUsername}` : 'Visitante'));
     const actorId = rawPhone ? `wa_lead_${rawPhone}` : (rawTgId ? `tg_lead_${rawTgId}` : `anon_${Date.now()}`);
 
-    // Non-blocking auto-lead capture (deduped by phone SUFFIX to avoid
-    // duplicate anonymous identities for the same person across +52/521/+34 variants)
+    // Non-blocking auto-lead capture (tenant-scoped, deduped by phone suffix to
+    // avoid duplicate identities across +52/521 variants). The lead is written
+    // to the tenant's Growth CRM (`marketing_leads`) and the team is notified
+    // once via the canonical lead notice.
     try {
       if (rawPhone || rawEmail) {
-        const suffix = phoneSuffix10 || (rawPhone ? cleanDigits(rawPhone).slice(-10) : '');
-        if (rawPhone && suffix) {
-          const dupCount = await db
-            .select({ n: sql<number>`count(*)::int` })
-            .from(marketingLeads)
-            .where(sql`right(regexp_replace(coalesce(${marketingLeads.phoneNumber}, ''), '[^0-9]', '', 'g'), 10) = ${suffix}`);
-          if ((dupCount[0]?.n ?? 0) > 0) {
-            // Same person already tracked — skip duplicate capture
-            return {
-              isBoss: false,
-              isVerified: false,
-              nameSource: 'ANONYMOUS',
-              name: effectiveName,
-              role: 'NEW_LEAD',
-              title: 'Nuevo Contacto',
-              actorId,
-              phone: rawPhone || undefined,
-              telegramId: rawTgId || undefined,
-              isNewLead: false,
-            };
-          }
-        }
-
-        // Resolve target project or find any active project to satisfy not-null FK
-        let projectId: number | null = null;
         const targetSlug = query.tenantSlug || 'pandoras';
         const isTargetUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetSlug);
         const proj = await db.query.projects.findFirst({
           where: (p, { or, eq }) => isTargetUuid ? or(eq(p.slug, targetSlug), eq(p.organizationId, targetSlug)) : eq(p.slug, targetSlug),
-          columns: { id: true }
+          columns: { id: true, slug: true, discordWebhookUrl: true }
         });
-        if (proj) {
-          projectId = proj.id;
-        } else {
-          const fallbackProj = await db.query.projects.findFirst({ columns: { id: true } });
-          if (fallbackProj) projectId = fallbackProj.id;
-        }
+        const fallbackProj = proj ? null : await db.query.projects.findFirst({ columns: { id: true, slug: true, discordWebhookUrl: true } });
+        const resolvedProject = proj ?? fallbackProj;
+        const projectId = resolvedProject?.id ?? null;
 
         if (projectId) {
-          await db.insert(marketingLeads).values({
+          const suffix = phoneSuffix10 || (rawPhone ? cleanDigits(rawPhone).slice(-10) : '');
+          if (rawPhone && suffix) {
+            const dupCount = await db
+              .select({ n: sql<number>`count(*)::int` })
+              .from(marketingLeads)
+              .where(sql`${marketingLeads.projectId} = ${projectId} AND right(regexp_replace(coalesce(${marketingLeads.phoneNumber}, ''), '[^0-9]', '', 'g'), 10) = ${suffix}`);
+            if ((dupCount[0]?.n ?? 0) > 0) {
+              return {
+                isBoss: false,
+                isVerified: false,
+                nameSource: 'ANONYMOUS',
+                name: effectiveName,
+                role: 'NEW_LEAD',
+                title: 'Nuevo Contacto',
+                actorId,
+                phone: rawPhone || undefined,
+                telegramId: rawTgId || undefined,
+                isNewLead: false,
+              };
+            }
+          }
+
+          const [insertedLead] = await db.insert(marketingLeads).values({
             projectId,
-          name: effectiveName,
-          phoneNumber: rawPhone || null,
-          email: rawEmail || null,
-          origin: query.channel,
-          source: `hermes_${query.channel}`,
-          status: 'active',
-          intent: 'explore',
-          metadata: {
-            firstSeenAt: new Date().toISOString(),
-            channel: query.channel,
-            externalUserId: query.externalUserId,
-            nameHint: query.nameHint,
-          },
-        }).onConflictDoNothing();
+            name: effectiveName,
+            phoneNumber: rawPhone || null,
+            email: rawEmail || null,
+            origin: query.channel,
+            source: `hermes_${query.channel}`,
+            status: 'active',
+            intent: 'explore',
+            metadata: {
+              firstSeenAt: new Date().toISOString(),
+              channel: query.channel,
+              externalUserId: query.externalUserId,
+              nameHint: query.nameHint,
+            },
+          }).onConflictDoNothing().returning({ id: marketingLeads.id });
+
+          const orgSlug = resolvedProject?.slug || targetSlug.replace(/^org_/, '');
+          if (insertedLead?.id && orgSlug) {
+            try {
+              const { notifyLeadCaptured } = await import('../notifications/lead-notifier');
+              await notifyLeadCaptured({
+                canonicalOrgId: orgSlug,
+                leadId: String(insertedLead.id),
+                name: effectiveName,
+                source: `hermes_${query.channel}`,
+                origin: query.channel,
+                projectWebhookUrl: resolvedProject?.discordWebhookUrl ?? null,
+              });
+            } catch (noticeErr) {
+              console.warn('[InterlocutorResolver] Non-blocking lead notice warning:', noticeErr);
+            }
+          }
         }
       }
     } catch (leadErr) {

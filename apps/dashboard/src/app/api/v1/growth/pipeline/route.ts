@@ -196,6 +196,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ code: 'PROJECT_NOT_FOUND', message: 'Tenant project not found.' }, { status: 404 });
     }
 
+    const narrative = hermesNarrative ? String(hermesNarrative).trim().slice(0, 4000) : '';
+    const noteText = notes ? String(notes).trim().slice(0, 4000) : '';
     const [newLead] = await db.insert(marketingLeads).values({
       projectId: project.id,
       name: String(name || '').trim() || null,
@@ -208,10 +210,20 @@ export async function POST(req: NextRequest) {
       quality: 'medium' as any,
       ownerContext: 'client' as any,
       scope: 'b2c' as any,
+      crmStage: 'LEAD',
+      // Contexto operativo que Hermes lee al atender al prospecto (mismo
+      // contrato que usa SessionManager/contactContext). `hermesNarrative`
+      // también queda en metadata para trazabilidad y doctrina de contacto.
+      contactContext: {
+        entrypoint: 'growth_os_portal',
+        hermesNarrative: narrative || null,
+        notes: noteText || null,
+        capturedAt: new Date().toISOString(),
+      },
       metadata: {
-        notes: notes || '',
+        notes: noteText,
         createdVia: 'growth_os_pipeline_modal',
-        hermesNarrative: hermesNarrative || null, // omnichannel context from Hermes runtime
+        hermesNarrative: narrative || null, // omnichannel context from Hermes runtime
         channel: 'growth_os_portal',
       },
       consent: false,
@@ -219,6 +231,26 @@ export async function POST(req: NextRequest) {
 
     if (!newLead) {
       return NextResponse.json({ code: 'INSERT_FAILED', message: 'Failed to create lead.' }, { status: 500 });
+    }
+
+    // Aviso canónico al equipo (in-app + webhook/canal del proyecto). Nunca
+    // bloquea la creación: si falla, el lead ya existe en el pipeline.
+    try {
+      const { notifyLeadCreated } = await import('@/lib/marketing/lead-notification');
+      const notice = await notifyLeadCreated({
+        projectId: newLead.projectId,
+        leadId: String(newLead.id),
+        email: newLead.email,
+        name: newLead.name,
+        origin: 'growth_os_pipeline_modal',
+        sourceDetail: newLead.source,
+        interest: 'b2b',
+      });
+      if (notice.outcome !== 'SENT') {
+        console.warn(`[growth/pipeline POST] lead notice: ${notice.outcome}`);
+      }
+    } catch (noticeError) {
+      console.warn('[growth/pipeline POST] lead notice failed:', noticeError instanceof Error ? noticeError.message : noticeError);
     }
 
     return NextResponse.json({ success: true, lead: { id: newLead.id, name: newLead.name, email: newLead.email } }, { status: 201 });

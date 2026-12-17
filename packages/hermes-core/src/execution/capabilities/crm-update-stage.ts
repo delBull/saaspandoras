@@ -3,16 +3,27 @@ import { db } from '@saasfly/db-core';
 import { marketingLeads, projects } from '@saasfly/db-core/schema';
 import { eq, and } from "@saasfly/db-core";
 
+/**
+ * Etapas canónicas de `marketing_leads.crm_stage` (las mismas que lee Growth OS).
+ * Las etiquetas de la UI se aceptan como alias y se normalizan antes de escribir
+ * para que Hermes y el pipeline hablen del mismo embudo.
+ */
 export const VALID_CRM_STAGES = [
   'LEAD',
-  'ENGAGED',
   'QUALIFIED',
+  'ASSESSMENT',
   'PROPOSAL',
-  'NEGOTIATION',
   'CLOSED_WON',
-  'CLOSED_LOST',
-  'NURTURING'
+  'CLOSED_LOST'
 ] as const;
+
+const CRM_STAGE_ALIASES: Record<string, typeof VALID_CRM_STAGES[number]> = {
+  DISCOVERY: 'LEAD',
+  ENGAGED: 'QUALIFIED',
+  PRESENTATION: 'ASSESSMENT',
+  NEGOTIATION: 'PROPOSAL',
+  NURTURING: 'LEAD',
+};
 
 export type ValidCrmStage = typeof VALID_CRM_STAGES[number];
 
@@ -44,8 +55,9 @@ export class CrmUpdateStageCapability implements Capability<CrmUpdateStageInput,
         };
       }
 
-      // Guardrail 2: Lista Blanca de Estados para crmStage
-      const requestedStage = input.stage.toUpperCase() as ValidCrmStage;
+      // Guardrail 2: Lista Blanca de Estados para crmStage (normaliza alias de UI)
+      const rawStage = String(input.stage ?? '').trim().toUpperCase();
+      const requestedStage = (CRM_STAGE_ALIASES[rawStage] ?? rawStage) as ValidCrmStage;
       if (!VALID_CRM_STAGES.includes(requestedStage)) {
         return {
           status: 'failed',
