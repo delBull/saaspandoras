@@ -5443,6 +5443,25 @@ export const smavEngagements = pgTable("smav_engagements", {
 }));
 
 /**
+ * Snapshots semanales de auditoría SEO / AEO / GEO / AIO por organización.
+ *
+ * Insumo interno para SMAV y operación de visibilidad; nunca se expone crudo al
+ * tenant. Una fila por (organización, semana ISO); el cron hace upsert.
+ */
+export const seoVisibilitySnapshots = pgTable("seo_visibility_snapshots", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  organizationSlug: varchar("organization_slug", { length: 128 }).notNull(),
+  runKey: varchar("run_key", { length: 32 }).notNull(),
+  summary: jsonb("summary").notNull().default({}),
+  results: jsonb("results").notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgRunUnique: uniqueIndex("seo_visibility_snapshots_org_run_unique").on(t.organizationSlug, t.runKey),
+  orgCreatedIdx: index("seo_visibility_snapshots_org_created_idx").on(t.organizationSlug, t.createdAt),
+}));
+
+/**
  * Registro de mensajes directos por red (ADR-020 §2.4-bis).
  *
  * Meta permite una sola respuesta privada por comentario: el índice único

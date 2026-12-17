@@ -1,0 +1,298 @@
+import crypto from "crypto";
+import { NextResponse } from "next/server";
+import { db } from "@saasfly/db";
+import { seoVisibilitySnapshots } from "@saasfly/db/schema";
+import { GeoCitabilityEngine, SeoAuditEngine, SeoContentEngine, SeoSchemaEngine } from "@saasfly/hermes-core";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/**
+ * `GET /api/cron/seo-visibility` — auditoría semanal SEO / AEO / GEO / AIO.
+ *
+ * Eficiencia de recursos:
+ *  - 1 corrida semanal (lunes) en `apps/dashboard/vercel.json`.
+ *  - Sin LLM: motores deterministas de `@saasfly/hermes-core` sobre HTML ya
+ *    descargado (una sola petición por página).
+ *  - Lista blanca de URLs configurable por `SEO_VISIBILITY_TARGETS` (JSON).
+ *    Default: páginas públicas núcleo de Pandora's y S'Narai (máx. 10 páginas).
+ *  - Timeouts de 8s y errores aislados por página: una caída no tumba la corrida.
+  *  - Guarda snapshot semanal por organización en `seo_visibility_snapshots`
+ *    (uso interno; nunca se expone al tenant).
+ */
+
+const FETCH_TIMEOUT_MS = 8000;
+const MAX_PAGES = 10;
+
+interface VisibilityTarget {
+  organizationSlug: string;
+  urls: string[];
+  geoUrl?: string;
+}
+
+const DEFAULT_TARGETS: VisibilityTarget[] = [
+  {
+    organizationSlug: "pandoras",
+    urls: [
+      "https://pandoras.finance/es",
+      "https://pandoras.finance/es/hermes",
+      "https://pandoras.finance/es/growth",
+      "https://pandoras.finance/es/rwa",
+      "https://dash.pandoras.finance/pricing",
+    ],
+    geoUrl: "https://pandoras.finance/es",
+  },
+  {
+    organizationSlug: "snarai",
+    urls: [
+      "https://snarai.aztecaz.xyz/",
+      "https://snarai.aztecaz.xyz/campaign",
+      "https://snarai.aztecaz.xyz/gestores",
+    ],
+    geoUrl: "https://snarai.aztecaz.xyz/",
+  },
+];
+
+function resolveTargets(): VisibilityTarget[] {
+  const raw = process.env.SEO_VISIBILITY_TARGETS?.trim();
+  if (!raw) return DEFAULT_TARGETS;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) throw new Error("expected array");
+    const targets: VisibilityTarget[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const slug = typeof obj.organizationSlug === "string" ? obj.organizationSlug.trim().toLowerCase() : "";
+      const urls = Array.isArray(obj.urls)
+        ? obj.urls.filter((u): u is string => typeof u === "string" && /^https?:\/\//i.test(u)).slice(0, MAX_PAGES)
+        : [];
+      if (!slug || urls.length === 0) continue;
+      targets.push({
+        organizationSlug: slug,
+        urls,
+        geoUrl: typeof obj.geoUrl === "string" && /^https?:\/\//i.test(obj.geoUrl) ? obj.geoUrl : urls[0],
+      });
+    }
+    if (targets.length > 0) return targets;
+    console.warn("[cron/seo-visibility] SEO_VISIBILITY_TARGETS vacío o inválido; usando defaults.");
+  } catch (error) {
+    console.warn(
+      "[cron/seo-visibility] SEO_VISIBILITY_TARGETS inválido; usando defaults:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return DEFAULT_TARGETS;
+}
+
+function isoWeekKey(date: Date): string {
+  const tmp = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = tmp.getUTCDay() || 7;
+  tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${tmp.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+async function fetchText(url: string): Promise<{ ok: boolean; status: number; text: string; error?: string }> {
+  try {
+    const res = await fetch(url, {
+      redirect: "follow",
+      cache: "no-store",
+      headers: {
+        "User-Agent": "Pandora's Visibility Audit (+https://pandoras.finance)",
+        Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+      },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, text: text.slice(0, 400_000) };
+  } catch (error) {
+    return {
+      ok: false,
+      status: 0,
+      text: "",
+      error: error instanceof Error ? error.message : "FETCH_ERROR",
+    };
+  }
+}
+
+interface PageAudit {
+  url: string;
+  ok: boolean;
+  status: number;
+  error?: string;
+  healthScore?: number;
+  title?: string;
+  h1Count?: number;
+  h2Count?: number;
+  wordCount?: number;
+  issues?: Array<{ severity: string; code: string; field: string; message: string }>;
+  recommendations?: string[];
+  schemasFound?: string[];
+  hasFaqSchema?: boolean;
+  hasOrganizationSchema?: boolean;
+  hasRealEstateSchema?: boolean;
+  contentGaps?: string[];
+}
+
+async function auditPage(url: string): Promise<PageAudit> {
+  const fetched = await fetchText(url);
+  if (!fetched.ok) {
+    return { url, ok: false, status: fetched.status, error: fetched.error ?? `HTTP_${fetched.status}` };
+  }
+  try {
+    const [audit, schema, content] = await Promise.all([
+      SeoAuditEngine.analyze({ url, html: fetched.text }),
+      SeoSchemaEngine.analyze({ url, html: fetched.text }),
+      SeoContentEngine.analyze({ url, html: fetched.text }),
+    ]);
+    return {
+      url,
+      ok: true,
+      status: fetched.status,
+      healthScore: audit.healthScore,
+      title: audit.title,
+      h1Count: audit.metrics.h1Count,
+      h2Count: audit.metrics.h2Count,
+      wordCount: content.wordCount,
+      issues: audit.issues.map((issue) => ({
+        severity: issue.severity,
+        code: issue.code,
+        field: issue.field,
+        message: issue.message,
+      })),
+      recommendations: audit.recommendations.slice(0, 8),
+      schemasFound: schema.schemasFound,
+      hasFaqSchema: schema.hasFaqSchema,
+      hasOrganizationSchema: schema.hasOrganizationSchema,
+      hasRealEstateSchema: schema.hasRealEstateSchema,
+      contentGaps: content.contentGaps.slice(0, 8),
+    };
+  } catch (error) {
+    return {
+      url,
+      ok: false,
+      status: fetched.status,
+      error: error instanceof Error ? error.message : "AUDIT_ERROR",
+    };
+  }
+}
+
+async function auditGeo(target: VisibilityTarget): Promise<Record<string, unknown> | null> {
+  const url = target.geoUrl ?? target.urls[0];
+  if (!url) return null;
+  const origin = new URL(url).origin;
+  const [page, robots, llms] = await Promise.all([
+    fetchText(url),
+    fetchText(`${origin}/robots.txt`),
+    fetchText(`${origin}/llms.txt`),
+  ]);
+  try {
+    const report = await GeoCitabilityEngine.analyze({
+      url,
+      htmlContent: page.ok ? page.text : undefined,
+      robotsTxtContent: robots.ok ? robots.text : "",
+      llmsTxtContent: llms.ok ? llms.text : "",
+    });
+    return {
+      url,
+      citabilityScore: report.citabilityScore,
+      aiRobotsScore: report.aiRobotsPolicy.score,
+      allAiBotsBlocked: report.aiRobotsPolicy.allAiBotsBlocked,
+      llmsTxtPresent: report.llmsTxtStatus.present,
+      atomicFactsCount: report.atomicFactsCount,
+      entityConsistencyScore: report.entityConsistencyScore,
+      recommendations: report.recommendations.slice(0, 8),
+    };
+  } catch (error) {
+    return {
+      url,
+      error: error instanceof Error ? error.message : "GEO_ERROR",
+    };
+  }
+}
+
+function summarize(pages: PageAudit[], geo: Record<string, unknown> | null) {
+  const okPages = pages.filter((p) => p.ok);
+  const failedPages = pages.filter((p) => !p.ok);
+  const allIssues = pages.flatMap((p) => p.issues ?? []);
+  const average = (values: number[]) =>
+    values.length === 0 ? null : Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  return {
+    pagesTotal: pages.length,
+    pagesOk: okPages.length,
+    pagesFailed: failedPages.length,
+    failedUrls: failedPages.map((p) => ({ url: p.url, status: p.status, error: p.error ?? null })),
+    criticalIssues: allIssues.filter((i) => i.severity === "CRITICAL").length,
+    warnings: allIssues.filter((i) => i.severity === "WARNING").length,
+    averageHealthScore: average(okPages.map((p) => p.healthScore ?? 0)),
+    pagesWithoutH1: okPages.filter((p) => (p.h1Count ?? 0) === 0).map((p) => p.url),
+    pagesWithoutFaqSchema: okPages.filter((p) => !p.hasFaqSchema).map((p) => p.url),
+    pagesWithoutOrganizationSchema: okPages.filter((p) => !p.hasOrganizationSchema).map((p) => p.url),
+    geo: geo && typeof geo.citabilityScore === "number"
+      ? {
+          citabilityScore: geo.citabilityScore,
+          aiRobotsScore: geo.aiRobotsScore ?? null,
+          llmsTxtPresent: geo.llmsTxtPresent ?? null,
+        }
+      : null,
+  };
+}
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+  if (process.env.NODE_ENV === "production" && (!secret || authHeader !== `Bearer ${secret}`)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const runKey = isoWeekKey(new Date());
+  const targets = resolveTargets().slice(0, 6);
+
+  let budget = MAX_PAGES;
+  const outputs: Array<{ organizationSlug: string; runKey: string; summary: unknown; pages: PageAudit[] }> = [];
+
+  try {
+    for (const target of targets) {
+      if (budget <= 0) break;
+      const urls = target.urls.slice(0, budget);
+      budget -= urls.length;
+
+      const pages: PageAudit[] = [];
+      for (const url of urls) {
+        pages.push(await auditPage(url));
+      }
+      const geo = await auditGeo({ ...target, urls });
+      const summary = summarize(pages, geo);
+      const results = { runKey, generatedAt: new Date().toISOString(), pages, geo };
+
+      await db
+        .insert(seoVisibilitySnapshots)
+        .values({
+          id: `seo_${crypto.randomUUID()}`,
+          organizationSlug: target.organizationSlug,
+          runKey,
+          summary,
+          results,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: [seoVisibilitySnapshots.organizationSlug, seoVisibilitySnapshots.runKey],
+          set: { summary, results, updatedAt: new Date() },
+        });
+
+      outputs.push({ organizationSlug: target.organizationSlug, runKey, summary, pages });
+    }
+
+    return NextResponse.json({ ok: true, runKey, organizations: outputs });
+  } catch (error) {
+    console.error("[cron/seo-visibility] error:", error instanceof Error ? error.message : error);
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "Internal error" },
+      { status: 500 },
+    );
+  }
+}
