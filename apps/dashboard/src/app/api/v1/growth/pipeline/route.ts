@@ -368,6 +368,32 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: true, pod: pod.code, created: existing.length === 0 });
     }
 
+    // ── Enviar a Hermes (HITL gobernado; consentimiento obligatorio) ───────
+    if (action === 'SEND_TO_HERMES') {
+      const { requestLeadOutreach } = await import('@saasfly/hermes-core');
+      const outreach = await requestLeadOutreach({
+        leadId: lead.id,
+        projectId: project.id,
+        actorId: updatedBy,
+        mode: 'HITL',
+      });
+      if (!outreach.ok) {
+        return NextResponse.json(
+          { code: outreach.code, message: outreach.message },
+          { status: outreach.status },
+        );
+      }
+      return NextResponse.json({
+        success: true,
+        leadId: lead.id,
+        outreach: {
+          success: outreach.dispatch.success,
+          deduplicated: Boolean(outreach.dispatch.deduplicated),
+          provider: outreach.dispatch.provider ?? null,
+        },
+      });
+    }
+
     // ── Actualización normal ───────────────────────────────────────────────
     const STAGE_TO_DB: Record<string, string> = {
       DISCOVERY: 'LEAD',

@@ -353,6 +353,71 @@ export const RwaShowPassportTool: ExecutiveToolSchema = {
   authorizedRoles: ['OWNER', 'OPERATOR', 'SALES', 'VIEWER'],
 };
 
+/**
+ * CRM Omnicanal — herramientas conversacionales con scope de tenant.
+ * Comparten contrato con los handlers de `registerCrmTools` y con Growth OS.
+ */
+export const CrmCaptureLeadTool: ExecutiveToolSchema = {
+  name: 'crm_capture_lead',
+  description: 'Captura o enriquece un prospecto en el CRM (Growth OS) del tenant autenticado. Deduplica por email/teléfono y avisa al equipo.',
+  parameters: {
+    type: 'object',
+    properties: {
+      name: { type: 'string', description: 'Nombre del prospecto' },
+      email: { type: 'string', description: 'Correo del prospecto' },
+      phone: { type: 'string', description: 'Teléfono / WhatsApp del prospecto' },
+      source: { type: 'string', description: 'Origen del lead (default: Hermes Conversational)' },
+      notes: { type: 'string', description: 'Notas de contexto para el seguimiento' },
+    },
+    required: [],
+  },
+  authorizedRoles: ['OWNER', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING', 'MARKETING', 'OPERATOR', 'TENANT_ADMIN', 'COLLABORATOR'],
+};
+
+export const CrmQueryPipelineTool: ExecutiveToolSchema = {
+  name: 'crm_query_pipeline',
+  description: 'Consulta los prospectos recientes del pipeline de Growth OS del tenant autenticado (etapa, score, fuente y contacto).',
+  parameters: {
+    type: 'object',
+    properties: {},
+    required: [],
+  },
+  authorizedRoles: ['OWNER', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING', 'MARKETING', 'OPERATOR', 'TENANT_ADMIN', 'COLLABORATOR', 'VIEWER'],
+};
+
+export const CrmQualifyLeadTool: ExecutiveToolSchema = {
+  name: 'crm_qualify_lead',
+  description: 'Actualiza score y calidad de un lead del tenant autenticado.',
+  parameters: {
+    type: 'object',
+    properties: {
+      leadId: { type: 'string', description: 'ID del lead en Growth OS' },
+      score: { type: 'number', description: 'Score numérico del lead' },
+      quality: { type: 'string', enum: ['low', 'medium', 'high'], description: 'Calidad del lead' },
+    },
+    required: ['leadId', 'score'],
+  },
+  authorizedRoles: ['OWNER', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING', 'MARKETING', 'OPERATOR', 'TENANT_ADMIN', 'COLLABORATOR'],
+};
+
+export const CrmUpdateStageTool: ExecutiveToolSchema = {
+  name: 'crm.update_stage',
+  description: 'Avanza la etapa del CRM de un lead del tenant autenticado. Acepta etapas canónicas o alias de UI.',
+  parameters: {
+    type: 'object',
+    properties: {
+      leadId: { type: 'string', description: 'ID del lead en Growth OS' },
+      stage: {
+        type: 'string',
+        enum: ['LEAD', 'DISCOVERY', 'QUALIFIED', 'ENGAGED', 'ASSESSMENT', 'PRESENTATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSED_WON', 'CLOSED_LOST', 'NURTURING'],
+        description: 'Nueva etapa del lead',
+      },
+    },
+    required: ['leadId', 'stage'],
+  },
+  authorizedRoles: ['OWNER', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING', 'MARKETING', 'OPERATOR', 'TENANT_ADMIN', 'COLLABORATOR'],
+};
+
 export const ExecutiveToolsRegistry = [
   ActivateTenantTool,
   AssignAdminTool,
@@ -377,5 +442,9 @@ export const ExecutiveToolsRegistry = [
   CancelPlanTool,
   RwaCreatePurchaseIntentTool,
   RwaShowPassportTool,
+  CrmCaptureLeadTool,
+  CrmQueryPipelineTool,
+  CrmQualifyLeadTool,
+  CrmUpdateStageTool,
 ];
 

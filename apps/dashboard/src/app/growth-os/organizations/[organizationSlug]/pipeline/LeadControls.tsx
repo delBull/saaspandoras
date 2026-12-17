@@ -68,6 +68,35 @@ export function LeadControls({
     }
   }
 
+  async function launchHermes() {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch('/api/v1/growth/pipeline', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          organizationId: `org_${organizationSlug}`,
+          leadId: lead.id,
+          action: 'SEND_TO_HERMES',
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message ?? data?.code ?? 'No se pudo enviar a Hermes');
+      setMessage(
+        data?.outreach?.deduplicated
+          ? 'Hermes ya había iniciado el contacto con este lead'
+          : 'Hermes inició el contacto',
+      );
+      router.refresh();
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function promote() {
     if (!podCode) return;
     setSaving(true);
@@ -163,7 +192,22 @@ export function LeadControls({
           Tiene consentimiento para contacto
         </label>
 
+        {(!lead.consent || !lead.phone) && (
+          <p className="sm:col-span-2 text-[11px] text-amber-300/80">
+            Para enviar a Hermes guarda primero consentimiento y teléfono del lead.
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <button
+            type="button"
+            onClick={launchHermes}
+            disabled={saving || !canEdit || !lead.consent || !lead.phone}
+            className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] text-indigo-200 disabled:opacity-50"
+            title={!lead.consent || !lead.phone ? 'Guarda consentimiento y teléfono primero' : 'Solicitar a Hermes iniciar el contacto'}
+          >
+            Enviar a Hermes
+          </button>
           <select
             value={podCode}
             onChange={(e) => setPodCode(e.target.value)}

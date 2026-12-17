@@ -63,6 +63,7 @@ export * from './addons/registry';
 export * from './admin/platform-audit-ledger.service';
 export * from './agents/HermesOutboundDispatcher';
 export * from './agents/HermesWhatsAppOrchestrator';
+export * from './agents/lead-outreach';
 export * from './alerts';
 export * from './auth/canonical-resolver';
 export * from './auth/hermes-session.types';

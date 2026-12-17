@@ -34,6 +34,10 @@ import {
   AuditSchemaTool,
   ConfirmPlanTool,
   CancelPlanTool,
+  CrmCaptureLeadTool,
+  CrmQueryPipelineTool,
+  CrmQualifyLeadTool,
+  CrmUpdateStageTool,
   ExecutiveToolSchema,
 } from './executive-tools';
 import { db } from "@saasfly/db-core";
@@ -68,6 +72,11 @@ const TOOL_SCHEMAS: ExecutiveToolSchema[] = [
   AuditSchemaTool,
   ConfirmPlanTool,
   CancelPlanTool,
+  // CRM conversacional (mismo contrato que registerCrmTools / Growth OS)
+  CrmCaptureLeadTool,
+  CrmQueryPipelineTool,
+  CrmQualifyLeadTool,
+  CrmUpdateStageTool,
 ];
 
 const UUID_IDENTIFIER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
