@@ -299,28 +299,34 @@ Palabras clave: solo donde el entregable existe y la pieza lo pide. `S2.3` → `
 
 ---
 
-## Calendario camino B · programado el 16 dic 2026
+## Calendario camino B · adelantado al 17 dic 2026
 
 Las doce piezas están en `content_publications` (org `pandoras`, `kind='reel'`,
 20:00 CDMX, video y portada en Blob). Aprobadas el 16 dic por el fundador
 (`approved=true`, `approved_by='marco (aprobación 16 dic)'`); el calendario A no se
-movió.
+movió. El 17 dic se adelantó la tanda larga para empezar ese mismo día
+(`b-s1-01`, publicada el 17 dic:
+`https://www.instagram.com/reel/DhDokjfh88f/`), sin ocupar fechas con reel o
+carrusel principal del Camino A.
 
 | Fecha (CDMX) | Serie | Título | Cierre / palabra clave |
 |---|---|---|---|
-| 2026-12-21 | b-s1-01 | El filtro cambió de lugar | comenta HOJA |
-| 2026-12-23 | b-s1-02 | La segunda cuota | comenta HOJA |
-| 2026-12-25 | b-s1-03 | La fecha no es tuya | pregunta |
-| 2026-12-30 | b-s1-04 | Décadas contra ciclos | comenta HOJA |
-| 2027-01-05 | b-s2-01 | El saldo no dice lo que alcanza | pregunta |
-| 2027-01-07 | b-s2-02 | El refugio tenía una condición | pregunta |
-| 2027-01-09 | b-s2-03 | Se mide en una fecha | comenta HOJA |
-| 2027-01-12 | b-s2-04 | El costo que no se anota | declarativa |
-| 2027-01-16 | b-s3-01 | ¿Quién más firma? | pregunta |
-| 2027-01-18 | b-s3-02 | Tres naturalezas | pregunta |
+| 2026-12-17 | b-s1-01 | El filtro cambió de lugar | comenta HOJA |
+| 2026-12-21 | b-s1-02 | La segunda cuota | comenta HOJA |
+| 2026-12-23 | b-s1-03 | La fecha no es tuya | pregunta |
+| 2026-12-25 | b-s1-04 | Décadas contra ciclos | comenta HOJA |
+| 2026-12-30 | b-s2-01 | El saldo no dice lo que alcanza | pregunta |
+| 2027-01-01 | b-s2-02 | El refugio tenía una condición | pregunta |
+| 2027-01-05 | b-s2-03 | Se mide en una fecha | comenta HOJA |
+| 2027-01-08 | b-s2-04 | El costo que no se anota | declarativa |
+| 2027-01-12 | b-s3-01 | ¿Quién más firma? | pregunta |
+| 2027-01-16 | b-s3-02 | Tres naturalezas | pregunta |
 | 2027-01-24 | b-s3-03 | Una sola dirección | declarativa |
 | 2027-01-27 | b-s3-04 | La frase sin dueño | declarativa |
 
 Los archivos finales viven en `snarai-studio/out/alt-b/` (`s1-01-v5`, `s1-02-v4`,
 `s1-03`, `s1-04`, `s2-01…04`, `s3-01…04`). Las versiones de prueba y las voces
 Kokoro se depuraron el mismo día.
+
+La extensión de este camino (series S4–S5, copys nuevos + plan de renders y
+tandas derivadas de X/LinkedIn) está en `docs/CAMINO-B-EXTENSION-2026-12.md`.
