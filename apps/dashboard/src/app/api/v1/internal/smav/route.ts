@@ -3,12 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getNexusAuthContext } from "@saasfly/shared";
 import {
+  approveSmavIntake,
   createSmavInternal,
   listSmavAdminEngagements,
   markSmavAnalyzing,
   notifySmavTeam,
   publishSmavResults,
   requestSmavData,
+  sendSmavTeamMessage,
   updateSmavInternal,
 } from "@/lib/smav/service";
 
@@ -119,6 +121,18 @@ const markAnalyzingSchema = z.object({
   organizationSlug: slugSchema,
 });
 
+const approveIntakeSchema = z.object({
+  action: z.literal("approve_intake"),
+  organizationSlug: slugSchema,
+  note: z.string().max(2000).optional().default(""),
+});
+
+const sendMessageSchema = z.object({
+  action: z.literal("send_message"),
+  organizationSlug: slugSchema,
+  message: z.string().trim().min(1).max(4000),
+});
+
 const updateInternalSchema = z.object({
   action: z.literal("update_internal"),
   organizationSlug: slugSchema,
@@ -183,6 +197,30 @@ export async function POST(req: NextRequest) {
       });
       if (!result.ok) return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
       return NextResponse.json({ ok: true, engagement: result.data, notify: result.notify });
+    }
+
+    if (action === "approve_intake") {
+      const parsed = approveIntakeSchema.safeParse(raw);
+      if (!parsed.success) return NextResponse.json({ ok: false, error: "INVALID_INPUT" }, { status: 400 });
+      const result = await approveSmavIntake({
+        slug: parsed.data.organizationSlug,
+        note: parsed.data.note,
+        actorId: auth.actor,
+      });
+      if (!result.ok) return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
+      return NextResponse.json({ ok: true, engagement: result.data });
+    }
+
+    if (action === "send_message") {
+      const parsed = sendMessageSchema.safeParse(raw);
+      if (!parsed.success) return NextResponse.json({ ok: false, error: "INVALID_INPUT" }, { status: 400 });
+      const result = await sendSmavTeamMessage({
+        slug: parsed.data.organizationSlug,
+        body: parsed.data.message,
+        actorId: auth.actor,
+      });
+      if (!result.ok) return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
+      return NextResponse.json({ ok: true, engagement: result.data });
     }
 
     if (action === "mark_analyzing") {

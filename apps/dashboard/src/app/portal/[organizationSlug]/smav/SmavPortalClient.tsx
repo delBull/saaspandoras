@@ -75,6 +75,13 @@ const STATUS_META: Record<SmavStatus, { label: string; title: string; descriptio
       "Estamos revisando tus respuestas. Si necesitamos algún dato adicional, te lo pediremos aquí mismo y te avisaremos en el portal.",
     tone: "border-violet-400/25 bg-violet-500/10 text-violet-200",
   },
+  APPROVED: {
+    label: "Diagnóstico aprobado",
+    title: "Tu diagnóstico fue aprobado",
+    description:
+      "El equipo revisó tus respuestas. Si tenemos preguntas o necesitamos datos adicionales, te escribiremos aquí y te avisaremos en el portal.",
+    tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
+  },
   WAITING_DATA: {
     label: "Necesitamos datos",
     title: "Un paso más para preparar tu diagnóstico",
@@ -170,6 +177,8 @@ export function SmavPortalClient({
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [dataNote, setDataNote] = useState("");
   const [submittingData, setSubmittingData] = useState(false);
+  const [messageText, setMessageText] = useState("");
+  const [sendingMessage, setSendingMessage] = useState(false);
 
   const pendingRequests = useMemo(
     () => (state?.dataRequests ?? []).filter((request) => request.status === "pending"),
@@ -254,6 +263,40 @@ export function SmavPortalClient({
       setError("Error de conexión. Intenta de nuevo.");
     } finally {
       setSubmittingData(false);
+    }
+  }
+
+  async function sendMessage() {
+    setError(null);
+    const text = messageText.trim();
+    if (!text) {
+      setError("Escribe tu mensaje.");
+      return;
+    }
+    setSendingMessage(true);
+    try {
+      const res = await fetch("/api/v1/portal/smav", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationSlug,
+          action: "send_message",
+          message: text,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { ok?: boolean; state?: SmavTenantState; message?: string }
+        | null;
+      if (!res.ok || !data?.ok || !data.state) {
+        setError(data?.message || "No pudimos enviar tu mensaje. Intenta de nuevo.");
+        return;
+      }
+      setState(data.state);
+      setMessageText("");
+    } catch {
+      setError("Error de conexión. Intenta de nuevo.");
+    } finally {
+      setSendingMessage(false);
     }
   }
 
@@ -770,6 +813,86 @@ export function SmavPortalClient({
               </div>
             )}
 
+            {state.status !== "CLOSED" && (
+              <div className="mt-8 space-y-4 border-t border-white/[0.06] pt-6">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">
+                    Mensajes con el equipo
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Aquí puedes responder preguntas o pedir aclaraciones sobre tu diagnóstico.
+                  </p>
+                </div>
+                {state.messages.length > 0 ? (
+                  <ul className="space-y-3">
+                    {state.messages.map((message) => {
+                      const isTeam = message.author === "team";
+                      return (
+                        <li
+                          key={message.id}
+                          className={`rounded-2xl border p-4 text-sm leading-relaxed ${
+                            isTeam
+                              ? "border-violet-400/20 bg-violet-500/[0.07] text-violet-50"
+                              : "border-white/10 bg-black/25 text-zinc-200"
+                          }`}
+                        >
+                          <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider">
+                            <span className={isTeam ? "text-violet-300" : "text-zinc-400"}>
+                              {isTeam ? "Equipo Pandora's" : "Tu equipo"}
+                            </span>
+                            <span className="text-zinc-600">
+                              {new Date(message.at).toLocaleString("es-MX", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <p className="whitespace-pre-line break-words">{message.body}</p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="rounded-2xl border border-white/10 bg-black/20 p-4 text-xs text-zinc-500">
+                    Aún no hay mensajes. Si tienes dudas, escríbenos aquí.
+                  </p>
+                )}
+                {canWrite && (
+                  <div className="space-y-3">
+                    <label htmlFor="smav-tenant-message" className={labelClass}>
+                      Nuevo mensaje
+                    </label>
+                    <textarea
+                      id="smav-tenant-message"
+                      rows={3}
+                      value={messageText}
+                      disabled={sendingMessage}
+                      onChange={(event) => setMessageText(event.target.value)}
+                      className={`${inputClass} resize-y`}
+                      placeholder="Escribe tu mensaje o responde las preguntas del equipo."
+                    />
+                    {error && (
+                      <p role="alert" className="flex items-start gap-2 text-sm text-rose-300">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{error}</span>
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void sendMessage()}
+                      disabled={sendingMessage}
+                      className="inline-flex items-center gap-2 rounded-full bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-60"
+                    >
+                      {sendingMessage ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
+                      {sendingMessage ? "Enviando..." : "Enviar mensaje"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             {state.intake && state.status !== "RESULTS_READY" && (
               <div className="mt-8 border-t border-white/[0.06] pt-6">
                 <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">Tus respuestas</p>
@@ -830,7 +953,11 @@ function StatusTimeline({ status }: { status: SmavStatus }) {
     { key: "results", label: "Resultados", icon: BarChart3 },
   ];
   const activeIndex =
-    status === "INTAKE_RECEIVED" ? 0 : status === "WAITING_DATA" || status === "DATA_RECEIVED" || status === "ANALYZING" ? 1 : 2;
+    status === "INTAKE_RECEIVED"
+      ? 0
+      : status === "APPROVED" || status === "WAITING_DATA" || status === "DATA_RECEIVED" || status === "ANALYZING"
+        ? 1
+        : 2;
   return (
     <section className="grid gap-3 sm:grid-cols-3">
       {stages.map((stage, index) => {

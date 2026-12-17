@@ -17,7 +17,8 @@ import {
 import type { SmavAdminEngagement, SmavStatus, SmavVertical } from "@/lib/smav/types";
 
 const STATUS_OPTIONS: Array<{ value: SmavStatus; label: string }> = [
-  { value: "INTAKE_RECEIVED", label: "Diagnóstico recibido" },
+  { value: "INTAKE_RECEIVED", label: "Por aprobar" },
+  { value: "APPROVED", label: "Aprobado" },
   { value: "WAITING_DATA", label: "Esperando datos" },
   { value: "DATA_RECEIVED", label: "Datos recibidos" },
   { value: "ANALYZING", label: "En análisis" },
@@ -27,6 +28,7 @@ const STATUS_OPTIONS: Array<{ value: SmavStatus; label: string }> = [
 
 const STATUS_BADGE: Record<SmavStatus, string> = {
   INTAKE_RECEIVED: "border-violet-400/30 bg-violet-500/10 text-violet-200",
+  APPROVED: "border-sky-400/30 bg-sky-500/10 text-sky-200",
   WAITING_DATA: "border-amber-400/30 bg-amber-500/10 text-amber-200",
   DATA_RECEIVED: "border-sky-400/30 bg-sky-500/10 text-sky-200",
   ANALYZING: "border-sky-400/30 bg-sky-500/10 text-sky-200",
@@ -88,6 +90,7 @@ export function SmavAdminClient({
   const [sectionNext, setSectionNext] = useState("");
   const [nextSteps, setNextSteps] = useState("");
   const [teamMessage, setTeamMessage] = useState("");
+  const [teamReply, setTeamReply] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,6 +145,7 @@ export function SmavAdminClient({
     setRequestDescription("");
     setRequestItems("");
     setTeamMessage("");
+    setTeamReply("");
     setFeedback(null);
     setError(null);
   }, [selectedSlug, selected?.updatedAt]);
@@ -333,10 +337,31 @@ export function SmavAdminClient({
                     {statusLabel(selected.status)}
                   </span>
                 </div>
+                {selected.approvedAt && (
+                  <p className="mt-2 text-[11px] text-zinc-500">
+                    Aprobado el {new Date(selected.approvedAt).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    {selected.approvedBy ? ` por ${selected.approvedBy}` : ""}
+                  </p>
+                )}
+                {selected.status === "INTAKE_RECEIVED" && (
+                  <div className="mt-4 rounded-2xl border border-violet-400/25 bg-violet-500/[0.06] p-4">
+                    <p className="text-xs leading-relaxed text-violet-100">
+                      Diagnóstico nuevo sin revisar. Apruébalo para habilitar solicitudes de datos, análisis y publicación de resultados.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void runAction({ action: "approve_intake", organizationSlug: selected.organizationSlug })}
+                      className="mt-3 inline-flex items-center gap-2 rounded-full bg-violet-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-400 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Aprobar diagnóstico
+                    </button>
+                  </div>
+                )}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || selected.status === "INTAKE_RECEIVED" || selected.status === "CLOSED"}
                     onClick={() => void runAction({ action: "mark_analyzing", organizationSlug: selected.organizationSlug })}
                     className="rounded-full border border-sky-400/30 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-100 disabled:opacity-50"
                   >
@@ -407,8 +432,85 @@ export function SmavAdminClient({
 
               <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <MessageSquare className="h-4 w-4 text-violet-300" /> Mensajes con el tenant
+                </h3>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Visible para el tenant en su portal. Úsalo para dar información o hacer más preguntas.
+                </p>
+                {selected.messages.length > 0 ? (
+                  <ul className="mt-4 space-y-2.5">
+                    {selected.messages.map((message) => {
+                      const isTeam = message.author === "team";
+                      return (
+                        <li
+                          key={message.id}
+                          className={`rounded-2xl border p-3.5 text-xs ${
+                            isTeam
+                              ? "border-violet-400/20 bg-violet-500/[0.07] text-violet-50"
+                              : "border-white/10 bg-black/20 text-zinc-200"
+                          }`}
+                        >
+                          <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[9px] font-mono uppercase tracking-wider text-zinc-500">
+                            <span className={isTeam ? "text-violet-300" : "text-zinc-400"}>
+                              {isTeam ? "Equipo Pandora's" : "Tenant"}
+                            </span>
+                            <span>
+                              {new Date(message.at).toLocaleString("es-MX", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <p className="whitespace-pre-line break-words">{message.body}</p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-3.5 text-xs text-zinc-500">
+                    Sin mensajes todavía.
+                  </p>
+                )}
+                <div className="mt-4 border-t border-white/[0.06] pt-4">
+                  <label className={labelClass}>Responder al tenant</label>
+                  <textarea
+                    value={teamReply}
+                    onChange={(e) => setTeamReply(e.target.value)}
+                    rows={3}
+                    placeholder="Ej. Nos falta revisar tus cuentas; ¿puedes confirmar X? / Gracias, ya estamos analizando tus reels."
+                    className={`${inputClass} resize-y`}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !teamReply.trim() || selected.status === "CLOSED"}
+                    onClick={() =>
+                      void runAction(
+                        {
+                          action: "send_message",
+                          organizationSlug: selected.organizationSlug,
+                          message: teamReply.trim(),
+                        },
+                        () => setTeamReply(""),
+                      )
+                    }
+                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-violet-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-400 disabled:opacity-50"
+                  >
+                    <Send className="h-3.5 w-3.5" /> Enviar mensaje al tenant
+                  </button>
+                </div>
+              </section>
+
+              <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-5">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
                   <MessageSquare className="h-4 w-4 text-amber-300" /> Solicitudes de datos
                 </h3>
+                {selected.status === "INTAKE_RECEIVED" && (
+                  <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100">
+                    Primero aprueba el diagnóstico para poder solicitar datos al tenant.
+                  </p>
+                )}
                 {selected.dataRequests.length > 0 && (
                   <ul className="mt-4 space-y-2">
                     {selected.dataRequests.map((request) => (
@@ -455,7 +557,7 @@ export function SmavAdminClient({
                   </div>
                   <button
                     type="button"
-                    disabled={busy || !requestTitle.trim()}
+                    disabled={busy || !requestTitle.trim() || selected.status === "INTAKE_RECEIVED" || selected.status === "CLOSED"}
                     onClick={() =>
                       void runAction(
                         {
@@ -526,6 +628,13 @@ export function SmavAdminClient({
                 <p className="mt-1 text-xs text-zinc-500">
                   Sólo este contenido verá el tenant en su portal. No incluyas notas internas ni metodología.
                 </p>
+                {(selected.status === "INTAKE_RECEIVED" || selected.status === "CLOSED") && (
+                  <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-100">
+                    {selected.status === "INTAKE_RECEIVED"
+                      ? "Primero aprueba el diagnóstico para publicar resultados."
+                      : "El diagnóstico está cerrado."}
+                  </p>
+                )}
                 <div className="mt-4 space-y-3">
                   <div>
                     <label className={labelClass}>Resumen ejecutivo</label>
@@ -556,7 +665,7 @@ export function SmavAdminClient({
                 </div>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || selected.status === "INTAKE_RECEIVED" || selected.status === "CLOSED"}
                   onClick={() =>
                     void runAction({
                       action: "publish_results",

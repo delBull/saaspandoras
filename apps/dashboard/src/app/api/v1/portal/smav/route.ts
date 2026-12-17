@@ -6,6 +6,7 @@ import {
   getSmavTenantState,
   submitSmavIntake,
   submitSmavTenantData,
+  submitSmavTenantMessage,
 } from "@/lib/smav/service";
 
 export const runtime = "nodejs";
@@ -102,6 +103,12 @@ const submitDataSchema = z.object({
   note: z.string().max(1000).optional(),
 });
 
+const sendMessageSchema = z.object({
+  organizationSlug: z.string().min(1).max(128),
+  action: z.literal("send_message"),
+  message: z.string().trim().min(1).max(4000),
+});
+
 export async function GET(req: NextRequest) {
   const slug = new URL(req.url).searchParams.get("organizationSlug") ?? "";
   const auth = await authorize(slug, "organization.read");
@@ -185,6 +192,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, state: result.data });
     } catch (error) {
       console.error("[portal/smav submit_data]", error instanceof Error ? error.message : error);
+      return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
+    }
+  }
+
+  if (action === "send_message") {
+    const parsed = sendMessageSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { ok: false, error: "INVALID_INPUT", details: parsed.error.flatten().fieldErrors },
+        { status: 400 },
+      );
+    }
+    try {
+      const result = await submitSmavTenantMessage({
+        slug: canonicalSlug,
+        body: parsed.data.message,
+        actorId: auth.portal.tenant.actorId,
+      });
+      if (!result.ok) {
+        return NextResponse.json({ ok: false, error: result.code, message: result.message }, { status: result.status });
+      }
+      return NextResponse.json({ ok: true, state: result.data });
+    } catch (error) {
+      console.error("[portal/smav send_message]", error instanceof Error ? error.message : error);
       return NextResponse.json({ ok: false, error: "UNAVAILABLE" }, { status: 500 });
     }
   }

@@ -1,6 +1,11 @@
 import crypto from "crypto";
 import { db } from "@saasfly/db";
-import { projects, smavEngagements, hermesTenantNotifications } from "@saasfly/db/schema";
+import {
+  projects,
+  smavEngagements,
+  hermesTenantNotifications,
+  nexusBroadcasts,
+} from "@saasfly/db/schema";
 import { eq, desc, inArray } from "@saasfly/db-core";
 import {
   sendSmavDiscord,
@@ -13,6 +18,7 @@ import type {
   SmavDataSubmission,
   SmavIntake,
   SmavInternalState,
+  SmavMessage,
   SmavResultSection,
   SmavResults,
   SmavStatus,
@@ -151,6 +157,19 @@ function normalizeSubmissions(raw: unknown): SmavDataSubmission[] {
     .filter((item) => item.id);
 }
 
+function normalizeMessages(raw: unknown): SmavMessage[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+    .map((item): SmavMessage => ({
+      id: asString(item.id, 80) || `msg_${crypto.randomUUID()}`,
+      author: item.author === "team" ? "team" : "tenant",
+      body: asString(item.body, 4000),
+      at: asString(item.at, 40) || new Date().toISOString(),
+    }))
+    .filter((item) => item.body);
+}
+
 function normalizeResults(raw: unknown): SmavResults | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
@@ -221,6 +240,9 @@ function tenantStateFromRow(row: SmavRow): SmavTenantState {
     intake: normalizeIntake(row.intake),
     dataRequests: normalizeRequests(row.dataRequests),
     dataSubmissions: normalizeSubmissions(row.dataSubmissions),
+    messages: normalizeMessages(row.messages),
+    approvedAt: row.approvedAt ? toIso(row.approvedAt) : null,
+    approvedBy: row.approvedBy ?? null,
     results: normalizeResults(row.results),
     activity: normalizeActivity(row.activity).filter((item) => item.actor !== "system"),
     updatedAt: toIso(row.updatedAt),
@@ -290,12 +312,68 @@ async function insertTenantNotice(input: {
   }
 }
 
+/**
+ * Notificación central de Nexus (tabla canónica `nexus_broadcasts`).
+ * Aparece en el modal del Command Center de Nexus para que el equipo apruebe
+ * o revise el diagnóstico. No dispara WhatsApp/Telegram: sólo in-app + Discord.
+ */
+async function insertNexusSmavNotice(input: {
+  title: string;
+  content: string;
+  type?: "ANNOUNCEMENT" | "ALERT" | "UPDATE" | "URGENT";
+}): Promise<boolean> {
+  try {
+    await db.insert(nexusBroadcasts).values({
+      title: input.title.slice(0, 256),
+      content: input.content.slice(0, 4000),
+      type: input.type ?? "ALERT",
+      targetType: "GLOBAL",
+      authorName: "Pandora's · SMAV",
+      authorRole: "SYSTEM",
+      isActive: true,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+    return true;
+  } catch (error) {
+    console.warn(
+      "[SMAV] No se pudo insertar aviso central en Nexus:",
+      error instanceof Error ? error.message : error,
+    );
+    return false;
+  }
+}
+
 function adminLink(slug: string): string {
   return `${SMAV_LINK_BASE}?org=${encodeURIComponent(slug)}`;
 }
 
 export function getSmavAdminLink(slug: string): string {
   return adminLink(slug);
+}
+
+function emptyIntakeForInternal(brand: string, vertical: SmavVertical, note?: string): SmavIntake {
+  return {
+    vertical: normalizeVertical(vertical),
+    brand,
+    website: "",
+    country: "",
+    city: "",
+    industry: "",
+    offer: "",
+    idealCustomer: "",
+    channels: [],
+    socialHandles: { instagram: "", tiktok: "", youtube: "", linkedin: "" },
+    bestContentLinks: "",
+    goals: [],
+    monthlyLeads: "",
+    adBudget: "",
+    timeline: "",
+    notes: note ? asString(note, 2000) : "",
+    contactName: "",
+    contactEmail: "",
+    source: "internal",
+    submittedAt: new Date().toISOString(),
+  };
 }
 
 export async function getSmavTenantState(slug: string): Promise<SmavTenantState | null> {
@@ -407,6 +485,7 @@ export async function submitSmavIntake(input: {
         dataRequests: [],
         dataSubmissions: [],
         results: null,
+        messages: [],
         internalState: {},
         activity,
         createdAt: now,
@@ -416,9 +495,17 @@ export async function submitSmavIntake(input: {
     row = inserted!;
   }
 
+  const nexusNotice = existing
+    ? false
+    : await insertNexusSmavNotice({
+        title: `SMAV: nuevo diagnóstico de ${intake.brand}`,
+        content: `El tenant \`${slug}\` envió su diagnóstico SMAV.\n\nVertical: ${intake.vertical}\nObjetivos: ${intake.goals.join(", ") || "—"}\n\nRevisa y aprueba el diagnóstico en Nexus:\n${adminLink(slug)}`,
+        type: "ALERT",
+      });
+
   const notify = await sendSmavDiscord({
     title: "Nuevo diagnóstico SMAV recibido",
-    description: `**${intake.brand}** (\`${slug}\`) envió su diagnóstico. Revisa y solicita audiencias/datos si hace falta.`,
+    description: `**${intake.brand}** (\`${slug}\`) envió su diagnóstico. Revisa y aprueba desde Nexus.`,
     fields: [
       { name: "Organización", value: slug, inline: true },
       { name: "Vertical", value: intake.vertical, inline: true },
@@ -427,6 +514,7 @@ export async function submitSmavIntake(input: {
       { name: "Canales", value: intake.channels.join(", ") || "—", inline: false },
       { name: "Presupuesto", value: intake.adBudget || "—", inline: true },
       { name: "Contacto", value: [intake.contactName, intake.contactEmail].filter(Boolean).join(" · ") || "—", inline: false },
+      { name: "Aviso Nexus", value: nexusNotice ? "creado" : "no creado", inline: true },
     ],
     link: adminLink(slug),
     color: 0x8b5cf6,
@@ -450,28 +538,7 @@ async function ensureInternalRow(
     return { ok: false, code: "ORG_NOT_FOUND", status: 404, message: `No existe el tenant '${clean}'.` };
   }
   const now = new Date();
-  const intake: SmavIntake = {
-    vertical: normalizeVertical(vertical),
-    brand: title,
-    website: "",
-    country: "",
-    city: "",
-    industry: "",
-    offer: "",
-    idealCustomer: "",
-    channels: [],
-    socialHandles: { instagram: "", tiktok: "", youtube: "", linkedin: "" },
-    bestContentLinks: "",
-    goals: [],
-    monthlyLeads: "",
-    adBudget: "",
-    timeline: "",
-    notes: note ? asString(note, 2000) : "",
-    contactName: "",
-    contactEmail: "",
-    source: "internal",
-    submittedAt: now.toISOString(),
-  };
+  const intake = emptyIntakeForInternal(title, vertical, note);
   const [inserted] = await db
     .insert(smavEngagements)
     .values({
@@ -482,6 +549,7 @@ async function ensureInternalRow(
       dataRequests: [],
       dataSubmissions: [],
       results: null,
+      messages: [],
       internalState: note ? { notes: asString(note, 4000) } : {},
       activity: [activityItem("INTERNAL_CREATED", "team", "Diagnóstico interno creado por el equipo")],
       createdAt: now,
@@ -509,18 +577,14 @@ export async function createSmavInternal(input: {
       notes: input.note ? asString(input.note, 4000) : internal.notes,
       updatedAt: now.toISOString(),
     };
+    const title = (await findProjectTitle(clean)) ?? clean;
     const [updated] = await db
       .update(smavEngagements)
       .set({
         internalState: nextInternal,
         intake: intake
           ? { ...intake, source: intake.source ?? "internal" }
-          : {
-              vertical: normalizeVertical(input.vertical),
-              brand: (await findProjectTitle(clean)) ?? clean,
-              source: "internal",
-              submittedAt: now.toISOString(),
-            },
+          : emptyIntakeForInternal(title, input.vertical ?? "unsure", input.note),
         activity: [
           ...normalizeActivity(existing.activity),
           activityItem("INTERNAL_UPDATED", "team", "Seguimiento interno actualizado"),
@@ -555,6 +619,188 @@ export async function createSmavInternal(input: {
   };
 }
 
+export async function approveSmavIntake(input: {
+  slug: string;
+  actorId: string;
+  note?: string;
+}): Promise<ServiceResult<SmavAdminEngagement>> {
+  const existing = await findRow(input.slug);
+  if (!existing) {
+    return { ok: false, code: "NOT_FOUND", status: 404, message: "Diagnóstico no encontrado." };
+  }
+  const slug = existing.organizationSlug;
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "El diagnóstico está cerrado." };
+  }
+  if (existing.status === "APPROVED") {
+    return {
+      ok: true,
+      data: adminFromRow(existing, await findProjectTitle(slug)),
+    };
+  }
+  if (existing.status !== "INTAKE_RECEIVED") {
+    return {
+      ok: false,
+      code: "INVALID_STATUS",
+      status: 409,
+      message: "El diagnóstico ya está en proceso.",
+    };
+  }
+
+  const now = new Date();
+  const note = asString(input.note, 2000);
+  const messages = normalizeMessages(existing.messages);
+  if (note) {
+    messages.push({
+      id: `msg_${crypto.randomUUID()}`,
+      author: "team",
+      body: note,
+      at: now.toISOString(),
+    });
+  }
+  const [updated] = await db
+    .update(smavEngagements)
+    .set({
+      status: "APPROVED",
+      approvedAt: now,
+      approvedBy: asString(input.actorId, 200) || "equipo",
+      messages,
+      activity: [
+        ...normalizeActivity(existing.activity),
+        activityItem("INTAKE_APPROVED", "team", "Diagnóstico aprobado por el equipo"),
+      ],
+      updatedAt: now,
+    })
+    .where(eq(smavEngagements.id, existing.id))
+    .returning();
+
+  await insertTenantNotice({
+    slug,
+    title: "Tu diagnóstico SMAV fue aprobado",
+    body: note
+      ? `El equipo aprobó tu diagnóstico y te dejó una nota: ${note}`
+      : "El equipo revisó tu información. Si necesitamos datos o tenemos preguntas, te avisaremos aquí.",
+    dedupeKey: `smav:approved:${existing.id}`,
+    severity: "info",
+  });
+
+  return {
+    ok: true,
+    data: adminFromRow(updated!, await findProjectTitle(slug)),
+  };
+}
+
+export async function sendSmavTeamMessage(input: {
+  slug: string;
+  body: string;
+  actorId: string;
+}): Promise<ServiceResult<SmavAdminEngagement>> {
+  const existing = await findRow(input.slug);
+  if (!existing) {
+    return { ok: false, code: "NOT_FOUND", status: 404, message: "Diagnóstico no encontrado." };
+  }
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "El diagnóstico está cerrado." };
+  }
+  const body = asString(input.body, 4000);
+  if (!body) {
+    return { ok: false, code: "INVALID_INPUT", status: 400, message: "Escribe el mensaje para el tenant." };
+  }
+  const slug = existing.organizationSlug;
+  const now = new Date();
+  const message: SmavMessage = {
+    id: `msg_${crypto.randomUUID()}`,
+    author: "team",
+    body,
+    at: now.toISOString(),
+  };
+  const [updated] = await db
+    .update(smavEngagements)
+    .set({
+      messages: [...normalizeMessages(existing.messages), message],
+      activity: [
+        ...normalizeActivity(existing.activity),
+        activityItem("TEAM_MESSAGE", "team", "Mensaje del equipo enviado al tenant"),
+      ],
+      updatedAt: now,
+    })
+    .where(eq(smavEngagements.id, existing.id))
+    .returning();
+
+  await insertTenantNotice({
+    slug,
+    title: "SMAV: nuevo mensaje del equipo",
+    body: body.slice(0, 1800),
+    dedupeKey: `smav:team-msg:${message.id}`,
+    severity: "info",
+  });
+
+  return {
+    ok: true,
+    data: adminFromRow(updated!, await findProjectTitle(slug)),
+  };
+}
+
+export async function submitSmavTenantMessage(input: {
+  slug: string;
+  body: string;
+  actorId: string;
+}): Promise<ServiceResult<SmavTenantState>> {
+  const existing = await findRow(input.slug);
+  if (!existing) {
+    return { ok: false, code: "NOT_FOUND", status: 404, message: "No hay un diagnóstico activo para esta organización." };
+  }
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "Este diagnóstico está cerrado." };
+  }
+  const body = asString(input.body, 4000);
+  if (!body) {
+    return { ok: false, code: "INVALID_INPUT", status: 400, message: "Escribe tu mensaje." };
+  }
+  const slug = existing.organizationSlug;
+  const now = new Date();
+  const message: SmavMessage = {
+    id: `msg_${crypto.randomUUID()}`,
+    author: "tenant",
+    body,
+    at: now.toISOString(),
+  };
+  const [updated] = await db
+    .update(smavEngagements)
+    .set({
+      messages: [...normalizeMessages(existing.messages), message],
+      activity: [
+        ...normalizeActivity(existing.activity),
+        activityItem("TENANT_MESSAGE", "tenant", "Mensaje del tenant recibido"),
+      ],
+      updatedAt: now,
+    })
+    .where(eq(smavEngagements.id, existing.id))
+    .returning();
+
+  const intake = normalizeIntake(existing.intake);
+  const nexusNotice = await insertNexusSmavNotice({
+    title: `SMAV: ${intake?.brand || slug} te envió un mensaje`,
+    content: `El tenant \`${slug}\` respondió en SMAV:\n\n"${body.slice(0, 800)}"\n\nRevisa y responde en Nexus:\n${adminLink(slug)}`,
+    type: "ALERT",
+  });
+
+  const notify = await sendSmavDiscord({
+    title: "SMAV · Nuevo mensaje del tenant",
+    description: `\`${slug}\` envió un mensaje en el diagnóstico.`,
+    fields: [
+      { name: "Organización", value: slug, inline: true },
+      { name: "Estado", value: existing.status, inline: true },
+      { name: "Mensaje", value: body.slice(0, 800), inline: false },
+      { name: "Aviso Nexus", value: nexusNotice ? "creado" : "no creado", inline: true },
+    ],
+    link: adminLink(slug),
+    color: 0x3b82f6,
+  });
+
+  return { ok: true, data: tenantStateFromRow(updated!), notify };
+}
+
 export async function requestSmavData(input: {
   slug: string;
   title: string;
@@ -566,6 +812,17 @@ export async function requestSmavData(input: {
   if (!ensured.ok) return ensured;
   const existing = ensured.row;
   const slug = existing.organizationSlug;
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "El diagnóstico está cerrado." };
+  }
+  if (existing.status === "INTAKE_RECEIVED") {
+    return {
+      ok: false,
+      code: "APPROVAL_REQUIRED",
+      status: 409,
+      message: "Aprueba el diagnóstico antes de solicitar datos.",
+    };
+  }
   const now = new Date();
   const requests = normalizeRequests(existing.dataRequests);
   const request: SmavDataRequest = {
@@ -636,6 +893,9 @@ export async function submitSmavTenantData(input: {
   if (!existing) {
     return { ok: false, code: "NOT_FOUND", status: 404, message: "No hay un diagnóstico activo para esta organización." };
   }
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "Este diagnóstico está cerrado." };
+  }
   const requests = normalizeRequests(existing.dataRequests);
   const pendingById = new Map(
     requests.filter((request) => request.status === "pending").map((request) => [request.id, request]),
@@ -686,6 +946,13 @@ export async function submitSmavTenantData(input: {
     .where(eq(smavEngagements.id, existing.id))
     .returning();
 
+  const slug = existing.organizationSlug;
+  await insertNexusSmavNotice({
+    title: `SMAV: ${normalizeIntake(existing.intake)?.brand || slug} envió datos`,
+    content: `El tenant \`${slug}\` respondió ${created.length} solicitud(es) de datos.\n\nRevisa en Nexus:\n${adminLink(slug)}`,
+    type: "UPDATE",
+  });
+
   const notify = await sendSmavDiscord({
     title: "SMAV · Datos recibidos del tenant",
     description: `\`${input.slug}\` respondió ${created.length} solicitud(es). Listo para analizar.`,
@@ -715,6 +982,17 @@ export async function markSmavAnalyzing(input: {
   const existing = await findRow(input.slug);
   if (!existing) {
     return { ok: false, code: "NOT_FOUND", status: 404, message: "Diagnóstico no encontrado." };
+  }
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "El diagnóstico está cerrado." };
+  }
+  if (existing.status === "INTAKE_RECEIVED") {
+    return {
+      ok: false,
+      code: "APPROVAL_REQUIRED",
+      status: 409,
+      message: "Aprueba el diagnóstico antes de marcarlo en análisis.",
+    };
   }
   const now = new Date();
   const [updated] = await db
@@ -748,6 +1026,17 @@ export async function publishSmavResults(input: {
   if (!ensured.ok) return ensured;
   const existing = ensured.row;
   const slug = existing.organizationSlug;
+  if (existing.status === "CLOSED") {
+    return { ok: false, code: "INVALID_STATUS", status: 409, message: "El diagnóstico está cerrado." };
+  }
+  if (existing.status === "INTAKE_RECEIVED") {
+    return {
+      ok: false,
+      code: "APPROVAL_REQUIRED",
+      status: 409,
+      message: "Aprueba el diagnóstico antes de publicar resultados.",
+    };
+  }
   const summary = asString(input.results.summary, 3000);
   const sections = (input.results.sections ?? [])
     .map((section, index) => ({

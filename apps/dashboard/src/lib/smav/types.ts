@@ -2,6 +2,7 @@ export type SmavVertical = "hermes" | "growth" | "rwa" | "unsure";
 
 export type SmavStatus =
   | "INTAKE_RECEIVED"
+  | "APPROVED"
   | "WAITING_DATA"
   | "DATA_RECEIVED"
   | "ANALYZING"
@@ -58,6 +59,13 @@ export interface SmavDataSubmission {
   createdAt: string;
 }
 
+export interface SmavMessage {
+  id: string;
+  author: "team" | "tenant";
+  body: string;
+  at: string;
+}
+
 export interface SmavResultSection {
   id: string;
   title: string;
@@ -95,6 +103,9 @@ export interface SmavTenantState {
   intake: SmavIntake | null;
   dataRequests: SmavDataRequest[];
   dataSubmissions: SmavDataSubmission[];
+  messages: SmavMessage[];
+  approvedAt: string | null;
+  approvedBy: string | null;
   results: SmavResults | null;
   activity: SmavActivityItem[];
   updatedAt: string;
