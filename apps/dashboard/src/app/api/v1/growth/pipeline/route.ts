@@ -199,6 +199,53 @@ export async function POST(req: NextRequest) {
 
     const narrative = hermesNarrative ? String(hermesNarrative).trim().slice(0, 4000) : '';
     const noteText = notes ? String(notes).trim().slice(0, 4000) : '';
+    const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+    const cleanPhone = phone ? String(phone).trim() : null;
+
+    // Dedupe dentro del tenant: si ya existe por email/teléfono, enriquece en
+    // lugar de chocar con el índice único y devolver 500.
+    if (cleanEmail || cleanPhone) {
+      const matchConditions = [];
+      if (cleanEmail) matchConditions.push(eq(marketingLeads.email, cleanEmail));
+      if (cleanPhone) matchConditions.push(eq(marketingLeads.phoneNumber, cleanPhone));
+      const [existingLead] = await db
+        .select()
+        .from(marketingLeads)
+        .where(and(eq(marketingLeads.projectId, project.id), or(...matchConditions)))
+        .limit(1);
+      if (existingLead) {
+        const prevMeta = (existingLead.metadata as Record<string, unknown> | null) ?? {};
+        const prevContext = (existingLead.contactContext as Record<string, unknown> | null) ?? {};
+        const [updatedLead] = await db
+          .update(marketingLeads)
+          .set({
+            name: existingLead.name || String(name || '').trim() || null,
+            phoneNumber: existingLead.phoneNumber || cleanPhone,
+            source: existingLead.source || (source ? String(source).trim() : 'Growth OS — Manual'),
+            contactContext: {
+              ...prevContext,
+              ...(narrative ? { hermesNarrative: narrative } : {}),
+              ...(noteText ? { notes: noteText } : {}),
+              updatedFrom: 'growth_os_pipeline_modal',
+              updatedAt: new Date().toISOString(),
+            },
+            metadata: {
+              ...prevMeta,
+              ...(noteText ? { notes: noteText } : {}),
+              ...(narrative ? { hermesNarrative: narrative } : {}),
+              updatedVia: 'growth_os_pipeline_modal',
+            },
+            updatedAt: new Date(),
+          })
+          .where(eq(marketingLeads.id, existingLead.id))
+          .returning({ id: marketingLeads.id, name: marketingLeads.name, email: marketingLeads.email });
+        return NextResponse.json(
+          { success: true, existing: true, lead: { id: updatedLead?.id ?? existingLead.id, name: updatedLead?.name ?? existingLead.name, email: updatedLead?.email ?? existingLead.email } },
+          { status: 200 },
+        );
+      }
+    }
+
     const [newLead] = await db.insert(marketingLeads).values({
       projectId: project.id,
       name: String(name || '').trim() || null,

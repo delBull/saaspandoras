@@ -19,6 +19,9 @@ const IntakeSchema = z.object({
   campaignId: z.string().max(50).optional(),
   referrer: z.string().max(255).optional(),
   notes: z.string().max(1000).optional(),
+  // Opt-in explícito para que Hermes pueda iniciar WhatsApp. Un lead sin este
+  // campo se registra, pero NO se contacta proactivamente.
+  consent: z.boolean().optional(),
 }).refine(data => data.email || data.phone, {
   message: "Either email or phone must be provided",
 });
@@ -88,6 +91,7 @@ export async function POST(req: NextRequest) {
         .set({
           name: data.name || existingLead.name,
           metadata: mergedMetadata,
+          ...(data.consent === true ? { consent: true } : {}),
           updatedAt: new Date(),
         })
         .where(eq(marketingLeads.id, existingLead.id));
@@ -106,7 +110,7 @@ export async function POST(req: NextRequest) {
         result: 'SUCCESS'
       });
 
-      if (data.phone) {
+      if (data.phone && (data.consent === true || existingLead.consent === true)) {
         HermesWhatsAppOrchestrator.handleNewLeadIntake(existingLead.id).catch(err => {
           console.error('⚠️ [Hermes Orchestrator Async Error]', err);
         });
@@ -132,6 +136,7 @@ export async function POST(req: NextRequest) {
       source: data.source || 'Universal Webhook',
       status: 'NEW',
       crmStage: 'LEAD',
+      consent: data.consent === true,
       metadata,
     }).returning();
 
@@ -150,8 +155,8 @@ export async function POST(req: NextRequest) {
         result: 'SUCCESS'
       });
 
-      // 6. Wake up Hermes WhatsApp Orchestrator if phone is provided
-      if (data.phone) {
+      // 6. Wake up Hermes WhatsApp Orchestrator only with explicit consent + phone
+      if (data.phone && data.consent === true) {
         HermesWhatsAppOrchestrator.handleNewLeadIntake(newLead.id).catch(err => {
           console.error('⚠️ [Hermes Orchestrator Async Error]', err);
         });

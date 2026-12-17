@@ -92,12 +92,16 @@ export async function GET(req: Request) {
         continue;
       }
 
+      const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://dash.pandoras.finance").replace(/\/$/, "");
+      const pipelineUrl = lead.projectSlug
+        ? `${baseUrl}/growth-os/organizations/${encodeURIComponent(lead.projectSlug)}/pipeline`
+        : `${baseUrl}/growth-os`;
       const text = [
         "⏰ <b>Próximo paso vencido</b>",
         `${lead.name ?? lead.email ?? "Lead"} · ${lead.projectSlug ?? "—"} · ${lead.crmStage}`,
         lead.nextStep ? `Paso: ${lead.nextStep}` : null,
         lead.dueAt ? `Venció: ${lead.dueAt.toISOString().slice(0, 10)}` : null,
-        "Abrir: https://pandoras.finance/es/growth",
+        `Abrir: ${pipelineUrl}`,
       ]
         .filter(Boolean)
         .join("\n");
