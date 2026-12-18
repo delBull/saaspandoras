@@ -18,9 +18,7 @@ vi.mock("@saasfly/db-core", () => {
     },
     insert: () => ({
       values: () => ({
-        onConflictDoNothing: () => ({
-          returning: async () => insertedRow,
-        }),
+        returning: async () => insertedRow,
       }),
     }),
   };

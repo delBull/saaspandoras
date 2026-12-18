@@ -17,9 +17,11 @@ export default async function PaymentPage({ params }: { params: Promise<{ slug: 
         return notFound();
     }
 
-    // Manual client fetch
+    // Sólo los campos que el checkout necesita; nunca se envía la metadata
+    // completa del cliente (podría contener datos bancarios) al HTML inicial.
     const clientData = await db.query.clients.findFirst({
-        where: eq(clients.id, link.clientId)
+        where: eq(clients.id, link.clientId),
+        columns: { id: true, name: true, email: true },
     });
 
     return (

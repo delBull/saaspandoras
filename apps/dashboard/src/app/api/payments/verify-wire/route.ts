@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
 import { paymentLinks, transactions } from "@saasfly/db-core";
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     const [inserted] = await db
       .insert(transactions)
       .values({
+        id: crypto.randomUUID(),
         linkId: link.id,
         clientId: link.clientId,
         amount: link.amount,
@@ -86,7 +88,6 @@ export async function POST(request: Request) {
         status: "pending",
         processedAt: new Date(),
       })
-      .onConflictDoNothing({ target: [transactions.linkId, transactions.status] })
       .returning({ id: transactions.id });
 
     if (!inserted) {

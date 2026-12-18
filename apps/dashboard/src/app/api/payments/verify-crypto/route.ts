@@ -1,4 +1,5 @@
 
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createPublicClient, http, parseUnits, decodeEventLog, type Hash, type Address, type Chain } from 'viem';
 import { base, sepolia } from 'viem/chains';
@@ -146,6 +147,7 @@ export async function POST(request: Request) {
         await db
           .insert(transactions)
           .values({
+            id: crypto.randomUUID(),
             linkId: link.id,
             clientId: link.clientId,
             amount: link.amount,
@@ -153,8 +155,7 @@ export async function POST(request: Request) {
             method: "crypto",
             status: "completed",
             processedAt: new Date(),
-          })
-          .onConflictDoNothing({ target: [transactions.linkId, transactions.status] });
+          });
 
         const { processPaymentSuccess } = await import("@/actions/clients");
         await processPaymentSuccess(link.id, { skipReceipt: true });
