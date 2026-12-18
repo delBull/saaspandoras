@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import postgres from "postgres";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -9,9 +8,9 @@ export const dynamic = "force-dynamic";
  * POST /api/verticals/track
  *
  * Registro server-side de vistas de landing y envíos de formulario. Valida,
- * limita por IP y persiste en `landing_events` (misma DB que el dashboard,
- * aditiva, sin PII). Si la DB no responde, deja log estructurado y responde
- * 204 igual: no bloquea la conversión.
+ * limita por IP y reenvía al dashboard (`/api/v1/public/landing-events`) para
+ * persistir en `landing_events` (sin PII). Si el dashboard no responde, deja
+ * log estructurado y responde 204 igual: no bloquea la conversión.
  */
 const utmSchema = z.record(z.string(), z.string().max(200)).optional();
 
@@ -28,50 +27,6 @@ const schema = z.object({
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"] as const;
 
-let client: ReturnType<typeof postgres> | null = null;
-let tableReady: Promise<void> | null = null;
-
-function sql() {
-  if (!client) {
-    const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
-    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
-    client = postgres(url, { ssl: "require", max: 1, idle_timeout: 15, onnotice: () => undefined });
-  }
-  return client;
-}
-
-async function ensureTable(): Promise<void> {
-  if (!tableReady) {
-    tableReady = sql()`
-      create table if not exists landing_events (
-        id bigserial primary key,
-        event text not null check (event in ('landing_view','lead_submit')),
-        vertical text not null check (vertical in ('hermes','growth','rwa')),
-        lang text,
-        path text,
-        referrer_host text,
-        has_company boolean,
-        has_phone boolean,
-        utm_source text,
-        utm_medium text,
-        utm_campaign text,
-        utm_content text,
-        utm_term text,
-        gclid text,
-        created_at timestamptz not null default now()
-      )
-    `
-      .then(() => sql()`create index if not exists landing_events_created_idx on landing_events (created_at desc)`)
-      .then(() => sql()`create index if not exists landing_events_vertical_idx on landing_events (vertical, event, created_at desc)`)
-      .then(() => undefined)
-      .catch((error: unknown) => {
-        tableReady = null;
-        throw error;
-      });
-  }
-  return tableReady;
-}
-
 const hits = new Map<string, { count: number; resetAt: number }>();
 function rateLimited(ip: string): boolean {
   const now = Date.now();
@@ -82,6 +37,14 @@ function rateLimited(ip: string): boolean {
   }
   entry.count += 1;
   return entry.count > 60;
+}
+
+function dashboardBaseUrl(request: Request): string {
+  const configured = process.env.NEXT_PUBLIC_DASHBOARD_URL ?? process.env.DASHBOARD_API_URL;
+  if (configured) return configured.replace(/\/$/, "");
+  const host = request.headers.get("host") ?? "";
+  const isStaging = host.includes("staging") || host.includes("vercel.app");
+  return isStaging ? "https://staging.dash.pandoras.finance" : "https://dash.pandoras.finance";
 }
 
 export async function POST(request: Request) {
@@ -115,45 +78,51 @@ export async function POST(request: Request) {
     }
   })();
 
-  const utm: Record<string, string | null> = {};
-  for (const key of UTM_KEYS) {
-    const value = data.utm?.[key];
-    utm[key] = typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : null;
+  const utm: Record<string, string> = {};
+  if (data.utm) {
+    for (const key of UTM_KEYS) {
+      const value = data.utm[key];
+      if (typeof value === "string" && value.trim()) utm[key] = value.trim().slice(0, 120);
+    }
   }
+
+  const payload = {
+    event: data.event,
+    vertical: data.vertical,
+    lang: data.lang ?? "es",
+    path: data.path ?? null,
+    referrer_host: referrerHost,
+    has_company: data.has_company ?? null,
+    has_phone: data.has_phone ?? null,
+    ...utm,
+  };
 
   let persisted = false;
   let persistError: string | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    await ensureTable();
-    await sql()`
-      insert into landing_events
-        (event, vertical, lang, path, referrer_host, has_company, has_phone,
-         utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid)
-      values (
-        ${data.event}, ${data.vertical}, ${data.lang ?? "es"}, ${data.path ?? null},
-        ${referrerHost}, ${data.has_company ?? null}, ${data.has_phone ?? null},
-        ${utm.utm_source}, ${utm.utm_medium}, ${utm.utm_campaign},
-        ${utm.utm_content}, ${utm.utm_term}, ${utm.gclid}
-      )
-    `;
-    persisted = true;
+    const res = await fetch(`${dashboardBaseUrl(request)}/api/v1/public/landing-events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    persisted = res.ok;
+    if (!res.ok) persistError = `http_${res.status}`;
   } catch (error) {
     persisted = false;
-    persistError = error instanceof Error ? `${error.name}:${error.message}`.slice(0, 160) : "storage_error";
+    persistError = error instanceof Error ? `${error.name}:${error.message}`.slice(0, 160) : "fetch_error";
+  } finally {
+    clearTimeout(timer);
   }
 
-  // Log de respaldo (sin PII) para Vercel logs.
+  // Log estructurado de respaldo (sin PII) para Vercel logs.
   console.log(
     JSON.stringify({
       tag: "verticals.track",
-      event: data.event,
-      vertical: data.vertical,
-      lang: data.lang ?? "es",
-      path: data.path ?? null,
-      referrerHost,
-      utm_source: utm.utm_source,
-      utm_medium: utm.utm_medium,
-      utm_campaign: utm.utm_campaign,
+      ...payload,
       persisted,
       persistError,
       at: new Date().toISOString(),
