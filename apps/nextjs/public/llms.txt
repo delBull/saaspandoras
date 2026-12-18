@@ -11,6 +11,11 @@
 - [Dashboard y portal](https://dash.pandoras.finance): operación del tenant, portal y Nexus.
 - [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes de Hermes, Growth y RWA.
 
+## Aprendizaje
+
+- [Agentes de IA con autorización humana](https://pandoras.finance/es/aprendizaje/agentes-ia-autorizacion-humana)
+- [Consentimiento LFPDPPP y atribución de leads](https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
+
 ## Documentación
 
 - [Términos y aviso de privacidad (ES)](https://pandoras.finance/es/terms)

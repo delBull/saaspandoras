@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { siteConfig } from "~/config/site";
 import { i18n } from "~/config/i18n-config";
+import { AEO_SLUGS } from "~/lib/content/aeo-articles";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const { locales } = i18n;
@@ -37,6 +38,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
         lastModified,
         changeFrequency: "weekly",
         priority: 0.9,
+      });
+    }
+  }
+
+  // Artículos AEO/GEO con contenido propio es/en.
+  for (const slug of AEO_SLUGS) {
+    for (const locale of ["es", "en"]) {
+      entries.push({
+        url: `${siteConfig.url}/${locale}/aprendizaje/${slug}`,
+        lastModified,
+        changeFrequency: "monthly",
+        priority: 0.7,
       });
     }
   }
