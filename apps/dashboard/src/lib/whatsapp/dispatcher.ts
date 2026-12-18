@@ -19,6 +19,7 @@ import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskP
 import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
+import { transcribeWhatsAppAudio } from './audio-transcription';
 import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
 export interface WhatsAppIncomingMessage {
@@ -31,6 +32,7 @@ export interface WhatsAppIncomingMessage {
     button_reply?: { id: string; title: string };
     list_reply?: { id: string; title: string; description?: string };
   };
+  audio?: { id?: string; mime_type?: string; voice?: boolean; sha256?: string };
   contactName?: string | null;
 }
 
@@ -264,8 +266,8 @@ export class WhatsAppDispatcher {
     const messageId = message.id;
     const messageType = message.type;
     
-    // Fallback and branching for non-text messages
-    if (messageType !== 'text' && messageType !== 'interactive') {
+    // Fallback and branching for non-text messages (audio se transcribe con Ollama más abajo)
+    if (messageType !== 'text' && messageType !== 'interactive' && messageType !== 'audio') {
       console.log(`[WhatsAppDispatcher] ⚠️ Unsupported message type: ${messageType} from ${phone}. Skipping LLM execution.`);
       return { status: 'unsupported_type', handled: true, target: 'unrecognized' };
     }
@@ -361,7 +363,7 @@ export class WhatsAppDispatcher {
           direction: 'incoming',
           incomingWamid: messageId,
           body: messageText,
-          messageType: 'text',
+          messageType: messageType === 'audio' ? 'audio' : 'text',
         })
         .onConflictDoNothing()
         .returning({ id: whatsappMessages.id });
@@ -376,6 +378,43 @@ export class WhatsAppDispatcher {
         return { status: 'duplicate_ignored', handled: true, target: 'pandoras_acquisition' };
       }
       console.warn('[WhatsAppDispatcher] DB atomic deduplication check warning:', dbErr?.message || dbErr);
+    }
+
+    // ── 0.9 Audio entrante → texto con Ollama (lfm3-audio) ────────────────────
+    // Si la transcripción falla se responde un fallback honesto; nunca se finge
+    // haber entendido el audio ni se inventa contenido.
+    if (messageType === 'audio') {
+      const fallbackText = 'No pude escuchar tu audio. ¿Me lo puedes escribir por texto o intentar de nuevo?';
+      const audioId = message.audio?.id || '';
+      const accessToken =
+        target.kind === 'TENANT' ? target.secrets?.whatsappToken : process.env.WHATSAPP_ACCESS_TOKEN;
+      const fallbackTarget = (target.kind === 'TENANT' ? 'tenant_cognitive' : 'hermes_cognitive_runtime') as
+        | 'tenant_cognitive'
+        | 'hermes_cognitive_runtime';
+
+      if (!audioId || !accessToken) {
+        console.warn(`[WhatsAppDispatcher] Audio sin mediaId/token (${maskPhoneNumber(phone)})`);
+        if (target.kind === 'TENANT') {
+          await this.sendReply({ to: phone, text: fallbackText, replyToId: messageId, secrets: target.secrets, defaultPhoneId: phoneNumberId, tenantSlug: target.slug });
+        } else {
+          await sendWhatsAppMessage(phone, formatWhatsAppText(fallbackText), messageId);
+        }
+        return { status: 'audio_fallback', handled: true, target: fallbackTarget, response: fallbackText };
+      }
+
+      const transcription = await transcribeWhatsAppAudio(audioId, accessToken);
+      if (!transcription.ok || !transcription.text) {
+        console.warn(`[WhatsAppDispatcher] Transcripción de audio falló: ${transcription.error || 'unknown'} (${maskPhoneNumber(phone)})`);
+        if (target.kind === 'TENANT') {
+          await this.sendReply({ to: phone, text: fallbackText, replyToId: messageId, secrets: target.secrets, defaultPhoneId: phoneNumberId, tenantSlug: target.slug });
+        } else {
+          await sendWhatsAppMessage(phone, formatWhatsAppText(fallbackText), messageId);
+        }
+        return { status: 'audio_fallback', handled: true, target: fallbackTarget, response: fallbackText };
+      }
+
+      messageText = transcription.text.slice(0, 4000);
+      console.log(`🎙️ [WhatsAppDispatcher] Audio transcrito (${messageText.length} chars) de ${maskPhoneNumber(phone)}`);
     }
 
     console.log(`📱 [WhatsAppDispatcher] Inbound message from ${maskPhoneNumber(phone)} to PhoneID ${phoneNumberId} (len: ${messageText.length})`);
