@@ -22,6 +22,7 @@ const noNeedProcessRoute = [
   "/sitemap\\.xml",
   "/robots\\.txt",
   "/llms\\.txt",
+  "/llms-full\\.txt",
   "/favicon\\.ico",
   "/manifest\\.webmanifest",
 ];
