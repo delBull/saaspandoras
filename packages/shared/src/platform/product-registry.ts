@@ -100,8 +100,9 @@ export const PRODUCT_REGISTRY = {
   },
 
   /**
-   * Growth OS — producto propio (no es una familia de Hermes).
-   * Automatización de crecimiento: campañas, audiencias y contenido.
+   * Growth OS — parte del bundle único Pandora's (Hermes + Growth).
+   * No se vende por separado: mismo precio que HERMES ($299 starter / $699 growth).
+   * El cobro del bundle se colapsa en una sola línea en `lib/billing/subscription.ts`.
    */
   GROWTH_OS: {
     family: 'GROWTH_OS',
@@ -128,8 +129,8 @@ export const PRODUCT_REGISTRY = {
     },
     pricing: {
       sandbox:    { price: 0,    currency: 'USD', period: 'trial'  },
-      starter:    { price: 249,  currency: 'USD', period: 'month'  },
-      growth:     { price: 599,  currency: 'USD', period: 'month'  },
+      starter:    { price: 299,  currency: 'USD', period: 'month'  },
+      growth:     { price: 699,  currency: 'USD', period: 'month'  },
       enterprise: { price: null, currency: 'USD', period: 'custom' },
     },
   },

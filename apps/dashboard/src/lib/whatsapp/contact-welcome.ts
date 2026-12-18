@@ -14,6 +14,16 @@ import { phonesShareIdentity } from "@saasfly/hermes-core";
  * que el primer contacto siempre sale bien. Cooldown configurable por contacto.
  */
 
+export interface PodContactFaq {
+  q: string;
+  a: string;
+}
+
+export interface PodContactObjection {
+  objection: string;
+  response: string;
+}
+
 export interface PodContactContext {
   company?: string;
   projectSummary?: string;
@@ -22,6 +32,22 @@ export interface PodContactContext {
   pdfUrl?: string;
   proposalUrl?: string;
   pending?: string[];
+  /** Bienvenida determinista propia del contacto (reemplaza la genérica). */
+  customWelcome?: string;
+  /** Resumen del rol y relación de la persona con el proyecto. */
+  roleBrief?: string;
+  /** Puntos que Hermes puede usar para orientar la conversación. */
+  talkingPoints?: string[];
+  /** Preguntas frecuentes con respuesta aprobada. */
+  faqs?: PodContactFaq[];
+  /** Manejo de objeciones aprobado (objeción → respuesta). */
+  objections?: PodContactObjection[];
+  /** Cosas que Hermes NO debe decir ni prometer a este contacto. */
+  doNotSay?: string[];
+  /** Siguiente paso concreto que Hermes puede proponer. */
+  nextStep?: string;
+  /** A quién escalar y cuándo. */
+  escalation?: string;
   [key: string]: unknown;
 }
 
@@ -109,6 +135,17 @@ export function shouldWelcome(contact: PodContact | null, now = Date.now()): boo
 export function buildPodWelcome(contact: PodContact): string {
   const firstName = contact.name.trim().split(/\s+/)[0] || contact.name;
   const ctx = contact.context ?? {};
+
+  // La bienvenida propia del contacto manda: permite un tono y contexto
+  // correctos para roles que no son el cliente final (p. ej. una encargada
+  // comercial del lado del cliente) sin tocar la bienvenida de los demás.
+  if (typeof ctx.customWelcome === 'string' && ctx.customWelcome.trim()) {
+    return ctx.customWelcome
+      .trim()
+      .replace(/\{\{\s*(firstName|nombre)\s*\}\}/g, firstName)
+      .replace(/\{\{\s*name\s*\}\}/g, contact.name);
+  }
+
   const lines: string[] = [];
 
   lines.push(`Hola ${firstName}, soy Hermes, de Pandora's. Qué gusto tenerte por aquí.`);
@@ -154,19 +191,53 @@ export function buildPodWelcome(contact: PodContact): string {
  */
 export function buildContactContextBlock(contact: PodContact): string {
   const ctx = contact.context ?? {};
-  const rows: string[] = [
+  const lines: string[] = [
     "[CONTEXTO DEL CONTACTO · ficha del Deal Pod, no es un mensaje del usuario]",
     `Nombre: ${contact.name}`,
     contact.role ? `Rol: ${contact.role}` : "",
     ctx.company ? `Empresa: ${ctx.company}` : "",
+    ctx.roleBrief ? `Relación: ${ctx.roleBrief}` : "",
     ctx.projectSummary ? `Proyecto: ${ctx.projectSummary}` : "",
-    (ctx.pending ?? []).length ? `Pendiente: ${(ctx.pending ?? []).join("; ")}` : "",
+    (ctx.pending ?? []).length ? `Pendientes: ${(ctx.pending ?? []).join("; ")}` : "",
+    ctx.proposalUrl ? `Propuesta visual: ${ctx.proposalUrl}` : "",
     ctx.dealUrl ? `Sala del contrato: ${ctx.dealUrl}` : "",
     ctx.pdfUrl ? `Contrato en PDF: ${ctx.pdfUrl}` : "",
-    "Usa esta información para responder. No la cites como bloque ni la transcribas literalmente.",
+  ];
+
+  const talkingPoints = (ctx.talkingPoints ?? []).filter((p): p is string => typeof p === "string" && p.trim().length > 0);
+  if (talkingPoints.length) {
+    lines.push("Puntos clave para orientar la conversación:");
+    for (const point of talkingPoints) lines.push(`- ${point}`);
+  }
+
+  const faqs = (ctx.faqs ?? []).filter((f): f is PodContactFaq => Boolean(f && typeof f.q === "string" && typeof f.a === "string"));
+  if (faqs.length) {
+    lines.push("Preguntas frecuentes y respuestas aprobadas:");
+    for (const faq of faqs) lines.push(`P: ${faq.q}\nR: ${faq.a}`);
+  }
+
+  const objections = (ctx.objections ?? []).filter(
+    (o): o is PodContactObjection => Boolean(o && typeof o.objection === "string" && typeof o.response === "string"),
+  );
+  if (objections.length) {
+    lines.push("Objeciones frecuentes y cómo responderlas con honestidad:");
+    for (const item of objections) lines.push(`Objeción: ${item.objection}\nRespuesta: ${item.response}`);
+  }
+
+  const doNotSay = (ctx.doNotSay ?? []).filter((p): p is string => typeof p === "string" && p.trim().length > 0);
+  if (doNotSay.length) {
+    lines.push("NO decir ni prometer bajo ninguna circunstancia:");
+    for (const rule of doNotSay) lines.push(`- ${rule}`);
+  }
+
+  if (typeof ctx.nextStep === "string" && ctx.nextStep.trim()) lines.push(`Siguiente paso sugerido: ${ctx.nextStep.trim()}`);
+  if (typeof ctx.escalation === "string" && ctx.escalation.trim()) lines.push(`Escalamiento: ${ctx.escalation.trim()}`);
+
+  lines.push(
+    "Usa esta información para responder con precisión y calidez. No la cites como bloque ni la transcribas literalmente.",
     "[FIN DEL CONTEXTO]",
-  ].filter(Boolean);
-  return rows.join("\n");
+  );
+  return lines.filter(Boolean).join("\n");
 }
 
 /** Marca la bienvenida enviada. */

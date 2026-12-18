@@ -8,19 +8,51 @@ describe('fee mensual por producto (registry)', () => {
   it('Hermes en sandbox/trial cobra el tier de entrada', () => {
     const fee = monthlyFeeForProducts([{ product: 'HERMES', plan: 'sandbox' }]);
     expect(fee.totalUsd).toBe(299);
-    expect(fee.lines[0]).toMatchObject({ product: 'HERMES', tier: 'starter', priceUsd: 299 });
+    expect(fee.lines[0]).toMatchObject({ product: 'PANDORAS', tier: 'starter', priceUsd: 299 });
   });
 
   it('Hermes en growth cobra 699', () => {
     expect(monthlyFeeForProducts([{ product: 'HERMES', plan: 'growth' }]).totalUsd).toBe(699);
   });
 
-  it('suma varios productos instalados', () => {
+  it('Hermes + Growth se cobran como un solo bundle (299), no como suma', () => {
     const fee = monthlyFeeForProducts([
       { product: 'HERMES', plan: 'starter' },
       { product: 'GROWTH_OS', plan: 'starter' },
     ]);
-    expect(fee.totalUsd).toBe(548); // 299 + 249
+    expect(fee.totalUsd).toBe(299);
+    expect(fee.lines).toHaveLength(1);
+    expect(fee.lines[0]).toMatchObject({ product: 'PANDORAS', tier: 'starter', priceUsd: 299 });
+  });
+
+  it('el bundle toma el tier mayor entre Hermes y Growth', () => {
+    expect(
+      monthlyFeeForProducts([
+        { product: 'HERMES', plan: 'starter' },
+        { product: 'GROWTH_OS', plan: 'growth' },
+      ]).totalUsd,
+    ).toBe(699);
+    expect(
+      monthlyFeeForProducts([
+        { product: 'HERMES', plan: 'growth' },
+        { product: 'GROWTH_OS', plan: 'starter' },
+      ]).totalUsd,
+    ).toBe(699);
+  });
+
+  it('Growth solo también se cobra como bundle (no existe Growth sin Hermes)', () => {
+    const fee = monthlyFeeForProducts([{ product: 'GROWTH_OS', plan: 'growth' }]);
+    expect(fee.totalUsd).toBe(699);
+    expect(fee.lines[0]?.product).toBe('PANDORAS');
+  });
+
+  it('otros productos sí se suman aparte del bundle', () => {
+    const fee = monthlyFeeForProducts([
+      { product: 'HERMES', plan: 'starter' },
+      { product: 'GROWTH_OS', plan: 'starter' },
+      { product: 'TOKENIZATION', plan: 'starter' },
+    ]);
+    expect(fee.totalUsd).toBe(1298); // 299 + 999
     expect(fee.lines).toHaveLength(2);
   });
 

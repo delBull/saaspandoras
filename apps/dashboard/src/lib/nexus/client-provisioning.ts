@@ -151,12 +151,19 @@ async function bootstrapHermesForClient(input: {
   actor: string;
 }): Promise<boolean> {
   const q = asRecord(input.questionnaire);
-  const location = "Huatulco, Oaxaca, México";
+  // Los claims con cifras de Celeste (104 fracciones, precios Huatulco) sólo aplican
+  // a Celeste. Cualquier otro cliente recibe claims genéricos sin inventar datos.
+  const isCeleste = /celeste/i.test(input.company) || /celeste/i.test(input.email);
+  const location = isCeleste
+    ? "Huatulco, Oaxaca, México"
+    : typeof q.location === "string" && q.location.trim()
+      ? q.location.trim()
+      : "Por confirmar";
   const legalEntity =
     typeof q.legalName === "string" && q.legalName.trim()
       ? q.legalName.trim()
       : input.company;
-  const claims = [
+  const claims = isCeleste ? [
     {
       claimId: "claim_celeste_inventario",
       category: "FACT" as const,
@@ -196,6 +203,31 @@ async function bootstrapHermesForClient(input: {
       permittedPhrasings: ["no se garantizan ventas", "sin garantía de resultados"],
       disclosureClearance: "PUBLIC" as const,
     },
+  ] : [
+    {
+      claimId: `claim_${input.slug}_contexto`,
+      category: "FACT" as const,
+      canonicalAssertion:
+        "Los datos de inventario, precios, ubicación y alcance se confirman con el cliente durante el onboarding; si faltan, no se inventan.",
+      permittedPhrasings: ["datos por confirmar con el cliente"],
+      disclosureClearance: "PUBLIC" as const,
+    },
+    {
+      claimId: `claim_${input.slug}_alcance`,
+      category: "PRODUCT_BOUNDARY" as const,
+      canonicalAssertion:
+        "La colaboración se enfoca en estrategia, captación, CRM, contenido, atención asistida y medición según el alcance acordado; no incluye operación hotelera, administración del inmueble ni estructura legal o financiera.",
+      permittedPhrasings: ["alcance acordado", "no incluye operación hotelera"],
+      disclosureClearance: "PUBLIC" as const,
+    },
+    {
+      claimId: `claim_${input.slug}_limites`,
+      category: "PRODUCT_BOUNDARY" as const,
+      canonicalAssertion:
+        "No se garantizan ventas, prospectos ni visitas. El resultado depende también de la oferta, disponibilidad y velocidad de cierre del equipo comercial.",
+      permittedPhrasings: ["no se garantizan ventas", "sin garantía de resultados"],
+      disclosureClearance: "PUBLIC" as const,
+    },
   ];
 
   let hermesOk = false;
@@ -210,7 +242,9 @@ async function bootstrapHermesForClient(input: {
         websiteUrl: typeof q.website === "string" ? q.website : undefined,
       },
       customClaims: claims,
-      persona: `Asistente comercial de ${input.company} para la venta de fracciones disponibles en Huatulco. Responde con datos confirmados y escala a una persona cuando falte información.`,
+      persona: isCeleste
+        ? `Asistente comercial de ${input.company} para la venta de fracciones disponibles en Huatulco. Responde con datos confirmados y escala a una persona cuando falte información.`
+        : `Asistente comercial de ${input.company}. Responde solo con datos confirmados y escala a una persona cuando falte información.`,
       forbiddenTerms: [
         "rendimiento garantizado",
         "ganancia asegurada",
@@ -224,7 +258,7 @@ async function bootstrapHermesForClient(input: {
   }
 
   // Conocimiento base legible por KnowledgeService (además de los claims).
-  const facts = [
+  const baseFacts = [
     {
       id: `hk_${input.slug}_inventario`,
       organizationId: input.slug,
@@ -247,9 +281,11 @@ async function bootstrapHermesForClient(input: {
       organizationId: input.slug,
       dimension: "business",
       key: "onboarding_alcance",
-      content:
-        "La colaboración de Pandora's se enfoca en la venta del inventario fraccional restante: estrategia, captación, CRM, contenido, campañas, atención asistida y medición. " +
-        "No incluye operación hotelera ni administración del inmueble. No se garantizan ventas, prospectos ni visitas.",
+      content: isCeleste
+        ? "La colaboración de Pandora's se enfoca en la venta del inventario fraccional restante: estrategia, captación, CRM, contenido, campañas, atención asistida y medición. " +
+          "No incluye operación hotelera ni administración del inmueble. No se garantizan ventas, prospectos ni visitas."
+        : "La colaboración de Pandora's se enfoca en estrategia, captación, CRM, contenido, atención asistida y medición según el alcance acordado. " +
+          "No incluye operación hotelera ni administración del inmueble. No se garantizan ventas, prospectos ni visitas.",
       status: "ACTIVE",
       visibility: "PUBLIC",
       classification: "PUBLIC",
@@ -264,9 +300,11 @@ async function bootstrapHermesForClient(input: {
       organizationId: input.slug,
       dimension: "business",
       key: "onboarding_siguientes_pasos",
-      content:
-        "Siguientes pasos del cliente: completar accesos y materiales, validar inventario/precios, reglas de la Estancia Discovery y presupuesto de pauta; " +
-        "el equipo de Pandora's coordina el kickoff de la semana 1 y el reporte semanal.",
+      content: isCeleste
+        ? "Siguientes pasos del cliente: completar accesos y materiales, validar inventario/precios, reglas de la Estancia Discovery y presupuesto de pauta; " +
+          "el equipo de Pandora's coordina el kickoff de la semana 1 y el reporte semanal."
+        : "Siguientes pasos del cliente: completar accesos y materiales, validar el alcance y los datos comerciales; " +
+          "el equipo de Pandora's coordina el kickoff y el reporte semanal.",
       status: "ACTIVE",
       visibility: "PUBLIC",
       classification: "PUBLIC",
@@ -277,6 +315,17 @@ async function bootstrapHermesForClient(input: {
       createdBy: input.actor,
     },
   ];
+  const facts = isCeleste
+    ? baseFacts
+    : baseFacts.map((fact) =>
+        fact.id.endsWith("_inventario")
+          ? {
+              ...fact,
+              key: "onboarding_contexto",
+              content: `${input.company}: datos de inventario, precios y ubicación por confirmar con el cliente durante el onboarding.`,
+            }
+          : fact,
+      );
 
   try {
     await db.insert(hermesKnowledge).values(facts).onConflictDoNothing();

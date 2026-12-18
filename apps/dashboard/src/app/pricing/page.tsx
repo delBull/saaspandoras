@@ -28,22 +28,16 @@ const verticals: Array<{
   {
     key: 'hermes',
     product: 'HERMES',
-    name: 'Hermes',
-    tagline: 'Agentes con aprobación humana',
+    name: "Pandora's · Hermes + Growth",
+    tagline: 'Un solo sistema, un solo plan mensual',
     description:
-      'Agentes que atienden, califican y dan seguimiento sobre el conocimiento aprobado de tu negocio. Lo sensible espera autorización y queda registrado.',
-    cta: 'Ver Hermes',
-    bullets: ['Atención y precalificación', 'Aprobaciones auditables', 'Web, Telegram, correo y API'],
-  },
-  {
-    key: 'growth',
-    product: 'GROWTH_OS',
-    name: 'Growth',
-    tagline: 'Cada prospecto con origen y dueño',
-    description:
-      'Captura con origen, CRM y pipeline, calendario editorial con aprobación, correo con consentimiento y reportes con fuente visible.',
-    cta: 'Ver Growth',
-    bullets: ['CRM con pipeline operable', 'Contenido y correo con aprobación', 'Reportes con fuente'],
+      'Hermes atiende, califica y da seguimiento con aprobación humana; Growth captura con origen, ordena el CRM y mide. Se contratan juntos: no se venden por separado.',
+    cta: 'Ver Hermes + Growth',
+    bullets: [
+      'Atención y precalificación con autorización humana',
+      'CRM, pipeline, contenido y correo con consentimiento',
+      'Reportes con fuente visible y API documentada',
+    ],
   },
   {
     key: 'rwa',
@@ -51,9 +45,9 @@ const verticals: Array<{
     name: 'RWA',
     tagline: 'Activos reales con estructura digital',
     description:
-      'Deal Room privado, expediente documental, firma electrónica EIP-712, registro en EVM y portal para titulares.',
+      'Deal Room privado, expediente documental, firma electrónica con evidencia verificable, registro y portal para titulares.',
     cta: 'Ver RWA',
-    bullets: ['Estructuración del instrumento', 'Deal Room con NDA y firma', 'Evidencia y portal de titulares'],
+    bullets: ['Estructuración del instrumento', 'Deal Room con NDA y firma', 'Expediente y portal de titulares'],
   },
 ];
 
@@ -86,30 +80,31 @@ export default function PricingPage() {
           Pandora&apos;s
         </p>
         <h1 className="text-4xl font-bold leading-tight text-white md:text-5xl">
-          Tres verticales. Planes claros.
+          Hermes y Growth van juntos. RWA se cotiza aparte.
         </h1>
         <p className="mt-4 text-lg text-zinc-400">
-          Hermes, Growth y RWA comparten la misma infraestructura y se contratan por separado. Los
-          planes salen del registro de producto vigente.
+          Hermes y Growth son un solo sistema: se contratan en un plan único —Starter $299/mes,
+          Growth $699/mes o Enterprise a medida—. RWA es una línea distinta y comienza con
+          diagnóstico.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
             href={TRIAL_URL}
             className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
           >
-            Probar Hermes 72 horas gratis
+            Probar Hermes + Growth 72 horas gratis
           </a>
           <span className="text-xs text-zinc-500">
-            Tenant real y aislado · sin tarjeta · tu información queda preservada al terminar
+            Espacio real y aislado · sin tarjeta · tu información queda preservada al terminar
           </span>
         </div>
       </header>
 
       <section aria-labelledby="verticales" className="mb-14">
         <h2 id="verticales" className="mb-6 text-2xl font-bold text-white">
-          Verticales
+          Líneas de producto
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {verticals.map((vertical) => {
             const product = PRODUCT_REGISTRY[vertical.product];
             const plans = (['starter', 'growth', 'enterprise'] as const).map((planKey) => ({
@@ -153,8 +148,9 @@ export default function PricingPage() {
           })}
         </div>
         <p className="mt-5 text-xs text-zinc-500">
-          Los importes mostrados son la referencia vigente del catálogo de producto. El alcance de
-          cada operación se confirma en la conversación inicial.
+          Hermes y Growth no se venden por separado: un plan cubre el sistema completo. Enterprise
+          se define en conversación (multi-agente, integraciones propias, SLA y revisión de
+          seguridad). El alcance de cada operación se confirma en la conversación inicial.
         </p>
       </section>
 
@@ -219,9 +215,9 @@ export default function PricingPage() {
       <footer className="rounded-2xl border border-white/10 p-6">
         <h2 className="text-lg font-bold text-white">¿No sabes cuál elegir?</h2>
         <p className="mt-2 text-sm text-zinc-400">
-          Puedes empezar por la prueba de 72 horas de Hermes o por la landing de cada vertical. Si
-          aún tienes dudas, el diagnóstico te da un plan y una recomendación honesta, incluso si la
-          respuesta es que todavía no necesitas contratarnos.
+          Puedes empezar por la prueba de 72 horas de Hermes + Growth o por la landing de cada
+          vertical. Si aún tienes dudas, el diagnóstico te da un plan y una recomendación honesta,
+          incluso si la respuesta es que todavía no necesitas contratarnos.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a
