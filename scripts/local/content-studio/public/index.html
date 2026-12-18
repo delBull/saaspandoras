@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pandora's · Content Studio</title>
+<style>
+  :root {
+    --bg: #0a0a0d; --panel: #111116; --panel2: #16161d; --line: rgba(255,255,255,.08);
+    --text: #e7e7ee; --muted: #8f8f9e; --gold: #d4a86a; --green: #4ade80; --amber: #fbbf24;
+    --violet: #a78bfa; --rose: #fb7185; --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0d0d12; }
+  header h1 { font-size: 14px; margin: 0; letter-spacing: .04em; font-weight: 650; }
+  header h1 span { color: var(--gold); }
+  .status { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--green); } .dot.off { background: var(--amber); }
+  .grow { flex: 1; }
+  button, select, input, textarea { font: inherit; color: var(--text); }
+  .tabs { display: flex; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: #0d0d12; align-items: center; flex-wrap: wrap; }
+  .tab { background: transparent; border: 1px solid transparent; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: var(--muted); font-size: 12px; }
+  .tab.active { background: rgba(212,168,106,.12); border-color: rgba(212,168,106,.35); color: #f3e3c8; }
+  .filters { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  select, input[type=search] { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px; outline: none; }
+  select:focus, input:focus { border-color: rgba(212,168,106,.5); }
+  .refresh { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+  .refresh:hover { border-color: rgba(255,255,255,.25); }
+  main { flex: 1; overflow: auto; padding: 16px 18px 60px; }
+  .view { display: none; } .view.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(6, minmax(90px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
+  .kpi small { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); margin: 18px 0 8px; }
+  .lane-grid { display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: 12px; }
+  .lane-col { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-height: 160px; }
+  .lane-col h3 { margin: 0 0 4px; font-size: 13px; }
+  .lane-col .desc { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
+  .platform-block { margin-top: 10px; }
+  .platform-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 5px; }
+  .mini-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-bottom: 6px; cursor: pointer; }
+  .mini-card:hover { border-color: rgba(212,168,106,.4); }
+  .mini-card .t { font-size: 12px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mini-card .m { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .pill { border-radius: 999px; padding: 1px 7px; font-size: 10px; border: 1px solid var(--line); white-space: nowrap; }
+  .st-idea { color: #a1a1aa; } .st-draft { color: var(--blue); } .st-approved { color: var(--violet); }
+  .st-scheduled { color: var(--amber); } .st-published { color: var(--green); } .st-skipped, .st-failed { color: var(--rose); }
+  /* Calendar */
+  .cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cal-head button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .cal-title { font-size: 15px; font-weight: 600; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 6px; }
+  .cal-dow { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; padding: 4px 6px; }
+  .cal-cell { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 110px; padding: 5px; }
+  .cal-cell.other { opacity: .35; } .cal-cell.today { border-color: rgba(212,168,106,.55); }
+  .cal-day { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .ev { border-radius: 6px; padding: 3px 5px; margin-bottom: 3px; font-size: 10px; cursor: pointer; background: var(--panel2); border-left: 3px solid var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev:hover { background: #22222c; }
+  .ev.linkedin { border-color: #38bdf8; } .ev.x { border-color: #e5e7eb; } .ev.instagram { border-color: #f472b6; }
+  .ev.facebook { border-color: #3b82f6; } .ev.youtube { border-color: #ef4444; } .ev.whatsapp { border-color: #22c55e; }
+  .ev.newsletter { border-color: var(--gold); } .ev.aeo { border-color: var(--violet); }
+  /* Pipeline */
+  .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 10px; align-items: start; }
+  .col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px; }
+  .col h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); display: flex; justify-content: space-between; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px; margin-bottom: 7px; cursor: pointer; }
+  .card:hover { border-color: rgba(212,168,106,.45); }
+  .card .t { font-size: 12px; font-weight: 550; line-height: 1.35; }
+  .card .meta { font-size: 10px; color: var(--muted); margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  /* Table */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 12px; vertical-align: top; }
+  th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; font-weight: 500; position: sticky; top: 0; background: var(--bg); }
+  tr.row { cursor: pointer; } tr.row:hover { background: rgba(255,255,255,.025); }
+  /* Drawer */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 20; }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 92vw); background: #101016; border-left: 1px solid var(--line); transform: translateX(102%); transition: transform .2s ease; z-index: 30; display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); box-shadow: -20px 0 60px rgba(0,0,0,.5); }
+  .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; }
+  .drawer-head h2 { margin: 0; font-size: 15px; line-height: 1.35; flex: 1; }
+  .close { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+  .drawer-body { padding: 14px 16px 30px; overflow: auto; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 4px; }
+  .field .val { font-size: 12px; }
+  .copybox { background: #0b0b10; border: 1px solid var(--line); border-radius: 10px; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.55; max-height: 320px; overflow: auto; }
+  .drawer textarea, .drawer input[type=text], .drawer select { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px; font-size: 12px; }
+  .drawer textarea { min-height: 70px; resize: vertical; }
+  .btnrow { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { background: linear-gradient(135deg, #c99960, #e4bd84); color: #14100a; border: none; border-radius: 9px; padding: 7px 14px; font-weight: 650; cursor: pointer; font-size: 12px; }
+  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 30px; text-align: center; }
+  @media (max-width: 1100px) { .lane-grid { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(3, 1fr); } .board { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>PANDORA'S <span>· Content Studio</span></h1>
+  <div class="status"><span id="dbDot" class="dot"></span><span id="dbStatus">cargando…</span></div>
+  <div class="grow"></div>
+  <span id="updated" class="muted" style="font-size:11px"></span>
+  <button class="refresh" id="refreshBtn">Actualizar</button>
+</header>
+<div class="tabs">
+  <button class="tab active" data-view="map">Mapa estratégico</button>
+  <button class="tab" data-view="calendar">Calendario</button>
+  <button class="tab" data-view="board">Pipeline</button>
+  <button class="tab" data-view="list">Lista</button>
+  <button class="tab" data-view="pending">Pendientes</button>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Buscar título, copy, nota…" style="width:180px" />
+    <select id="platformFilter"><option value="">Todas las plataformas</option></select>
+    <select id="laneFilter"><option value="">Todos los carriles</option><option value="umbrella">Pandora's umbrella</option><option value="tenant">Tenants / S'Narai</option><option value="founder">Marco founder</option></select>
+    <select id="statusFilter"><option value="">Todos los estados</option><option value="idea">Idea</option><option value="draft">Borrador</option><option value="approved">Aprobado</option><option value="scheduled">Programado</option><option value="published">Publicado</option><option value="skipped">Saltado</option><option value="failed">Falló</option></select>
+  </div>
+</div>
+<main>
+  <section id="view-map" class="view active">
+    <div class="kpi-row" id="kpis"></div>
+    <div class="section-title">Carriles · quién publica y desde qué cuenta</div>
+    <div class="lane-grid" id="laneGrid"></div>
+  </section>
+  <section id="view-calendar" class="view">
+    <div class="cal-head">
+      <button id="calPrev">←</button><span id="calTitle" class="cal-title"></span><button id="calNext">→</button>
+      <button id="calToday" class="ghost">Hoy</button>
+      <span class="muted" style="font-size:11px">Hora local · clic en una pieza para abrir el drawer</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+  <section id="view-board" class="view">
+    <div class="board" id="board"></div>
+  </section>
+  <section id="view-list" class="view">
+    <table>
+      <thead><tr><th>Fecha</th><th>Plataforma</th><th>Cuenta / carril</th><th>Título</th><th>Estado</th><th>Fuente</th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+  </section>
+  <section id="view-pending" class="view">
+    <p class="muted" style="margin-bottom:10px;font-size:12px">Tareas operativas pendientes · se guardan en <code>data/pending.json</code> y se refrescan solas.</p>
+    <div id="pendingList"></div>
+  </section>
+</main>
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Detalle de pieza">
+  <div class="drawer-head"><h2 id="dTitle"></h2><button class="close" id="dClose">Cerrar ✕</button></div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+<script>
+const PLATFORMS = { linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', newsletter: 'Newsletter', aeo: 'AEO / Blog' };
+const ACCOUNT_DESC = {
+  umbrella: "Pandora's como umbrella: infraestructura comercial, gobernanza e IA. Nunca se presenta a los tenants como si fueran Pandora's.",
+  tenant: 'S\'Narai y futuros tenants: su marca, su proyecto, su comunidad. Se promocionan desde su cuenta y se amplifican desde el umbrella sin mezclar identidad.',
+  founder: "Marco · perfil personal: perspectiva de fundador y operación de S'Narai. No es la página de empresa de Pandora's."
+};
+const STATUS_LABEL = { idea: 'Idea', draft: 'Borrador', approved: 'Aprobado', scheduled: 'Programado', published: 'Publicado', skipped: 'Saltado', failed: 'Falló' };
+const STATUS_ORDER = ['idea', 'draft', 'approved', 'scheduled', 'published', 'skipped'];
+let DATA = { items: [], counts: {}, dbConnected: false, errors: [] };
+let FILTERED = [];
+let CAL_DATE = new Date();
+let SELECTED = null;
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtDate(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+}
+function dateKey(v) { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA'); }
+function platformName(p) { return PLATFORMS[p] || p; }
+function applyFilters() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const pf = document.getElementById('platformFilter').value;
+  const lf = document.getElementById('laneFilter').value;
+  const sf = document.getElementById('statusFilter').value;
+  FILTERED = DATA.items.filter(it => {
+    if (pf && it.platform !== pf) return false;
+    if (lf && it.lane !== lf) return false;
+    if (sf && it.status !== sf) return false;
+    if (q) {
+      const hay = [it.title, it.copy, it.notes, it.account, it.season, it.pillar, it.platform].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  renderAll();
+}
+function renderKpis() {
+  const base = FILTERED;
+  const c = {}; for (const it of base) c[it.status] = (c[it.status] || 0) + 1;
+  const cards = [
+    ['Total', base.length], ['Publicadas', c.published || 0], ['Programadas', c.scheduled || 0],
+    ['Aprobadas', c.approved || 0], ['Borradores', c.draft || 0], ['Ideas', c.idea || 0]
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(([k, v]) => `<div class="kpi"><b>${v}</b><small>${k}</small></div>`).join('');
+}
+function renderMap() {
+  const lanes = [
+    ['umbrella', "Pandora's · umbrella", ACCOUNT_DESC.umbrella],
+    ['tenant', "Tenants · S'Narai y otros", ACCOUNT_DESC.tenant],
+    ['founder', 'Marco · founder (personal)', ACCOUNT_DESC.founder],
+  ];
+  const grid = document.getElementById('laneGrid');
+  grid.innerHTML = lanes.map(([lane, name, desc]) => {
+    const items = FILTERED.filter(i => i.lane === lane);
+    const byPlatform = {};
+    for (const it of items) (byPlatform[it.platform] ||= []).push(it);
+    const blocks = Object.keys(byPlatform).sort().map(p => {
+      const list = byPlatform[p].sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
+      return `<div class="platform-block"><div class="platform-head"><span>${esc(platformName(p))}</span><span>${list.length}</span></div>` +
+        list.slice(0, 6).map(it => miniCard(it)).join('') +
+        (list.length > 6 ? `<div class="muted" style="font-size:10px">+ ${list.length - 6} más</div>` : '') + `</div>`;
+    }).join('');
+    return `<div class="lane-col"><h3>${esc(name)}</h3><div class="desc">${esc(desc)}</div>${blocks || '<div class="muted">Sin piezas con este filtro</div>'}</div>`;
+  }).join('');
+}
+function miniCard(it) {
+  return `<div class="mini-card" onclick="openDrawer('${esc(it.id)}')">
+    <div class="t">${esc(it.title)}</div>
+    <div class="m"><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span>${it.scheduledAt ? esc(fmtDate(it.scheduledAt).split(' · ')[0]) : ''}${it.readonly ? ' · DB' : ' · plan'}</div>
+  </div>`;
+}
+function renderCalendar() {
+  const y = CAL_DATE.getFullYear(), m = CAL_DATE.getMonth();
+  document.getElementById('calTitle').textContent = CAL_DATE.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+  const first = new Date(y, m, 1);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7)); // lunes
+  const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+  const byDay = {};
+  for (const it of FILTERED) {
+    const ref = it.scheduledAt || it.publishedAt; if (!ref) continue;
+    (byDay[dateKey(ref)] ||= []).push(it);
+  }
+  const todayKey = dateKey(new Date().toISOString());
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const key = dateKey(d.toISOString());
+    const evs = (byDay[key] || []).sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
+    html += `<div class="cal-cell ${d.getMonth() !== m ? 'other' : ''} ${key === todayKey ? 'today' : ''}">
+      <div class="cal-day">${d.getDate()}</div>
+      ${evs.slice(0, 5).map(it => `<div class="ev ${esc(it.platform)}" title="${esc(platformName(it.platform) + ' · ' + it.title)}" onclick="openDrawer('${esc(it.id)}')">${esc(platformName(it.platform))} · ${esc(it.title)}</div>`).join('')}
+      ${evs.length > 5 ? `<div class="muted" style="font-size:10px">+${evs.length - 5}</div>` : ''}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = STATUS_ORDER.map(st => {
+    const items = FILTERED.filter(i => i.status === st).sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
+    return `<div class="col"><h4><span>${STATUS_LABEL[st]}</span><span>${items.length}</span></h4>` +
+      items.map(it => `<div class="card" onclick="openDrawer('${esc(it.id)}')">
+        <div class="t">${esc(it.title)}</div>
+        <div class="meta"><span class="pill">${esc(platformName(it.platform))}</span><span>${esc(it.account)}</span>${it.scheduledAt ? `<span>· ${esc(fmtDate(it.scheduledAt).split(' · ')[0])}</span>` : ''}</div>
+      </div>`).join('') + `</div>`;
+  }).join('');
+}
+function renderList() {
+  const rows = [...FILTERED].sort((a, b) => String(b.scheduledAt || b.publishedAt || '').localeCompare(String(a.scheduledAt || a.publishedAt || '')));
+  document.getElementById('listBody').innerHTML = rows.map(it => `<tr class="row" onclick="openDrawer('${esc(it.id)}')">
+    <td>${esc(fmtDate(it.scheduledAt || it.publishedAt))}</td>
+    <td>${esc(platformName(it.platform))}</td>
+    <td>${esc(it.account)}<br><span class="muted">${esc(it.lane)}</span></td>
+    <td>${esc(it.title)}${it.pillar ? `<br><span class="muted">${esc(it.pillar)}</span>` : ''}</td>
+    <td><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span></td>
+    <td class="muted">${esc(it.source || '')}${it.readonly ? ' · solo lectura' : ' · editable'}</td>
+  </tr>`).join('') || `<tr><td colspan="6" class="empty">Sin resultados</td></tr>`;
+}
+function renderAll() { renderKpis(); renderMap(); renderCalendar(); renderBoard(); renderList(); }
+function openDrawer(id) {
+  const it = DATA.items.find(i => i.id === id); if (!it) return;
+  SELECTED = it;
+  document.getElementById('dTitle').textContent = it.title;
+  const editable = !it.readonly;
+  const body = document.getElementById('dBody');
+  body.innerHTML = `
+    <div class="field"><label>Estado</label>${editable
+      ? `<select id="dStatus">${STATUS_ORDER.concat(['failed']).map(s => `<option value="${s}" ${it.status === s ? 'selected' : ''}>${STATUS_LABEL[s] || s}</option>`).join('')}</select>`
+      : `<div class="val"><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span> <span class="muted">· gestionado en base de datos (${esc(it.source || '')})</span></div>`}</div>
+    <div class="field"><label>Plataforma / cuenta / carril</label><div class="val">${esc(platformName(it.platform))} · ${esc(it.account)} · ${esc(it.lane)}</div></div>
+    ${it.season ? `<div class="field"><label>Temporada / campaña</label><div class="val">${esc(it.season)}</div></div>` : ''}
+    ${it.pillar ? `<div class="field"><label>Pilar</label><div class="val">${esc(it.pillar)}</div></div>` : ''}
+    <div class="field"><label>Programado</label><div class="val">${esc(fmtDate(it.scheduledAt))}</div></div>
+    <div class="field"><label>Publicado</label><div class="val">${esc(fmtDate(it.publishedAt))}</div></div>
+    <div class="field"><label>URL</label><div class="val">${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noreferrer" style="color:var(--gold)">${esc(it.url)}</a>` : '—'}</div></div>
+    <div class="field"><label>Copy / caption</label><div class="copybox">${esc(it.copy || '—')}</div></div>
+    ${editable ? `<div class="field"><label>Notas locales</label><textarea id="dNotes">${esc(it.notes || '')}</textarea></div>
+      <div class="field"><label>Fecha programada (ISO, opcional)</label><input id="dScheduled" type="text" value="${esc(it.scheduledAt || '')}" placeholder="2026-12-29T09:00:00-06:00" /></div>
+      <div class="btnrow"><button class="btn" id="dSave">Guardar cambios</button><button class="btn ghost" id="dClose2">Cerrar</button></div>`
+      : `<div class="field"><label>Notas</label><div class="copybox">${esc(it.notes || '—')}</div></div><div class="btnrow"><button class="btn ghost" id="dClose2">Cerrar</button></div>`}
+  `;
+  const close = () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); };
+  document.getElementById('dClose2')?.addEventListener('click', close);
+  document.getElementById('dSave')?.addEventListener('click', async () => {
+    const payload = {
+      status: document.getElementById('dStatus').value,
+      notes: document.getElementById('dNotes').value,
+      scheduledAt: document.getElementById('dScheduled').value,
+    };
+    if (payload.status === 'published' && !it.publishedAt) payload.publishedAt = new Date().toISOString();
+    const res = await fetch('/api/planner/' + encodeURIComponent(it.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (res.ok) { await load(); close(); }
+    else alert('No se pudo guardar');
+  });
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+let PENDING = [];
+const PENDING_LABEL = { pendiente: 'Pendiente', en_progreso: 'En progreso', bloqueado: 'Bloqueado', listo: 'Listo' };
+function renderPending() {
+  const el = document.getElementById('pendingList');
+  if (!el) return;
+  el.innerHTML = PENDING.length ? PENDING.map(t => `<div class="lane-col" style="margin-bottom:10px">
+    <div style="display:flex;align-items:flex-start;gap:10px;justify-content:space-between">
+      <h3>${esc(t.title)}</h3>
+      <select onchange="setPendingStatus('${esc(t.id)}', this.value)">
+        ${Object.keys(PENDING_LABEL).map(k => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${PENDING_LABEL[k]}</option>`).join('')}
+      </select>
+    </div>
+    <div class="desc" style="margin-top:6px">${esc(t.summary || '')}</div>
+    ${(t.needs || []).length ? `<div class="section-title" style="margin:10px 0 4px">Qué se necesita</div><ul style="margin:0;padding-left:16px;font-size:12px">${t.needs.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${(t.steps || []).length ? `<div class="section-title" style="margin:10px 0 4px">Pasos</div><ol style="margin:0;padding-left:16px;font-size:12px">${t.steps.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}
+    <div class="muted" style="margin-top:8px;font-size:10px">${esc(t.owner || '')} · actualizado ${esc(fmtDate(t.updatedAt))}</div>
+  </div>`).join('') : '<div class="empty">Sin pendientes</div>';
+}
+async function setPendingStatus(id, status) {
+  const res = await fetch('/api/pending/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+  if (res.ok) await loadPending();
+}
+async function loadPending() {
+  try {
+    const res = await fetch('/api/pending');
+    const data = await res.json();
+    PENDING = data.tasks || [];
+    renderPending();
+  } catch { /* noop */ }
+}
+
+async function load() {
+  const res = await fetch('/api/content');
+  DATA = await res.json();
+  const dot = document.getElementById('dbDot');
+  dot.className = 'dot ' + (DATA.dbConnected ? 'on' : 'off');
+  document.getElementById('dbStatus').textContent = DATA.dbConnected ? 'DB conectada · lectura en vivo' : 'Solo planner local (DB no disponible)';
+  document.getElementById('dbStatus').title = (DATA.dbErrors || []).join('\n');
+  document.getElementById('updated').textContent = 'Actualizado ' + new Date(DATA.generatedAt).toLocaleTimeString('es-MX');
+  const sel = document.getElementById('platformFilter');
+  const cur = sel.value;
+  const platforms = [...new Set(DATA.items.map(i => i.platform))].sort();
+  sel.innerHTML = '<option value="">Todas las plataformas</option>' + platforms.map(p => `<option value="${p}">${esc(platformName(p))}</option>`).join('');
+  sel.value = cur;
+  applyFilters();
+  await loadPending();
+}
+document.getElementById('refreshBtn').addEventListener('click', load);
+document.getElementById('search').addEventListener('input', applyFilters);
+for (const id of ['platformFilter', 'laneFilter', 'statusFilter']) document.getElementById(id).addEventListener('change', applyFilters);
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('view-' + t.dataset.view).classList.add('active');
+}));
+document.getElementById('overlay').addEventListener('click', () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
+document.getElementById('dClose').addEventListener('click', () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); } });
+document.getElementById('calPrev').addEventListener('click', () => { CAL_DATE = new Date(CAL_DATE.getFullYear(), CAL_DATE.getMonth() - 1, 1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', () => { CAL_DATE = new Date(CAL_DATE.getFullYear(), CAL_DATE.getMonth() + 1, 1); renderCalendar(); });
+document.getElementById('calToday').addEventListener('click', () => { CAL_DATE = new Date(); renderCalendar(); });
+load();
+// Auto-refresh: refleja piezas nuevas en DB/planner y pendientes sin recargar.
+const AUTO_REFRESH_MS = 15000;
+setInterval(() => { if (!document.hidden) load(); }, AUTO_REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+document.getElementById('updated').title = 'Auto-refresh cada 15 s';
+</script>
+</body>
+</html>

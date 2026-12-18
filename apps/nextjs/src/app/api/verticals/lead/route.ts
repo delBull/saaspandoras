@@ -144,10 +144,27 @@ export async function POST(request: Request) {
     ? `${originHeader}${input.landingPage.startsWith("/") ? input.landingPage : `/${input.landingPage}`}`
     : `${originHeader}/${input.lang ?? "es"}/${vertical}`;
 
+  // First-touch: si el body no trae UTM, se recupera de la cookie que fija el
+  // formulario (30 días) para no perder la fuente original.
+  let firstTouch: Record<string, string> = {};
+  try {
+    const cookieHeader = request.headers.get("cookie") ?? "";
+    const match = cookieHeader.match(/(?:^|; )pandoras_ft=([^;]*)/);
+    if (match?.[1]) {
+      const parsedCookie = JSON.parse(decodeURIComponent(match[1])) as Record<string, unknown>;
+      for (const key of UTM_KEYS) {
+        const value = parsedCookie[key];
+        if (typeof value === "string" && value.trim()) firstTouch[key] = value.trim().slice(0, 200);
+      }
+    }
+  } catch {
+    /* cookie ausente o corrupta: seguimos sin first-touch */
+  }
+
   const attribution: Record<string, string> = {};
   for (const key of UTM_KEYS) {
-    const value = input[key];
-    if (value && value.trim()) attribution[key] = value.trim();
+    const value = input[key]?.trim() || firstTouch[key];
+    if (value) attribution[key] = value;
   }
 
   const metadata: Record<string, unknown> = {
@@ -205,38 +222,67 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "LEAD_REGISTER_UNAVAILABLE" }, { status: 502 });
   }
 
-  // Consentimiento de correo: alimenta la secuencia del tenant. Si falla, el
-  // lead ya quedó registrado; se reporta y se responde ok parcial sin fingir.
+  // Consentimiento de correo: alimenta la secuencia del tenant. Es idempotente
+  // aguas arriba; reintentamos para absorber fallos transitorios. Si aun así
+  // falla, el lead ya quedó registrado y se emite una alerta estructurada.
   let emailConsent = false;
-  try {
-    const response = await fetch(`${dashboard}/api/v1/public/email-consent`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        origin: originHeader,
-        referer: landingPage,
-      },
-      body: JSON.stringify({
-        org: "pandoras",
-        email,
-        source,
-        utm_source: attribution.utm_source,
-        utm_medium: attribution.utm_medium,
-        utm_campaign: attribution.utm_campaign,
-        gclid: attribution.gclid,
-      }),
-      cache: "no-store",
-    });
-    if (response.ok) {
-      const data = (await response.json().catch(() => null)) as { ok?: boolean } | null;
-      emailConsent = Boolean(data?.ok);
-    } else {
-      console.error(`[verticals/lead] email-consent failed (${response.status}) vertical=${vertical}`);
+  const consentBody = JSON.stringify({
+    org: "pandoras",
+    email,
+    source,
+    utm_source: attribution.utm_source,
+    utm_medium: attribution.utm_medium,
+    utm_campaign: attribution.utm_campaign,
+    gclid: attribution.gclid,
+  });
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts && !emailConsent; attempt += 1) {
+    try {
+      const response = await fetch(`${dashboard}/api/v1/public/email-consent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          origin: originHeader,
+          referer: landingPage,
+        },
+        body: consentBody,
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const data = (await response.json().catch(() => null)) as { ok?: boolean } | null;
+        emailConsent = Boolean(data?.ok);
+        if (!emailConsent) {
+          console.error(
+            `[verticals/lead][ALERT] email-consent returned ok=false vertical=${vertical} attempt=${attempt}`,
+          );
+        }
+      } else {
+        console.error(
+          `[verticals/lead] email-consent failed (${response.status}) vertical=${vertical} attempt=${attempt}`,
+        );
+      }
+    } catch (error) {
+      console.error(
+        `[verticals/lead] email-consent network error vertical=${vertical} attempt=${attempt}:`,
+        error instanceof Error ? error.message : error,
+      );
     }
-  } catch (error) {
+    if (!emailConsent && attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, attempt * 250));
+    }
+  }
+
+  if (!emailConsent) {
     console.error(
-      `[verticals/lead] email-consent network error vertical=${vertical}:`,
-      error instanceof Error ? error.message : error,
+      JSON.stringify({
+        tag: "verticals.lead.email_consent_failed",
+        alert: true,
+        vertical,
+        source,
+        email,
+        hasUtm: Boolean(attribution.utm_source),
+        at: new Date().toISOString(),
+      }),
     );
   }
 
@@ -245,5 +291,6 @@ export async function POST(request: Request) {
     vertical,
     leadStatus,
     emailConsent,
+    emailSequencePending: !emailConsent,
   });
 }

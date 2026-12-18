@@ -10,6 +10,7 @@ import { LocaleChange } from "~/components/locale-change";
 import { useScrollDirection } from "~/hooks/use-scroll-direction";
 import type { MainNavItem, MarketingDictionary } from "~/types";
 import { ConnectWalletButton } from "./connect-wallet-button";
+import ThemeToggle from "./theme-toggle";
 
 interface MarketingType {
   main_nav_assets: string;
@@ -149,6 +150,9 @@ export function NavBar({
             <div className="hidden md:block w-[1px] h-8 bg-accent" />
             <div className="hidden md:flex items-center">
               <LocaleChange url={basePath} /> 
+            </div>
+            <div className="hidden md:flex items-center">
+              <ThemeToggle align="end" />
             </div>
             <ConnectWalletButton />
             <Link

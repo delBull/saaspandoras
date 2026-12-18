@@ -11,57 +11,11 @@ import {
 } from "lucide-react";
 
 import type { VerticalContent, VerticalKey } from "~/lib/verticals/content";
+import { LandingThemeToggle } from "./LandingThemeToggle";
 import { LeadForm } from "./LeadForm";
 
 const DASHBOARD_URL = "https://dash.pandoras.finance";
-
-interface Accent {
-  text: string;
-  border: string;
-  softBg: string;
-  gradient: string;
-  button: string;
-  chip: string;
-  focus: string;
-  glow: string;
-  icon: string;
-}
-
-const ACCENTS: Record<VerticalKey, Accent> = {
-  hermes: {
-    text: "text-violet-300",
-    border: "border-violet-400/30",
-    softBg: "bg-violet-500/10",
-    gradient: "bg-gradient-to-r from-violet-200 via-violet-300 to-indigo-300 bg-clip-text text-transparent",
-    button: "bg-violet-500 text-white hover:bg-violet-400",
-    chip: "border-violet-400/25 bg-violet-500/10 text-violet-200",
-    focus: "focus:ring-2 focus:ring-violet-400/40",
-    glow: "from-violet-600/25 via-indigo-600/10",
-    icon: "text-violet-300",
-  },
-  growth: {
-    text: "text-emerald-300",
-    border: "border-emerald-400/30",
-    softBg: "bg-emerald-500/10",
-    gradient: "bg-gradient-to-r from-emerald-200 via-teal-200 to-cyan-300 bg-clip-text text-transparent",
-    button: "bg-emerald-400 text-zinc-950 hover:bg-emerald-300",
-    chip: "border-emerald-400/25 bg-emerald-500/10 text-emerald-200",
-    focus: "focus:ring-2 focus:ring-emerald-400/40",
-    glow: "from-emerald-600/20 via-teal-600/10",
-    icon: "text-emerald-300",
-  },
-  rwa: {
-    text: "text-amber-300",
-    border: "border-amber-400/30",
-    softBg: "bg-amber-500/10",
-    gradient: "bg-gradient-to-r from-amber-100 via-amber-200 to-orange-300 bg-clip-text text-transparent",
-    button: "bg-amber-400 text-zinc-950 hover:bg-amber-300",
-    chip: "border-amber-400/25 bg-amber-500/10 text-amber-200",
-    focus: "focus:ring-2 focus:ring-amber-400/40",
-    glow: "from-amber-600/20 via-orange-600/10",
-    icon: "text-amber-300",
-  },
-};
+const WHATSAPP_NUMBER = "5213221374392";
 
 const VERTICAL_ORDER: VerticalKey[] = ["hermes", "growth", "rwa"];
 const VERTICAL_NAV_LABEL: Record<VerticalKey, string> = {
@@ -71,6 +25,71 @@ const VERTICAL_NAV_LABEL: Record<VerticalKey, string> = {
 };
 
 const CAPABILITY_ICONS = [Sparkles, ShieldCheck, Workflow, Cpu, Layers, ArrowUpRight];
+
+const UI = {
+  es: {
+    navAria: "Verticales",
+    login: "Entrar",
+    topCtaHermes: "Probar 72 h",
+    topCtaRwa: "Diagnóstico",
+    howKicker: "Cómo opera",
+    howTitle: "Cuatro pasos, cada uno con evidencia.",
+    business: "Negocio",
+    trust: "Confianza",
+    capabilities: "Capacidades",
+    recommended: "Recomendado",
+    faqKicker: "Preguntas frecuentes",
+    faqTitle: "Lo que conviene saber antes de hablar.",
+    faqBody:
+      "Si tu pregunta no está aquí, escríbela en el formulario. Respondemos con claridad, incluso cuando la respuesta es que todavía no es el momento.",
+    contactKicker: "Contacto",
+    directEmail: "Correo directo",
+    crmNote:
+      "Todos los mensajes entran al CRM de Pandora's con su vertical, origen y consentimiento. Nada se pierde en una bandeja personal.",
+    whatsappTitle: "¿Prefieres WhatsApp?",
+    whatsappBody: "Escríbenos y te responde nuestro equipo por ese canal.",
+    whatsappCta: "Abrir WhatsApp",
+    whatsappMessage: "Hola, vengo de la landing de {vertical} y quiero hablar con el equipo.",
+    footerLinksAria: "Enlaces",
+    terms: "Términos",
+    privacy: "Privacidad",
+    portal: "Portal",
+    footerNote:
+      "Pandora's Finance · pandoras.finance · Los importes y planes publicados corresponden a la oferta vigente de cada vertical.",
+    founderBadge: "Fase fundadora",
+  },
+  en: {
+    navAria: "Verticals",
+    login: "Sign in",
+    topCtaHermes: "Try 72 h",
+    topCtaRwa: "Assessment",
+    howKicker: "How it works",
+    howTitle: "Four steps, each with evidence.",
+    business: "Business",
+    trust: "Trust",
+    capabilities: "Capabilities",
+    recommended: "Recommended",
+    faqKicker: "Frequently asked questions",
+    faqTitle: "What is worth knowing before we talk.",
+    faqBody:
+      "If your question is not here, write it in the form. We answer clearly, even when the answer is that now is not the right time.",
+    contactKicker: "Contact",
+    directEmail: "Direct email",
+    crmNote:
+      "Every message enters Pandora's CRM with its vertical, source and consent. Nothing gets lost in a personal inbox.",
+    whatsappTitle: "Prefer WhatsApp?",
+    whatsappBody: "Write to us and our team will reply on that channel.",
+    whatsappCta: "Open WhatsApp",
+    whatsappMessage: "Hi, I'm coming from the {vertical} landing page and I'd like to talk to the team.",
+    footerLinksAria: "Links",
+    terms: "Terms",
+    privacy: "Privacy",
+    portal: "Portal",
+    footerNote:
+      "Pandora's Finance · pandoras.finance · Published prices and plans reflect the current offer for each vertical.",
+    founderBadge: "Founder phase",
+  },
+} as const;
 
 function isExternal(href: string): boolean {
   return /^https?:\/\//i.test(href);
@@ -113,32 +132,114 @@ export function VerticalLanding({
   content: VerticalContent;
   lang: string;
 }) {
-  const accent = ACCENTS[content.key];
-  const base = `/${lang || "es"}`;
+  const locale = content.locale;
+  const t = UI[locale];
+  const base = `/${locale}`;
+  const isRwa = content.key === "rwa";
+  const topCtaLabel = isRwa ? t.topCtaRwa : t.topCtaHermes;
+  const whatsappText = t.whatsappMessage.replace("{vertical}", content.name);
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappText)}`;
 
   return (
-    <div className="min-h-screen bg-[#07070a] text-zinc-100 selection:bg-white selection:text-black">
+    <div className={`pl-root pl-${content.key} min-h-screen`}>
+      <style>{`
+        .pl-root {
+          --pl-bg: #07070a;
+          --pl-fg: #f4f4f5;
+          --pl-muted: #a1a1aa;
+          --pl-subtle: #71717a;
+          --pl-border: rgba(255,255,255,.08);
+          --pl-border-strong: rgba(255,255,255,.16);
+          --pl-panel: rgba(255,255,255,.02);
+          --pl-panel-2: rgba(255,255,255,.04);
+          --pl-code: rgba(0,0,0,.28);
+          --pl-header: rgba(7,7,10,.82);
+          --pl-accent: #c4b5fd;
+          --pl-accent-strong: #a78bfa;
+          --pl-accent-fg: #0b0713;
+          --pl-soft: rgba(139,92,246,.12);
+          --pl-glow: rgba(123,27,116,.32);
+          --pl-grid: rgba(255,255,255,.045);
+          background: var(--pl-bg);
+          color: var(--pl-fg);
+        }
+        html.light .pl-root {
+          --pl-bg: #f7f5ef;
+          --pl-fg: #18181b;
+          --pl-muted: #52525b;
+          --pl-subtle: #71717a;
+          --pl-border: rgba(24,24,27,.12);
+          --pl-border-strong: rgba(24,24,27,.24);
+          --pl-panel: rgba(24,24,27,.03);
+          --pl-panel-2: rgba(24,24,27,.05);
+          --pl-code: rgba(24,24,27,.05);
+          --pl-header: rgba(250,249,246,.86);
+          --pl-grid: rgba(24,24,27,.05);
+        }
+        .pl-hermes {
+          --pl-accent: #c4b5fd; --pl-accent-strong: #8b5cf6; --pl-accent-fg: #0b0713;
+          --pl-soft: rgba(139,92,246,.12); --pl-glow: rgba(88,28,135,.35);
+        }
+        html.light .pl-hermes { --pl-accent: #6d28d9; --pl-accent-strong: #5b21b6; --pl-accent-fg: #ffffff; --pl-soft: rgba(109,40,217,.08); --pl-glow: rgba(139,92,246,.16); }
+        .pl-growth {
+          --pl-accent: #86efac; --pl-accent-strong: #22c55e; --pl-accent-fg: #052e16;
+          --pl-soft: rgba(34,197,94,.10); --pl-glow: rgba(6,78,59,.30);
+        }
+        html.light .pl-growth { --pl-accent: #15803d; --pl-accent-strong: #166534; --pl-accent-fg: #ffffff; --pl-soft: rgba(21,128,61,.08); --pl-glow: rgba(34,197,94,.14); }
+        .pl-rwa {
+          --pl-accent: #fcd34d; --pl-accent-strong: #f59e0b; --pl-accent-fg: #1c1205;
+          --pl-soft: rgba(245,158,11,.10); --pl-glow: rgba(120,53,15,.30);
+        }
+        html.light .pl-rwa { --pl-accent: #b45309; --pl-accent-strong: #92400e; --pl-accent-fg: #ffffff; --pl-soft: rgba(180,83,9,.08); --pl-glow: rgba(245,158,11,.15); }
+        .pl-bg-grid {
+          background-image: linear-gradient(var(--pl-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pl-grid) 1px, transparent 1px);
+          background-size: 64px 64px;
+        }
+        .pl-panel { background: var(--pl-panel); border: 1px solid var(--pl-border); }
+        .pl-panel-2 { background: var(--pl-panel-2); border: 1px solid var(--pl-border); }
+        .pl-border { border-color: var(--pl-border); }
+        .pl-muted { color: var(--pl-muted); }
+        .pl-subtle { color: var(--pl-subtle); }
+        .pl-accent { color: var(--pl-accent); }
+        .pl-chip { border: 1px solid var(--pl-border-strong); background: var(--pl-soft); color: var(--pl-accent); }
+        .pl-btn-primary { background: var(--pl-accent-strong); color: var(--pl-accent-fg); }
+        .pl-btn-primary:hover { filter: brightness(1.08); }
+        .pl-btn-ghost { border: 1px solid var(--pl-border-strong); color: var(--pl-fg); }
+        .pl-btn-ghost:hover { background: var(--pl-panel-2); }
+        .pl-accent-gradient {
+          background-image: linear-gradient(90deg, var(--pl-accent), var(--pl-accent-strong));
+          -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .pl-header { background: var(--pl-header); border-bottom: 1px solid var(--pl-border); }
+        .pl-theme-toggle { border-color: var(--pl-border-strong); color: var(--pl-muted); }
+        .pl-theme-toggle:hover { color: var(--pl-fg); background: var(--pl-panel-2); }
+        .pl-root ::selection { background: var(--pl-accent-strong); color: var(--pl-accent-fg); }
+      `}</style>
+
+      <div className="pointer-events-none fixed inset-0 z-0 pl-bg-grid opacity-70" aria-hidden="true" />
+
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#07070a]/85 backdrop-blur-xl">
+      <header className="pl-header sticky top-0 z-50 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
-          <Link href="/v3" className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-white" />
-            <span className="text-sm font-semibold uppercase tracking-[0.22em] text-white">
+          <Link href={base} className="flex items-center gap-2.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--pl-accent)]" />
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.24em]">
               Pandora&apos;s
             </span>
+            <span className="pl-subtle font-mono text-[10px] uppercase tracking-[0.2em]">Finance</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Verticales">
+          <nav className="hidden items-center gap-1 md:flex" aria-label={t.navAria}>
             {VERTICAL_ORDER.map((key) => {
               const active = key === content.key;
               return (
                 <Link
                   key={key}
                   href={`${base}/${key}`}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${
+                  className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition ${
                     active
-                      ? `${ACCENTS[key].softBg} ${ACCENTS[key].text} border ${ACCENTS[key].border}`
-                      : "border border-transparent text-zinc-400 hover:text-white"
+                      ? "border border-[var(--pl-border-strong)] bg-[var(--pl-soft)] text-[var(--pl-accent)]"
+                      : "pl-muted border border-transparent hover:text-[var(--pl-fg)]"
                   }`}
                 >
                   {VERTICAL_NAV_LABEL[key]}
@@ -148,17 +249,18 @@ export function VerticalLanding({
           </nav>
 
           <div className="flex items-center gap-3">
+            <LandingThemeToggle lang={locale} />
             <a
               href={`${DASHBOARD_URL}/portal/login`}
-              className="hidden text-xs font-medium text-zinc-400 transition hover:text-white sm:inline"
+              className="pl-muted hidden text-xs font-medium transition hover:text-[var(--pl-fg)] sm:inline"
             >
-              Entrar
+              {t.login}
             </a>
             <CtaLink
               href={content.primaryCta.href}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${accent.button}`}
+              className="pl-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition"
             >
-              {content.key === "rwa" ? "Diagnóstico" : "Probar 72 h"}
+              {topCtaLabel}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </CtaLink>
           </div>
@@ -166,34 +268,35 @@ export function VerticalLanding({
       </header>
 
       {/* Hero */}
-      <section className="relative overflow-hidden">
+      <section className="relative z-10 overflow-hidden">
         <div
-          className={`pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[520px] max-w-5xl bg-gradient-to-b ${accent.glow} to-transparent blur-3xl`}
+          className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[560px] max-w-5xl rounded-full blur-3xl"
+          style={{ background: "radial-gradient(circle at center, var(--pl-glow), transparent 70%)" }}
           aria-hidden="true"
         />
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-20 md:px-8 md:pb-28 md:pt-28">
-          <p className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] ${accent.chip}`}>
+          <p className="pl-chip inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em]">
             {content.eyebrow}
           </p>
-          <h1 className="mt-7 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl">
+          <h1 className="mt-7 max-w-4xl text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl md:text-6xl">
             {content.title}{" "}
-            <span className={`block ${accent.gradient}`}>{content.accent}</span>
+            <span className="pl-accent-gradient block">{content.accent}</span>
           </h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-zinc-400 md:text-lg">
+          <p className="pl-muted mt-7 max-w-2xl text-base leading-relaxed md:text-lg">
             {content.subtitle}
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <CtaLink
               href={content.primaryCta.href}
-              className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition ${accent.button}`}
+              className="pl-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition"
             >
               {content.primaryCta.label}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </CtaLink>
             <CtaLink
               href={content.secondaryCta.href}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-medium text-zinc-200 transition hover:border-white/35 hover:text-white"
+              className="pl-btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium transition"
             >
               {content.secondaryCta.label}
             </CtaLink>
@@ -203,9 +306,9 @@ export function VerticalLanding({
             {content.proof.map((item) => (
               <li
                 key={item}
-                className="flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-3.5 text-xs leading-relaxed text-zinc-300"
+                className="pl-panel flex items-start gap-2.5 rounded-2xl px-4 py-3.5 text-xs leading-relaxed"
               >
-                <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${accent.icon}`} aria-hidden="true" />
+                <Check className="pl-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{item}</span>
               </li>
             ))}
@@ -214,24 +317,21 @@ export function VerticalLanding({
       </section>
 
       {/* Problem */}
-      <section className="border-t border-white/[0.06] py-20 md:py-24">
+      <section className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 md:grid-cols-12 md:px-8">
           <div className="md:col-span-5">
-            <h2 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
               {content.problemTitle}
             </h2>
-            <p className="mt-5 text-sm leading-relaxed text-zinc-400 md:text-base">
+            <p className="pl-muted mt-5 text-sm leading-relaxed md:text-base">
               {content.problemBody}
             </p>
           </div>
           <div className="md:col-span-7">
             <ul className="grid gap-3 sm:grid-cols-2">
               {content.problemPoints.map((point, index) => (
-                <li
-                  key={point}
-                  className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 text-sm leading-relaxed text-zinc-300"
-                >
-                  <span className={`mb-3 block text-[11px] font-semibold uppercase tracking-[0.2em] ${accent.text}`}>
+                <li key={point} className="pl-panel rounded-2xl p-5 text-sm leading-relaxed">
+                  <span className="pl-accent mb-3 block font-mono text-[10px] font-semibold uppercase tracking-[0.2em]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {point}
@@ -243,63 +343,54 @@ export function VerticalLanding({
       </section>
 
       {/* How it works */}
-      <section id="como-opera" className="border-t border-white/[0.06] py-20 md:py-24">
+      <section id="como-opera" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-            Cómo opera
+          <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+            {t.howKicker}
           </p>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-white md:text-4xl">
-            Cuatro pasos, cada uno con evidencia.
+          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
+            {t.howTitle}
           </h2>
           <ol className="mt-12 grid gap-4 md:grid-cols-4">
             {content.steps.map((step) => (
-              <li
-                key={step.n}
-                className="relative rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6"
-              >
-                <span className={`text-xs font-semibold uppercase tracking-[0.24em] ${accent.text}`}>
+              <li key={step.n} className="pl-panel relative rounded-2xl p-6">
+                <span className="pl-accent font-mono text-[11px] font-semibold uppercase tracking-[0.24em]">
                   {step.n}
                 </span>
-                <h3 className="mt-4 text-lg font-semibold tracking-tight text-white">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{step.body}</p>
+                <h3 className="mt-4 text-lg font-semibold tracking-tight">{step.title}</h3>
+                <p className="pl-muted mt-2 text-sm leading-relaxed">{step.body}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* Owner / CTO */}
-      <section id="cto" className="border-t border-white/[0.06] py-20 md:py-24">
+      {/* Owner / Trust */}
+      <section id="confianza" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-4 px-5 md:grid-cols-2 md:px-8">
-          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.02] p-7 md:p-9">
-            <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-              Negocio
+          <div className="pl-panel rounded-3xl p-7 md:p-9">
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {t.business}
             </p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white">
-              {content.ownerTitle}
-            </h2>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{content.ownerTitle}</h2>
             <ul className="mt-6 space-y-3">
               {content.ownerPoints.map((point) => (
-                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
-                  <Check className={`mt-0.5 h-4 w-4 shrink-0 ${accent.icon}`} aria-hidden="true" />
+                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed">
+                  <Check className="pl-accent mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-3xl border border-white/[0.07] bg-white/[0.02] p-7 md:p-9">
-            <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-              Tecnología
+          <div className="pl-panel rounded-3xl p-7 md:p-9">
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {t.trust}
             </p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white">
-              {content.ctoTitle}
-            </h2>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight">{content.trustTitle}</h2>
             <ul className="mt-6 space-y-3">
-              {content.ctoPoints.map((point) => (
-                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
-                  <Check className={`mt-0.5 h-4 w-4 shrink-0 ${accent.icon}`} aria-hidden="true" />
+              {content.trustPoints.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed">
+                  <Check className="pl-accent mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{point}</span>
                 </li>
               ))}
@@ -309,12 +400,12 @@ export function VerticalLanding({
       </section>
 
       {/* Capabilities */}
-      <section id="capabilities" className="border-t border-white/[0.06] py-20 md:py-24">
+      <section id="capabilities" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-            Capacidades
+          <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+            {t.capabilities}
           </p>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-white md:text-4xl">
+          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
             {content.capabilitiesTitle}
           </h2>
           <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -323,13 +414,11 @@ export function VerticalLanding({
               return (
                 <article
                   key={capability.title}
-                  className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6 transition hover:border-white/15"
+                  className="pl-panel rounded-2xl p-6 transition hover:border-[var(--pl-border-strong)]"
                 >
-                  <Icon className={`h-5 w-5 ${accent.icon}`} aria-hidden="true" />
-                  <h3 className="mt-4 text-base font-semibold tracking-tight text-white">
-                    {capability.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-400">{capability.body}</p>
+                  <Icon className="pl-accent h-5 w-5" aria-hidden="true" />
+                  <h3 className="mt-4 text-base font-semibold tracking-tight">{capability.title}</h3>
+                  <p className="pl-muted mt-2 text-sm leading-relaxed">{capability.body}</p>
                 </article>
               );
             })}
@@ -337,51 +426,39 @@ export function VerticalLanding({
         </div>
       </section>
 
-      {/* Case */}
-      <section className="border-t border-white/[0.06] py-20 md:py-24">
+      {/* Founder phase (sin casos ni cifras no autorizadas) */}
+      <section className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-br from-white/[0.05] to-transparent p-7 md:p-10">
-            <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-              {content.caseKicker}
+          <div className="pl-panel rounded-3xl p-7 md:p-10">
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {content.founderKicker}
             </p>
-            <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-tight text-white md:text-3xl">
-              {content.caseTitle}
+            <h2 className="mt-3 max-w-3xl text-2xl font-semibold tracking-tight md:text-3xl">
+              {content.founderTitle}
             </h2>
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-400 md:text-base">
-              {content.caseBody}
+            <p className="pl-muted mt-4 max-w-3xl text-sm leading-relaxed md:text-base">
+              {content.founderBody}
             </p>
-            <dl className="mt-9 grid grid-cols-2 gap-4 md:grid-cols-4">
-              {content.caseStats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-4">
-                  <dt className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">{stat.label}</dt>
-                  <dd className="mt-1.5 text-lg font-semibold tracking-tight text-white md:text-xl">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </div>
       </section>
 
       {/* Plans */}
-      <section id="planes" className="border-t border-white/[0.06] py-20 md:py-24">
+      <section id="planes" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
+          <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
             {content.plansKicker}
           </p>
-          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-white md:text-4xl">
+          <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
             {content.plansTitle}
           </h2>
           {content.plansNote ? (
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-zinc-400">{content.plansNote}</p>
+            <p className="pl-muted mt-4 max-w-3xl text-sm leading-relaxed">{content.plansNote}</p>
           ) : null}
 
           <div
             className={`mt-12 grid gap-4 ${
-              content.plans.length >= 4
-                ? "md:grid-cols-2 lg:grid-cols-4"
-                : "md:grid-cols-3"
+              content.plans.length >= 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"
             }`}
           >
             {content.plans.map((plan) => (
@@ -389,31 +466,29 @@ export function VerticalLanding({
                 key={plan.name}
                 className={`flex flex-col rounded-2xl border p-6 ${
                   plan.featured
-                    ? `${accent.border} ${accent.softBg}`
-                    : "border-white/[0.08] bg-white/[0.02]"
+                    ? "border-[var(--pl-accent-strong)] bg-[var(--pl-soft)]"
+                    : "border-[var(--pl-border)] bg-[var(--pl-panel)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-zinc-200">
+                  <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.16em]">
                     {plan.name}
                   </h3>
                   {plan.featured ? (
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${accent.chip}`}>
-                      Recomendado
+                    <span className="pl-chip rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+                      {t.recommended}
                     </span>
                   ) : null}
                 </div>
                 <p className="mt-4 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-semibold tracking-tight text-white">{plan.price}</span>
-                  {plan.period ? (
-                    <span className="text-xs text-zinc-500">{plan.period}</span>
-                  ) : null}
+                  <span className="text-3xl font-semibold tracking-tight">{plan.price}</span>
+                  {plan.period ? <span className="pl-subtle text-xs">{plan.period}</span> : null}
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-400">{plan.description}</p>
+                <p className="pl-muted mt-3 text-sm leading-relaxed">{plan.description}</p>
                 <ul className="mt-5 flex-1 space-y-2">
                   {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-xs leading-relaxed text-zinc-300">
-                      <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${accent.icon}`} aria-hidden="true" />
+                    <li key={feature} className="flex items-start gap-2 text-xs leading-relaxed">
+                      <Check className="pl-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -422,8 +497,8 @@ export function VerticalLanding({
                   href={plan.ctaHref}
                   className={`mt-6 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-semibold transition ${
                     plan.featured
-                      ? accent.button
-                      : "border border-white/15 text-zinc-200 hover:border-white/35 hover:text-white"
+                      ? "pl-btn-primary"
+                      : "pl-btn-ghost"
                   }`}
                 >
                   {plan.ctaLabel}
@@ -435,31 +510,26 @@ export function VerticalLanding({
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="border-t border-white/[0.06] py-20 md:py-24">
+      <section id="faq" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-12 md:px-8">
           <div className="md:col-span-4">
-            <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-              Preguntas frecuentes
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {t.faqKicker}
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">
-              Lo que conviene saber antes de hablar.
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-400">
-              Si tu pregunta no está aquí, escríbela en el formulario. Respondemos con claridad,
-              incluso cuando la respuesta es que todavía no es el momento.
-            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t.faqTitle}</h2>
+            <p className="pl-muted mt-4 text-sm leading-relaxed">{t.faqBody}</p>
           </div>
           <div className="md:col-span-8">
-            <div className="divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-white/[0.02]">
+            <div className="pl-panel divide-y divide-[var(--pl-border)] rounded-2xl">
               {content.faq.map((item) => (
                 <details key={item.q} className="group px-5 py-4 open:pb-5 md:px-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-100 marker:content-none">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium marker:content-none">
                     <span>{item.q}</span>
-                    <span className="select-none text-lg leading-none text-zinc-500 transition group-open:rotate-45">
+                    <span className="pl-muted select-none text-lg leading-none transition group-open:rotate-45">
                       +
                     </span>
                   </summary>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400">{item.a}</p>
+                  <p className="pl-muted mt-3 max-w-2xl text-sm leading-relaxed">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -467,31 +537,65 @@ export function VerticalLanding({
         </div>
       </section>
 
+      {/* Reading (AEO) */}
+      {content.reading.length ? (
+        <section className="pl-border relative z-10 border-t py-14">
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {content.readingTitle}
+            </p>
+            <ul className="mt-5 grid gap-3 md:grid-cols-2">
+              {content.reading.map((article) => (
+                <li key={article.slug}>
+                  <Link
+                    href={`${base}/aprendizaje/${article.slug}`}
+                    className="pl-panel group flex items-center justify-between gap-4 rounded-2xl p-5 text-sm font-medium transition hover:border-[var(--pl-border-strong)]"
+                  >
+                    <span>{article.title}</span>
+                    <ArrowUpRight className="pl-accent h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       {/* Contact */}
-      <section id="contacto" className="border-t border-white/[0.06] py-20 md:py-24">
+      <section id="contacto" className="pl-border relative z-10 border-t py-20 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-12 md:px-8">
           <div className="md:col-span-5">
-            <p className={`text-[11px] font-medium uppercase tracking-[0.24em] ${accent.text}`}>
-              Contacto
+            <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
+              {t.contactKicker}
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white md:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
               {content.form.title}
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-400 md:text-base">
+            <p className="pl-muted mt-4 text-sm leading-relaxed md:text-base">
               {content.form.description}
             </p>
-            <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 text-sm leading-relaxed text-zinc-400">
-              <p className="font-medium text-zinc-200">Correo directo</p>
+            <div className="pl-panel mt-8 rounded-2xl p-5 text-sm leading-relaxed">
+              <p className="font-medium">{t.directEmail}</p>
               <a
                 href="mailto:soporte@pandoras.finance"
-                className="mt-1 inline-block text-zinc-300 underline decoration-white/20 underline-offset-4 transition hover:text-white"
+                className="pl-muted mt-1 inline-block underline decoration-[var(--pl-border-strong)] underline-offset-4 transition hover:text-[var(--pl-fg)]"
               >
                 soporte@pandoras.finance
               </a>
-              <p className="mt-4 text-xs text-zinc-500">
-                Todos los mensajes entran al CRM de Pandora&apos;s con su vertical, origen y
-                consentimiento. Nada se pierde en una bandeja personal.
-              </p>
+              <p className="pl-subtle mt-4 text-xs">{t.crmNote}</p>
+            </div>
+            <div className="pl-panel mt-4 rounded-2xl p-5 text-sm leading-relaxed">
+              <p className="font-medium">{t.whatsappTitle}</p>
+              <p className="pl-muted mt-1 text-xs">{t.whatsappBody}</p>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pl-accent mt-3 inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4"
+              >
+                {t.whatsappCta}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
           </div>
           <div className="md:col-span-7">
@@ -499,43 +603,38 @@ export function VerticalLanding({
               vertical={content.key}
               copy={content.form}
               roleOptions={content.formRoleOptions}
-              lang={lang}
-              buttonClass={accent.button}
-              focusClass={accent.focus}
+              lang={locale}
             />
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.06] py-10">
+      <footer className="pl-border relative z-10 border-t py-10">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-white">Pandora&apos;s</p>
-              <p className="mt-3 text-xs leading-relaxed text-zinc-500">{content.disclaimer}</p>
+              <p className="font-mono text-sm font-semibold uppercase tracking-[0.22em]">Pandora&apos;s</p>
+              <p className="pl-subtle mt-3 text-xs leading-relaxed">{content.disclaimer}</p>
             </div>
-            <nav className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-zinc-400" aria-label="Enlaces">
+            <nav className="pl-muted flex flex-wrap gap-x-6 gap-y-2 text-xs" aria-label={t.footerLinksAria}>
               {VERTICAL_ORDER.map((key) => (
-                <Link key={key} href={`${base}/${key}`} className="transition hover:text-white">
+                <Link key={key} href={`${base}/${key}`} className="transition hover:text-[var(--pl-fg)]">
                   {VERTICAL_NAV_LABEL[key]}
                 </Link>
               ))}
-              <a href={`${base}/terms`} className="transition hover:text-white">
-                Términos
+              <a href={`${base}/terms`} className="transition hover:text-[var(--pl-fg)]">
+                {t.terms}
               </a>
-              <a href="https://pandoras.finance/v2/legal/privacy" className="transition hover:text-white">
-                Privacidad
+              <a href="https://pandoras.finance/v2/legal/privacy" className="transition hover:text-[var(--pl-fg)]">
+                {t.privacy}
               </a>
-              <a href={`${DASHBOARD_URL}/portal/login`} className="transition hover:text-white">
-                Portal
+              <a href={`${DASHBOARD_URL}/portal/login`} className="transition hover:text-[var(--pl-fg)]">
+                {t.portal}
               </a>
             </nav>
           </div>
-          <p className="mt-8 text-[11px] text-zinc-600">
-            Pandora&apos;s Finance · pandoras.finance · Los importes y planes publicados corresponden a
-            la oferta vigente de cada vertical.
-          </p>
+          <p className="pl-subtle mt-8 text-[11px]">{t.footerNote}</p>
         </div>
       </footer>
     </div>

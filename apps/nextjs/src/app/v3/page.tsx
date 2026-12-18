@@ -1,9 +1,9 @@
 'use client';
 
-import { motion, useInView, AnimatePresence } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
+import { motion, useInView } from 'framer-motion';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Lock, ChevronDown, CheckCircle } from 'lucide-react';
+import { ArrowRight, ChevronDown, CheckCircle } from 'lucide-react';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -11,37 +11,6 @@ const DASHBOARD_URL =
   process.env.NEXT_PUBLIC_DASHBOARD_URL || 'https://dash.pandoras.finance';
 
 const ACCESS_URL = `${DASHBOARD_URL}/accessv2`;
-
-// Pioneer project: S'Narai (slug: snarai)
-const PIONEER_PROJECT = {
-  slug: 'snarai',
-  name: "S'Narai",
-  category: 'Residential Real Estate',
-  location: 'Bucerías, Bahía de Banderas',
-  minInvestment: '$50 USD',
-  status: 'active' as const,
-  phase: 'Fase 1',
-  badge: 'PIONEER',
-  href: `${DASHBOARD_URL}/projects/snarai`,
-  website: 'https://snarai.aztecaz.xyz'
-};
-
-const LOCKED_PROJECTS = [
-  {
-    id: 'protocol-02',
-    label: 'Vista Horizonte',
-    category: 'Residential Real Estate · Nayarit',
-    timeline: 'Q3 2025',
-    hint: 'Exclusiva torre de departamentos con vista al océano.',
-  },
-  {
-    id: 'protocol-03',
-    label: 'BlockBuny Casino',
-    category: 'Web3 Entertainment Protocol',
-    timeline: 'Q4 2025',
-    hint: 'El primer ecosistema de entretenimiento on-chain en Pandoras.',
-  },
-];
 
 const PROCESS_STEPS = [
   {
@@ -54,13 +23,13 @@ const PROCESS_STEPS = [
     number: '02',
     title: 'Elige tu protocolo',
     description:
-      'Cada proyecto abre fases de entrada. Quienes llegan antes obtienen condiciones que no volverán a estar disponibles en fases posteriores.',
+      'Cada proyecto abre fases con reglas y límites publicados. Consulta las condiciones vigentes de cada oportunidad.',
   },
   {
     number: '03',
     title: 'Participa y acumula ventajas',
     description:
-      'Tu historial dentro de Pandoras define tu acceso futuro. Más temprano entres en cada proyecto, mejor posición tienes en el siguiente.',
+      'Tu participación queda registrada con las reglas de cada proyecto. El acceso a nuevas oportunidades depende de sus condiciones publicadas.',
   },
 ];
 
@@ -71,11 +40,11 @@ const DIFFERENTIATORS = [
   },
   {
     label: 'Timing',
-    text: 'El momento de entrada importa más que el monto. Los primeros en cada fase obtienen condiciones que no están disponibles en el mercado abierto.',
+    text: 'Cada fase tiene reglas públicas: qué se ofrece, a quién y bajo qué condiciones.',
   },
   {
     label: 'Acumulación',
-    text: 'Cada participación suma. Tu historial en Pandoras te posiciona automáticamente en las oportunidades que vienen después.',
+    text: 'Cada participación queda documentada para que puedas revisar tu posición cuando lo necesites.',
   },
 ];
 
@@ -115,80 +84,6 @@ function GridBackground() {
         backgroundSize: '72px 72px',
       }}
     />
-  );
-}
-
-function LiveActivity() {
-  const [items, setItems] = useState<any[]>([]);
-  const [visible, setVisible] = useState(true);
-
-  const walletPool = [
-    '0x4f...a2', '0x1c...e9', '0x9a...f4', '0x3d...b1', '0x7e...c5',
-    '0x2b...d8', '0x8f...e3', '0x5a...f7', '0x6c...a9', '0x11...b2',
-    '0xaa...11', '0xbb...22', '0xcc...33', '0xdd...44', '0xee...55',
-    '0xff...66', '0x12...34', '0x56...78', '0x90...ab', '0xcd...ef'
-  ];
-
-  const actions = ['solicitó acceso', 'entró en S\'Narai', 'verificó identidad', 'minteó acceso'];
-
-  useEffect(() => {
-    const generateItems = () => {
-      const shuffled = [...walletPool].sort(() => 0.5 - Math.random());
-      const selected = shuffled.slice(0, 3).map((wallet, i) => ({
-        id: Math.random(),
-        user: wallet,
-        action: actions[Math.floor(Math.random() * actions.length)],
-        time: `hace ${Math.floor(Math.random() * 30) + 1}m`
-      }));
-      setItems(selected);
-    };
-
-    generateItems();
-    
-    // Hide after 15 seconds to clear the landing
-    const hideTimer = setTimeout(() => setVisible(false), 15000);
-    
-    // Rotate every 30 seconds (show again briefly)
-    const rotateInterval = setInterval(() => {
-      setVisible(true);
-      generateItems();
-      setTimeout(() => setVisible(false), 8000);
-    }, 30000);
-
-    return () => {
-      clearTimeout(hideTimer);
-      clearInterval(rotateInterval);
-    };
-  }, []);
-
-  return (
-    <AnimatePresence>
-      {visible && (
-        <div className="fixed bottom-6 left-6 z-50 hidden sm:block">
-          <div className="flex flex-col gap-2">
-            {items.map((item, i) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ delay: i * 0.4, duration: 0.8 }}
-                className="flex items-center gap-3 px-4 py-2 border border-white/[0.05] bg-[#080808]/80 backdrop-blur-md rounded-full"
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] font-bold text-white uppercase tracking-widest leading-none">
-                  {item.user}
-                </span>
-                <span className="text-[9px] text-zinc-500 uppercase tracking-widest leading-none">
-                  {item.action}
-                </span>
-                <span className="text-[8px] text-zinc-700 leading-none">{item.time}</span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
-    </AnimatePresence>
   );
 }
 
@@ -242,105 +137,6 @@ function TopBar() {
         <ArrowRight className="w-3 h-3" />
       </Link>
     </header>
-  );
-}
-
-function PioneerCard() {
-  return (
-    <Reveal className="w-full max-w-sm">
-      <Link href={PIONEER_PROJECT.href} className="block group">
-        <div className="relative border border-zinc-700/60 bg-zinc-950/80 backdrop-blur-sm rounded-2xl p-7 hover:border-white/30 transition-all duration-500 hover:shadow-[0_0_40px_rgba(255,255,255,0.04)]">
-          {/* Status bar */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest">
-                Activo — {PIONEER_PROJECT.phase}
-              </span>
-            </div>
-            <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest border border-zinc-800 px-2 py-0.5 rounded">
-              {PIONEER_PROJECT.badge}
-            </span>
-          </div>
-
-          {/* Project info */}
-          <div className="mb-6">
-            <h3 className="text-2xl font-bold text-white mb-1 tracking-tight">
-              {PIONEER_PROJECT.name}
-            </h3>
-            <p className="text-zinc-400 text-sm font-medium">
-              {PIONEER_PROJECT.category} · {PIONEER_PROJECT.location}
-            </p>
-            <p className="text-zinc-500 text-xs mt-2 leading-relaxed">
-              Posición pionera en el primer protocolo inmobiliario tokenizado de la red.
-            </p>
-            {PIONEER_PROJECT.website && (
-              <a 
-                href={PIONEER_PROJECT.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 mt-4 text-[10px] text-zinc-600 hover:text-emerald-400 transition-colors uppercase font-bold tracking-widest"
-              >
-                Sitio Oficial <ArrowRight className="w-2.5 h-2.5 -rotate-45" />
-              </a>
-            )}
-          </div>
-
-          {/* Meta */}
-          <div className="flex items-center justify-between pt-5 border-t border-zinc-800">
-            <div>
-              <p className="text-[9px] text-zinc-600 uppercase tracking-widest mb-1">
-                Inversión desde
-              </p>
-              <p className="text-white font-bold text-base">
-                {PIONEER_PROJECT.minInvestment}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-white text-xs font-bold group-hover:gap-3 transition-all">
-              <span>Acceder</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
-        </div>
-      </Link>
-    </Reveal>
-  );
-}
-
-function LockedCard({ project }: { project: (typeof LOCKED_PROJECTS)[0] }) {
-  return (
-    <Reveal className="w-full max-w-sm">
-      <div className="relative border border-zinc-800/40 bg-zinc-950/40 rounded-2xl p-7 opacity-70 cursor-default select-none">
-        {/* Lock icon */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <Lock className="w-3 h-3 text-zinc-600" />
-            <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">
-              Próximamente
-            </span>
-          </div>
-          <span className="text-[8px] text-zinc-700 uppercase tracking-widest">
-            {project.timeline}
-          </span>
-        </div>
-
-        {/* Project info */}
-        <div className="mb-6">
-          <h3 className="text-xl font-bold text-zinc-600 mb-1 tracking-tight">
-            {project.label}
-          </h3>
-          <p className="text-zinc-700 text-sm">{project.category}</p>
-        </div>
-
-        {/* Meta */}
-        <div className="flex items-center justify-between pt-5 border-t border-zinc-800/40">
-          <p className="text-[10px] text-zinc-700 italic leading-relaxed">
-            {project.hint}
-          </p>
-        </div>
-      </div>
-    </Reveal>
   );
 }
 
@@ -428,7 +224,6 @@ export default function V3Home() {
         <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-white/[0.015] blur-[140px]" />
       </div>
 
-      <LiveActivity />
       <TopBar />
 
 
@@ -522,17 +317,20 @@ export default function V3Home() {
             </p>
           </Reveal>
 
-          {/* Cards grid */}
-          <div className="flex flex-col md:flex-row items-stretch justify-center gap-5">
-            <PioneerCard />
-            {LOCKED_PROJECTS.map((p) => (
-              <LockedCard key={p.id} project={p} />
-            ))}
-          </div>
+          <Reveal className="mx-auto max-w-2xl rounded-2xl border border-zinc-800/60 bg-zinc-950/50 p-8 text-center">
+            <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Fase fundadora</p>
+            <h3 className="mt-3 text-xl font-bold text-white tracking-tight">
+              Los primeros casos se publican con autorización y datos verificados.
+            </h3>
+            <p className="mt-3 text-sm text-zinc-500 leading-relaxed font-light">
+              No mostramos proyectos, cifras ni testimonios sin permiso. El acceso se abre por
+              invitación y con reglas publicadas.
+            </p>
+          </Reveal>
 
           <Reveal delay={0.3} className="text-center mt-12">
             <p className="text-[10px] text-zinc-700 uppercase tracking-widest">
-              Nuevos protocolos se incorporan trimestralmente.
+              Nuevas oportunidades se anuncian cuando están verificadas.
             </p>
           </Reveal>
         </div>
@@ -584,7 +382,7 @@ export default function V3Home() {
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <p className="mt-4 text-[9px] text-zinc-700 uppercase tracking-widest">
-              Los primeros no solo entran antes. Acumulan más.
+              El acceso se abre por fases y con reglas publicadas.
             </p>
           </Reveal>
         </div>

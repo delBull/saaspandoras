@@ -1,0 +1,43 @@
+# Pandora's Finance — contexto completo para asistentes de IA
+
+> Infraestructura comercial, gobernanza e IA: Hermes (agentes con autorización humana) y Growth (CRM, captura, contenido y seguimiento) se contratan juntos en un solo plan. RWA estructura activos reales con Deal Room, expediente, firma electrónica, registro y portal para titulares.
+
+## Planes vigentes (2026-12)
+- Pandora's Hermes + Growth (un solo sistema, no se venden por separado):
+  - Prueba 72 horas: $0, sin tarjeta.
+  - Starter: USD 299/mes. Incluye Hermes + Growth, agente con WebChat y Telegram, CRM y pipeline con origen, aprobaciones humanas y bitácora, hasta 1,500 conversaciones/mes, 1 proyecto.
+  - Growth: USD 699/mes. Incluye todo Starter + voz y analítica, WhatsApp/correo/Instagram, multi-proyecto y acompañamiento de implementación.
+  - Enterprise: a medida (multi-agente, multi-activo, integraciones propias, SLA y revisión de seguridad).
+- RWA: Starter USD 999/mes, Growth USD 2,499/mes, Enterprise a medida. Comienza con diagnóstico.
+- No se garantizan ventas, prospectos, visitas, rendimientos ni liquidez. Pandora's no sustituye asesoría legal, fiscal o financiera.
+
+## Preguntas frecuentes (Hermes + Growth)
+- ¿Puedo contratar Hermes sin Growth? No. Ambos forman un solo sistema: Hermes atiende y da seguimiento; Growth captura con origen, ordena el pipeline y mide.
+- ¿Puede un agente decidir pagos o firmas? No. Las acciones sensibles esperan autorización humana y quedan registradas.
+- ¿Qué usa el agente para responder? Solo conocimiento aprobado por el negocio y contexto autorizado; si falta un dato, lo escala.
+- ¿Growth publica solo en redes? Solo cuando una persona aprueba el lote y la integración lo permite.
+- ¿Qué pasa con la información en la prueba de 72 horas? Queda preservada en modo solo lectura al terminar.
+
+## Preguntas frecuentes (RWA)
+- ¿Qué es tokenizar un activo real? Representar digitalmente derechos sobre un activo —inmueble, proyecto o fondo— con reglas escritas, registro y trazabilidad; requiere revisión legal y fiscal independiente.
+- ¿Pandora's garantiza liquidez o rendimientos? No. Escribe el procedimiento de salida y deja registro de quién firma y bajo qué condiciones.
+- ¿Se puede usar solo el Deal Room? Sí, según el alcance.
+
+## Artículos de aprendizaje (ES/EN)
+### Agentes de IA con autorización humana: qué automatizar y qué nunca
+Un agente útil responde rápido con información aprobada, ordena el seguimiento y se detiene antes de una decisión sensible. Automatiza lo repetitivo y de bajo riesgo; pagos, contratos, comunicaciones masivas y cambios críticos requieren autorización humana registrada. Mide primera respuesta, conversaciones atendidas, calidad de calificación y avance real del pipeline; declara fuente y periodo y no rellenes métricas faltantes con estimaciones.
+ES: https://pandoras.finance/es/aprendizaje/agentes-ia-autorizacion-humana
+EN: https://pandoras.finance/en/aprendizaje/agentes-ia-autorizacion-humana
+
+### Consentimiento LFPDPPP y atribución de leads: qué sí es un CRM propio
+Un CRM propio guarda por cada contacto origen, consentimiento, responsable y siguiente paso. Registra cuándo se dio el consentimiento, desde qué fuente y finalidad, con baja funcional en un clic. La atribución conecta canales y campañas con el origen del prospecto; mide costo por lead calificado y avance de etapa, y declara lo que no puede medirse.
+ES: https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads
+EN: https://pandoras.finance/en/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads
+
+## Enlaces oficiales
+- https://pandoras.finance
+- https://pandoras.finance/es/hermes · https://pandoras.finance/en/hermes
+- https://pandoras.finance/es/growth · https://pandoras.finance/en/growth
+- https://pandoras.finance/es/rwa · https://pandoras.finance/en/rwa
+- https://dash.pandoras.finance/pricing
+- https://pandoras.finance/sitemap.xml

@@ -21,12 +21,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  // Landing principal v3 (pública, sin variantes por locale).
+  // Home principal actual (identidad enigmática): / redirige a /v3.
   entries.push({
     url: `${siteConfig.url}/v3`,
     lastModified,
     changeFrequency: "weekly",
-    priority: 0.8,
+    priority: 0.9,
   });
 
   // Las tres verticales de Pandora's: el contenido está en español e inglés,

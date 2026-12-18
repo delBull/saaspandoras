@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { siteConfig } from "~/config/site";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -13,6 +14,9 @@ export const metadata: Metadata = {
   description:
     "La plataforma donde los mejores proyectos de inversión abren acceso a sus primeros inversores — antes de llegar al mercado público.",
   keywords: ["inversión", "acceso temprano", "activos reales", "pandoras finance", "protocolos de inversión"],
+  alternates: {
+    canonical: `${siteConfig.url}/v3`,
+  },
   openGraph: {
     title: "Pandoras Finance — Investment Access Platform",
     description: "Accede antes. Invierte en lo real. Gana con el tiempo.",

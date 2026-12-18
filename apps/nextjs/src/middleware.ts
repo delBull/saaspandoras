@@ -43,6 +43,7 @@ const publicRoute = [
   "/(\\w{2}/)?whitepaper(.*)",
   "/(\\w{2}/)?nexus(.*)",
   "/(\\w{2}/)?revenue-closer(.*)",
+  "/(\\w{2}/)?blog(.*)",
   "/(\\w{2}/)?aprendizaje(.*)",
   "/(\\w{2}/)?hermes(.*)",
   "/(\\w{2}/)?growth(.*)",

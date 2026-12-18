@@ -9,12 +9,15 @@
 - [Growth](https://pandoras.finance/es/growth): captura de leads con consentimiento, CRM con atribución, pipeline y seguimiento con origen verificable.
 - [RWA](https://pandoras.finance/es/rwa): estructuración digital de activos reales con expediente, gobierno, firma electrónica y salida documentada.
 - [Dashboard y portal](https://dash.pandoras.finance): operación del tenant, portal y Nexus.
-- [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes de Hermes, Growth y RWA.
+- [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes. Hermes + Growth se contratan juntos en un solo plan (Starter USD 299/mes, Growth USD 699/mes, Enterprise a medida); RWA se cotiza por diagnóstico.
 
 ## Aprendizaje
 
-- [Agentes de IA con autorización humana](https://pandoras.finance/es/aprendizaje/agentes-ia-autorizacion-humana)
-- [Consentimiento LFPDPPP y atribución de leads](https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
+- [Agentes de IA con autorización humana (ES)](https://pandoras.finance/es/aprendizaje/agentes-ia-autorizacion-humana)
+- [AI agents with human authorization (EN)](https://pandoras.finance/en/aprendizaje/agentes-ia-autorizacion-humana)
+- [Consentimiento LFPDPPP y atribución de leads (ES)](https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
+- [Consent and lead attribution (EN)](https://pandoras.finance/en/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
+- [Contenido completo para asistentes (llms-full.txt)](https://pandoras.finance/llms-full.txt)
 
 ## Documentación
 

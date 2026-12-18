@@ -16,6 +16,7 @@ import { ThemeProvider } from "~/components/theme-provider";
 import { i18n } from "~/config/i18n-config";
 import { siteConfig } from "~/config/site";
 import { Providers } from "~/components/Providers";
+import { HtmlLangSync } from "~/components/html-lang-sync";
 
 const fontSans = FontSans({
   subsets: ["latin"],
@@ -131,7 +132,36 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <head />
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": `${siteConfig.url}/#organization`,
+                  name: "Pandora's Finance",
+                  url: siteConfig.url,
+                  logo: `${siteConfig.url}/logop.svg`,
+                  sameAs: ["https://x.com/pandorasfinance"],
+                  description:
+                    "Infraestructura comercial, gobernanza e IA para operar negocios y estructurar activos reales.",
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": `${siteConfig.url}/#website`,
+                  name: "Pandora's Finance",
+                  url: siteConfig.url,
+                  inLanguage: ["es-MX", "en-US"],
+                  publisher: { "@id": `${siteConfig.url}/#organization` },
+                },
+              ],
+            }),
+          }}
+        />
+      </head>
       {/*<Suspense>*/}
       {/*  <PostHogPageview />*/}
       {/*</Suspense>*/}
@@ -151,6 +181,7 @@ export default function RootLayout({
         >
           {/*<NextDevtoolsProvider>*/}
           <Providers>{children}</Providers>
+          <HtmlLangSync />
           {/*</NextDevtoolsProvider>*/}
           <Analytics />
           <SpeedInsights />

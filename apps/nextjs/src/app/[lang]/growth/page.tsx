@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 
 import { VerticalLanding } from "~/components/marketing/verticals/VerticalLanding";
 import { siteConfig } from "~/config/site";
-import { VERTICALS } from "~/lib/verticals/content";
+import { getVerticalContent, normalizeVerticalLocale } from "~/lib/verticals/content";
 
-const content = VERTICALS.growth;
 const path = "/growth";
 
 export function generateMetadata({
@@ -13,32 +12,46 @@ export function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   return params.then(({ lang }) => {
-    const locale = lang === "en" ? "en" : "es";
+    const locale = normalizeVerticalLocale(lang);
     const url = `${siteConfig.url}/${locale}${path}`;
-    const title = "Growth · CRM, captación, contenido y correo en una sola operación";
-    const description =
-      "Growth reúne captura con origen, CRM y pipeline, calendario editorial con aprobación, correo con consentimiento y reportes con fuente visible. Prueba de 72 horas sin tarjeta.";
+    const isEn = locale === "en";
+    const title = isEn
+      ? "Growth · CRM, capture, content and email in one operation"
+      : "Growth · CRM, captación, contenido y correo en una sola operación";
+    const description = isEn
+      ? "Growth brings source-tracked capture, CRM and pipeline, an editorial calendar with approvals, consent-based email and reports with visible source together. 72-hour trial, no card required."
+      : "Growth reúne captura con origen, CRM y pipeline, calendario editorial con aprobación, correo con consentimiento y reportes con fuente visible. Prueba de 72 horas sin tarjeta.";
     return {
       title,
       description,
-      keywords: [
-        "CRM con atribución",
-        "pipeline de ventas",
-        "gestión de leads",
-        "calendario editorial",
-        "email marketing con consentimiento",
-        "Growth OS Pandora's",
-      ],
+      keywords: isEn
+        ? [
+            "CRM with attribution",
+            "sales pipeline",
+            "lead management",
+            "editorial calendar",
+            "consent-based email marketing",
+            "Growth OS Pandora's",
+          ]
+        : [
+            "CRM con atribución",
+            "pipeline de ventas",
+            "gestión de leads",
+            "calendario editorial",
+            "email marketing con consentimiento",
+            "Growth OS Pandora's",
+          ],
       alternates: {
         canonical: url,
         languages: {
           "es-MX": `${siteConfig.url}/es${path}`,
           "en-US": `${siteConfig.url}/en${path}`,
+          "x-default": `${siteConfig.url}/es${path}`,
         },
       },
       openGraph: {
         type: "website",
-        locale: "es_MX",
+        locale: isEn ? "en_US" : "es_MX",
         url,
         siteName: siteConfig.name,
         title,
@@ -59,6 +72,9 @@ export default async function GrowthLandingPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  const locale = normalizeVerticalLocale(lang);
+  const content = getVerticalContent("growth", locale);
+  const url = `${siteConfig.url}/${locale}${path}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -67,6 +83,8 @@ export default async function GrowthLandingPage({
         name: "Pandora's Growth",
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
+        inLanguage: locale === "en" ? "en-US" : "es-MX",
+        url,
         description: content.subtitle,
         offers: content.plans.map((plan) => ({
           "@type": "Offer",
@@ -93,7 +111,7 @@ export default async function GrowthLandingPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <VerticalLanding content={content} lang={lang} />
+      <VerticalLanding content={content} lang={locale} />
     </>
   );
 }

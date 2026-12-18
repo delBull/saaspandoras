@@ -1,0 +1,63 @@
+{
+  "updatedAt": "2026-12-18T12:30:00-06:00",
+  "tasks": [
+    {
+      "id": "meta-pixel-capi",
+      "title": "Meta Pixel + Conversions API (Pandora's)",
+      "status": "bloqueado",
+      "owner": "Marco + agente",
+      "summary": "Implementar Pixel base, eventos CAPI server-side, deduplicación por event_id, consentimiento y prueba en Test Events. Requiere decisiones/credenciales de Meta.",
+      "needs": [
+        "META_PIXEL_ID (Events Manager → Data Sources → Settings)",
+        "META_CAPI_ACCESS_TOKEN (Conversions API → Generate access token)",
+        "META_TEST_EVENT_CODE (Test Events)",
+        "Decisión: abrir Facebook Page + Business portfolio de S'Narai o sólo conectar la página existente de Pandora's",
+        "Decisión: Business Asset/Dataset de Pandora's creado y página FB conectada"
+      ],
+      "steps": [
+        "Conectar página de Facebook de Pandora's al Business portfolio y crear/seleccionar Dataset (Pixel ID).",
+        "Generar token CAPI y copiar Test Event Code.",
+        "Pasar credenciales en variables seguras (no en el repo).",
+        "Implementar Pixel base + CAPI con consentimiento y event_id deduplicado.",
+        "Probar en Test Events y validar deduplicación navegador/servidor."
+      ],
+      "updatedAt": "2026-12-18T12:30:00-06:00"
+    },
+    {
+      "id": "gsc-oauth",
+      "title": "Google Search Console — OAuth y validación de indexación",
+      "status": "en_progreso",
+      "owner": "Marco + agente",
+      "summary": "El JSON de OAuth Desktop client ya está en /Users/Marco/Downloads/client_secret_994932815633-5ueggpl7l6rh5rphblr1plg1durh0pul.apps.googleusercontent.com.json. Autorizar en navegador y validar sites/sitemaps/inspección de URLs AEO.",
+      "needs": [
+        "Completar autorización OAuth en el navegador (cuenta dueña de las propiedades verificadas)",
+        "Token guardado en ~/Library/Application Support/PandoraGSC/token.json (permisos 600)"
+      ],
+      "steps": [
+        "Correr bun scripts/local/gsc-oauth.mjs --client <json> y autorizar en el navegador.",
+        "Verificar sites con --sites; consultar sitemaps con --sitemaps https://pandoras.finance/",
+        "Revisar cobertura/inspección de las 4 URLs AEO y sitemap."
+      ],
+      "updatedAt": "2026-12-18T12:30:00-06:00"
+    },
+    {
+      "id": "watchlist-captura",
+      "title": "Watchlist de 12 cuentas — captura manual de métricas",
+      "status": "bloqueado",
+      "owner": "Marco",
+      "summary": "Llenar las 6 columnas por cuenta en una sola fecha con evidencia. El token de IG actual no permite business_discovery para terceros; no se inventan cifras.",
+      "needs": [
+        "Por cada cuenta: seguidores, vistas promedio de las últimas 5 piezas, formato principal, hook literal (primeras 5–8 palabras), CTA dominante y fecha/fuente.",
+        "Formato de entrega: editar docs/smav-360/cuentas-watchlist.csv, pegar tabla/CSV en chat o export de herramienta.",
+        "Captura en app móvil + anotar fecha; usar N/D cuando no sea visible."
+      ],
+      "steps": [
+        "Abrir perfil en la app de Instagram y anotar seguidores.",
+        "Revisar las 5 publicaciones más recientes (reels si aplica): vistas, formato, hook y CTA.",
+        "Anotar fuente_verificacion con fecha (ej. captura app 2026-12-20).",
+        "Pasarlo al agente para llenar el CSV y cruzar contra contenido propio."
+      ],
+      "updatedAt": "2026-12-18T12:30:00-06:00"
+    }
+  ]
+}

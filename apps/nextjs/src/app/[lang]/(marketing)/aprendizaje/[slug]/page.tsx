@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       languages: {
         "es-MX": `${siteConfig.url}/es/aprendizaje/${slug}`,
         "en-US": `${siteConfig.url}/en/aprendizaje/${slug}`,
+        "x-default": `${siteConfig.url}/es/aprendizaje/${slug}`,
       },
     },
     openGraph: {
@@ -65,8 +66,14 @@ export default async function AeoArticlePage({ params }: PageProps) {
         dateModified: article.updatedAt,
         inLanguage: locale === "en" ? "en-US" : "es-MX",
         mainEntityOfPage: url,
-        author: { "@type": "Organization", name: "Pandora's Finance" },
-        publisher: { "@type": "Organization", name: "Pandora's Finance" },
+        image: `${siteConfig.url}/og-image.jpg`,
+        author: { "@type": "Organization", name: "Pandora's Finance", url: siteConfig.url },
+        publisher: {
+          "@type": "Organization",
+          name: "Pandora's Finance",
+          url: siteConfig.url,
+          logo: { "@type": "ImageObject", url: `${siteConfig.url}/logop.svg` },
+        },
       },
       {
         "@type": "FAQPage",

@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 
 import { VerticalLanding } from "~/components/marketing/verticals/VerticalLanding";
 import { siteConfig } from "~/config/site";
-import { VERTICALS } from "~/lib/verticals/content";
+import { getVerticalContent, normalizeVerticalLocale } from "~/lib/verticals/content";
 
-const content = VERTICALS.rwa;
 const path = "/rwa";
 
 export function generateMetadata({
@@ -13,32 +12,46 @@ export function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   return params.then(({ lang }) => {
-    const locale = lang === "en" ? "en" : "es";
+    const locale = normalizeVerticalLocale(lang);
     const url = `${siteConfig.url}/${locale}${path}`;
-    const title = "RWA · Estructura digital para activos reales";
-    const description =
-      "Estructuramos inmuebles, proyectos y fondos con Deal Room privado, expediente documental, firma electrónica EIP-712, registro en EVM y portal para titulares. Solicita un diagnóstico.";
+    const isEn = locale === "en";
+    const title = isEn
+      ? "RWA · Digital structure for real assets"
+      : "RWA · Estructura digital para activos reales";
+    const description = isEn
+      ? "We structure real estate, projects and funds with a private Deal Room, document file, electronic signature with verifiable evidence, registry and holder portal. Request an assessment."
+      : "Estructuramos inmuebles, proyectos y fondos con Deal Room privado, expediente documental, firma electrónica con evidencia verificable, registro y portal para titulares. Solicita un diagnóstico.";
     return {
       title,
       description,
-      keywords: [
-        "tokenización de activos reales",
-        "RWA inmobiliario",
-        "Deal Room",
-        "firma electrónica EIP-712",
-        "estructuración de activos",
-        "Pandora's RWA",
-      ],
+      keywords: isEn
+        ? [
+            "real asset tokenization",
+            "real estate RWA",
+            "Deal Room",
+            "electronic signature",
+            "asset structuring",
+            "Pandora's RWA",
+          ]
+        : [
+            "tokenización de activos reales",
+            "RWA inmobiliario",
+            "Deal Room",
+            "estructuración de activos",
+            "firma electrónica",
+            "Pandora's RWA",
+          ],
       alternates: {
         canonical: url,
         languages: {
           "es-MX": `${siteConfig.url}/es${path}`,
           "en-US": `${siteConfig.url}/en${path}`,
+          "x-default": `${siteConfig.url}/es${path}`,
         },
       },
       openGraph: {
         type: "website",
-        locale: "es_MX",
+        locale: isEn ? "en_US" : "es_MX",
         url,
         siteName: siteConfig.name,
         title,
@@ -59,13 +72,21 @@ export default async function RwaLandingPage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  const locale = normalizeVerticalLocale(lang);
+  const content = getVerticalContent("rwa", locale);
+  const url = `${siteConfig.url}/${locale}${path}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Service",
         name: "Pandora's RWA",
-        serviceType: "Infraestructura para estructuración digital de activos reales",
+        serviceType:
+          locale === "en"
+            ? "Infrastructure for digital structuring of real assets"
+            : "Infraestructura para estructuración digital de activos reales",
+        inLanguage: locale === "en" ? "en-US" : "es-MX",
+        url,
         description: content.subtitle,
         areaServed: "MX",
         provider: {
@@ -98,7 +119,7 @@ export default async function RwaLandingPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <VerticalLanding content={content} lang={lang} />
+      <VerticalLanding content={content} lang={locale} />
     </>
   );
 }
