@@ -99,19 +99,23 @@ export async function POST(request: Request) {
 
   let persisted = false;
   let persistError: string | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(`${dashboardBaseUrl(request)}/api/v1/public/landing-events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: controller.signal,
     });
     persisted = res.ok;
     if (!res.ok) persistError = `http_${res.status}`;
   } catch (error) {
     persisted = false;
-    persistError = error instanceof Error ? error.name : "fetch_error";
+    persistError = error instanceof Error ? `${error.name}:${error.message}`.slice(0, 160) : "fetch_error";
+  } finally {
+    clearTimeout(timer);
   }
 
   // Log estructurado de respaldo (sin PII) para Vercel logs.
