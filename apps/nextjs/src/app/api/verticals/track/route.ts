@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import postgres from "postgres";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -8,9 +9,9 @@ export const dynamic = "force-dynamic";
  * POST /api/verticals/track
  *
  * Registro server-side de vistas de landing y envíos de formulario. Valida,
- * limita por IP y reenvía al dashboard (`/api/v1/public/landing-events`) para
- * persistir en `landing_events` (sin PII). Si el dashboard no responde, deja
- * log estructurado y responde 204 igual: no bloquea la conversión.
+ * limita por IP y persiste en `landing_events` (misma DB que el dashboard,
+ * aditiva, sin PII). Si la DB no responde, deja log estructurado y responde
+ * 204 igual: no bloquea la conversión.
  */
 const utmSchema = z.record(z.string(), z.string().max(200)).optional();
 
@@ -25,7 +26,49 @@ const schema = z.object({
   utm: utmSchema,
 });
 
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"] as const;
+let client: ReturnType<typeof postgres> | null = null;
+let tableReady: Promise<void> | null = null;
+
+function sql() {
+  if (!client) {
+    const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
+    if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
+    client = postgres(url, { ssl: "require", max: 1, idle_timeout: 15, onnotice: () => undefined });
+  }
+  return client;
+}
+
+async function ensureTable(): Promise<void> {
+  if (!tableReady) {
+    tableReady = sql()`
+      create table if not exists landing_events (
+        id bigserial primary key,
+        event text not null check (event in ('landing_view','lead_submit')),
+        vertical text not null check (vertical in ('hermes','growth','rwa')),
+        lang text,
+        path text,
+        referrer_host text,
+        has_company boolean,
+        has_phone boolean,
+        utm_source text,
+        utm_medium text,
+        utm_campaign text,
+        utm_content text,
+        utm_term text,
+        gclid text,
+        created_at timestamptz not null default now()
+      )
+    `
+      .then(() => sql()`create index if not exists landing_events_created_idx on landing_events (created_at desc)`)
+      .then(() => sql()`create index if not exists landing_events_vertical_idx on landing_events (vertical, event, created_at desc)`)
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        tableReady = null;
+        throw error;
+      });
+  }
+  return tableReady;
+}
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 function rateLimited(ip: string): boolean {
@@ -39,12 +82,8 @@ function rateLimited(ip: string): boolean {
   return entry.count > 60;
 }
 
-function dashboardBaseUrl(request: Request): string {
-  const configured = process.env.NEXT_PUBLIC_DASHBOARD_URL ?? process.env.DASHBOARD_API_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  const host = request.headers.get("host") ?? "";
-  const isStaging = host.includes("staging") || host.includes("vercel.app");
-  return isStaging ? "https://staging.dash.pandoras.finance" : "https://dash.pandoras.finance";
+function cleanUtm(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : null;
 }
 
 export async function POST(request: Request) {
@@ -78,51 +117,50 @@ export async function POST(request: Request) {
     }
   })();
 
-  const utm: Record<string, string> = {};
-  if (data.utm) {
-    for (const key of UTM_KEYS) {
-      const value = data.utm[key];
-      if (typeof value === "string" && value.trim()) utm[key] = value.trim().slice(0, 120);
-    }
-  }
-
-  const payload = {
-    event: data.event,
-    vertical: data.vertical,
-    lang: data.lang ?? "es",
-    path: data.path ?? null,
-    referrer_host: referrerHost,
-    has_company: data.has_company ?? null,
-    has_phone: data.has_phone ?? null,
-    ...utm,
-  };
+  const utmSource = cleanUtm(data.utm?.utm_source);
+  const utmMedium = cleanUtm(data.utm?.utm_medium);
+  const utmCampaign = cleanUtm(data.utm?.utm_campaign);
+  const utmContent = cleanUtm(data.utm?.utm_content);
+  const utmTerm = cleanUtm(data.utm?.utm_term);
+  const gclid = cleanUtm(data.utm?.gclid);
+  const lang = data.lang ?? "es";
+  const path = data.path ?? null;
+  const hasCompany = data.has_company ?? null;
+  const hasPhone = data.has_phone ?? null;
 
   let persisted = false;
   let persistError: string | null = null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(`${dashboardBaseUrl(request)}/api/v1/public/landing-events`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    persisted = res.ok;
-    if (!res.ok) persistError = `http_${res.status}`;
+    await ensureTable();
+    await sql()`
+      insert into landing_events
+        (event, vertical, lang, path, referrer_host, has_company, has_phone,
+         utm_source, utm_medium, utm_campaign, utm_content, utm_term, gclid)
+      values (
+        ${data.event}, ${data.vertical}, ${lang}, ${path},
+        ${referrerHost}, ${hasCompany}, ${hasPhone},
+        ${utmSource}, ${utmMedium}, ${utmCampaign},
+        ${utmContent}, ${utmTerm}, ${gclid}
+      )
+    `;
+    persisted = true;
   } catch (error) {
     persisted = false;
-    persistError = error instanceof Error ? `${error.name}:${error.message}`.slice(0, 160) : "fetch_error";
-  } finally {
-    clearTimeout(timer);
+    persistError = error instanceof Error ? `${error.name}:${error.message}`.slice(0, 160) : "storage_error";
   }
 
-  // Log estructurado de respaldo (sin PII) para Vercel logs.
+  // Log de respaldo (sin PII) para Vercel logs.
   console.log(
     JSON.stringify({
       tag: "verticals.track",
-      ...payload,
+      event: data.event,
+      vertical: data.vertical,
+      lang,
+      path,
+      referrerHost,
+      utm_source: utmSource,
+      utm_medium: utmMedium,
+      utm_campaign: utmCampaign,
       persisted,
       persistError,
       at: new Date().toISOString(),
