@@ -81,6 +81,54 @@ export function encodeWav16kMono(samples: Float32Array): Buffer {
   return buf;
 }
 
+function extensionForMime(mimeType: string): string {
+  const mt = (mimeType || '').toLowerCase();
+  if (mt.includes('mpeg') || mt.includes('mp3')) return 'mp3';
+  if (mt.includes('mp4') || mt.includes('m4a') || mt.includes('aac')) return 'm4a';
+  if (mt.includes('wav')) return 'wav';
+  if (mt.includes('opus')) return 'opus';
+  if (mt.includes('webm')) return 'webm';
+  if (mt.includes('flac')) return 'flac';
+  return 'ogg';
+}
+
+/**
+ * Whisper vía Groq (mismo camino que Forge usa para notas de voz).
+ * Acepta OGG/Opus de WhatsApp directamente, sin transcodificar.
+ */
+export async function transcribeWithGroqWhisper(
+  buffer: Buffer,
+  mimeType = 'audio/ogg',
+): Promise<TranscriptionResult> {
+  const key = (process.env.GROQ_API_KEY || '').trim();
+  if (!key) return { ok: false, error: 'GROQ_NOT_CONFIGURED' };
+  const timeoutMs = Number(process.env.TRANSCRIBE_TIMEOUT_MS || 45000);
+  try {
+    const form = new FormData();
+    form.append('file', new Blob([buffer], { type: mimeType || 'audio/ogg' }), `voice.${extensionForMime(mimeType)}`);
+    form.append('model', (process.env.GROQ_WHISPER_MODEL || 'whisper-large-v3').trim());
+    form.append('language', (process.env.GROQ_WHISPER_LANGUAGE || 'es').trim());
+    const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 120);
+      return { ok: false, error: `GROQ_${res.status}:${detail}`.slice(0, 160) };
+    }
+    const json = (await res.json().catch(() => ({}))) as { text?: string };
+    const text = cleanTranscript(json?.text);
+    if (!text) return { ok: false, error: 'EMPTY_TRANSCRIPTION' };
+    return { ok: true, text };
+  } catch (error) {
+    const name = (error as { name?: string })?.name;
+    return { ok: false, error: name === 'TimeoutError' || name === 'AbortError' ? 'TRANSCRIPTION_TIMEOUT' : 'PROVIDER_UNREACHABLE' };
+  }
+}
+
 export async function transcribeWavWithOllama(wav: Buffer): Promise<TranscriptionResult> {
   const baseUrl = (
     process.env.TRANSCRIBE_BASE_URL ||
@@ -148,7 +196,7 @@ function isAllowedMetaMediaUrl(rawUrl: string): boolean {
   }
 }
 
-export async function downloadWhatsAppAudio(mediaId: string, accessToken: string): Promise<{ ok: boolean; buffer?: Buffer; error?: string }> {
+export async function downloadWhatsAppAudio(mediaId: string, accessToken: string): Promise<{ ok: boolean; buffer?: Buffer; mimeType?: string; error?: string }> {
   if (!mediaId || !accessToken) return { ok: false, error: 'MISSING_CREDENTIALS' };
   try {
     const metaRes = await fetch(`${META_GRAPH}/${encodeURIComponent(mediaId)}`, {
@@ -157,7 +205,7 @@ export async function downloadWhatsAppAudio(mediaId: string, accessToken: string
       signal: AbortSignal.timeout(15000),
     });
     if (!metaRes.ok) return { ok: false, error: `META_LOOKUP_${metaRes.status}` };
-    const meta = (await metaRes.json()) as { url?: string; file_size?: number };
+    const meta = (await metaRes.json()) as { url?: string; file_size?: number; mime_type?: string };
     if (!meta.url || !isAllowedMetaMediaUrl(meta.url)) return { ok: false, error: 'INVALID_MEDIA_URL' };
     if (typeof meta.file_size === 'number' && meta.file_size > MAX_AUDIO_BYTES) {
       return { ok: false, error: 'AUDIO_TOO_LARGE' };
@@ -171,7 +219,8 @@ export async function downloadWhatsAppAudio(mediaId: string, accessToken: string
     const buffer = Buffer.from(await binRes.arrayBuffer());
     if (buffer.length === 0) return { ok: false, error: 'EMPTY_AUDIO' };
     if (buffer.length > MAX_AUDIO_BYTES) return { ok: false, error: 'AUDIO_TOO_LARGE' };
-    return { ok: true, buffer };
+    const contentType = (binRes.headers.get('content-type') || meta.mime_type || 'audio/ogg').split(';')[0]!.trim();
+    return { ok: true, buffer, mimeType: contentType.startsWith('audio/') ? contentType : 'audio/ogg' };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.name : 'DOWNLOAD_ERROR' };
   }
@@ -205,10 +254,15 @@ export async function decodeAudioToWav16k(input: Buffer): Promise<{ ok: boolean;
   }
 }
 
-/** Descarga + decodifica + transcribe una nota de voz de WhatsApp. */
+/** Descarga y transcribe una nota de voz de WhatsApp.
+ * Si hay GROQ_API_KEY usa Whisper en Groq (OGG directo, igual que Forge);
+ * si no, intenta el camino Ollama (WAV 16 kHz en images[]). */
 export async function transcribeWhatsAppAudio(mediaId: string, accessToken: string): Promise<TranscriptionResult> {
   const download = await downloadWhatsAppAudio(mediaId, accessToken);
   if (!download.ok || !download.buffer) return { ok: false, error: download.error ?? 'DOWNLOAD_FAILED' };
+  if ((process.env.GROQ_API_KEY || '').trim()) {
+    return transcribeWithGroqWhisper(download.buffer, download.mimeType ?? 'audio/ogg');
+  }
   const wav = await decodeAudioToWav16k(download.buffer);
   if (!wav.ok || !wav.wav) return { ok: false, error: wav.error ?? 'DECODE_FAILED' };
   return transcribeWavWithOllama(wav.wav);

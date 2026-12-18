@@ -4,6 +4,7 @@ import {
   downmixAndResample16k,
   encodeWav16kMono,
   transcribeWavWithOllama,
+  transcribeWithGroqWhisper,
 } from '../audio-transcription';
 
 afterEach(() => {
@@ -63,5 +64,41 @@ describe('WhatsApp audio · transcripción con Ollama', () => {
     const empty = await transcribeWavWithOllama(Buffer.from('RIFFWAVE'));
     expect(empty.ok).toBe(false);
     expect(empty.error).toBe('EMPTY_TRANSCRIPTION');
+  });
+});
+
+describe('WhatsApp audio · Groq Whisper (mismo camino que Forge)', () => {
+  it('AT-06: manda OGG directo a Groq whisper-large-v3 en español', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'test-groq');
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ text: ' Hola Marco, prueba de audio. ' }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await transcribeWithGroqWhisper(Buffer.from('OggS'), 'audio/ogg');
+    expect(res).toEqual({ ok: true, text: 'Hola Marco, prueba de audio.' });
+    const [url, init] = fetchMock.mock.calls[0] as any;
+    expect(url).toBe('https://api.groq.com/openai/v1/audio/transcriptions');
+    expect(init.headers.Authorization).toBe('Bearer test-groq');
+    expect((init.body as FormData).get('model')).toBe('whisper-large-v3');
+    expect((init.body as FormData).get('language')).toBe('es');
+    const file = (init.body as FormData).get('file') as File;
+    expect(file.name).toBe('voice.ogg');
+  });
+
+  it('AT-07: sin GROQ_API_KEY no llama a Groq y devuelve error explícito', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await transcribeWithGroqWhisper(Buffer.from('OggS'), 'audio/ogg');
+    expect(res).toEqual({ ok: false, error: 'GROQ_NOT_CONFIGURED' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('AT-08: error de Groq se reporta, no se finge transcripción', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'test-groq');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('rate limited', { status: 429 })));
+    const res = await transcribeWithGroqWhisper(Buffer.from('OggS'), 'audio/ogg');
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/^GROQ_429/);
   });
 });

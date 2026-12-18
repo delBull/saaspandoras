@@ -211,7 +211,7 @@ export async function afterSignature(params: {
       counterparty: room.counterparty,
       publicId: room.publicId,
       enteredIntoForce: room.status === "SIGNED",
-      contactEmail: process.env.DEAL_OPS_EMAIL || undefined,
+      contactEmail: process.env.DEAL_OPS_EMAIL || "marco@pandoras.finance",
       attachments:
         attachment || projectDocs.attachments.length > 0
           ? [attachment, ...projectDocs.attachments].filter(Boolean) as Array<{
