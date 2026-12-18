@@ -98,17 +98,20 @@ export async function POST(request: Request) {
   };
 
   let persisted = false;
+  let persistError: string | null = null;
   try {
     const res = await fetch(`${dashboardBaseUrl(request)}/api/v1/public/landing-events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       cache: "no-store",
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(8000),
     });
     persisted = res.ok;
-  } catch {
+    if (!res.ok) persistError = `http_${res.status}`;
+  } catch (error) {
     persisted = false;
+    persistError = error instanceof Error ? error.name : "fetch_error";
   }
 
   // Log estructurado de respaldo (sin PII) para Vercel logs.
@@ -117,6 +120,7 @@ export async function POST(request: Request) {
       tag: "verticals.track",
       ...payload,
       persisted,
+      persistError,
       at: new Date().toISOString(),
     }),
   );
