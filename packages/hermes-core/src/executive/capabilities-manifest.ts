@@ -22,7 +22,7 @@ export class ExecutiveCapabilitiesManifest {
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
       `🧠 ${bold("TIER 0: EXECUTIVE INTELLIGENCE & MEMORIA SOBERANA")}`,
       `• ${bold("Daily Briefing:")} Pregúntame ${mono("¿Qué hay hoy?")}, ${mono("pulso de pandoras")} o ${mono("/briefing")} para un resumen de leads, reuniones agendadas, consumo de cómputo y salud de la plataforma.`,
-      `• ${bold("Memoria de Directivas:")} Dicta ${mono("Anota esta directiva: [tu instrucción]")}. Se grabará en mi memoria permanente y regirá mis decisiones por encima de cualquier otro prompt.`,
+      `• ${bold("Memoria de Directivas:")} En el WhatsApp del número maestro, dicta ${mono("Hermes, anota: [tu instrucción]")} o ${mono("Directiva: [tu instrucción]")}. El sistema la persiste en founder_notes y queda disponible para turnos posteriores; no se confirma nada que el sistema no haya guardado.`,
       `• ${bold("Registro Rápido de Contactos:")} Pásame un número, Telegram o email (ej. ${mono("Registra a Carlos 5512345678 como Inversionista")}) y le daré bienvenida VIP personalizada en cuanto escriba.`,
       ``,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━`,

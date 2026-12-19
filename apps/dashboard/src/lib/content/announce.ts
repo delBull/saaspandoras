@@ -10,8 +10,15 @@ export async function announceDiscord(payload: {
   title: string;
   url?: string | null;
   note?: string;
+  org?: string | null;
 }) {
-  const webhook = process.env.DISCORD_WEBHOOK_NARAI_BUCERIAS;
+  const org = String(payload.org || '').toLowerCase();
+  const webhook =
+    (org === 'pandoras'
+      ? process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_ALERTS
+      : org === 'snarai'
+        ? process.env.DISCORD_WEBHOOK_NARAI_BUCERIAS
+        : process.env.DISCORD_WEBHOOK_ALERTS) || '';
   if (!webhook) return;
 
   const emoji = payload.platform === 'instagram' ? '📸' : '𝕏';

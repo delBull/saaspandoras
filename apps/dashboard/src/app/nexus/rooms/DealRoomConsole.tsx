@@ -32,6 +32,8 @@ import {
   Share2,
   UserPlus,
   UserCheck,
+  Building2,
+  Wallet,
 } from "lucide-react";
 import { CognitiveProfileWidget } from "@/components/hermes/CognitiveProfileWidget";
 import { getNexusClientHeaders } from "@/lib/nexus/client-auth-headers";
@@ -396,6 +398,54 @@ export default function DealRoomConsole() {
     return data.room as Room;
   };
 
+  const provisionAcceptedClientFromRoom = async () => {
+    if (!selected) return;
+    try {
+      const res = await fetch("/api/v1/internal/nexus/clients/provision", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...getNexusClientHeaders() },
+        body: JSON.stringify({ dealPublicId: selected.publicId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        flashMsg(`✗ ${data.error ?? "No se pudo aprovisionar el cliente"}`);
+        return;
+      }
+      flashMsg(
+        data.alreadyProvisioned
+          ? `✓ Acceso reenviado · /portal/${data.slug}`
+          : `✓ Cliente aprovisionado · /portal/${data.slug}${data.hermesProvisioned ? " · Hermes listo" : " · Hermes pendiente"}`
+      );
+      if (data.portalUrl) {
+        window.open(`${window.location.origin}${data.portalUrl}`, "_blank");
+      }
+    } catch {
+      flashMsg("✗ Error de red al aprovisionar el cliente");
+    }
+  };
+
+  const createSetupPaymentLinkFromRoom = async () => {
+    if (!selected) return;
+    try {
+      const res = await fetch("/api/v1/internal/nexus/clients/payment-link", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...getNexusClientHeaders() },
+        body: JSON.stringify({ dealPublicId: selected.publicId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        flashMsg(`✗ ${data.error ?? "No se pudo crear el enlace de pago"}`);
+        return;
+      }
+      flashMsg(data.alreadyExisted ? `✓ Enlace de pago existente · ${data.url}` : `✓ Enlace de pago creado · ${data.url}`);
+      if (data.url) window.open(`${window.location.origin}${data.url}`, "_blank");
+    } catch {
+      flashMsg("✗ Error de red al crear el enlace de pago");
+    }
+  };
+
   const startEdit = (sec: Section) => {
     setEditingId(sec.id);
     setDraftContent(sec.content);
@@ -417,8 +467,39 @@ export default function DealRoomConsole() {
     const step = nextStep(selected);
     if (!step) return;
     try {
-      await patch(selected.id, { status: step.status });
+      const sendingProposal = selected.status === "DRAFT" && step.status === "PROPOSAL_SENT";
+      const updated = await patch(selected.id, { status: step.status });
       if (step.status === "ACCEPTED") setSectionId("09");
+
+      if (sendingProposal) {
+        const pending = (updated.signers ?? selected.signers ?? []).filter(
+          (s) => s.status !== "SIGNED" && s.email,
+        );
+        if (pending.length > 0) {
+          const shareRes = await fetch(apiUrl(`/api/nexus/deals/${selected.id}/share`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ emails: pending.map((s) => s.email) }),
+          });
+          const shareData = await shareRes.json().catch(() => ({}));
+          const okCount = Array.isArray(shareData.results)
+            ? shareData.results.filter((r: { ok?: boolean }) => r.ok).length
+            : 0;
+          if (!shareRes.ok || okCount === 0) {
+            flashMsg(
+              `✓ ${step.label}, pero el magic link no se envió (${shareData.error ?? "error"}). Usa REENVIAR en FIRMANTES.`,
+            );
+            await load();
+            return;
+          }
+          flashMsg(`✓ ${step.label} · magic link enviado a ${okCount}/${pending.length} firmante(s)`);
+          await load();
+          return;
+        }
+        flashMsg(`✓ ${step.label} · agrega un firmante para enviar el magic link`);
+        return;
+      }
+
       flashMsg(`✓ ${step.label}`);
     } catch (e: any) {
       flashMsg(`✗ ${e.message}`);
@@ -1208,6 +1289,24 @@ export default function DealRoomConsole() {
                     >
                       <ExternalLink className="w-3 h-3" /> VER COMO CREADOR
                     </button>
+                    {selected.kind === "PROPOSAL" && ["SIGNED", "ACCEPTED", "EXECUTING", "EXECUTED"].includes(selected.status) && (
+                      <>
+                        <button
+                          onClick={() => void provisionAcceptedClientFromRoom()}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-[9px] font-mono text-emerald-200 hover:bg-emerald-500/20 transition-colors"
+                          title="Aprovisionar tenant del cliente, Hermes y enviar acceso al portal"
+                        >
+                          <Building2 className="w-3 h-3" /> APROVISIONAR CLIENTE
+                        </button>
+                        <button
+                          onClick={() => void createSetupPaymentLinkFromRoom()}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-[9px] font-mono text-amber-200 hover:bg-amber-500/20 transition-colors"
+                          title="Crear enlace de pago de la configuración inicial (USD 2,500)"
+                        >
+                          <Wallet className="w-3 h-3" /> LINK PAGO USD 2,500
+                        </button>
+                      </>
+                    )}
                     {selected.ndaEnabled && (
                       <button
                         onClick={() => {

@@ -13,11 +13,14 @@ import postgres from "postgres";
  *
  * - `status` es la verdad de negocio y solo cambia por acción humana o por
  *   `markPublished()`. Un aviso enviado no marca nada como publicado.
- * - `payload.notified_at` es un mapa `{ "24h": ISO, "1h": ISO }`: guarda cuándo
- *   salió cada aviso para que el cron horario no repita. Se escribe **después**
- *   de confirmar el envío; si el envío falla, el siguiente tick reintenta.
- * - La entrega es at-least-once: una caída entre el envío y la marca puede
- *   duplicar un aviso. Se prefiere eso a perder el aviso del día.
+ * - `payload.notified_at` es un mapa `{ "24h": ISO, "1h": ISO, "overdue": ISO }`:
+ *   guarda cuándo salió cada aviso para que el cron horario no repita. La marca
+ *   se **reclama de forma atómica antes de enviar** (`claimNotice`); si el
+ *   envío falla, se libera para el siguiente tick. Así dos corridas concurrentes
+ *   no duplican el aviso.
+ * - `overdue` se pregunta **una sola vez** por evento (no cada 20 h durante 7
+ *   días): si no se marcó publicado/saltado, el recordatorio termina y deja de
+ *   sonar hasta que el humano confirme el estado.
  *
  * Tabla aditiva con `create table if not exists` (mismo criterio que
  * `lib/content/x-publisher.ts`): no hay migración de drizzle ni se toca ninguna
@@ -54,7 +57,7 @@ export type ReminderKey = `${(typeof REMINDER_HOURS)[number]}h`;
 
 /**
  * Claves de deduplicación dentro de `payload.notified_at`.
- * `overdue` no usa ventana fija: se re-pregunta como máximo una vez al día.
+ * `overdue` no usa ventana fija: se pregunta una sola vez por evento.
  */
 export type NoticeKey = ReminderKey | "overdue";
 
@@ -316,15 +319,25 @@ export async function dueForReminder(
 }
 
 /**
+ * ¿Este evento todavía permite el aviso de vencido?
+ *
+ * El recordatorio de vencido se envía una sola vez por evento. Si el humano no
+ * marca publicado/saltado, no se repite: el estado queda visible en el portal y
+ * el cron deja de insistir. Regla pura para poder probarla sin base de datos.
+ */
+export function isOverdueNoticeDue(payload: LaunchPayload | null | undefined): boolean {
+  return !payload?.notified_at?.overdue;
+}
+
+/**
  * Eventos que ya pasaron y siguen sin marcarse como publicados (o saltados).
- * Ventana de 7 días: pasado ese plazo el evento deja de preguntar. El
- * anti-repetición se evalúa en JS porque `payload.notified_at.overdue` es texto
- * libre y un cast en SQL sobre un valor corrupto tumbaría la corrida entera.
+ * Ventana de 7 días: pasado ese plazo el evento deja de preguntar. El filtro de
+ * `overdue` es defensivo (el SQL ya exige la clave vacía): un valor corrupto
+ * en `notified_at` no tumba la corrida.
  */
 export async function overdueUnconfirmed(
   orgId: string,
   now: Date = new Date(),
-  minHoursSinceNotice = 20,
 ): Promise<LaunchEvent[]> {
   await ensureLaunchSchema();
   const db = sql();
@@ -337,16 +350,11 @@ export async function overdueUnconfirmed(
       and status in ('planned','ready')
       and scheduled_at < ${now.toISOString()}::timestamptz
       and scheduled_at > ${now.toISOString()}::timestamptz - interval '7 days'
+      and coalesce(payload -> 'notified_at' ->> 'overdue', '') = ''
     order by scheduled_at
   `;
 
-  return rows.filter((row) => {
-    const last = row.payload?.notified_at?.overdue;
-    if (!last) return true;
-    const sentAt = Date.parse(last);
-    if (Number.isNaN(sentAt)) return true;
-    return now.getTime() - sentAt >= minHoursSinceNotice * 3_600_000;
-  });
+  return rows.filter((row) => isOverdueNoticeDue(row.payload));
 }
 
 /** Próximos `days` días, sin los ya publicados o descartados. */
@@ -408,13 +416,17 @@ export async function markPublished(
 }
 
 /**
- * Escribe la marca anti-repetición. Devuelve `false` si otra corrida ya la
- * había escrito (el evento se envió dos veces por una carrera real, no por el
- * cron normal).
+ * Reclama de forma atómica la marca anti-repetición **antes** de enviar.
+ * Devuelve el sello ISO si esta corrida ganó el claim, o `null` si otra corrida
+ * ya había marcado la clave (no se envía nada: sin duplicados).
  */
-async function markNotified(orgId: string, id: string, key: NoticeKey): Promise<boolean> {
+export async function claimNotice(
+  orgId: string,
+  id: string,
+  key: NoticeKey,
+): Promise<string | null> {
   const db = sql();
-  const rows = await db`
+  const rows = await db<{ at: string | null }[]>`
     update launch_events
        set payload = jsonb_set(
              coalesce(payload, '{}'::jsonb),
@@ -427,9 +439,36 @@ async function markNotified(orgId: string, id: string, key: NoticeKey): Promise<
      where id = ${id}::uuid
        and canonical_org_id = ${orgId}
        and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
-    returning id
+    returning payload -> 'notified_at' ->> ${key} as at
   `;
-  return rows.length > 0;
+  return rows[0]?.at ?? null;
+}
+
+/**
+ * Libera un claim si el envío falló (ningún canal entregó), para que el
+ * siguiente tick reintente. Solo borra la clave si sigue valiendo el sello que
+ * escribió esta corrida.
+ */
+export async function releaseNotice(
+  orgId: string,
+  id: string,
+  key: NoticeKey,
+  claimedAt: string,
+): Promise<void> {
+  const db = sql();
+  await db`
+    update launch_events
+       set payload = jsonb_set(
+             coalesce(payload, '{}'::jsonb),
+             '{notified_at}',
+             coalesce(payload -> 'notified_at', '{}'::jsonb) - ${key},
+             true
+           ),
+           updated_at = now()
+     where id = ${id}::uuid
+       and canonical_org_id = ${orgId}
+       and payload -> 'notified_at' ->> ${key} = ${claimedAt}
+  `;
 }
 
 /**
@@ -615,21 +654,25 @@ export async function runLaunchReminders(
   let duplicates = 0;
 
   for (const item of fitted) {
-    // `notifyTenantTelegram` filtra por `canonical_org_id`: el aviso nunca cruza
-    // de organización, aunque el evento sea del equipo central.
+    // Claim atómico antes de enviar: si otra corrida ya reclamó esta clave,
+    // ésta sobra y no vuelve a mandar el aviso.
+    const claimStamp = await claimNotice(item.orgId, item.id, item.notice);
+    if (!claimStamp) {
+      duplicates += 1;
+      continue;
+    }
+
+    // `notifyTenant` filtra por `canonical_org_id`: el aviso nunca cruza de
+    // organización, aunque el evento sea del equipo central.
     const delivered = await notifyTenant(item.orgId, item.text);
     if (delivered === 0) {
-      // Sin destinatario o proveedor caído: no se marca, el siguiente tick
-      // reintenta. Un aviso perdido es peor que un aviso repetido.
+      // Sin destinatario o proveedor caído: se libera el claim para que el
+      // siguiente tick reintente.
+      await releaseNotice(item.orgId, item.id, item.notice, claimStamp);
       unmarked += 1;
       continue;
     }
     sent += 1;
-    if (!(await markNotified(item.orgId, item.id, item.notice))) {
-      // Otra corrida ya había escrito la marca mientras esta enviaba: la
-      // entrega fue at-least-once y este tick sobró.
-      duplicates += 1;
-    }
   }
 
   return {
@@ -657,7 +700,13 @@ export async function runLaunchReminders(
  * «cero = no entregado».
  */
 export async function notifyTenant(orgId: string, text: string): Promise<number> {
-  const webhook = process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL;
+  // El webhook de Discord es del canal de Pandora's: sólo se usa para eventos
+  // de esa organización. Un evento de otro tenant no debe aparecer ahí; cae a
+  // su propio Telegram.
+  const webhook =
+    orgId === "pandoras"
+      ? process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL
+      : process.env.DISCORD_WEBHOOK_URL;
 
   if (webhook) {
     try {

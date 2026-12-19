@@ -12,8 +12,35 @@ import {
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
+// Landings RWA antiguas → aplicación RWA canónica en el dominio principal.
+// Se conserva el query original (UTM/gclid) y se añade `origen` para atribución.
+const LEGACY_RWA_REDIRECTS: Record<string, string> = {
+  "/apply": "/es/rwa/aplicar",
+  "/apply/form": "/es/rwa/aplicar",
+  "/apply/utility": "/es/rwa/aplicar",
+  "/start": "/es/rwa",
+  "/utility-protocol": "/es/rwa",
+  "/protocol": "/es/rwa",
+  "/protocol/apply": "/es/rwa/aplicar",
+  "/founders": "/es/rwa",
+  "/whitepaper/apply": "/es/rwa/aplicar",
+};
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 0.0 Legacy RWA landings → pandoras.finance (sin paquetes, por due diligence).
+  const legacyRwaTarget = LEGACY_RWA_REDIRECTS[pathname] ?? (pathname.startsWith("/apply/") ? "/es/rwa/aplicar" : null);
+  if (legacyRwaTarget && !pathname.startsWith("/api")) {
+    const target = new URL(legacyRwaTarget, "https://pandoras.finance");
+    request.nextUrl.searchParams.forEach((value, key) => {
+      if (!target.searchParams.has(key)) target.searchParams.set(key, value);
+    });
+    if (!target.searchParams.has("origen")) {
+      target.searchParams.set("origen", pathname.replace(/^\//, "").replace(/\//g, "-") || "rwa");
+    }
+    return NextResponse.redirect(target, 308);
+  }
 
   // 0. Global OPTIONS Handling (CORS Preflight)
   if (request.method === "OPTIONS") {
@@ -262,7 +289,10 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
+  // El layout de `()` necesita el pathname para ocultar el hub Web3 a no-admins.
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set("x-pathname", pathname);
+  const response = NextResponse.next({ request: { headers: forwardedHeaders } });
 
   /**
    * 2.1 Atribución de campañas en el embudo.

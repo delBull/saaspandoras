@@ -4,6 +4,7 @@ import { PrintButton } from '@/components/legal/PrintButton';
 import { db } from '@saasfly/db-core';
 import { projects } from '@saasfly/db-core';
 import { eq } from "@saasfly/db-core";
+import { redirect } from 'next/navigation';
 
 export default async function PhaseDynamicsPage({ 
   params, 
@@ -25,6 +26,7 @@ export default async function PhaseDynamicsPage({
   const projectName = project?.title || slug.toUpperCase();
   const effectiveDate = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
   const isSnarai = slug.toLowerCase() === 'snarai' || slug.toLowerCase() === "s'narai";
+  if (isSnarai) redirect('https://snarai.aztecaz.xyz/en/institutional/legal/institutional-disclosure-statement');
 
   return (
     <div className="min-h-screen bg-[#050a05] text-white font-sans selection:bg-narai-gold/30">

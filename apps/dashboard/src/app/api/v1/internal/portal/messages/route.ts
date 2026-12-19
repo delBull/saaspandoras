@@ -30,9 +30,9 @@ function getTopicChips(topicId: string, orgName: string, orgSlug: string): strin
   switch (topicId) {
     case 'marketing':
       return isKnownSnarai ? [
-        '🚀 Plan de Lanzamiento Founder',
-        '💎 Propuesta de Valor ($50 USD)',
-        '🎯 Segmentación Inversionistas VIP',
+        '🚀 Plan de Lanzamiento',
+        '💎 Propuesta de Valor y Niveles',
+        '🎯 Segmentación de Inversionistas',
         '📊 Campaña Meta & Funnels'
       ] : [
         `🚀 Plan de Crecimiento ${orgName}`,
@@ -42,10 +42,10 @@ function getTopicChips(topicId: string, orgName: string, orgSlug: string): strin
       ];
     case 'tokenomics':
       return isKnownSnarai ? [
-        '📜 Estructura de CPs y Fideicomiso',
-        '🏖️ Noches de Estancia por Nivel',
+        '📜 Estructura de Títulos de Propiedad',
+        '🏖️ Estancias Anuales por Nivel',
         '💰 Distribución Pro-Rata USDC',
-        '🛡️ Respaldo RWA en Bucerías'
+        '🛡️ Exposición al Valor del Inmueble'
       ] : [
         `📜 Estructura de Activos — ${orgName}`,
         '💰 Modelo de Rendimiento y Utilidad',
@@ -80,7 +80,7 @@ function getTopicInitialMessage(topicId: string, orgName: string, orgSlug: strin
         id: `welcome_marketing_${Date.now()}`,
         role: 'hermes',
         content: isKnownSnarai
-          ? `🎯 **Estrategia de Marketing & Lanzamiento — ${orgName}**\n\nConozco el dossier confidencial, el pool de capitalización de **$100M MXN** y las tres fases de certificados:\n\n1. 💎 **Fase Founder:** $50 USD / CP\n2. 📈 **Fase Estratégica:** $75 USD / CP\n3. 🏛️ **Fase General:** $100 USD / CP\n\n¿Qué aspecto de la campaña, embudo o segmentación de inversionistas deseas estructurar hoy?`
+          ? `🎯 **Estrategia de Marketing & Lanzamiento — ${orgName}**\n\nConozco el dossier, el modelo de Título de Propiedad y el embudo de captura con consentimiento. Los precios, fases y condiciones se confirman en sesión con el equipo; no se recitan de memoria.\n\n¿Qué aspecto de la campaña, embudo o segmentación de inversionistas deseas estructurar hoy?`
           : `🎯 **Estrategia de Marketing & Crecimiento — ${orgName}**\n\nEstoy listo para calibrar tus canales de adquisición, copies publicitarios y embudos de prospección institucionales para **${orgName}**.\n\n¿Qué objetivo de marketing o campaña deseas trabajar hoy?`,
         timestamp: now,
         chips: getTopicChips('marketing', orgName, orgSlug)
@@ -90,7 +90,7 @@ function getTopicInitialMessage(topicId: string, orgName: string, orgSlug: strin
         id: `welcome_tokenomics_${Date.now()}`,
         role: 'hermes',
         content: isKnownSnarai
-          ? `🏛️ **Estructura RWA & Certificados de Participación — ${orgName}**\n\nEste canal está enfocado en la ingeniería patrimonial de la **Zona Dorada de Bucerías**:\n\n- 💰 **5% Yield Operativo Pro-Rata en USDC**\n- 🏖️ **Derechos de Estancia:** Explorer ($500), Resident ($2,500), Ambassador ($10,000), Riviera Owner ($50,000)\n- 🛡️ **Fideicomiso Bancario Mexicano**\n\n¿Qué consulta tienes sobre el activo o los rendimientos?`
+          ? `🏛️ **Estructura Patrimonial — ${orgName}**\n\nEste canal está enfocado en la ingeniería patrimonial de la **Zona Dorada de Bucerías**:\n\n- 📜 **Producto:** Título de Propiedad de Aztecas Hub S.A.P.I. de C.V.\n- 🏖️ **Derechos de uso:** estancias anuales según el nivel (Explorador, Residente, Embajador y Riviera Owner)\n- 💰 **Participación:** utilidades pro-rata de la renta vacacional, según contrato\n- 🛡️ **Exposición:** valor del inmueble; sin promesas de rendimiento ni liquidez garantizada\n\nLas condiciones, precios y disponibilidad se revisan en sesión con el equipo. ¿Qué consulta tienes sobre el activo o la estructura?`
           : `🏛️ **Modelo de Negocio & Tokenomics — ${orgName}**\n\nEste canal analiza la estructura de capital, incentivos y economía de **${orgName}** según los contratos y la bóveda de conocimiento activa.\n\n¿Qué consulta tienes sobre el modelo o las reglas de distribución?`,
         timestamp: now,
         chips: getTopicChips('tokenomics', orgName, orgSlug)
@@ -108,7 +108,7 @@ function getTopicInitialMessage(topicId: string, orgName: string, orgSlug: strin
       const initialContent = customWelcome
         ? customWelcome
         : isKnownSnarai 
-        ? `Hola. Soy **Hermes**, tu Asesor Patrimonial y Growth Intelligence Officer para **${orgName}**.\n\nConozco a fondo el modelo de Fractional Real Estate, la bóveda de conocimiento y los canales conectados. ¿En qué objetivo estratégico nos enfocamos hoy?`
+        ? `Hola. Soy **Hermes**, tu Asesor Patrimonial y Growth Intelligence Officer para **${orgName}**.\n\nConozco el modelo de Título de Propiedad, la bóveda de conocimiento y los canales conectados. ¿En qué objetivo estratégico nos enfocamos hoy?`
         : `Hola. Soy **Hermes**, el Concierge inteligente y sistema operativo de **${orgName}**.\n\nEstoy conectado a tu bóveda de conocimiento y canales activos. ¿En qué objetivo o consulta estratégica deseas enfocarte hoy?`;
       return {
         id: `welcome_general_${Date.now()}`,
@@ -413,7 +413,10 @@ export async function POST(request: Request) {
       currentMsg,
       {
         actorId: context.tenant.actorId,
-        organizationId: context.tenant.organizationId,
+        // El runtime usa el slug como organizationId (mismo valor que `tenantId`);
+        // enviar el UUID canónico aquí provocaba K11-A11 organizationId mismatch.
+        organizationId: tenantId,
+        channel: 'PORTAL_AUTHENTICATED',
         role: context.tenant.role as any,
         permissions: context.tenant.permissions as any,
         sessionId: context.tenant.sessionId,

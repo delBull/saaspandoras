@@ -110,11 +110,19 @@ export async function getPaymentsDashboardStats() {
         const recentLinks = unifiedLinks.slice(0, 10);
 
         // 4. Pending Transactions & Purchases (for Admin Verification / SPEI Approval)
+        const allClients = await db
+          .select({ id: clients.id, name: clients.name, email: clients.email })
+          .from(clients);
+        const clientById = new Map(allClients.map((c) => [c.id, c]));
+
         const combinedPending = [
           ...pendingTx.map(t => ({
             ...t,
             type: 'link',
-            linkTitle: links.find(l => l.id === t.linkId)?.title || "Pago Directo"
+            method: t.method,
+            linkTitle: links.find(l => l.id === t.linkId)?.title || "Pago Directo",
+            clientName: t.clientId ? clientById.get(t.clientId)?.name ?? null : null,
+            clientEmail: t.clientId ? clientById.get(t.clientId)?.email ?? null : null,
           })),
           ...pendingPurchases.map(p => ({
             id: p.id,
@@ -249,8 +257,21 @@ export async function updateTransactionStatus(transactionId: string, status: 'co
             .where(eq(transactions.id, transactionId))
             .returning();
 
-        if (status === 'completed' && tx?.linkId) {
-            await processPaymentSuccess(tx.linkId);
+        if (tx?.linkId) {
+            const { markPaymentConfirmed, markPaymentRejected } = await import("@/lib/payments/payment-lifecycle");
+            if (status === 'completed') {
+                await processPaymentSuccess(tx.linkId, { skipReceipt: true });
+                await markPaymentConfirmed({
+                    linkId: tx.linkId,
+                    method: tx.method,
+                    actor: auth.email || auth.wallet || "admin",
+                });
+            } else {
+                await markPaymentRejected({
+                    linkId: tx.linkId,
+                    actor: auth.email || auth.wallet || "admin",
+                });
+            }
         }
 
         return { success: true };

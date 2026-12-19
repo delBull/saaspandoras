@@ -4,7 +4,17 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 
-export default function CaptureForm({ org }: { org: string }) {
+export default function CaptureForm({
+  org,
+  source = 'web',
+  keyword = null,
+  deliverableCode = null,
+}: {
+  org: string;
+  source?: string;
+  keyword?: string | null;
+  deliverableCode?: string | null;
+}) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'ok' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -17,7 +27,13 @@ export default function CaptureForm({ org }: { org: string }) {
         const response = await fetch('/api/v1/public/email-consent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ org, email, source: 'capture_page' }),
+          body: JSON.stringify({
+            org,
+            email,
+            source,
+            ...(keyword ? { keyword } : {}),
+            ...(deliverableCode ? { deliverable_code: deliverableCode } : {}),
+          }),
         });
         const payload = (await response.json()) as { ok?: boolean; error?: string };
         if (!response.ok || !payload.ok) {
@@ -41,7 +57,7 @@ export default function CaptureForm({ org }: { org: string }) {
         void fetch('/api/v1/public/conversion', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ org, email, source: 'capture_page' }),
+          body: JSON.stringify({ org, email, source }),
         }).catch((error) => {
           console.warn('[capture] conversión no registrada:', error);
         });
@@ -59,7 +75,8 @@ export default function CaptureForm({ org }: { org: string }) {
         <div>
           <p className="text-sm font-semibold">Listo.</p>
           <p className="text-xs text-[#b9b3a6] mt-1">
-            Te llega el documento al correo. Si no aparece en unos minutos, revisa spam.
+            Te llega el documento al correo. Si no aparece en unos minutos, revisa spam o
+            promociones.
           </p>
           <Link
             href={`/gracias/${org}`}

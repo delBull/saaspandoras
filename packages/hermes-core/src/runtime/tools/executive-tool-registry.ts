@@ -539,18 +539,31 @@ export function registerExecutiveTools(executor: HermesToolExecutor): void {
   executor.registerHandler('executive_add_directive', async (params, context) => {
     if (!isExecutive(context)) throw new Error('EXECUTIVE_GATE_DENY');
     const { directiveText } = (params as any) || {};
-    const { FounderDirectiveStore } = await import('@saasfly/hermes-core');
+    const { FounderDirectiveStore, FounderNotesService } = await import('@saasfly/hermes-core');
     FounderDirectiveStore.addDirective({
       text: String(directiveText),
       actorId: (context as any)?.interlocutor?.actorId || 'marco_founder',
       channel: (context as any)?.channel || 'web',
     });
-    return { recorded: true, directiveText };
+    const note = await FounderNotesService.addNote({
+      text: String(directiveText),
+      source: 'EXECUTIVE_TOOL',
+      actorId: (context as any)?.interlocutor?.actorId || 'marco_founder',
+      channel: (context as any)?.channel || 'web',
+    });
+    return { recorded: true, directiveText, noteId: note.id };
   });
 
   // ── executive_promote_contact ──────────────────────────────────────────
   executor.registerHandler('executive_promote_contact', async (params, context) => {
-    throw new Error('ACTION_GATEWAY_REQUIRED: Direct contact promotion from Hermes is deprecated. Hermes must only propose. Execution belongs to Action Gateway.');
+    if (!isExecutive(context)) throw new Error('EXECUTIVE_GATE_DENY');
+    const { targetIdentifier, targetRole, notes } = (params as any) || {};
+    const { FounderActionsService } = await import('@saasfly/hermes-core');
+    return FounderActionsService.promoteContact({
+      targetIdentifier: String(targetIdentifier ?? ''),
+      targetRole: String(targetRole ?? ''),
+      notes: notes ? String(notes) : undefined,
+    });
   });
 
   // ── executive_send_whatsapp ────────────────────────────────────────────

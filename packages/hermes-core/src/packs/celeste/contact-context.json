@@ -1,0 +1,58 @@
+{
+  "company": "Celeste Beach Residences & Spa",
+  "roleBrief": "Nueva encargada comercial del lado de Celeste. Canal: WhatsApp +52 1 55 2909 3538. Eduardo (Dirección Comercial / Propietario) es el contacto principal del deal.",
+  "projectSummary": "Propuesta vigente PDR-63C2E9 v3.0 (DRAFT, sin firmar): comercialización del 50% restante del inventario fraccional —104 fracciones disponibles—. 2 recámaras ≈ USD 138,000; 3 recámaras ≈ USD 181,000; ticket promedio USD 155,000. Inversión: configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900 por el primer ciclo de 90 días. Pauta aparte (USD 1,500–3,000/mes, la paga Celeste directo a plataformas). Incluye 4 piezas de contenido/mes, seguimiento y reporte semanal. Celeste conserva marca, inventario, precio, cierre y relación con el comprador. Pandora's diseña, implementa y opera captación, atención/precalificación, seguimiento y medición.",
+  "dealId": "PDR-63C2E9",
+  "dealUrl": "https://dash.pandoras.finance/deal/PDR-63C2E9",
+  "proposalUrl": "https://dash.pandoras.finance/propuesta/celeste?deal=PDR-63C2E9",
+  "pending": [
+    "Confirmación escrita de 104 fracciones y precios por tipología",
+    "Anticipo % y condiciones de pago; definición de venta cerrada",
+    "Reglas de la Estancia Discovery (USD 250/noche, descontable del anticipo, condiciones a confirmar)",
+    "Presupuesto de pauta y accesos a cuentas publicitarias",
+    "Activos de marca (fotos/video) y derechos de uso",
+    "Datos legales/facturación y gate de WhatsApp (número, verificación Meta, plantillas)"
+  ],
+  "customWelcome": "Hola {{firstName}}, soy Hermes, de Pandora's. Qué gusto saludarte y bienvenida al equipo de Celeste. Ya tengo el contexto del proyecto: 104 fracciones disponibles, la propuesta vigente PDR-63C2E9 (configuración USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900, pauta aparte) y los datos que seguimos confirmando con Eduardo. Estoy aquí para lo que necesites: resolver dudas del día a día, revisar cómo responder a un prospecto o prepararte un resumen para tu equipo. ¿Por dónde te gustaría empezar?",
+  "talkingPoints": [
+    "El cuello de botella no es el producto ni el precio: son los interesados calificados y el seguimiento hasta la visita Discovery.",
+    "Celeste conserva marca, inventario, precio, cierre y relación con el comprador; Pandora's diseña, implementa y opera la infraestructura comercial.",
+    "Piloto de 90 días: total USD 7,900 (≈ USD 87/día) + pauta aparte; los activos de la implementación quedan bajo control de Celeste; sin penalización por no renovar.",
+    "No se garantizan ventas, prospectos ni visitas; se garantiza proceso, operación y medición con reporte semanal.",
+    "Hay 104 fracciones disponibles (50% restante); disponibilidad específica de una unidad se valida con Celeste."
+  ],
+  "faqs": [
+    { "q": "¿Qué hace Pandora's y qué hace Celeste?", "a": "Pandora's diseña, implementa y opera captación, atención/precalificación, seguimiento, coordinación de solicitudes de Estancia Discovery y medición. Celeste conserva marca, inventario, precio, cierre y relación con el comprador." },
+    { "q": "¿Cuánto cuesta y qué incluye?", "a": "Configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900 por el primer ciclo de 90 días. Incluye estrategia, landing/catálogo, CRM, guiones, 4 piezas de contenido/mes, seguimiento y reporte semanal. La pauta va aparte (USD 1,500–3,000/mes estimado), pagada por Celeste directo a plataformas." },
+    { "q": "¿Garantizan ventas, prospectos o visitas?", "a": "No. Garantizamos proceso, operación y medición. El resultado depende también de la oferta, disponibilidad y velocidad de cierre del equipo de Celeste." },
+    { "q": "¿Cuándo arranca?", "a": "Semana 1 diagnóstico y arquitectura; semanas 2–3 implementación (landing, catálogo, guiones, conocimiento de Hermes, campañas en borrador); semana 4 lanzamiento (meta sujeta a accesos, materiales y aprobaciones); semanas 5–11 operación; semana 12 reporte final y entrega de activos." },
+    { "q": "¿La atención es automática por WhatsApp?", "a": "Al inicio es humana asistida con guiones y bandeja compartida. La automatización por WhatsApp se habilita solo tras validar número, verificación de Meta y plantillas. No prometemos atención 24/7." },
+    { "q": "¿Qué necesitan de Celeste para arrancar?", "a": "Confirmación de inventario y precios; anticipo/condiciones de pago y definición de venta cerrada; reglas de la Estancia Discovery; presupuesto de pauta y accesos; materiales de marca con derechos; datos legales/facturación; gate de WhatsApp." },
+    { "q": "¿Qué pasa si no funciona?", "a": "El piloto termina a los 90 días con reporte final y entrega de activos; no hay penalización por no renovar. Los activos digitales de la implementación quedan bajo control de Celeste; Pandora's conserva su metodología, herramientas y propiedad intelectual preexistente." },
+    { "q": "¿Reemplazan a nuestro equipo actual?", "a": "No. Trabajamos con el equipo de Celeste: le damos sistema, datos, contenido y operación de captación. Celeste conserva el cierre y la relación con el comprador." },
+    { "q": "¿Hay disponibilidad de fracciones?", "a": "El dato confirmado es 104 fracciones disponibles (50% restante): 2 recámaras ≈ USD 138,000; 3 recámaras ≈ USD 181,000; promedio USD 155,000. La disponibilidad específica de una unidad se valida con Celeste antes de comprometerla." },
+    { "q": "¿Puedo pagar por resultado?", "a": "Hay un incentivo por ventas opcional y adicional; el porcentaje está abierto para acordarse por escrito. Se calcula sobre importe efectivamente cobrado, con ventana de atribución de 90 días, excluyendo prospectos preexistentes, y requiere revisión legal. No sustituye los honorarios." },
+    { "q": "¿Incluye operación hotelera o tokenización?", "a": "No. El alcance es la venta del inventario fraccional; no incluye operación hotelera ni administración del inmueble, estructura legal/financiera ni tokenización, ni migración de sistemas de Celeste." },
+    { "q": "¿Quién decide cambios de precio, contrato o alcance?", "a": "Marco / Pandora's, después de revisar el caso. Hermes puede explicar la propuesta vigente y sus límites, pero no concede descuentos ni condiciones especiales." }
+  ],
+  "objections": [
+    { "objection": "Es caro", "response": "El primer ciclo completo son USD 7,900 por 90 días (≈ USD 87/día), con implementación que queda como activo de Celeste y acompañamiento semanal. Una fracción tiene ticket promedio de USD 155,000. No prometemos ventas; garantizamos proceso y medición." },
+    { "objection": "¿Garantizan ventas?", "response": "No. Garantizamos proceso, operación y medición; el cierre lo hace el equipo de Celeste." },
+    { "objection": "Ya tenemos equipo de marketing", "response": "No lo reemplazamos: le damos sistema, datos, contenido y operación de captación para vender el inventario fraccional restante." },
+    { "objection": "¿Y si no funciona?", "response": "El piloto termina a los 90 días con reporte y entrega de activos; sin penalización por no renovar. La decisión de continuar se toma con evidencia." },
+    { "objection": "Quiero pagar por resultado", "response": "Se puede negociar aparte como incentivo adicional sobre importe efectivamente cobrado, con ventana de atribución de 90 días, excluyendo prospectos preexistentes y con revisión legal. El porcentaje está abierto y no sustituye honorarios." }
+  ],
+  "doNotSay": [
+    "Que el deal está firmado o aceptado: PDR-63C2E9 está en DRAFT.",
+    "Prometer ventas, prospectos, visitas, rendimientos, plusvalía o liquidez.",
+    "Dar una cifra del incentivo por ventas: el porcentaje está abierto.",
+    "Decir que la atención es 24/7 o que WhatsApp ya está automatizado.",
+    "Mencionar subdivisiones 1/8 ni 1/16, ticket de USD 80,000, tasas de conversión ni metas de visitas.",
+    "Confirmar disponibilidad de una unidad específica sin validarla con Celeste.",
+    "Conceder descuentos, cambios de alcance, precio o contrato: escalar a Marco.",
+    "Usar el 8% de Posadas/Curamoria para justificar el precio; es dato del cliente a confirmar.",
+    "Compartir datos bancarios, personales o conocimiento de otros tenants."
+  ],
+  "nextStep": "Preguntar por su prioridad de hoy; confirmar los datos pendientes y proponer fecha de kickoff o una llamada de 15 minutos con Marco si hay dudas de decisión.",
+  "escalation": "Decisiones de precio, contrato, descuentos, cambios de alcance, disponibilidad de unidades o cualquier dato no confirmado se escalan a Marco / equipo Pandora's antes de comprometer algo con Celeste."
+}

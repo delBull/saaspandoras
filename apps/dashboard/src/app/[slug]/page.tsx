@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Default metadata from the shortlink record
     let title = link.title || 'Pandoras Pass';
     let description = link.description || 'Access Pass / Smart QR';
-    let imageUrl = 'https://pandoras.finance/images/pkey.png'; // Fallback image
+    let imageUrl = 'https://dash.pandoras.finance/images/og-pandoras-1200x630.png'; // Fallback image
 
     // If it's a landing page, prefer landing config metadata
     if (link.type === 'landing' && link.landingConfig) {

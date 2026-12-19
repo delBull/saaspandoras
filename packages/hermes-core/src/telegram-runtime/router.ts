@@ -4,7 +4,6 @@ import { SalesStateMachineEngine } from '../state-machine';
 import { HumanHandoffProtocol } from '../human-handoff';
 import { HermesIntelligenceEngine } from '../intelligence-engine';
 import { KnowledgePackLoader } from '../knowledge-pack';
-import { HermesCommerceEngine } from '../index';
 import { SalesState } from '../types';
 import { getTelegramState, saveTelegramState, TelegramLeadState } from './state';
 import {
@@ -171,10 +170,10 @@ async function handleBuy(ctx: BaseContext, state: TelegramLeadState) {
   const reply = buySelectorMessage(pack);
   await sendTelegramMessage(ctx.botToken, ctx.chatId, reply, buySelectorKeyboard());
 
-  recordEvent(ctx.projectId, 'INITIATED_CHECKOUT');
+  recordEvent(ctx.projectId, 'VIEWED_PHASE', { intent: 'incorporation_session' });
 
   await saveTelegramState(ctx.project.id, String(ctx.chatId), {
-    salesState: advanceSalesState(state.salesState, 'READY'),
+    salesState: advanceSalesState(state.salesState, 'ENGAGED'),
     expressedIntent: 'invest',
     lastAction: 'buy'
   });
@@ -258,7 +257,6 @@ const SLASH_ACTION_MAP: Record<string, BotAction> = {
 export async function runAction(action: BotAction, ctx: BaseContext, state: TelegramLeadState): Promise<string | undefined> {
   const { projectId, project, metadata, botToken, chatId } = ctx;
   const pack = await KnowledgePackLoader.getPack(projectId, metadata);
-  const price = pack.publicKnowledge.pricingDetails?.tokenPriceUsd ?? 50;
   let replyText: string | undefined;
 
   switch (action) {
@@ -279,30 +277,10 @@ export async function runAction(action: BotAction, ctx: BaseContext, state: Tele
     }
 
     case 'action_phases': {
-      const { RwaIntelligenceProvider } = await import('@saasfly/hermes-core');
-      const provider = new RwaIntelligenceProvider();
-      const scope = { canonicalOrgId: project.organizationId, projectId: project.id, scopeType: 'PROJECT' as const, actorId: chatId.toString() };
-      const phaseResult = await provider.getPhases(scope);
-      if (phaseResult.status !== 'SUCCESS' || !phaseResult.data) {
-        throw new Error('Could not resolve live phases for project');
-      }
-      const live = phaseResult.data;
-      replyText = phasesMessage(live as any, pack);
-      const session = HermesCommerceEngine.createCheckoutSession({
-        leadId: String(chatId),
-        projectSlug: projectId,
-        tokenPriceUsd: price,
-        paymentMethod: 'WEB3_USDC'
-      });
-      await sendTelegramMessage(
-        botToken,
-        chatId,
-        replyText,
-        phasesKeyboard({ checkoutUrl: session.checkoutUrl })
-      );
+      replyText = phasesMessage(undefined, pack);
+      await sendTelegramMessage(botToken, chatId, replyText, phasesKeyboard());
       recordEvent(projectId, 'VIEWED_PHASE', {
-        activePhase: live.activePhase?.name || null,
-        phaseCount: live.phases.length
+        levels: 4
       });
       await saveTelegramState(project.id, String(chatId), {
         lastAction: 'phases'
@@ -317,16 +295,7 @@ export async function runAction(action: BotAction, ctx: BaseContext, state: Tele
     }
 
     case 'action_dataroom_dossier': {
-      // Pass live remaining units for accurate availability display
-      const { RwaIntelligenceProvider } = await import('@saasfly/hermes-core');
-      const provider = new RwaIntelligenceProvider();
-      const scope = { canonicalOrgId: project.organizationId, projectId: project.id, scopeType: 'PROJECT' as const, actorId: chatId.toString() };
-      const phaseResult = await provider.getPhases(scope);
-      let liveUnits: number | undefined = undefined;
-      if (phaseResult.status === 'SUCCESS' && phaseResult.data) {
-        liveUnits = phaseResult.data.activePhase?.remainingTokens;
-      }
-      replyText = dataroomDossierMessage(pack, liveUnits);
+      replyText = dataroomDossierMessage(pack);
       await sendTelegramMessage(botToken, chatId, replyText, dataroomFullKeyboard());
       recordEvent(projectId, 'DOWNLOADED_DOSSIER');
       await saveTelegramState(project.id, String(chatId), {
@@ -339,7 +308,7 @@ export async function runAction(action: BotAction, ctx: BaseContext, state: Tele
       replyText = [
         `🏛️ <b>Data Room Institucional · S'Narai</b>`,
         '',
-        'Aquí encontrarás la documentación completa y auditada del proyecto: estructura legal, Inversión Fraccionada, estados financieros y gobernanza.',
+        'Aquí encontrarás la documentación completa y auditada del proyecto: estructura legal, Títulos de Propiedad, estados financieros y gobernanza.',
         '',
         '<i>Toca el botón para abrir el Data Room en el navegador.</i>'
       ].join('\n');
@@ -357,11 +326,8 @@ export async function runAction(action: BotAction, ctx: BaseContext, state: Tele
 
     case 'action_buy_web3': {
       replyText = buyWeb3Message();
-      const checkoutUrl = buildCheckoutUrl({ ref: state.referralCode });
-      await sendTelegramMessage(botToken, chatId, replyText, buyWeb3Keyboard({ checkoutUrl }));
-      recordEvent(projectId, 'INITIATED_CHECKOUT', { method: 'web3', referralCode: state.referralCode });
+      await sendTelegramMessage(botToken, chatId, replyText, buyWeb3Keyboard());
       await saveTelegramState(project.id, String(chatId), {
-        salesState: advanceSalesState(state.salesState, 'READY'),
         lastAction: 'buy_web3'
       });
       break;
@@ -369,11 +335,8 @@ export async function runAction(action: BotAction, ctx: BaseContext, state: Tele
 
     case 'action_buy_spei': {
       replyText = buySpeiMessage();
-      const checkoutUrl = buildCheckoutUrl({ ref: state.referralCode });
-      await sendTelegramMessage(botToken, chatId, replyText, buySpeiKeyboard({ checkoutUrl }));
-      recordEvent(projectId, 'FASTLANE_RESERVATION', { method: 'spei', referralCode: state.referralCode });
+      await sendTelegramMessage(botToken, chatId, replyText, buySpeiKeyboard());
       await saveTelegramState(project.id, String(chatId), {
-        salesState: advanceSalesState(state.salesState, 'READY'),
         lastAction: 'buy_spei'
       });
       break;

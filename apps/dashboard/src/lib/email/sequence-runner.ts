@@ -124,6 +124,8 @@ export async function ensureEmailSchema() {
           error        text
         )
       `,
+      db`alter table email_consents add column if not exists deliverable_code varchar(8)`,
+      db`alter table email_consents add column if not exists keyword varchar(64)`,
       db`create unique index if not exists email_sends_step_unique on email_sends (consent_id, sequence, step)`,
       db`create index if not exists email_sends_due_idx on email_sends (status, scheduled_at)`,
       db`create unique index if not exists email_consents_org_email_unique on email_consents (canonical_org_id, email)`,
@@ -262,6 +264,7 @@ export function buildEmailVariables(
  */
 export async function resolveOrgEmailVariables(org: string): Promise<{
   variables: EmailVariables;
+  community: Record<string, unknown> | null;
   error: string | null;
 }> {
   let community: Record<string, unknown> | null = null;
@@ -277,11 +280,37 @@ export async function resolveOrgEmailVariables(org: string): Promise<{
     const message = error instanceof Error ? error.message : "error";
     return {
       variables: { values: {}, documentUrlSource: "missing" },
+      community: null,
       error: `NOT_CONFIGURED: no se pudo leer projects.extra_config.community: ${message}`,
     };
   }
 
-  return { variables: buildEmailVariables(community), error: null };
+  return { variables: buildEmailVariables(community), community, error: null };
+}
+
+/**
+ * URL del entregable pedido (`projects.extra_config.community.deliverables.<code>`).
+ *
+ * El primer correo de la secuencia lleva el documento que la persona pidió
+ * (D1–D8), no siempre el dossier genérico. Se prefiere `pdfUrl` (el archivo) y
+ * se cae a `url` (la landing). Sólo se aceptan URLs http(s): si el entregable
+ * no está configurado se devuelve `null` y el paso queda bloqueado, nunca se
+ * manda el documento equivocado.
+ */
+export function resolveDeliverableDocumentUrl(
+  community: Record<string, unknown> | null | undefined,
+  code: string | null | undefined,
+): string | null {
+  const normalized = String(code || "").trim().toUpperCase();
+  if (!normalized || !/^D[1-8]$/.test(normalized)) return null;
+  const deliverables = (community ?? {}).deliverables;
+  if (!deliverables || typeof deliverables !== "object" || Array.isArray(deliverables)) {
+    return null;
+  }
+  const entry = (deliverables as Record<string, unknown>)[normalized];
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const record = entry as Record<string, unknown>;
+  return asHttpUrl(record.pdfUrl) ?? asHttpUrl(record.url);
 }
 
 /** Colapsa los huecos que deja una variable opcional vacía («Hola ,» → «Hola,»). */
@@ -417,6 +446,13 @@ export interface EmailSendRow {
 /** Prefijo con el que queda marcado un paso al que le faltó configuración. */
 const NOT_CONFIGURED_PREFIX = "NOT_CONFIGURED";
 
+/**
+ * Error de Resend por el tag con `:` (`humanizer:REVIEW:60`) que dejó filas
+ * `FAILED` antes del hotfix. Se reintenta una vez igual que `NOT_CONFIGURED`
+ * para que el consentimiento existente no quede bloqueado para siempre.
+ */
+const LEGACY_TAG_ERROR_PREFIX = "Tags should only contain ASCII letters";
+
 /** Ventana mínima entre reintentos de un `NOT_CONFIGURED` (no un bucle por tick). */
 const NOT_CONFIGURED_RETRY_MS = 6 * 60 * 60 * 1000;
 
@@ -429,7 +465,13 @@ const NOT_CONFIGURED_RETRY_MS = 6 * 60 * 60 * 1000;
  */
 export function isRetryableFailure(row: EmailSendRow, now = Date.now()): boolean {
   if (row.status !== "FAILED") return false;
-  if (!row.error || !row.error.startsWith(NOT_CONFIGURED_PREFIX)) return false;
+  if (
+    !row.error ||
+    (!row.error.startsWith(NOT_CONFIGURED_PREFIX) &&
+      !row.error.startsWith(LEGACY_TAG_ERROR_PREFIX))
+  ) {
+    return false;
+  }
   const attemptedAt = row.scheduled_at ? new Date(row.scheduled_at).getTime() : 0;
   // Sin marca de tiempo no se reintenta: se falla cerrado.
   if (!attemptedAt) return false;
@@ -581,8 +623,17 @@ export async function runEmailSequence(input: {
 
   const db = sql();
 
-  const consents = await db<Array<{ id: string; email: string; granted_at: string; source: string | null }>>`
-    select id, email, granted_at, source
+  const consents = await db<
+    Array<{
+      id: string;
+      email: string;
+      granted_at: string;
+      source: string | null;
+      deliverable_code: string | null;
+      keyword: string | null;
+    }>
+  >`
+    select id, email, granted_at, source, deliverable_code, keyword
     from email_consents
     where canonical_org_id = ${org} and revoked_at is null
     order by granted_at
@@ -603,6 +654,7 @@ export async function runEmailSequence(input: {
     return summary;
   }
   const values = templateVariables.variables.values;
+  const communityConfig = templateVariables.community;
   const programsUsed = new Set<string>();
 
   for (const consent of consents) {
@@ -664,9 +716,24 @@ export async function runEmailSequence(input: {
         continue;
       }
 
+      // Si la persona pidió un entregable concreto (D1–D8), `{{documentoUrl}}`
+      // apunta a ese entregable. Sin URL configurada se bloquea el paso con
+      // NOT_CONFIGURED: nunca se manda el dossier genérico en su lugar.
+      const consentValues: Record<string, string> = { ...values };
+      if (consent.deliverable_code) {
+        const deliverableUrl = resolveDeliverableDocumentUrl(communityConfig, consent.deliverable_code);
+        if (deliverableUrl) {
+          consentValues.documentoUrl = deliverableUrl;
+          consentValues.documentUrl = deliverableUrl;
+        } else {
+          delete consentValues.documentoUrl;
+          delete consentValues.documentUrl;
+        }
+      }
+
       // Primero se resuelven los marcadores: un paso con `{{…}}` no se envía ni
       // se renderiza, para no gastar el único intento del paso en un enlace roto.
-      const resolution = resolveStepPlaceholders(step, values);
+      const resolution = resolveStepPlaceholders(step, consentValues);
 
       /**
        * Puerta del humanizador sobre el paso ya resuelto: asunto y cuerpo.
@@ -727,7 +794,8 @@ export async function runEmailSequence(input: {
         on conflict (consent_id, sequence, step) do update
            set status = 'SENDING', scheduled_at = now(), error = null
          where email_sends.status = 'FAILED'
-           and coalesce(email_sends.error, '') like 'NOT_CONFIGURED%'
+           and (coalesce(email_sends.error, '') like 'NOT_CONFIGURED%'
+                or coalesce(email_sends.error, '') like 'Tags should only contain ASCII letters%')
         returning id
       `;
       if (!claimed.length) {
@@ -806,7 +874,14 @@ export async function runEmailSequence(input: {
         },
         tags: [
           { name: "sequence", value: consentProgram.id },
-          { name: "humanizer", value: `${gated.humanizer.verdict.toLowerCase()}:${Math.round(gated.humanizer.score)}` },
+          // Resend sólo admite letras, números, `_` y `-` en el valor del tag.
+          {
+            name: "humanizer",
+            value: `${gated.humanizer.verdict.toLowerCase()}_${Math.round(gated.humanizer.score)}`,
+          },
+          ...(consent.deliverable_code
+            ? [{ name: "deliverable", value: consent.deliverable_code.toLowerCase() }]
+            : []),
         ],
       });
 

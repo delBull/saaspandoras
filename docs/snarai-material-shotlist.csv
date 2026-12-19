@@ -1,0 +1,10 @@
+id,prioridad,toma,formato,cantidad_minima,uso_previsto,locacion,indicaciones,estado
+T1,P0,Playa amanecer y atardecer,4x5 y 9x16,3 fotos + 1 video 10s por luz,C1 slides 2 y 5; fondos,Playa más cercana al proyecto,Trípode o apoyo; sin filtros; misma hora para cada luz; sin personas identificables,PENDIENTE
+T2,P0,Calle mercado y banquetas,4x5 y 9x16,4 fotos + 1 video 10s,C1 slide 3; reels de entorno,Zona Dorada y centro de Bucerías,Evitar placas y casas de terceros reconocibles; dejar aire para texto,PENDIENTE
+T3,P0,Acceso y camino al proyecto,4x5 y 16x9,2 fotos + 1 video 10-15s,Cómo llegar; transiciones,Acceso real al proyecto,Grabar desde la calle; sin zoom digital; movimiento lento,PENDIENTE
+T4,P0,Dron cenital del terreno 3 alturas,16x9,3 clips 15s + 3 fotos,Base de pines de C1,Entorno del proyecto,Zona permitida y con permiso; alturas baja media y alta; sin sobrevolar personas,PENDIENTE
+T5,P0,Fachada y avance de obra real,4x5 y 16x9,4 fotos + 1 video 10s,Prueba de avance,Solo si hay acceso y autorización,No sustituir con render; marcar render si se usa,PENDIENTE
+T6,P0,Texturas muros vegetación arena cielo,4x5,6 fotos,Fondos y respiro,Recorrido del proyecto y entorno,Detalle limpio; sin sombras duras; mismo tratamiento,PENDIENTE
+T7,P1,Rooftop amenidades o interiores reales,4x5 y 16x9,4 fotos + 1 video 10s,Reels de operación y amenidades,Solo si existen y hay acceso,Luz natural; sin personas sin consentimiento; marcar render si aplica,PENDIENTE
+T8,P0,Distancias medidas,Dato,4 trayectos,Tabla de distancias y C1 slide 6,Desde el acceso del proyecto,Medir con cronómetro/GPS; registrar ruta hora y fecha; no publicar si no está medido,PENDIENTE
+T9,P1,Audio y música por pieza,Dato,Por pieza,Confirmación de cierre,App de Instagram / banco propio,Elegir música en IG al publicar; registrar licencia si es propia; confirmar en portal,PENDIENTE

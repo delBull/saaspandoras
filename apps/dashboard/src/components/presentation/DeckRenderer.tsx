@@ -167,10 +167,34 @@ function renderBlock(block: DeckBlock, index: number): ReactNode {
   }
 }
 
-export function DeckRenderer({ deck }: { deck: DeckDocument }) {
+export function DeckRenderer({
+  deck,
+  proposalHref = null,
+}: {
+  deck: DeckDocument;
+  /** Anexo descargable al final del pitch (reutiliza la propuesta visual). */
+  proposalHref?: string | null;
+}) {
+  const lastIndex = deck.slides.length - 1;
   const slides: Slide[] = deck.slides.map((slide, index) => ({
     id: slide.id,
-    content: <SlideShell index={index} title={slide.title}>{slide.blocks.map(renderBlock)}</SlideShell>,
+    content: (
+      <SlideShell index={index} title={slide.title}>
+        {slide.blocks.map(renderBlock)}
+        {index === lastIndex && proposalHref && (
+          <div className="mt-8 flex justify-center">
+            <a
+              href={proposalHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20"
+            >
+              Anexo · Ver propuesta formal (PDF)
+            </a>
+          </div>
+        )}
+      </SlideShell>
+    ),
   }));
 
   return <PresentationEngine slides={slides} deckTitle={deck.title} />;

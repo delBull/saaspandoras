@@ -19,7 +19,7 @@
  */
 import crypto from 'node:crypto';
 import { db } from '@saasfly/db-core';
-import { and, eq } from '@saasfly/db-core';
+import { and, eq, sql } from '@saasfly/db-core';
 import { projects, socialDmLog, tenantSocialIntegrations } from '@saasfly/db-core/schema';
 // Import directo (no el barrel de `@saasfly/hermes-core`): esta ruta compila más
 // rápido y `dm-keyword` es puro (sin DB ni red).
@@ -70,6 +70,7 @@ export interface InstagramIdentity {
 export function parseInstagramWebhook(body: any): ParsedWebhook {
   const entry = Array.isArray(body?.entry) ? body.entry[0] : null;
   const igUserId = entry?.id ? String(entry.id) : null;
+  const selfId = igUserId ?? '';
   const events: InstagramEvent[] = [];
 
   for (const change of Array.isArray(entry?.changes) ? entry.changes : []) {
@@ -77,6 +78,9 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
     const value = change?.value || {};
 
     if (field === 'comments' && value?.id) {
+      // Meta también entrega los comentarios/respuestas que publica la propia
+      // cuenta. Si no se filtran, el bot se responde a sí mismo en bucle.
+      if (selfId && String(value.from?.id || '') === selfId) continue;
       events.push({
         kind: 'comment',
         externalId: String(value.id),
@@ -92,6 +96,7 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
       if (!message?.mid) continue;
       // Se ignoran los ecos (mensajes que el propio negocio envió).
       if (message.is_echo) continue;
+      if (selfId && String(value.sender?.id || '') === selfId) continue;
       events.push({
         kind: 'message',
         externalId: String(message.mid),
@@ -110,14 +115,16 @@ export function parseInstagramWebhook(body: any): ParsedWebhook {
  *
  * Cada post puede tener su propio mensaje: uno manda a ver la zona, otro pide
  * seguir la conversación en el DM (sin enlace), otro comparte un documento.
- * Se elige por el id del post que llega en el webhook (`value.media.id`).
+ * Se elige por el id del post que llega en el webhook (`value.media.id`), por
+ * keyword (`HOJA`, `EXPEDIENTE`…) o por entregable (`D1`…`D8`).
  */
 export interface DmTemplate {
   /**
-   * Texto del mensaje. Admite {{project}}, {{wa}} y {{captureUrl}}.
+   * Texto del mensaje. Admite {{project}}, {{wa}}, {{captureUrl}},
+   * {{deliverableTitle}}, {{deliverableUrl}}, {{deliverableCode}} y {{keyword}}.
    *
    * Puede cerrar con un renglón «y si quieres entrar a la comunidad: <invitación>».
-   * El renderizador lo reconoce y lo coloca **después** del renglón de correo,
+   * El renderizador lo reconoce y lo coloca **después** del relleno de correo,
    * sin importar dónde lo haya escrito quien editó la plantilla.
    */
   text: string;
@@ -125,6 +132,34 @@ export interface DmTemplate {
   cta?: 'link' | 'none';
   /** Enlace de captura de correo del tenant (`extra_config.community.captureUrl`). */
   captureUrl?: string | null;
+}
+
+export interface CommunityDeliverable {
+  code: string;
+  title: string;
+  slug: string | null;
+  url: string | null;
+  summary?: string | null;
+}
+
+export interface CommunityDmConfig {
+  keyword: string;
+  /** keyword normalizada (MAYÚSCULAS sin acento) → code de entregable */
+  keywords: Record<string, string>;
+  deliverables: Record<string, CommunityDeliverable>;
+  mediaTemplates: Record<string, { text?: unknown; cta?: unknown }>;
+  keywordTemplates: Record<string, { text?: unknown; cta?: unknown }>;
+  deliverableTemplates: Record<string, { text?: unknown; cta?: unknown }>;
+  captureUrl: string | null;
+}
+
+/** `AÑO` → `ANO`, `hoja` → `HOJA`. */
+export function normalizeDmKeyword(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase();
 }
 
 /** Renglón de captura de correo dentro de la plantilla. */
@@ -136,24 +171,200 @@ function safeCaptureUrl(value: unknown): string | null {
   return /^https?:\/\/\S+$/i.test(text) ? text : null;
 }
 
+function asTemplateRecord(value: unknown): Record<string, { text?: unknown; cta?: unknown }> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, { text?: unknown; cta?: unknown }>)
+    : {};
+}
+
+/** Lee la configuración comunitaria desde `projects.extra_config.community`. */
+function readCommunityConfig(row: ProjectRow | undefined): CommunityDmConfig {
+  const community = ((row?.extraConfig as any)?.community ?? {}) as Record<string, unknown>;
+  const rawKeywords = (community.keywords ?? {}) as Record<string, unknown>;
+  const keywords: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawKeywords)) {
+    const normalized = normalizeDmKeyword(key);
+    if (typeof value === 'string' && value.trim()) keywords[normalized] = value.trim();
+  }
+
+  const rawDeliverables = (community.deliverables ?? {}) as Record<string, unknown>;
+  const deliverables: Record<string, CommunityDeliverable> = {};
+  for (const [code, entry] of Object.entries(rawDeliverables)) {
+    const item = (entry ?? {}) as {
+      title?: unknown;
+      slug?: unknown;
+      url?: unknown;
+      pdfUrl?: unknown;
+      summary?: unknown;
+    };
+    const normalizedCode = String(code || '').trim().toUpperCase();
+    if (!normalizedCode) continue;
+    deliverables[normalizedCode] = {
+      code: normalizedCode,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : normalizedCode,
+      slug: typeof item.slug === 'string' && item.slug.trim() ? item.slug.trim() : null,
+      url: safeCaptureUrl(item.url) ?? safeCaptureUrl(item.pdfUrl),
+      summary: typeof item.summary === 'string' && item.summary.trim() ? item.summary.trim() : null,
+    };
+  }
+
+  const rawKeywordTemplates = asTemplateRecord(community.dmTemplatesByKeyword);
+  const keywordTemplates: Record<string, { text?: unknown; cta?: unknown }> = {};
+  for (const [key, value] of Object.entries(rawKeywordTemplates)) {
+    const normalized = normalizeDmKeyword(key);
+    if (normalized) keywordTemplates[normalized] = value;
+  }
+
+  return {
+    // Mismo fallback que `parseDmKeyword`: sin configuración explícita, `SNARAI`.
+    keyword: String(community.keyword || process.env.COMMUNITY_DM_KEYWORD || 'SNARAI').trim(),
+    keywords,
+    deliverables,
+    mediaTemplates: asTemplateRecord(community.dmTemplates),
+    keywordTemplates,
+    deliverableTemplates: asTemplateRecord(community.dmTemplatesByDeliverable),
+    captureUrl: safeCaptureUrl(community.captureUrl),
+  };
+}
+
+function templateFromEntry(
+  entry: { text?: unknown; cta?: unknown } | undefined,
+  fallbackCta: 'link' | 'none',
+  captureUrl: string | null,
+): DmTemplate | null {
+  if (!entry || typeof entry.text !== 'string' || !entry.text.trim()) return null;
+  return {
+    text: entry.text,
+    cta: entry.cta === 'none' ? 'none' : entry.cta === 'link' ? 'link' : fallbackCta,
+    captureUrl,
+  };
+}
+
+/**
+ * Busca una plantilla por prioridad:
+ *   1. plantilla por keyword (`dmTemplatesByKeyword`): `HOJA`, `EXPEDIENTE`…
+ *   2. override por media id (posts viejos que ya tenían plantilla propia)
+ *   3. plantilla por entregable (`dmTemplatesByDeliverable`): `SNARAI` legacy
+ *      resuelto por la publicación (`media_id` → `deliverable_code`)
+ *   4. `default`
+ */
+export function resolveDmTemplateFromConfig(
+  config: CommunityDmConfig,
+  mediaId: string | null | undefined,
+  options: { keyword?: string | null; deliverableCode?: string | null } = {},
+): DmTemplate | null {
+  const keywordKey = normalizeDmKeyword(options.keyword);
+  if (keywordKey) {
+    const byKeyword = templateFromEntry(
+      config.keywordTemplates[keywordKey] ?? config.keywordTemplates[options.keyword ?? ''],
+      'none',
+      config.captureUrl,
+    );
+    if (byKeyword) return byKeyword;
+  }
+
+  const mediaKey = String(mediaId || '').trim();
+  if (mediaKey) {
+    const media = templateFromEntry(config.mediaTemplates[mediaKey], 'link', config.captureUrl);
+    if (media) return media;
+  }
+
+  const code = String(options.deliverableCode || '').trim().toUpperCase();
+  if (code) {
+    const byDeliverable = templateFromEntry(
+      config.deliverableTemplates[code],
+      'none',
+      config.captureUrl,
+    );
+    if (byDeliverable) return byDeliverable;
+  }
+
+  return templateFromEntry(config.mediaTemplates.default, 'link', config.captureUrl);
+}
+
 export async function resolveDmTemplate(
   tenantSlug: string,
   mediaId: string | null | undefined,
+  options: { keyword?: string | null; deliverableCode?: string | null } = {},
 ): Promise<DmTemplate | null> {
   const rows = await loadProjects();
   const row = rows.find((item) => item.slug === String(tenantSlug || '').toLowerCase());
-  const templates = (row?.extraConfig as any)?.community?.dmTemplates || {};
-  if (!templates || typeof templates !== 'object') return null;
+  const config = readCommunityConfig(row);
+  return resolveDmTemplateFromConfig(config, mediaId, options);
+}
 
+/**
+ * Resuelve el entregable de un post de Camino A (keyword `SNARAI`) usando
+ * `content_publications.media_id` como puente. Si la tabla/columnas aún no
+ * existen o el post no está registrado, devuelve null y se usa el fallback.
+ */
+async function resolvePublicationPromise(mediaId: string | null | undefined): Promise<{
+  series: string;
+  promiseKeyword: string | null;
+  deliverableCode: string | null;
+} | null> {
   const key = String(mediaId || '').trim();
-  const chosen = (key && templates[key]) || templates.default;
-  if (!chosen || typeof chosen.text !== 'string' || !chosen.text.trim()) return null;
+  if (!key) return null;
+  try {
+    const execute = (db as any).execute;
+    if (typeof execute !== 'function') return null;
+    const result = await execute(
+      sql`select series, promise_keyword, deliverable_code
+            from content_publications
+           where media_id = ${key}
+           limit 1`,
+    );
+    const row = Array.isArray(result) ? result[0] : result?.rows?.[0];
+    if (!row) return null;
+    return {
+      series: String(row.series || ''),
+      promiseKeyword: row.promise_keyword ? String(row.promise_keyword) : null,
+      deliverableCode: row.deliverable_code ? String(row.deliverable_code) : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
-  return {
-    text: chosen.text,
-    cta: chosen.cta === 'none' ? 'none' : 'link',
-    captureUrl: safeCaptureUrl((row?.extraConfig as any)?.community?.captureUrl),
-  };
+function matchCommunityKeyword(text: string, config: CommunityDmConfig): {
+  matched: boolean;
+  keyword: string;
+  code: string | null;
+  legacy: boolean;
+} {
+  const candidates: string[] = [];
+  const legacy = normalizeDmKeyword(config.keyword);
+  if (legacy) candidates.push(legacy);
+  for (const key of Object.keys(config.keywords)) {
+    if (key && !candidates.includes(key)) candidates.push(key);
+  }
+  for (const candidate of candidates) {
+    const parsed = parseDmKeyword(text, candidate);
+    if (!parsed.matched) continue;
+    return {
+      matched: true,
+      keyword: normalizeDmKeyword(candidate),
+      code: parsed.code,
+      legacy: Boolean(legacy && normalizeDmKeyword(candidate) === legacy),
+    };
+  }
+  return { matched: false, keyword: '', code: null, legacy: false };
+}
+
+function withCaptureContext(
+  baseUrl: string | null,
+  input: { deliverableCode?: string | null; keyword?: string | null },
+): string | null {
+  const safe = safeCaptureUrl(baseUrl);
+  if (!safe) return null;
+  try {
+    const url = new URL(safe);
+    if (input.deliverableCode) url.searchParams.set('d', input.deliverableCode);
+    if (input.keyword) url.searchParams.set('src', `ig_${normalizeDmKeyword(input.keyword).toLowerCase()}`);
+    return url.toString();
+  } catch {
+    return safe;
+  }
 }
 
 /** Texto del DM: enlace de WhatsApp con la palabra clave y el código. */
@@ -173,6 +384,9 @@ export function renderDmTemplate(
     keyword: string;
     code?: string | null;
     captureUrl?: string | null;
+    deliverableCode?: string | null;
+    deliverableTitle?: string | null;
+    deliverableUrl?: string | null;
   },
 ): string {
   const number = String(context.whatsappNumber || '').replace(/[^\d]/g, '');
@@ -211,7 +425,11 @@ export function renderDmTemplate(
   let text = bodyText
     .replace(/\{\{project\}\}/g, context.projectTitle)
     .replace(/\{\{wa\}\}/g, link)
-    .replace(/\{\{captureUrl\}\}/g, captureUrl ?? '');
+    .replace(/\{\{captureUrl\}\}/g, captureUrl ?? '')
+    .replace(/\{\{deliverableCode\}\}/g, context.deliverableCode ?? '')
+    .replace(/\{\{deliverableTitle\}\}/g, context.deliverableTitle ?? '')
+    .replace(/\{\{deliverableUrl\}\}/g, context.deliverableUrl ?? '')
+    .replace(/\{\{keyword\}\}/g, context.keyword ?? '');
 
   if (template.cta === 'link' && !text.includes(link)) {
     text += `\n\n${link}\n\nSi no abre, guarda el número: ${prettyNumber(number)}`;
@@ -725,26 +943,52 @@ async function ackCommentPublicly(
 }
 
 /**
- * Procesa un evento: keyword → respuesta privada con el enlace de WhatsApp.
+ * Procesa un evento: keyword → entrega del entregable por DM → acuse público.
  *
- * En comentarios se deja primero un **acuse público** (siempre), aunque el texto
- * no traiga la palabra clave: quien comentó tiene que ver que le contestaron.
- * El DM con el enlace sólo sale cuando la palabra clave está presente.
+ * Reglas:
+ *  - Sin keyword no se manda DM ni acuse público (evita spam y el texto falso
+ *    “te acabo de enviar un mensaje directo”).
+ *  - Primero se reclama el evento (idempotencia); luego se valida credenciales,
+ *    entregable y plantilla.
+ *  - El acuse público solo se publica cuando el DM privado salió `SENT`.
+ *  - `SNARAI` (Camino A) resuelve el entregable por `media_id` del post;
+ *    `HOJA`, `EXPEDIENTE`, `AÑO`, `NIVEL`, `PLANO`, `OPERA`, `SALIDA`,
+ *    `PREGUNTA` resuelven directo desde `community.keywords`.
  */
 export async function handleInstagramEvent(input: {
   identity: InstagramIdentity;
   event: InstagramEvent;
-}): Promise<'SENT' | 'SKIPPED_NO_KEYWORD' | 'SKIPPED_NO_CREDENTIALS' | 'DUPLICATE' | 'FAILED'> {
+}): Promise<
+  | 'SENT'
+  | 'SKIPPED_NO_KEYWORD'
+  | 'SKIPPED_NO_CREDENTIALS'
+  | 'SKIPPED_NO_DELIVERABLE'
+  | 'DUPLICATE'
+  | 'FAILED'
+> {
   const { identity, event } = input;
 
-  const keyword = await resolveCommunityKeyword(identity.tenantSlug);
-  const match = parseDmKeyword(event.text, keyword);
+  const rows = await loadProjects();
+  const project = rows.find((row) => row.slug === identity.tenantSlug);
+  const config = readCommunityConfig(project);
 
-  // Comentarios: acuse público siempre, antes de decidir si hay DM.
-  if (event.kind === 'comment') {
-    await ackCommentPublicly(identity, event);
-  }
+  // Defensa extra contra auto-respuesta: el payload de Meta puede traer el id
+  // de la API o el del webhook para la misma cuenta. Si el autor es la propia
+  // cuenta, no se procesa (ni DM ni acuse), aunque el parser no lo haya visto.
+  const community = ((project?.extraConfig as any)?.community ?? {}) as Record<string, unknown>;
+  const selfIds = new Set(
+    [
+      identity.igUserId,
+      community.igUserId,
+      community.webhookIgUserId,
+      community.instagramBusinessId,
+    ]
+      .map((value) => String(value || '').trim())
+      .filter(Boolean),
+  );
+  if (event.senderId && selfIds.has(event.senderId)) return 'SKIPPED_NO_KEYWORD';
 
+  const match = matchCommunityKeyword(event.text, config);
   if (!match.matched) return 'SKIPPED_NO_KEYWORD';
 
   const ownerKey = identity.canonicalOrgId || identity.tenantSlug;
@@ -765,8 +1009,26 @@ export async function handleInstagramEvent(input: {
     return 'SKIPPED_NO_CREDENTIALS';
   }
 
+  const publication = match.legacy ? await resolvePublicationPromise(event.mediaId) : null;
+  const fromPublication =
+    publication?.deliverableCode ??
+    (publication?.promiseKeyword
+      ? config.keywords[normalizeDmKeyword(publication.promiseKeyword)] ?? null
+      : null);
+  const deliverableCode = match.legacy
+    ? fromPublication ?? 'D2'
+    : config.keywords[match.keyword] ?? publication?.deliverableCode ?? null;
+  const deliverable = deliverableCode ? config.deliverables[deliverableCode] ?? null : null;
+
+  const template = resolveDmTemplateFromConfig(config, event.mediaId, {
+    keyword: match.keyword,
+    deliverableCode,
+  });
+
+  const needsWhatsApp =
+    !template || template.cta === 'link' || /\{\{wa\}\}/.test(template.text);
   const whatsappNumber = await resolveCommunityWhatsAppNumber(identity.tenantSlug);
-  if (!whatsappNumber) {
+  if (needsWhatsApp && !whatsappNumber) {
     await finishEvent(
       event.externalId,
       'SKIPPED_NO_CREDENTIALS',
@@ -775,30 +1037,50 @@ export async function handleInstagramEvent(input: {
     return 'SKIPPED_NO_CREDENTIALS';
   }
 
-  const rows = await loadProjects();
-  const project = rows.find((row) => row.slug === identity.tenantSlug);
-
+  const usesDeliverableUrl = Boolean(template && /\{\{deliverableUrl\}\}/.test(template.text));
+  if (usesDeliverableUrl && !deliverable?.url) {
+    await finishEvent(
+      event.externalId,
+      'SKIPPED_NO_DELIVERABLE',
+      `sin URL pública para entregable ${deliverableCode ?? 'desconocido'} (keyword ${match.keyword})`,
+    );
+    return 'SKIPPED_NO_DELIVERABLE';
+  }
 
   const projectTitle = project?.title || identity.tenantSlug;
-  const template = await resolveDmTemplate(identity.tenantSlug, event.mediaId);
+  const captureUrl = withCaptureContext(template?.captureUrl ?? config.captureUrl, {
+    deliverableCode,
+    keyword: match.keyword,
+  });
   const text = template
     ? renderDmTemplate(template, {
         projectTitle,
-        whatsappNumber,
+        whatsappNumber: whatsappNumber ?? '',
         keyword: match.keyword,
         code: match.code,
-        captureUrl: template.captureUrl,
+        captureUrl,
+        deliverableCode,
+        deliverableTitle: deliverable?.title ?? null,
+        deliverableUrl: deliverable?.url ?? null,
       })
     : buildDmText({
         projectTitle,
-        whatsappNumber,
+        whatsappNumber: whatsappNumber ?? '',
         keyword: match.keyword,
         code: match.code,
       });
 
   try {
     await sendInstagramReply({ ...credentials, event, text });
-    await finishEvent(event.externalId, 'SENT', `${event.kind} → ${event.externalId}`);
+    await finishEvent(
+      event.externalId,
+      'SENT',
+      `${event.kind} → ${event.externalId} · ${match.keyword}${deliverableCode ? ` · ${deliverableCode}` : ''}`,
+    );
+    // El acuse público va después del DM: nunca prometer un DM que no salió.
+    if (event.kind === 'comment') {
+      await ackCommentPublicly(identity, event);
+    }
     return 'SENT';
   } catch (err: any) {
     await finishEvent(event.externalId, 'FAILED', err?.message);

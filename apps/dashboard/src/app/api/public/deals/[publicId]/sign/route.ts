@@ -181,6 +181,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
         status: updated?.status,
         ndaRecorded: isCombined && effectiveNdaEnabled,
         documentEmailed: post?.emailed ?? false,
+        paymentUrl: post?.paymentUrl ?? null,
         pofRequired: Boolean(room.pofEnabled),
       });
     }
@@ -331,6 +332,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
       ok: true,
       status: updated?.status,
       documentEmailed: post?.emailed ?? false,
+      paymentUrl: post?.paymentUrl ?? null,
       pofRequired: Boolean(room.pofEnabled),
     });
   } catch (e: any) {

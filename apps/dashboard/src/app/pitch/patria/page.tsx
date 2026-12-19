@@ -88,7 +88,7 @@ export default async function PatriaLandingPage({
   const dealHref = params.size > 0 ? `/deal/PDR-PATRIA?${params.toString()}` : "/deal/PDR-PATRIA";
 
   return (
-    <main className="h-full overflow-y-auto overscroll-contain bg-[#07070B] text-white">
+    <main className="min-h-screen w-full bg-[#07070B] text-white">
       <div className="mx-auto max-w-5xl px-6 py-16 md:py-24">
         <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -33,7 +33,7 @@ const TASKS = [
 
 // Se ejecuta desde apps/dashboard → la raíz del repo queda dos niveles arriba.
 const ROOT = join(process.cwd(), "..", "..");
-const PROPOSAL_DOC = join(ROOT, "docs", "CELESTE-PROPUESTA-EXACTA.md");
+const PROPOSAL_DOC = join(ROOT, "docs", "CELESTE-PROPUESTA-FRACTIONAL-2026-12.md");
 const SUMMARY_DOC = join(ROOT, "docs", "CELESTE-RESUMEN-REUNION-2026-11-20.md");
 
 function sectionsFromDoc(): Array<{ code: string; title: string; content: string }> {
@@ -43,7 +43,7 @@ function sectionsFromDoc(): Array<{ code: string; title: string; content: string
     "Resumen Ejecutivo",
     "Servicio Propuesto",
     "Fases y Entregables — 90 días",
-    "Lineamientos y exclusiones",
+    "Límites, exclusiones y confidencialidad",
     "Documento de Aceptación — Piloto Comercial 90 días",
   ];
   return chunks.slice(0, 5).map((content, index) => ({
@@ -85,8 +85,8 @@ async function main() {
         `update clients set name=$1, status='negotiating', notes=$2, metadata=$3, updated_at=now() where id=$4`,
         [
           "Celeste Beach Residences & Spa",
-          "Contacto: Eduardo — Dirección Comercial / Propietario. Implementación USD 4,500 + operación USD 2,500/mes = USD 12,000 en 90 días.",
-          JSON.stringify({ dealPublicId: "PDR-63C2E9", presentationId: "celeste" }),
+          "Contacto: Eduardo — Dirección Comercial / Propietario. Configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900 en 90 días.",
+          JSON.stringify({ dealPublicId: "PDR-63C2E9", presentationId: "celeste", bankTransferInstructions: { clabe: "699180000010322546", beneficiary: "MARCO ARTURO MUÑOZ DEL TORO" } }),
           clientId,
         ]
       );
@@ -97,33 +97,45 @@ async function main() {
         [
           "eduardo.garza.castillon@gmail.com",
           "Celeste Beach Residences & Spa",
-          "Contacto: Eduardo — Dirección Comercial / Propietario. Implementación USD 4,500 + operación USD 2,500/mes = USD 12,000 en 90 días.",
-          JSON.stringify({ dealPublicId: "PDR-63C2E9", presentationId: "celeste" }),
+          "Contacto: Eduardo — Dirección Comercial / Propietario. Configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900 en 90 días.",
+          JSON.stringify({ dealPublicId: "PDR-63C2E9", presentationId: "celeste", bankTransferInstructions: { clabe: "699180000010322546", beneficiary: "MARCO ARTURO MUÑOZ DEL TORO" } }),
         ]
       );
       clientId = created.rows[0].id;
     }
 
-    // 2) Deal Room
+    // 2) Deal Room — propuesta fractional en borrador (no enviada).
     const room = await db.query(
       `insert into nexus_deal_rooms
         (public_id, title, kind, counterparty, relation, company, status, summary, presentation_id,
          client_id, created_by, nda_enabled, nda_phase, nda_version, open_sign, auto_share, pod_id)
-       values ('PDR-63C2E9','Celeste · Sistema Comercial','PROPOSAL','Eduardo (Dir. Comercial / Propietario)',
-               'Strategic Partner','Celeste Beach Residences & Spa','PROPOSAL_SENT',$1,'celeste',$2,'marco.munoz9@gmail.com',
+       values ('PDR-63C2E9','Celeste · Propuesta comercial fractional','PROPOSAL','Eduardo (Dir. Comercial / Propietario)',
+               'Strategic Partner','Celeste Beach Residences & Spa','DRAFT',$1,'celeste',$2,'marco.munoz9@gmail.com',
                true,'after_proposal','v2.2',false,true,
                (select id from nexus_deal_pods where code='village'))
        on conflict (public_id) do update set
-         title=excluded.title, status='PROPOSAL_SENT', summary=excluded.summary,
+         title=excluded.title, status='DRAFT', summary=excluded.summary,
          presentation_id='celeste', client_id=excluded.client_id,
          nda_enabled=true, nda_phase='after_proposal', updated_at=now()
        returning id`,
       [
-        "Infraestructura comercial (implementación + operación 90 días). Implementación USD 4,500 + operación USD 2,500/mes = USD 12,000.",
+        "Venta del 50% restante del inventario fraccional (104 fracciones). Configuración inicial USD 2,500 + operación USD 1,800/mes × 3 = USD 7,900; pauta aparte.",
         clientId,
       ]
     );
     const roomId: string = room.rows[0].id;
+
+    // 2-bis) Firmante de la propuesta (para que el flujo de aceptación tenga a quién identificar).
+    const existingSigner = await db.query(
+      "select id from nexus_deal_signers where room_id=$1 and lower(email)=lower($2) limit 1",
+      [roomId, "eduardo.garza.castillon@gmail.com"]
+    );
+    if (!existingSigner.rowCount) {
+      await db.query(
+        "insert into nexus_deal_signers (room_id, email, status) values ($1,$2,'PENDING')",
+        [roomId, "eduardo.garza.castillon@gmail.com"]
+      );
+    }
 
     // 3) Secciones
     for (const section of sections) {

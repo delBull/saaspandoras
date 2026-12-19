@@ -15,6 +15,8 @@ export interface TenantLeadDTO {
   assignedAgent?: string;
   score: number;
   tags: string[];
+  /** Vertical de captura normalizada (`HERMES` | `GROWTH` | `RWA`) si se conoce. */
+  vertical?: string | null;
   estimatedValue?: number;
   lastInteractionAt?: string;
   createdAt: string;

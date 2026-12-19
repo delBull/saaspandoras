@@ -64,25 +64,25 @@ export function getStationsForTenantVertical(
         {
           id: 'rwa_project_overview',
           order: 1,
-          title: 'Ficha del Proyecto & Fideicomiso',
+          title: 'Ficha del Proyecto & Estructura Legal',
           subtitle: 'Metadata del Activo, Ubicación y Registro Institucional',
           category: 'FINANCE',
           badgeColor: 'amber',
           iconName: 'Briefcase',
           targetUrl: `/profile/projects/${cleanSlug}/manage`,
           allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'VIEWER'],
-          hermesGreeting: 'Bienvenido a la tokenización de activos de alta plusvalía.',
+          hermesGreeting: 'Bienvenido a la estructuración de activos reales con expediente y gobierno.',
           hermesNarrative:
-            'En este primer paso establecemos la ficha técnica del activo inmobiliario: ubicación geográfica, valuación comercial, documentación de propiedad y datos del fideicomiso emisor. Esta información se ancla en los metadatos públicos del proyecto.',
+            'En este primer paso establecemos la ficha técnica del activo inmobiliario: ubicación geográfica, valuación comercial, documentación de propiedad y datos de la estructura emisora. Esta información se ancla en los metadatos públicos del proyecto sin inventar cifras ni rendimientos.',
           keyHighlights: [
             'Carga de nombre, descripción y valuación comercial del inmueble.',
-            'Configuración de tickets mínimos de inversión fiduciaria y crypto.',
+            'Configuración de condiciones de participación y medios de pago conforme al contrato.',
             'Definición de entidades legales custodias y garantes.',
           ],
           faqs: [
             {
               question: '¿Qué documentos se necesitan para dar de alta el activo?',
-              answer: 'Escritura pública o contrato de fideicomiso, avalúo comercial certificado y dictamen de no gravamen.',
+              answer: 'Escritura pública o contrato de participación aplicable, avalúo comercial certificado y dictamen de no gravamen.',
             },
             {
               question: '¿Puedo actualizar la valuación después del lanzamiento?',
@@ -169,7 +169,7 @@ export function getStationsForTenantVertical(
           faqs: [
             {
               question: '¿Quién tiene las firmas de la tesorería?',
-              answer: 'Los directores designados del fideicomiso o comité técnico del proyecto.',
+              answer: 'Los directores designados o el comité técnico del proyecto.',
             },
             {
               question: '¿Cómo cobran los inversores sus rendimientos?',
@@ -192,7 +192,7 @@ export function getStationsForTenantVertical(
             'Tus inversores acceden a un portal con tu identidad visual donde pueden consultar sus metros cuadrados tokenizados, certificados notarizados, bitácora de avances de obra y participar en votaciones comunitarias.',
           keyHighlights: [
             'Portal personalizado con logotipo, colores y dominio del proyecto.',
-            'Certificados de participación verificables y descargables.',
+            'Títulos de Propiedad verificables y descargables.',
             'Módulo de propuestas de gobernanza para decisiones de comunidad.',
           ],
           faqs: [

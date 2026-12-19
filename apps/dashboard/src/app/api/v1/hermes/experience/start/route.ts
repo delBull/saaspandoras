@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { HermesExperienceProvisionerService } from '@saasfly/hermes-core';
 import { TrialTier } from '@saasfly/hermes-core';
 import { consumePortalToken } from '@saasfly/shared';
+import { registerVerticalLead, type RegisterVerticalLeadResult } from '@/lib/marketing/vertical-leads';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const industry = typeof body.industry === 'string' ? body.industry.trim() : undefined;
     const contactName = typeof body.contactName === 'string' ? body.contactName.trim() : undefined;
+    const consent = body.consent === true;
 
     // 1. Mandatory Input Validation
     if (!companyName || companyName.length < 2) {
@@ -57,6 +59,7 @@ export async function POST(req: NextRequest) {
     const clientIp = forwardedFor
       ? forwardedFor.split(',')[0]?.trim()
       : req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || '127.0.0.1';
+    const userAgent = req.headers.get('user-agent') || null;
 
     // 4. Provision or Idempotently Retrieve Active Trial
     const result = await HermesExperienceProvisionerService.provision({
@@ -81,6 +84,54 @@ export async function POST(req: NextRequest) {
 
     const redirectUrl = `/growth-os/organizations/${result.projectSlug}/growth/strategy`;
 
+    // 4.5. El trial entra al CRM de pandoras (mismo pipeline que landings).
+    //      Se registra con tags de Hermes+Growth y, sólo si hubo opt-in
+    //      explícito, alimenta la secuencia `pandoras_saas`. El trial ya está
+    //      aprovisionado: un fallo aquí se reporta y no revierte el alta.
+    let leadCapture: RegisterVerticalLeadResult = { ok: false, error: 'NOT_ATTEMPTED' };
+    try {
+      const requestOrigin = req.nextUrl?.origin || process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance';
+      leadCapture = await registerVerticalLead({
+        vertical: 'hermes',
+        name: contactName || companyName,
+        email,
+        companyName,
+        source: 'landing_hermes',
+        origin: `${requestOrigin}/hermes/experience`,
+        consent,
+        intent: 'explore',
+        tags: ['HERMES', 'GROWTH', 'TRIAL_72H', 'ONBOARDING'],
+        metadata: {
+          company: companyName,
+          industry: industry ?? null,
+          contactName: contactName ?? null,
+          trialProjectSlug: result.projectSlug,
+          trialProjectId: result.projectId,
+          trialTier,
+          trialEndsAt: result.trialEndsAt,
+          channel: 'hermes_experience_trial',
+        },
+        productFamily: 'GROWTH_OS',
+        product: 'HERMES',
+        internalBaseUrl: requestOrigin,
+        clientIp,
+        userAgent,
+      });
+      if (!leadCapture.ok) {
+        console.error(
+          `[API /experience/start] Lead capture failed for trial ${result.projectSlug}:`,
+          leadCapture.error,
+        );
+      } else if (leadCapture.emailConsent === 'FAILED') {
+        console.error(
+          `[API /experience/start] Email consent failed for trial ${result.projectSlug} (lead ${leadCapture.leadId})`,
+        );
+      }
+    } catch (captureErr) {
+      console.error('[API /experience/start] Lead capture threw (trial preserved):', captureErr);
+      leadCapture = { ok: false, error: 'LEAD_CAPTURE_FAILED' };
+    }
+
     const res = NextResponse.json({
       ok: true,
       projectId: result.projectId,
@@ -91,6 +142,9 @@ export async function POST(req: NextRequest) {
       trialEndsAt: result.trialEndsAt,
       grantedMediaCredits: result.grantedMediaCredits,
       message: result.message,
+      leadCaptured: leadCapture.ok,
+      leadId: leadCapture.leadId ?? null,
+      emailConsent: leadCapture.emailConsent ?? 'SKIPPED',
     });
 
     // 6. Set HTTP-Only Portal Session Cookie if sessionToken was minted

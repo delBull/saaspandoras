@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { DeckRenderer } from "@/components/presentation/DeckRenderer";
 import { getDeck } from "@/lib/nexus/deck-repository";
+import { findPresentation } from "@/lib/nexus/presentations-catalog";
 
 export const revalidate = 3600;
 
@@ -15,10 +16,17 @@ export const revalidate = 3600;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const deck = await getDeck(slug);
+  const title = deck ? `${deck.title} | Pandora's` : "Deck no disponible | Pandora's";
+  const description = deck?.subtitle ?? undefined;
   return {
-    title: deck ? `${deck.title} | Pandora's` : "Deck no disponible | Pandora's",
-    description: deck?.subtitle ?? undefined,
+    title,
+    description,
     robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+    },
   };
 }
 
@@ -40,5 +48,6 @@ export default async function DeckPage({ params }: { params: Promise<{ slug: str
     notFound();
   }
 
-  return <DeckRenderer deck={deck} />;
+  const presentation = findPresentation(slug);
+  return <DeckRenderer deck={deck} proposalHref={presentation?.proposalHref ?? null} />;
 }

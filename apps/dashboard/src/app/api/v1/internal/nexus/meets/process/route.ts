@@ -6,10 +6,11 @@ import { eq, and } from "@saasfly/db-core";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
 import { toFile } from "openai/uploads";
+import { del } from "@vercel/blob";
 import crypto from "crypto";
 import { isMeetingHost, resolveRoomActor } from "@/lib/meet/room-credentials";
 
-export const maxDuration = 60; // Vercel: audio ≤ 10 MB
+export const maxDuration = 60; // Vercel: audio ≤ 20 MB (la subida grande va directa a Blob)
 
 /**
  * 🏛️ ARCHITECTURE NOTE — Procesar grabación → minuta
@@ -32,7 +33,7 @@ export const maxDuration = 60; // Vercel: audio ≤ 10 MB
  *   - El resumen se guarda ANTES de las tareas: si fallan las tareas, el resumen
  *     no se pierde (evita el 409 NO_SUMMARY en el follow-up).
  */
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024;
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS"]);
 const GEMINI_MODEL = process.env.GEMINI_MEETING_MODEL || "gemini-2.5-flash";
 const OPENAI_MODEL = process.env.OPENAI_MEETING_MODEL || "gpt-4o-mini";
@@ -122,21 +123,76 @@ async function generateWithOpenAI(
   return { ...parsed, provider: "openai", model: OPENAI_MODEL };
 }
 
-export async function POST(req: Request) {
+/** Sólo se aceptan blobs de nuestro store público de Vercel (nunca URLs arbitrarias). */
+function isAllowedBlobUrl(value: string): boolean {
   try {
-    const formData = await req.formData();
-    const meetingId = String(formData.get("meetingId") ?? "");
-    const fileEntry = formData.get("file");
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname.endsWith(".public.blob.vercel-storage.com") ||
+        url.hostname === "blob.vercel-storage.com")
+    );
+  } catch {
+    return false;
+  }
+}
 
-    // `instanceof File` no es portable en todos los runtimes de Node; un archivo
-    // de FormData nunca llega como string.
-    if (!meetingId || !fileEntry || typeof fileEntry === "string") {
-      return NextResponse.json({ error: "meetingId y file son requeridos." }, { status: 400 });
+export async function POST(req: Request) {
+  let audioBlobUrl: string | null = null;
+  let uploadedBlobUrl: string | null = null;
+  try {
+    const contentType = req.headers.get("content-type") ?? "";
+    let meetingId = "";
+    let refValue: unknown = null;
+    let fileType = "";
+    let fileName = "reunion";
+    let fileSize = 0;
+    let buffer: Buffer | null = null;
+
+    if (contentType.includes("application/json")) {
+      // Grabación subida por el cliente directo a Vercel Blob: la función recibe
+      // sólo la URL (evita el límite de ~4.5 MB del body de Vercel).
+      const body = (await req.json().catch(() => null)) as {
+        meetingId?: unknown;
+        ref?: unknown;
+        audioUrl?: unknown;
+        mimeType?: unknown;
+        fileName?: unknown;
+      } | null;
+      if (!body) {
+        return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
+      }
+      meetingId = String(body.meetingId ?? "");
+      refValue = body.ref;
+      const audioUrl = typeof body.audioUrl === "string" ? body.audioUrl.trim() : "";
+      fileType = String(body.mimeType ?? "").trim();
+      fileName = String(body.fileName ?? "reunion").slice(0, 160) || "reunion";
+      if (!meetingId || !audioUrl || !isAllowedBlobUrl(audioUrl)) {
+        return NextResponse.json(
+          { error: "meetingId y audioUrl válidos son requeridos." },
+          { status: 400 }
+        );
+      }
+      audioBlobUrl = audioUrl;
+    } else {
+      const formData = await req.formData();
+      meetingId = String(formData.get("meetingId") ?? "");
+      refValue = formData.get("ref");
+      const fileEntry = formData.get("file");
+      // `instanceof File` no es portable en todos los runtimes de Node; un archivo
+      // de FormData nunca llega como string.
+      if (!meetingId || !fileEntry || typeof fileEntry === "string") {
+        return NextResponse.json({ error: "meetingId y file son requeridos." }, { status: 400 });
+      }
+      const file = fileEntry as File;
+      fileType = file.type;
+      fileName = file.name || "reunion";
+      fileSize = file.size;
+      buffer = Buffer.from(await file.arrayBuffer());
     }
-    const file = fileEntry as File;
 
     // 1. Identidad: sesión (host/admin) o ref firmado de la sala (host).
-    const { actor, error } = await resolveRoomActor(req.headers, formData.get("ref"), meetingId);
+    const { actor, error } = await resolveRoomActor(req.headers, refValue, meetingId);
     if (error || !actor) {
       const failure = error ?? { status: 401, message: "No autorizado." };
       return NextResponse.json({ error: failure.message }, { status: failure.status });
@@ -164,18 +220,49 @@ export async function POST(req: Request) {
       );
     }
 
+    if (audioBlobUrl) {
+      // La ruta debe pertenecer a esta reunión: evita que un host válido
+      // apunte a la grabación de otra reunión dentro del mismo store.
+      if (!audioBlobUrl.includes(`/meetings/${actor.meetingId}/`)) {
+        return NextResponse.json(
+          { error: "La grabación no pertenece a esta reunión." },
+          { status: 400 }
+        );
+      }
+      uploadedBlobUrl = audioBlobUrl;
+      // Descarga server-side del blob ya subido por el host. El host ya quedó
+      // verificado arriba; el hostname está restringido al store de Vercel.
+      const blobResponse = await fetch(audioBlobUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!blobResponse.ok) {
+        return NextResponse.json(
+          { error: "No se pudo leer la grabación subida." },
+          { status: 502 }
+        );
+      }
+      if (!fileType) fileType = blobResponse.headers.get("content-type") ?? "";
+      const bytes = await blobResponse.arrayBuffer();
+      fileSize = bytes.byteLength;
+      buffer = Buffer.from(bytes);
+    }
+
     // 2. Solo audio y tamaño acotado.
-    if (!file.type.startsWith("audio/")) {
+    if (!fileType.startsWith("audio/")) {
       return NextResponse.json(
         { error: "Solo se aceptan archivos de audio (MP3, M4A, WAV, OGG, WebM)." },
         { status: 415 }
       );
     }
-    if (file.size > MAX_BYTES) {
+    if (fileSize > MAX_BYTES) {
       return NextResponse.json(
-        { error: "El audio es demasiado grande (máx. 10 MB ≈ 40 min a 32 kbps)." },
+        { error: "El audio es demasiado grande (máx. 20 MB)." },
         { status: 413 }
       );
+    }
+    if (!buffer) {
+      return NextResponse.json({ error: "No se recibió el audio." }, { status: 400 });
     }
 
     // 3. Proveedor de IA: Gemini preferido, OpenAI como fallback.
@@ -194,12 +281,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     let aiResult: SummaryResult | null = null;
 
     if (geminiKey) {
       try {
-        aiResult = await generateWithGemini(buffer, file.type, geminiKey);
+        aiResult = await generateWithGemini(buffer, fileType, geminiKey);
       } catch (geminiError) {
         console.warn("[Minuta] Gemini falló; se intenta OpenAI si está configurado.", geminiError);
       }
@@ -207,7 +293,7 @@ export async function POST(req: Request) {
 
     if (!aiResult && openaiKey) {
       try {
-        aiResult = await generateWithOpenAI(buffer, file.type, file.name, openaiKey);
+        aiResult = await generateWithOpenAI(buffer, fileType, fileName, openaiKey);
       } catch (openaiError) {
         console.error("[Minuta] OpenAI también falló:", openaiError);
       }
@@ -276,5 +362,15 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Meeting process error:", error);
     return NextResponse.json({ error: "Error interno al procesar la grabación." }, { status: 500 });
+  } finally {
+    // La grabación es confidencial: se borra el blob temporal al terminar
+    // (el host conserva su descarga local en la pantalla de cierre).
+    if (uploadedBlobUrl) {
+      try {
+        await del(uploadedBlobUrl);
+      } catch (cleanupError) {
+        console.warn("[Minuta] No se pudo borrar el audio temporal:", cleanupError);
+      }
+    }
   }
 }

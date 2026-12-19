@@ -1,5 +1,9 @@
 # S'Narai — revisión de lanzamiento (corregida)
 
+
+> **⚠️ DOCUMENTO HISTÓRICO — NO USAR COMO FUENTE DE VERDAD.**
+> Contenido superado por el pack de conocimiento v3 (`packages/hermes-core/src/packs/snarai_knowledge_v1.1/`, sellado en IPFS) y la doctrina vigente: sin precios, montos, fases, número de títulos por nivel, fideicomiso/NOM-151, "hotel", "noches" ni "CPs". El producto es el **Título de Propiedad** bajo Aztecas Hub S.A.P.I. de C.V.; los niveles oficiales son Explorador, Residente, Embajador y Riviera Owner, y las condiciones se revisan en sesión. Se conserva solo como registro histórico fechado.
+
 Fecha: 22 nov 2026 · Modelo: **tenant whitelabel sobre la vertical RWA de Pandora's**
 (`/portal/snarai`, `/materials/snarai/*`, `dash.pandoras.finance` como plataforma).
 

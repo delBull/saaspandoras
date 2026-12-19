@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { nexusDealRooms, nexusDealSigners, nexusDealAuditEvents } from '@saasfly/db/schema';
-import { eq, inArray, and } from "@saasfly/db-core";
+import { eq, inArray, and, isNull } from "@saasfly/db-core";
 import {
   sendEmail,
   renderEmailAsync,
   resolveEmailBranding,
   NexusDealEmailTemplate,
 } from '@saasfly/shared';
+import { REMINDER_ELIGIBLE_STATUSES } from '@/lib/nexus/deal-reminder-policy';
 
 export const maxDuration = 300; 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,10 @@ export async function GET(request: Request) {
   try {
     // 1. Fetch active Deal Rooms that haven't been signed yet
     const pendingRooms = await db.query.nexusDealRooms.findMany({
-      where: inArray(nexusDealRooms.status, ['DRAFT', 'PROPOSAL_SENT', 'REVIEW']),
+      where: and(
+        inArray(nexusDealRooms.status, [...REMINDER_ELIGIBLE_STATUSES]),
+        isNull(nexusDealRooms.archivedAt),
+      ),
       with: {
         signers: {
           where: eq(nexusDealSigners.status, 'PENDING')

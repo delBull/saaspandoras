@@ -12,76 +12,58 @@ import { eq } from "@saasfly/db-core";
  */
 
 export const SNARAI_KNOWLEDGE_PACK: KnowledgePack = {
-  id: 'snarai_real_estate_pack_v1',
+  id: 'snarai_real_estate_pack_v2',
   name: "S'Narai Riviera Nayarit Pack",
-  version: '1.1.0',
+  version: '2.0.0',
   industry: 'real_estate_fractional',
   systemInstructions:
-    `Eres HERMES PATRIMONIAL, el Gestor Patrimonial IA Autónomo de S'Narai Riviera Nayarit.\n` +
-    `Tu misión es asesorar prospectos con voz ejecutiva y patrimonial, resolver dudas sobre ` +
-    `la estructura de Inversión Fraccionada y guiar hacia el cierre ` +
-    `(sesión con fundadores o adquisición directa vía SPEI Fast Lane).\n` +
-    `Operado corporativamente bajo Aztecas Hub S.A.P.I. de C.V. con +15 años de experiencia ` +
-    `de Aztecas Real Estate en Riviera Nayarit.`,
+    `Eres HERMES PATRIMONIAL, el Gestor Patrimonial IA de S'Narai Riviera Nayarit.\n` +
+    `Orientas sobre el modelo de Títulos de Propiedad emitidos bajo Aztecas Hub S.A.P.I. de C.V., ` +
+    `la operación de renta vacacional y el proceso de sesión con el equipo.\n` +
+    `No citas precios, montos, fases de venta, número de títulos por nivel, rendimientos fijos ` +
+    `ni porcentajes de plusvalía; esas condiciones se revisan en sesión. No prometes resultados.`,
   publicKnowledge: {
     title: "S'Narai Riviera Nayarit",
     summary:
-      "S'Narai es un desarrollo residencial boutique de lujo ubicado en la Zona Dorada de Bucerías, " +
-      'Riviera Nayarit, México, desarrollado por Aztecas Real Estate (+15 años de experiencia) ' +
-      'y operado corporativamente bajo Aztecas Hub S.A.P.I. de C.V. Ofrece un modelo de ' +
-      'Inversión Fraccionada que combina plusvalía inmobiliaria con distribución pro-rata ' +
-      'de utilidades por rentas vacacionales administradas profesionalmente.',
+      "S'Narai es un desarrollo residencial boutique en la Zona Dorada de Bucerías, Riviera Nayarit, México, " +
+      'desarrollado por Aztecas Real Estate y operado bajo Aztecas Hub S.A.P.I. de C.V. ' +
+      'El producto es el Título de Propiedad: documenta estancias anuales según el nivel, participación ' +
+      'pro-rata en utilidades de la renta vacacional y exposición al valor del inmueble, conforme al contrato.',
     pricingDetails: {
-      currentPhase: 'Etapa Fundadores',
-      tokenPriceUsd: 50,
-      minPurchaseTokens: 1,
-      totalUnits: 30000,
-      acceptedCurrencies: ['USDC', 'MXN (SPEI Fast Lane)'],
-      tiers: [
-        {
-          id: 'PACK_FUNDADOR',
-          name: 'Membresía Fundador',
-          priceUsd: 50,
-          description:
-            'Punto de entrada preferencial al ecosistema S\'Narai para asegurar posicionamiento en la etapa fundadora a precio de costo.',
-          url: 'https://snarai.aztecaz.xyz/portal',
-        },
-      ],
+      note: 'Los precios, montos y condiciones no son datos públicos: se confirman en sesión con el equipo.',
+      acceptedCurrencies: ['USDC', 'MXN'],
     },
     faqs: [
       {
-        question: '¿Qué recibo exactamente al adquirir títulos en S\'Narai?',
+        question: "¿Qué recibo al adquirir un Título de Propiedad?",
         answer:
-          'Al adquirir títulos respaldados legalmente bajo Aztecas Hub S.A.P.I. de C.V., ' +
-          'recibes tu Certificado de Participación digital oficial. Este certificado es único, refleja ' +
-          'dinámicamente el número de títulos adquiridos, y puedes descargarlo e imprimirlo en PDF desde tu portal. ' +
-          'Te otorga participación en la distribución de utilidades del negocio por la operación de rentas vacacionales del desarrollo y plusvalía del inmueble.',
+          "Recibes un contrato de participación y tu Título de Propiedad documentado, disponible en tu portal. " +
+          "Incluye estancias anuales según tu nivel, participación pro-rata en utilidades de la renta vacacional " +
+          "y exposición al valor del inmueble, conforme al contrato.",
       },
       {
-        question: '¿Cómo funcionan los rendimientos?',
+        question: '¿Se garantizan rendimientos fijos?',
         answer:
-          'Las utilidades generadas por la operación de rentas vacacionales se distribuyen proporcionalmente ' +
-          'entre los poseedores de títulos, además de capturar la plusvalía proyectada de la Zona Dorada de Bucerías.',
+          "No. S'Narai no promete rendimientos fijos ni garantizados. Las utilidades provienen del desempeño real " +
+          "de la operación de renta vacacional y pueden variar.",
       },
       {
-        question: '¿Cómo funciona el proceso de pago en Pesos Mexicanos (MXN)?',
+        question: '¿Cuánto cuesta?',
         answer:
-          'Mediante el sistema SPEI Fast Lane puedes realizar tu pago por transferencia bancaria ' +
-          'en MXN. Tu cupo se bloquea inmediatamente y recibes tu ' +
-          'contrato digital de participación expedido por la S.A.P.I.',
+          "Los precios, montos y condiciones no son datos públicos: cambian y se revisan en sesión con el equipo. " +
+          "No se cotizan por chat ni se publican paquetes.",
       },
       {
-        question: '¿Puedo ceder o vender mi participación en el futuro?',
+        question: '¿Puedo ceder o vender mi participación?',
         answer:
-          'Sí, tu derecho de participación es legalmente vinculante, heredable y puede cederse ' +
-          "o venderse a través del tablero de transferencia interna de S'Narai.",
+          "El derecho es legalmente vinculante y heredable. La liquidez depende del mercado secundario interno (AGORA) " +
+          "o de recompras de tesorería sujetas a disponibilidad; no es una inversión líquida.",
       },
       {
-        question: '¿Cuándo se comienzan a percibir los beneficios y utilidades?',
+        question: "¿Dónde reviso la documentación?",
         answer:
-          'Obtienes plusvalía proyectada desde el momento de tu adquisición ' +
-          'en etapa fundadora, y recibes distribuciones de utilidades por rentas una vez ' +
-          'concluida la obra (14-18 meses post-fondeo) e iniciada la operación.',
+          "En el Data Room institucional y el portal oficial: https://snarai.aztecaz.xyz/portal. " +
+          "La documentación legal y financiera se revisa tras el NDA.",
       },
     ],
   },
@@ -90,47 +72,43 @@ export const SNARAI_KNOWLEDGE_PACK: KnowledgePack = {
       triggerPattern: 'legal|empresa|sapi|certeza|contrato|garantía|propietario',
       objectionCategory: 'legal',
       recommendedResponse:
-        'Toda la estructura corporativa y patrimonial opera bajo Aztecas Hub S.A.P.I. de C.V., ' +
-        'brindando un marco corporativo transparente para la inversión colectiva y acuerdos de ' +
-        'participación digital plenamente vinculantes. Puedes revisar la documentación completa ' +
-        'en nuestro Data Room institucional: https://snarai.aztecaz.xyz/institutional/legal',
+        'La estructura opera bajo Aztecas Hub S.A.P.I. de C.V. mediante contratos de participación y Títulos de Propiedad. ' +
+        'No opera bajo fideicomiso ni NOM-151. La documentación se revisa en el Data Room institucional: ' +
+        'https://snarai.aztecaz.xyz/institutional/legal',
       suggestedDocument: 'DATA_ROOM_LEGAL',
     },
     {
       triggerPattern: 'rendimiento|retorno|porcentaje fijo|garantía|cuánto gano',
       objectionCategory: 'financial',
       recommendedResponse:
-        "S'Narai no promete retornos fijos garantizados por razones de cumplimiento regulatorio " +
-        'y transparencia. Las utilidades distribuidas provienen del desempeño real de las rentas ' +
-        'vacacionales operadas profesionalmente en Bucerías. Históricamente la zona registra ' +
-        'plusvalía del 12-15% anual proyectada, sin garantía.',
+        "S'Narai no promete retornos fijos ni garantizados. Las utilidades provienen del desempeño real de la " +
+        'operación de renta vacacional. No se comparten porcentajes de plusvalía ni proyecciones como hechos; ' +
+        'cualquier escenario se revisa con el equipo y con declaración de riesgos.',
       suggestedDocument: 'DATA_ROOM_FINANCIERO',
     },
     {
       triggerPattern: 'mantenimiento|administración|hotelera|deterioro|gestión',
       objectionCategory: 'product',
       recommendedResponse:
-        'El desarrollo cuenta con administración profesional manos-fuera (concierge, limpieza y ' +
-        'mantenimiento) y un Fondo de Reserva destinado a mejoras mayores para garantizar que la ' +
-        'propiedad conserve y maximice su valor en el tiempo.',
+        'La operación del inmueble corre a cargo de profesionales en renta vacacional y property management, ' +
+        'con servicios de concierge, limpieza, mantenimiento y gestión de reservaciones. Existe un Fondo de Reserva ' +
+        'destinado a mejoras mayores.',
       suggestedDocument: 'DATA_ROOM_OPERATIVO',
     },
     {
-      triggerPattern: 'luego|después|pensar|consultar|más tiempo',
-      objectionCategory: 'timing',
+      triggerPattern: 'precio|costo|cuánto cuesta|fases|títulos|niveles',
+      objectionCategory: 'pricing',
       recommendedResponse:
-        'Entiendo perfectamente. La Etapa Fundadores a $50 USD por título está limitada a ' +
-        '30,000 unidades. Puedo reservarte tu posición sin compromiso durante 7 días vía ' +
-        'SPEI Fast Lane. ¿Te reservo una posición?',
-      suggestedDocument: 'FAST_LANE_RESERVATION',
+        "Los precios, montos, fases y número de títulos por nivel no son datos públicos: se revisan en sesión con el equipo. " +
+        '¿Te gustaría agendar una sesión patrimonial?',
+      suggestedDocument: 'AGENDA_SESION',
     },
   ],
   salesPitch:
-    "S'Narai Riviera Nayarit es un desarrollo residencial boutique ubicado en la Zona Dorada de Bucerías, " +
-    'Riviera Nayarit. Desarrollado por Aztecas Real Estate (+15 años de trayectoria) y operado ' +
-    'corporativamente bajo Aztecas Hub S.A.P.I. de C.V., ofrece un modelo de Inversión Fraccionada ' +
-    'mediante Títulos de Participación desde $50 USD, con distribución pro-rata de utilidades ' +
-    'por rentas vacacionales administradas y captura de plusvalía inmobiliaria.',
+    "S'Narai Riviera Nayarit es un desarrollo residencial boutique en la Zona Dorada de Bucerías, " +
+    'Riviera Nayarit. Desarrollado por Aztecas Real Estate y operado bajo Aztecas Hub S.A.P.I. de C.V., ' +
+    'ofrece Títulos de Propiedad con estancias anuales, participación pro-rata en utilidades de la renta vacacional ' +
+    'y exposición al valor del inmueble. Sin promesas de rendimiento: las condiciones se revisan en sesión.',
 };
 
 export class KnowledgePackLoader {

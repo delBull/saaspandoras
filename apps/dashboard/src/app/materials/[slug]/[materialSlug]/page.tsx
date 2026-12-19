@@ -1,4 +1,5 @@
 import React from 'react';
+import { redirect } from 'next/navigation';
 import { MaterialViewer } from './MaterialViewer';
 import { mockSNaraiDeck } from '@/lib/marketing/mock-snarai-deck';
 import { snaraiMaterialsES, snaraiMaterialsEN } from '@/lib/marketing/snarai-materials';
@@ -91,6 +92,13 @@ Este documento modela seis escenarios financieros hipotéticos con los mismos su
 
 export default async function MaterialPage({ params, searchParams }: { params: Promise<{ slug: string, materialSlug: string }>, searchParams?: Promise<{ lang?: string }> }) {
     const { slug, materialSlug } = await params;
+
+    // La documentación pública de S'Narai vive en su sitio oficial. Este visor
+    // conservaba escenarios, precios y esquemas anteriores a la doctrina vigente;
+    // se redirige en lugar de mostrar contenido contradictorio.
+    if (slug === 'snarai') {
+        redirect('https://snarai.aztecaz.xyz/');
+    }
     const t = (es: string, en: string) => lang === 'en' ? en : es;
     const resolvedSearchParams = searchParams ? await searchParams : {};
     const lang = resolvedSearchParams.lang || 'es';

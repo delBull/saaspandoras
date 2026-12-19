@@ -32,7 +32,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
             },
             {
                 "section": "La Oportunidad",
-                "text": "Participar durante la etapa de estructuración permite acceder al proyecto antes de la preventa tradicional, acompañando el desarrollo desde sus primeras etapas."
+                "text": "La participación se documenta con un Título de Propiedad y se revisa en sesión con el equipo, junto con la documentación del proyecto."
             }
         ]
     },
@@ -55,7 +55,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
             },
             {
                 "section": "Ecosistema Digital",
-                "text": "Cada etapa del proyecto (desde la emisión de los 80,400 títulos hasta la entrega) está respaldada por documentación verificable (NOM-151), seguimiento en tiempo real y un Fideicomiso Maestro."
+                "text": "Cada etapa del proyecto —del expediente a la entrega— queda respaldada por documentación verificable, trazabilidad digital y un marco contractual con Aztecas Hub S.A.P.I. de C.V. No opera bajo fideicomiso ni NOM-151."
             }
         ]
     },
@@ -73,8 +73,8 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
         "url": "https://drive.google.com/file/d/1X42yC0R7665NfV9j_Zk5672/view?usp=sharing",
         "contentPreview": [
             {
-                "section": "Founding Rounds",
-                "text": "Etapa privada de estructuración previa a la comercialización. Las rondas tempranas ofrecen un menor precio de emisión debido a la participación en etapas iniciales."
+                "section": "Proceso de incorporación",
+                "text": "La incorporación inicia con una conversación y la firma de confidencialidad; las condiciones se revisan en sesión con el equipo."
             },
             {
                 "section": "Proyecciones",
@@ -138,7 +138,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
             "salesMoment": "Descubrimiento / Calificación"
         },
         "objective": "Validar por qué Bucerías es el mercado óptimo.",
-        "description": "Análisis de datos duros sobre el boom inmobiliario en Bahía de Banderas. Incluye métricas de ocupación hotelera post-pandemia, crecimiento de tarifas (ADR) y la escasez de inventario de ultra lujo.",
+        "description": "Análisis del mercado inmobiliario de Bahía de Banderas: ubicación, oferta premium y demanda de estancias. No publica ocupación, ADR ni RevPAR como hechos; las proyecciones se revisan con el equipo.",
         "url": "#",
         "contentPreview": [
             {
@@ -189,7 +189,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "Escenarios de Estrés",
-                "text": "Qué pasa con los rendimientos si la ocupación cae al 40% (pesimista) vs si se mantiene en el 75% (esperado)."
+                "text": "Qué pasa si la ocupación o los costos cambian: el escenario se revisa con el equipo y no se presenta como rendimiento garantizado."
             },
             {
                 "section": "Estructura de Capital",
@@ -226,7 +226,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
             "salesMoment": "Cualquier momento"
         },
         "objective": "Destruir objeciones comunes.",
-        "description": "Respuestas directas a las dudas más comunes sobre la tokenización, riesgos de construcción, impuestos, uso vacacional y el proceso de venta secundaria (salida).",
+        "description": "Respuestas directas a las dudas más comunes sobre el Título de Propiedad, riesgos de construcción, uso vacacional, gobernanza y el proceso de salida.",
         "url": "#",
         "contentPreview": [
             {
@@ -235,7 +235,7 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
             },
             {
                 "section": "¿Tengo que pagar impuestos por las utilidades?",
-                "text": "Manejo fiscal de los rendimientos (dividendos vs apreciación de capital)."
+                "text": "Tratamiento fiscal de las distribuciones y de la apreciación de capital, conforme al contrato y a la asesoría de cada titular."
             }
         ]
     },
@@ -254,26 +254,26 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "Equipo Fundador",
-                "text": "Perfiles de los arquitectos, operadores hoteleros y el equipo de ingeniería blockchain (Pandoras)."
+                "text": "Perfiles de los arquitectos, el equipo de operación y el equipo de ingeniería de Pandora's."
             }
         ]
     },
     {
         "id": "tokenomics",
-        "title": "Tokenomics y Mecanismos de Oferta",
+        "title": "Título de Propiedad y Niveles",
         "metadata": {
             "audience": "Inversionistas Crypto-Nativos",
-            "purpose": "Explicar la dinámica del token",
+            "purpose": "Explicar el Título de Propiedad y sus niveles",
             "estimatedReadTime": "7 min",
             "salesMoment": "Análisis Técnico"
         },
         "objective": "Entender el supply y los incentivos.",
-        "description": "Desglose de los 80,400 Títulos Participativos Inmobiliarios. Explica las fases de preventa (Seed, Private, Public), descuentos por fase, mecanismos de vesting (si aplican) y utilidades del token (gobernanza, noches gratis).",
+        "description": "Explica el Título de Propiedad, los cuatro niveles oficiales (Explorador, Residente, Embajador y Riviera Owner), los derechos de estancia y la gobernanza. Los precios, montos y número de títulos por nivel no son públicos: se revisan en sesión.",
         "url": "#",
         "contentPreview": [
             {
                 "section": "Dinámica de Precios (Tranches)",
-                "text": "Cómo el precio del token aumenta algorítmicamente en cada fase de levantamiento."
+                "text": "Cómo se documenta la participación y qué derechos otorga el Título de Propiedad."
             }
         ]
     },
@@ -298,20 +298,20 @@ export const snaraiMaterialsES: MarketingMaterial[] = [
     },
     {
         "id": "founding-round-guide",
-        "title": "Founding Round Guide",
+        "title": "Guía del proceso de incorporación",
         "metadata": {
             "audience": "Inversionistas y Gestores",
-            "purpose": "Explicación de la Ronda Fundadora",
+            "purpose": "Explicación del proceso de incorporación",
             "estimatedReadTime": "10 min",
             "salesMoment": "Educación y Profundización"
         },
-        "objective": "Entender qué es la Ronda Fundadora y por qué invertir temprano.",
-        "description": "Explicación detallada sobre qué es la ronda fundadora, por qué existen tres rondas, cómo funciona la progresión de precios, por qué Pandoras no reabre rondas y qué ocurre después de concluir.",
+        "objective": "Entender el proceso de incorporación y la documentación que lo respalda.",
+        "description": "Explicación del proceso de incorporación: conversación inicial, confidencialidad, revisión de documentación y sesión con el equipo. Las condiciones se revisan en sesión y no se publican paquetes ni precios.",
         "url": "/es/institutional/founding-round-guide",
         "contentPreview": [
             {
                 "section": "Riesgo y Valor",
-                "text": "Los inversionistas tempranos participan en condiciones que no estarán disponibles cuando el proyecto entre a preventa pública."
+                "text": "Cada nivel define estancias anuales, participación y derechos según el contrato; las condiciones se revisan en sesión con el equipo."
             }
         ]
     }
@@ -336,7 +336,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
             },
             {
                 "section": "The Opportunity",
-                "text": "Participating during the structuring stage allows accessing the project before traditional presales, accompanying the development from its early stages."
+                "text": "Participation is documented with a Property Title and reviewed in session with the team, together with the project documentation."
             }
         ]
     },
@@ -359,7 +359,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
             },
             {
                 "section": "Digital Ecosystem",
-                "text": "Every stage of the project (from the issuance of 80,400 titles to delivery) is backed by verifiable documentation, real-time tracking, and a Master Trust."
+                "text": "Every stage of the project—from the file to delivery—is backed by verifiable documentation, digital traceability, and a contractual framework with Aztecas Hub S.A.P.I. de C.V. It does not operate under a trust or NOM-151."
             }
         ]
     },
@@ -377,8 +377,8 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
         "url": "https://drive.google.com/file/d/1X42yC0R7665NfV9j_Zk5672/view?usp=sharing",
         "contentPreview": [
             {
-                "section": "Founding Rounds",
-                "text": "Private structuring stage prior to commercialization. Early rounds offer a lower issuance price due to participation in initial stages."
+                "section": "Participation process",
+                "text": "Participation starts with a conversation and a confidentiality agreement; terms are reviewed in session with the team."
             },
             {
                 "section": "Projections",
@@ -442,7 +442,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
             "salesMoment": "Discovery / Qualification"
         },
         "objective": "Validate why Bucerías is the optimal market.",
-        "description": "Hard data analysis of the real estate boom in Bahía de Banderas. Includes post-pandemic hotel occupancy metrics, ADR growth, and the scarcity of ultra-luxury inventory.",
+        "description": "Market analysis of Bahía de Banderas: location, premium supply, and stay demand. Occupancy, ADR, and RevPAR are not published as facts; projections are reviewed with the team.",
         "url": "#",
         "contentPreview": [
             {
@@ -530,7 +530,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
             "salesMoment": "Anytime"
         },
         "objective": "Destroy common objections.",
-        "description": "Direct answers to the most common doubts regarding tokenization, construction risks, taxes, vacation use, and the secondary market process (exit).",
+        "description": "Direct answers to common questions about the Property Title, construction risks, vacation use, governance, and the exit process.",
         "url": "#",
         "contentPreview": [
             {
@@ -539,7 +539,7 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
             },
             {
                 "section": "Do I have to pay taxes on profits?",
-                "text": "Tax handling of yields (dividends vs capital appreciation)."
+                "text": "Tax treatment of distributions and capital appreciation, per the contract and each holder's own advisor."
             }
         ]
     },
@@ -558,26 +558,26 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
         "contentPreview": [
             {
                 "section": "Founding Team",
-                "text": "Profiles of architects, hotel operators, and the blockchain engineering team (Pandoras)."
+                "text": "Profiles of the architects, the operations team, and Pandora's engineering team."
             }
         ]
     },
     {
         "id": "tokenomics",
-        "title": "Tokenomics and Supply Mechanics",
+        "title": "Property Title and Levels",
         "metadata": {
             "audience": "Crypto-Native Investors",
-            "purpose": "Explain token dynamics",
+            "purpose": "Explain the Property Title and its levels",
             "estimatedReadTime": "7 min",
             "salesMoment": "Technical Analysis"
         },
         "objective": "Understand supply and incentives.",
-        "description": "Breakdown of the 80,400 Real Estate Participation Titles. Explains the presale phases (Seed, Private, Public), phase discounts, vesting mechanisms (if applicable), and token utilities (governance, free nights).",
+        "description": "Explains the Property Title, the four official levels (Explorador, Residente, Embajador, and Riviera Owner), stay rights, and governance. Prices, amounts, and title counts per level are not public: they are reviewed in session.",
         "url": "#",
         "contentPreview": [
             {
                 "section": "Pricing Dynamics (Tranches)",
-                "text": "How the token price algorithmically increases in every funding phase."
+                "text": "How participation is documented and what rights the Property Title grants."
             }
         ]
     },
@@ -602,20 +602,20 @@ export const snaraiMaterialsEN: MarketingMaterial[] = [
     },
     {
         "id": "founding-round-guide",
-        "title": "Founding Round Guide",
+        "title": "Participation Process Guide",
         "metadata": {
             "audience": "Investors and Managers",
-            "purpose": "Explanation of the Founding Round",
+            "purpose": "Explanation of the participation process",
             "estimatedReadTime": "10 min",
             "salesMoment": "Education and Deep Dive"
         },
-        "objective": "Understand what the Founding Round is and why to invest early.",
-        "description": "Detailed explanation of what the founding round is, why there are three rounds, how the price progression works, why Pandoras does not reopen rounds, and what happens after it concludes.",
+        "objective": "Understand the participation process and the documentation behind it.",
+        "description": "Explanation of the participation process: initial conversation, confidentiality, document review, and a session with the team. Terms are reviewed in session; no packages or prices are published.",
         "url": "/en/institutional/founding-round-guide",
         "contentPreview": [
             {
                 "section": "Risk and Value",
-                "text": "Early investors participate in conditions that will not be available when the project enters public presale."
+                "text": "Each level defines annual stays, participation, and rights per the contract; terms are reviewed in session with the team."
             }
         ]
     }

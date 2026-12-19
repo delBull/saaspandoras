@@ -4,6 +4,8 @@ import { db } from '@saasfly/db';
 import { marketingLeads, goldenLinks, projects } from '@saasfly/db/schema';
 import { IntegrationKeyService } from '@/lib/integrations/auth';
 import { resolveNexusTmaSession } from '@/lib/nexus/nexus-tma-auth';
+import { resolvePlatformProject } from '@/lib/marketing/platform-project';
+import { registerVerticalLead } from '@/lib/marketing/vertical-leads';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ── MOCKS ─────────────────────────────────────────────────────────────────────
@@ -36,6 +38,15 @@ vi.mock('@/lib/nexus/nexus-tma-auth', () => ({
   resolveNexusTmaSession: vi.fn(),
 }));
 
+vi.mock('@/lib/marketing/platform-project', () => ({
+  PLATFORM_PROJECT_SLUG: 'pandoras',
+  resolvePlatformProject: vi.fn(),
+}));
+
+vi.mock('@/lib/marketing/vertical-leads', () => ({
+  registerVerticalLead: vi.fn(),
+}));
+
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 
 function createRequest(authHeader: string | null, body: any): NextRequest {
@@ -53,6 +64,23 @@ describe('POST /api/v1/internal/nexus/leads/inject', () => {
   
   beforeEach(() => {
     vi.clearAllMocks();
+    (resolvePlatformProject as any).mockResolvedValue({
+      id: 148,
+      slug: 'pandoras',
+      title: "Pandora's Growth OS",
+      discordWebhookUrl: null,
+    });
+    (registerVerticalLead as any).mockResolvedValue({
+      ok: true,
+      leadId: 'new-lead-id',
+      projectId: 148,
+      projectSlug: 'pandoras',
+      emailConsent: 'SKIPPED',
+    });
+    const goldenInsert = vi.fn().mockResolvedValue([{ id: 'golden-link-1' }]);
+    (db.insert as any).mockReturnValue({
+      values: vi.fn().mockReturnValue({ returning: goldenInsert }),
+    });
   });
 
   const validPayload = {
@@ -110,18 +138,13 @@ describe('POST /api/v1/internal/nexus/leads/inject', () => {
       expect(data.error).toMatch(/not ACTIVE/);
     });
 
-    it('4. ignores canonicalOrgId spoofing in JSON payload', async () => {
+    it('4. ignores canonicalOrgId spoofing in JSON payload and uses canonical vertical capture', async () => {
       (IntegrationKeyService.validateKey as any).mockResolvedValue({
         projectId: 1,
         permissions: ['growth.manage'] 
       });
       (db.query.projects.findFirst as any).mockResolvedValue({ slug: 'pandoras' });
       (db.query.marketingLeads.findFirst as any).mockResolvedValue(null);
-      
-      const insertMock = vi.fn().mockResolvedValue([{ id: 'new-lead-id' }]);
-      (db.insert as any).mockReturnValue({
-        values: vi.fn().mockReturnValue({ returning: insertMock })
-      });
 
       const req = createRequest('Bearer pk_live_test123', {
         ...validPayload,
@@ -131,11 +154,22 @@ describe('POST /api/v1/internal/nexus/leads/inject', () => {
       const res = await POST(req);
       
       expect(res.status).toBe(200);
-      
-      // Verify db.insert was called with server-derived values, NOT spoofed values
-      const insertValues = (db.insert as any).mock.results[0].value.values.mock.calls[0][0];
-      expect(insertValues.metadata.canonicalOrgId).toBe('pandoras'); // Derived server-side
-      expect(insertValues.referrer).toBe('system_service'); // Derived server-side (Service Token)
+      const data = await res.json();
+      expect(data.leadId).toBe('new-lead-id');
+      expect(data.inviteUrl).toContain('/nexus/invite/');
+
+      expect(registerVerticalLead).toHaveBeenCalledTimes(1);
+      const captureInput = (registerVerticalLead as any).mock.calls[0][0];
+      expect(captureInput.vertical).toBe('hermes');
+      expect(captureInput.source).toBe('nexus_kyc_internal');
+      expect(captureInput.consent).toBe(false);
+      expect(captureInput.name).toBe('Test Client');
+      // Valores derivados en servidor, nunca los del payload.
+      expect(captureInput.metadata.canonicalOrgId).toBe('pandoras');
+      expect(captureInput.metadata.referrerId).toBe('system_service');
+      expect(captureInput.metadata.referrer).toBe('system_service');
+      expect(captureInput.email).toBe('client@test.com');
+      expect(captureInput.phoneNumber).toBe('+123456789');
     });
   });
 
@@ -168,6 +202,7 @@ describe('POST /api/v1/internal/nexus/leads/inject', () => {
       expect(data.phone).toBeUndefined(); // DOES NOT LEAK PII
       
       // Ensure we didn't insert a duplicate
+      expect(registerVerticalLead).not.toHaveBeenCalled();
       expect(db.insert).not.toHaveBeenCalled();
     });
   });

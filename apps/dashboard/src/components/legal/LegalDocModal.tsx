@@ -74,21 +74,21 @@ export function LegalDocModal({ type, projectName, onClose }: LegalDocModalProps
             <>
               <p>Entre:</p>
               <p className="font-bold text-white">
-                AZTECAZ HUB S.A.P.I. DE C.V., sociedad mercantil debidamente constituida conforme a las leyes de los Estados Unidos Mexicanos, así como sus vehículos, fideicomisos, contratos auxiliares y estructuras operativas relacionadas operando bajo la marca registrada S&apos;Narai (en conjunto, &quot;Narai&quot;, la &quot;Estructura&quot; o el &quot;Protocolo&quot;),
+                AZTECAZ HUB S.A.P.I. DE C.V., sociedad mercantil debidamente constituida conforme a las leyes de los Estados Unidos Mexicanos, así como sus vehículos, contratos auxiliares y estructuras operativas relacionadas operando bajo la marca registrada S&apos;Narai (en conjunto, &quot;Narai&quot;, la &quot;Estructura&quot; o el &quot;Protocolo&quot;),
               </p>
               <p>y</p>
-              <p className="font-bold text-white">el usuario adquirente de Certificados de Participación Digital (el &quot;Participante&quot;).</p>
+              <p className="font-bold text-white">el usuario adquirente de Títulos de Propiedad (el &quot;Participante&quot;).</p>
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-emerald-400">1. OBJETO DEL ACUERDO</h3>
-                <p>El presente Acuerdo regula los términos, condiciones, derechos, limitaciones y obligaciones aplicables a la adquisición, tenencia, transferencia y uso de Certificados de Participación Digital emitidos dentro del ecosistema {displayName}.</p>
-                <p>Los Certificados constituyen instrumentos digitales contractuales vinculados al ecosistema y a determinados beneficios de utilidad, gobernanza y participación económica condicionada conforme a las reglas aquí establecidas.</p>
+                <p>El presente Acuerdo regula los términos, condiciones, derechos, limitaciones y obligaciones aplicables a la adquisición, tenencia, transferencia y uso de Títulos de Propiedad emitidos dentro del ecosistema {displayName}.</p>
+                <p>Los Títulos de Propiedad constituyen instrumentos digitales contractuales vinculados al ecosistema y a determinados beneficios de utilidad, gobernanza y participación económica condicionada conforme a las reglas aquí establecidas.</p>
                 <p>La adquisición de Certificados implica aceptación total e irrevocable del presente Acuerdo.</p>
               </div>
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-emerald-400">2. NATURALEZA JURÍDICA</h3>
-                <p>Los Certificados:</p>
+                <p>Los Títulos de Propiedad:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>NO constituyen escritura pública.</li>
                   <li>NO representan copropiedad inmobiliaria directa.</li>
@@ -96,13 +96,13 @@ export function LegalDocModal({ type, projectName, onClose }: LegalDocModalProps
                   <li>NO constituyen títulos de crédito ni valores mobiliarios listados.</li>
                   <li>NO implican garantía de rendimiento fijo o devolución de capital.</li>
                 </ul>
-                <p>Los Certificados representan exclusivamente derechos contractuales digitales limitados conforme al presente Acuerdo. La adquisición no transmite dominio directo sobre bienes inmuebles.</p>
+                <p>Los Títulos de Propiedad representan exclusivamente derechos contractuales digitales limitados conforme al presente Acuerdo. La adquisición no transmite dominio directo sobre bienes inmuebles.</p>
               </div>
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-emerald-400">3. DERECHOS DEL PARTICIPANTE</h3>
                 <p>Sujeto al cumplimiento del presente Acuerdo, el Participante podrá acceder a:</p>
-                <p><strong className="text-white">Derechos de utilidad:</strong> Acceso al ecosistema, beneficios exclusivos, noches de estancia o experiencias, según su nivel (Tier) y disponibilidad.</p>
+                <p><strong className="text-white">Derechos de utilidad:</strong> Acceso al ecosistema, beneficios exclusivos y estancias anuales según su nivel y disponibilidad, conforme al contrato.</p>
                 <p><strong className="text-white">Derechos de gobernanza:</strong> Participación en votaciones operativas permitidas mediante el mecanismo DAO.</p>
                 <p><strong className="text-white">Participación económica condicionada:</strong> Derecho a participar proporcionalmente en Distribuciones Operativas eventuales, sujetas al desempeño real, disponibilidad de excedentes y políticas internas.</p>
               </div>
@@ -119,7 +119,7 @@ export function LegalDocModal({ type, projectName, onClose }: LegalDocModalProps
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-emerald-400">6. MERCADO SECUNDARIO Y CESIONES</h3>
-                <p>Los Certificados podrán ser transferidos únicamente conforme a las reglas autorizadas por la Estructura. Toda cesión podrá estar sujeta a validación técnica, compliance y tarifas. No se garantiza liquidez, comprador ni precio de salida.</p>
+                <p>Los Títulos de Propiedad podrán ser transferidos únicamente conforme a las reglas autorizadas por la Estructura. Toda cesión podrá estar sujeta a validación técnica, compliance y tarifas. No se garantiza liquidez, comprador ni precio de salida.</p>
               </div>
 
               <div className="space-y-4">
@@ -133,15 +133,15 @@ export function LegalDocModal({ type, projectName, onClose }: LegalDocModalProps
           {!isAgreement && (
             <>
               <p className="font-bold text-red-400">LEA ESTE DOCUMENTO DETENIDAMENTE ANTES DE PARTICIPAR.</p>
-              <p>Al adquirir Certificados de Participación Digital en el ecosistema {displayName} operado bajo AZTECAZ HUB S.A.P.I. DE C.V., el Participante declara bajo protesta de decir verdad que comprende, evalúa y asume íntegramente los siguientes riesgos:</p>
+              <p>Al adquirir Títulos de Propiedad en el ecosistema {displayName} operado bajo AZTECAZ HUB S.A.P.I. DE C.V., el Participante declara bajo protesta de decir verdad que comprende, evalúa y asume íntegramente los siguientes riesgos:</p>
 
               {[
-                { num: '01', title: 'RIESGO DE MERCADO E INVERSIÓN', text: 'Las proyecciones, rendimientos y plusvalías mencionadas son estimaciones basadas en estudios y expectativas actuales. NO ESTÁN GARANTIZADAS. Factores económicos, ciclos inmobiliarios, oferta/demanda y turismo pueden afectar negativamente los resultados reales. El Participante reconoce que existe riesgo de pérdida de capital.' },
+                { num: '01', title: 'RIESGO DE MERCADO E INVERSIÓN', text: 'Las proyecciones y escenarios mencionados son estimaciones y no constituyen promesas de rendimiento. NO ESTÁN GARANTIZADAS. Factores económicos, ciclos inmobiliarios, oferta/demanda y turismo pueden afectar negativamente los resultados reales. El Participante reconoce que existe riesgo de pérdida de capital.' },
                 { num: '02', title: 'RIESGOS DE DESARROLLO Y CONSTRUCCIÓN', text: 'El proyecto subyacente puede enfrentar retrasos, incrementos de costos presupuestales, suspensiones de obra, disputas sindicales, escasez de materiales, eventos climáticos severos o causas de fuerza mayor. Las fechas de entrega son estimadas.' },
                 { num: '03', title: 'RIESGO DE LIQUIDEZ Y TRANSFERENCIA', text: 'No existe garantía de que el Participante pueda revender, ceder o liquidar sus Certificados en el corto o mediano plazo. La liquidez depende enteramente del interés de terceros en un mercado secundario privado o de los mecanismos habilitados, los cuales podrían no existir o sufrir interrupciones.' },
-                { num: '04', title: 'RIESGO REGULATORIO Y LEGAL', text: 'El marco legal para ecosistemas de participación digital, tokens y criptoactivos en México y el mundo está en evolución. Cambios regulatorios, nuevas leyes o reclamos de autoridades pueden afectar, limitar o impedir el funcionamiento del ecosistema, los Certificados y sus beneficios.' },
-                { num: '05', title: 'RIESGO OPERATIVO Y DE GESTIÓN', text: 'Los rendimientos operativos dependen de terceros (operadores hoteleros, administradores, comercializadores). Una mala gestión operativa, vacantes prolongadas o fallas de comercialización impactarán la utilidad disponible para distribución.' },
-                { num: '06', title: 'NATURALEZA DE LA ADQUISICIÓN', text: 'El Participante comprende inequívocamente que los Certificados otorgan participación estructurada y digital, NO título de propiedad física individual (escritura).' },
+                { num: '04', title: 'RIESGO REGULATORIO Y LEGAL', text: 'El marco legal para ecosistemas de participación digital, tokens y criptoactivos en México y el mundo está en evolución. Cambios regulatorios, nuevas leyes o reclamos de autoridades pueden afectar, limitar o impedir el funcionamiento del ecosistema, los Títulos de Propiedad y sus beneficios.' },
+                { num: '05', title: 'RIESGO OPERATIVO Y DE GESTIÓN', text: 'Los rendimientos operativos dependen de terceros (operadores de renta vacacional, administradores, comercializadores). Una mala gestión operativa, vacantes prolongadas o fallas de comercialización impactarán la utilidad disponible para distribución.' },
+                { num: '06', title: 'NATURALEZA DE LA ADQUISICIÓN', text: 'El Participante comprende inequívocamente que los Títulos de Propiedad otorgan participación estructurada y digital, NO título de propiedad física individual (escritura).' },
                 { num: '07', title: 'ACEPTACIÓN PLENA', text: 'La adquisición de Certificados constituye la aceptación voluntaria, informada y expresa de todos los riesgos aquí descritos y los establecidos en el Acuerdo Marco, sin derecho a reclamaciones por fluctuaciones, pérdidas o falta de liquidez.' },
               ].map(({ num, title, text }) => (
                 <div key={num} className="space-y-3">
@@ -164,56 +164,24 @@ export function LegalDocModal({ type, projectName, onClose }: LegalDocModalProps
               {(projectName.toLowerCase() === 'snarai' || projectName.toLowerCase() === "s'narai") ? (
                 <>
                   <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-narai-gold">1. ESTRUCTURA DE LEVANTAMIENTO DE CAPITAL Y FASES DE EMISIÓN</h3>
-                    <p>El proyecto {displayName} ejecuta un modelo de levantamiento escalonado diseñado para ir en paralelo a la vida de la obra civil y construcción. Esto beneficia directamente a los inversionistas tempranos al reducir los costos de entrada y capitalizar la adquisición anticipada de materiales, mitigando así el riesgo conforme avanza el proyecto.</p>
-                    
-                    <ul className="list-disc pl-6 space-y-4 mt-4">
-                      <li>
-                        <strong className="text-white">Fase 1 (Seed / Terreno y Permisos):</strong><br/>
-                        Precio por Título: $50 USD. Meta de recaudación: $0 a $10,000,000 MXN.<br/>
-                        <em>Propósito:</em> Asegurar estratégicamente el terreno, licencias, permisos y capital inicial para el arranque de la obra. Es la fase de mayor apreciación latente.
-                      </li>
-                      <li>
-                        <strong className="text-white">Fase 2 (Obra Negra y Materiales):</strong><br/>
-                        Precio por Título: $75 USD. Meta de recaudación: $30,000,000 a $50,000,000 MXN.<br/>
-                        <em>Propósito:</em> Aprovechar la liquidez temprana inyectada para congelar y pre-comprar materiales clave de construcción (ej. acero y cemento) hasta un 30% más baratos, asegurando así los márgenes del proyecto en etapas formativas.
-                      </li>
-                      <li>
-                        <strong className="text-white">Fase 3 (Acabados y Preventa Comercial):</strong><br/>
-                        Precio por Título: $100 USD. Meta de recaudación: $50,000,000 a $100,000,000 MXN.<br/>
-                        <em>Propósito:</em> La obra ya presenta avances tangibles y el riesgo operativo se ha reducido en un 50% o más. Se habilita el inicio de la preventa comercial paralela al mercado minorista (clientes finales).
-                      </li>
-                    </ul>
+                    <h3 className="text-lg font-bold text-narai-gold">1. Título de Propiedad y niveles</h3>
+                    <p>
+                      El producto de {displayName} es el Título de Propiedad emitido bajo AZTECAS HUB S.A.P.I. DE C.V.
+                      Los niveles oficiales son cuatro: Explorador, Residente, Embajador y Riviera Owner.
+                      Las condiciones, montos, disponibilidad y alcance de cada nivel se revisan en sesión con el equipo y se documentan en el contrato.
+                    </p>
                   </div>
-
                   <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-narai-gold">2. CLÁUSULA DE SALIDA Y MERCADO SECUNDARIO (ÁGORA MARKET)</h3>
-                    <p>Con el fin de asegurar la viabilidad del proyecto, existen restricciones temporales para la liquidación o transmisión anticipada de los títulos:</p>
-                    <ul className="list-disc pl-6 space-y-2">
-                      <li><strong>Periodo de Bloqueo:</strong> Las transferencias, ventas o cesiones a terceros están <strong>estrictamente bloqueadas</strong> durante toda la Fase 1 y el inicio de la Fase 2.</li>
-                      <li><strong>Apertura del Mercado:</strong> La ventana de salida anticipada (transferencia) se habilitará exclusivamente a partir de la <strong>mitad de la Fase 2</strong>.</li>
-                      <li><strong>Infraestructura Oficial:</strong> Toda transacción, cuando se habilite, deberá ocurrir <strong>exclusivamente</strong> a través del Ágora Market integrado en el Portal de S'Narai. No se reconocerán ventas realizadas fuera de esta infraestructura.</li>
-                    </ul>
+                    <h3 className="text-lg font-bold text-narai-gold">2. Salida y liquidez</h3>
+                    <p>
+                      La participación no es una inversión líquida. La salida depende de las reglas del contrato y del mercado secundario interno o de recompras de tesorería sujetas a disponibilidad. No hay liquidez ni rendimiento garantizados.
+                    </p>
                   </div>
-
                   <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-narai-gold">3. REGLAS DE FIJACIÓN DE PRECIO Y PROTECCIÓN (OTC)</h3>
-                    <p>Para proteger al ecosistema, la comunidad de inversionistas y evitar manipulaciones de mercado (dumping), rigen las siguientes condiciones durante las operaciones en Ágora Market:</p>
-                    <ul className="list-disc pl-6 space-y-2">
-                      <li><strong>Límite Superior (Cap):</strong> El Participante no podrá listar sus títulos para venta a un precio que exceda el límite máximo estipulado dinámicamente por la Estructura en ese momento.</li>
-                      <li><strong>Límite Inferior y Derecho del Tanto (OTC a Pandoras):</strong> El Participante tiene derecho a ofertar sus títulos a un precio menor al valor de mercado actual. Sin embargo, en cualquier oferta con descuento (menor al precio vigente de la fase actual), el protocolo <strong>Pandoras Growth OS</strong> y/o sus entidades fiduciarias tendrán <strong>Prioridad y Derecho del Tanto</strong> para adquirir dichos títulos a través de una transacción OTC (Over The Counter) automática, antes de que lleguen al mercado público.</li>
-                      <li><strong>Penalizaciones de Salida Anticipada:</strong> Salir de forma prematura durante las fases de construcción podría implicar tarifas de re-estructuración o <em>fees</em> operacionales del sistema.</li>
-                    </ul>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-bold text-narai-gold">4. TRANSMISIÓN DE DERECHOS</h3>
-                    <p>Al concretarse exitosamente la venta o transmisión de un título en el mercado secundario autorizado (Ágora Market u OTC de Pandoras), el Participante enajenante cede de forma <strong>absoluta, automática e irrevocable</strong> la totalidad de los derechos vinculados a dichos títulos. Esto incluye:</p>
-                    <ul className="list-disc pl-6 space-y-2">
-                      <li>Derechos de Gobernanza (votos en DAO).</li>
-                      <li>Rendimientos pasados no reclamados o acumulados.</li>
-                      <li>Utilidades, proyecciones y beneficios de liquidez futuros originados por el activo subyacente.</li>
-                    </ul>
+                    <h3 className="text-lg font-bold text-narai-gold">3. Gobernanza y documentación</h3>
+                    <p>
+                      Las decisiones siguen las reglas de gobernanza del proyecto y quedan registradas. La documentación completa y vigente se consulta en el Data Room institucional y en el sitio oficial de S'Narai.
+                    </p>
                   </div>
                 </>
               ) : (

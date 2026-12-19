@@ -156,8 +156,8 @@ export function MeetingDetailsDrawer({ isOpen, onClose, meeting }: MeetingDetail
       e.target.value = "";
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      alert("El audio es demasiado grande (máx. 10 MB ≈ 40 min a 32 kbps).");
+    if (file.size > 20 * 1024 * 1024) {
+      alert("El audio es demasiado grande (máx. 20 MB).");
       e.target.value = "";
       return;
     }
@@ -165,16 +165,34 @@ export function MeetingDetailsDrawer({ isOpen, onClose, meeting }: MeetingDetail
     setIsUploading(true);
     
     try {
-      const formData = new FormData();
-      formData.append("meetingId", meeting.id);
-      formData.append("file", file);
+      // Subida directa a Vercel Blob (evita el límite de ~4.5 MB del body de
+      // la función serverless); luego se procesa por URL.
+      const { upload } = await import("@vercel/blob/client");
+      const extension = file.name.split(".").pop() || (file.type.includes("mp4") ? "m4a" : "webm");
+      const blob = await upload(
+        `meetings/${meeting.id}/reunion-${Date.now()}.${extension}`,
+        file,
+        {
+          access: "public",
+          handleUploadUrl: "/api/v1/meet/recording-upload",
+          clientPayload: JSON.stringify({ meetingId: meeting.id }),
+          contentType: file.type,
+          multipart: file.size > 5 * 1024 * 1024,
+        }
+      );
 
       const res = await fetch("/api/v1/internal/nexus/meets/process", {
         method: "POST",
-        body: formData
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          meetingId: meeting.id,
+          audioUrl: blob.url,
+          mimeType: file.type,
+          fileName: file.name,
+        }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.success) {
         // Refresh local data with AI result
         setSummary(data.summary);
@@ -187,11 +205,11 @@ export function MeetingDetailsDrawer({ isOpen, onClose, meeting }: MeetingDetail
         }
       } else {
         console.error("AI processing failed:", data.error);
-        alert(`Error: ${data.error}`);
+        alert(`Error: ${data.error ?? "No se pudo procesar la grabación."}`);
       }
     } catch (error) {
       console.error(error);
-      alert("Error al subir el archivo.");
+      alert("Error al subir o procesar el archivo.");
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {

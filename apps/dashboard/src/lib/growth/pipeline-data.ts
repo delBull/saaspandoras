@@ -43,6 +43,37 @@ export interface TenantPipeline {
   stages: Array<{ id: LeadStage; label: string; count: number; totalValue: number }>;
 }
 
+export type PipelineVerticalFilter = 'all' | 'hermes' | 'growth' | 'rwa';
+
+const KNOWN_VERTICALS = new Set(['hermes', 'growth', 'rwa']);
+
+export function normalizeVerticalFilter(raw: unknown): PipelineVerticalFilter {
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return KNOWN_VERTICALS.has(value) ? (value as PipelineVerticalFilter) : 'all';
+}
+
+/**
+ * Vertical del lead: manda `metadata.vertical`; para leads anteriores a la
+ * captura vertical se deriva de tags/origen reales, sin inventar.
+ */
+function resolveLeadVertical(
+  meta: Record<string, unknown>,
+  metaTags: string[],
+  source: string | null,
+): string | null {
+  const declared = typeof meta.vertical === 'string' ? meta.vertical.trim().toLowerCase() : '';
+  if (KNOWN_VERTICALS.has(declared)) return declared.toUpperCase();
+
+  const tokens = [
+    ...metaTags.map((tag) => tag.toUpperCase()),
+    ...(source ? [source.toUpperCase()] : []),
+  ];
+  if (tokens.some((token) => token.includes('RWA'))) return 'RWA';
+  if (tokens.some((token) => token.includes('HERMES'))) return 'HERMES';
+  if (tokens.some((token) => token.includes('GROWTH'))) return 'GROWTH';
+  return null;
+}
+
 /**
  * Contexto inicial del lead cuando viene de una landing vertical.
  *
@@ -66,8 +97,12 @@ function buildLeadNotes(meta: Record<string, unknown>): string {
   return lines.join("\n");
 }
 
-export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> {
+export async function loadTenantPipeline(
+  slug: string,
+  options?: { vertical?: PipelineVerticalFilter | string | null },
+): Promise<TenantPipeline> {
   const cleanSlug = String(slug || '').replace(/^org_/, '').trim();
+  const verticalFilter = normalizeVerticalFilter(options?.vertical);
 
   const [project] = cleanSlug
     ? await db
@@ -112,9 +147,7 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
     const metaTags = Array.isArray(meta.tags)
       ? meta.tags.filter((tag): tag is string => typeof tag === "string" && tag.trim().length > 0)
       : [];
-    const vertical = typeof meta.vertical === "string" && meta.vertical.trim()
-      ? meta.vertical.trim().toUpperCase()
-      : null;
+    const vertical = resolveLeadVertical(meta, metaTags, l.source ?? null);
     const tags = Array.from(
       new Set([
         ...(l.quality ? [String(l.quality)] : []),
@@ -136,6 +169,7 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
       source: l.source || 'sin origen',
       score: Number(l.score ?? 0),
       tags,
+      vertical: vertical ?? null,
       estimatedValue: l.conversionValue != null ? Number(l.conversionValue) : undefined,
       lastInteractionAt: l.lastEngagementAt ? l.lastEngagementAt.toISOString() : undefined,
       createdAt: l.createdAt.toISOString(),
@@ -150,8 +184,13 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
     };
   });
 
+  const visibleLeads =
+    verticalFilter === 'all'
+      ? leads
+      : leads.filter((lead) => (lead.vertical ?? '').toLowerCase() === verticalFilter);
+
   const stages = (Object.keys(STAGE_LABEL) as LeadStage[]).map((id) => {
-    const matching = leads.filter((lead) => lead.stage === id);
+    const matching = visibleLeads.filter((lead) => lead.stage === id);
     return {
       id,
       label: STAGE_LABEL[id],
@@ -160,7 +199,7 @@ export async function loadTenantPipeline(slug: string): Promise<TenantPipeline> 
     };
   });
 
-  return { leads, stages };
+  return { leads: visibleLeads, stages };
 }
 
 /**

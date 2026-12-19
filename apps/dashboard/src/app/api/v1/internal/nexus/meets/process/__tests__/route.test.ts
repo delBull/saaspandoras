@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("@vercel/blob", () => ({
+  del: vi.fn(async () => undefined),
+}));
+
 let mockSessionAuth: any = { isAuthenticated: false, role: null, collaboratorId: null, canonicalOrgId: null };
 let mockActorResult: any = null;
 let meetingRow: any = null;
@@ -262,12 +266,62 @@ describe("🎙️ Minuta IA (/api/v1/internal/nexus/meets/process)", () => {
     expect(state.geminiCalls).toBe(0);
   });
 
-  it("PRC-05: rechaza audio de más de 10 MB antes de llamar a Gemini", async () => {
-    const big = audioFile(10 * 1024 * 1024 + 1);
+  it("PRC-05: rechaza audio de más de 20 MB antes de llamar a Gemini", async () => {
+    const big = audioFile(20 * 1024 * 1024 + 1);
 
     const res = await POST(request(big));
 
     expect(res.status).toBe(413);
+    expect(state.geminiCalls).toBe(0);
+  });
+
+  it("PRC-09: acepta audio subido a Blob por URL (sin body grande en la función)", async () => {
+    const audioUrl =
+      "https://abc123.public.blob.vercel-storage.com/meetings/3f4b7c1e-0000-4000-8000-000000000001/reunion.webm";
+    const fetchMock = vi.fn(async () =>
+      new Response(new Uint8Array([1, 2, 3, 4]), {
+        status: 200,
+        headers: { "content-type": "audio/webm" },
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await POST(
+      new Request("http://localhost/api/v1/internal/nexus/meets/process", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          meetingId: MEETING_ID,
+          ref: "signed-ref",
+          audioUrl,
+          mimeType: "audio/webm",
+          fileName: "reunion.webm",
+        }),
+      })
+    );
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.summary).toBe("Resumen de prueba");
+    expect(fetchMock).toHaveBeenCalledWith(audioUrl, expect.any(Object));
+    vi.unstubAllGlobals();
+  });
+
+  it("PRC-10: rechaza una URL de audio que no es del store de Vercel Blob", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/v1/internal/nexus/meets/process", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          meetingId: MEETING_ID,
+          ref: "signed-ref",
+          audioUrl: "https://evil.example/audio.webm",
+          mimeType: "audio/webm",
+        }),
+      })
+    );
+
+    expect(res.status).toBe(400);
     expect(state.geminiCalls).toBe(0);
   });
 

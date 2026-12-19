@@ -203,6 +203,8 @@ export * from './executive/code-operator';
 export * from './executive/executive-planner';
 export * from './executive/financial-orchestrator';
 export * from './executive/founder-directives';
+export * from './executive/founder-notes';
+export * from './executive/founder-actions';
 export * from './executive/intent-classifier';
 export * from './executive/invariants';
 export * from './executive/types';

@@ -2,7 +2,7 @@ import { OnboardingStage, HermesOnboardingWorkflow } from '../onboarding-workflo
 import { OnboardingActionProposal } from './types';
 import { ONBOARDING_POLICIES } from './policies';
 import { OnboardingTransitionValidator } from './validator';
-import { HermesRuntime } from '../runtime/hermes-runtime';
+import { HermesRuntime, getDefaultRuntime } from '../runtime/hermes-runtime';
 import { KnowledgeService } from '../knowledge/service';
 import { RuntimeMessage } from '../runtime/contracts';
 import { ControlPlaneContext, KnowledgeDimension, KnowledgeStatus } from '../knowledge/types';
@@ -13,7 +13,9 @@ export class HermesOnboardingOrchestrator {
   private runtime: HermesRuntime;
 
   constructor(runtime?: HermesRuntime) {
-    this.runtime = runtime ?? new HermesRuntime();
+    // En producción debe usar el runtime configurado (Ollama/etc). `new HermesRuntime()`
+    // sin provider cae en MockReasoningProvider y devuelve un reporte de inspección.
+    this.runtime = runtime ?? getDefaultRuntime();
   }
 
   async processTurn(

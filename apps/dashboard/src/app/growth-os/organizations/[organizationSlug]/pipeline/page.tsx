@@ -1,17 +1,38 @@
+import Link from 'next/link';
 import {
   loadTenantPipeline,
+  normalizeVerticalFilter,
   tenantOwnerOptions,
   tenantPodOptions,
   type TenantPipeline,
+  type PipelineVerticalFilter,
 } from '@/lib/growth/pipeline-data';
 import { LeadControls } from './LeadControls';
 import { resolveGrowthActorFromRequest } from '@/lib/growth/tenant-actor';
 import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
 
-export default async function PipelinePage({ params }: { params: Promise<{ organizationSlug: string }> }) {
+const VERTICAL_FILTERS: Array<{ key: PipelineVerticalFilter; label: string }> = [
+  { key: 'all', label: 'Todos' },
+  { key: 'hermes', label: 'Hermes' },
+  { key: 'growth', label: 'Growth' },
+  { key: 'rwa', label: 'RWA' },
+];
+
+export default async function PipelinePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ organizationSlug: string }>;
+  searchParams: Promise<{ vertical?: string | string[] }>;
+}) {
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
+  const resolvedSearch = await searchParams;
+  const verticalParam = Array.isArray(resolvedSearch.vertical)
+    ? resolvedSearch.vertical[0]
+    : resolvedSearch.vertical;
+  const verticalFilter = normalizeVerticalFilter(verticalParam);
 
   // Una sola identidad: equipo de Pandora's (Nexus), persona del tenant (portal)
   // o sesión de instalación. Cada una con su alcance.
@@ -42,7 +63,7 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
 
   try {
     [pipelineData, collaborators, pods] = await Promise.all([
-      loadTenantPipeline(slugId),
+      loadTenantPipeline(slugId, { vertical: verticalFilter }),
       tenantOwnerOptions(slugId),
       tenantPodOptions(slugId),
     ]);
@@ -68,6 +89,32 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
         </div>
       </div>
 
+      {/* Filtro por vertical (mismo CRM, sin pipelines paralelos) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Vertical</span>
+        {VERTICAL_FILTERS.map((option) => {
+          const active = verticalFilter === option.key;
+          const href =
+            option.key === 'all'
+              ? `/growth-os/organizations/${slugId}/pipeline`
+              : `/growth-os/organizations/${slugId}/pipeline?vertical=${option.key}`;
+          return (
+            <Link
+              key={option.key}
+              href={href}
+              aria-current={active ? 'page' : undefined}
+              className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition ${
+                active
+                  ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
+                  : 'border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/20 hover:text-white'
+              }`}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+
       {/* Pipeline Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         {pipelineData.stages.map((stage) => (
@@ -86,7 +133,10 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
       <div className="rounded-3xl border border-white/5 bg-[#09090D]/80 backdrop-blur-xl shadow-2xl overflow-hidden relative">
         <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/5 rounded-full blur-3xl pointer-events-none" />
         <div className="p-6 border-b border-white/5 flex items-center justify-between relative z-10">
-          <h2 className="font-black text-white text-lg tracking-tight">Prospectos Activos ({pipelineData.leads.length})</h2>
+          <h2 className="font-black text-white text-lg tracking-tight">
+            Prospectos Activos ({pipelineData.leads.length}
+            {verticalFilter !== 'all' ? ` · ${verticalFilter.toUpperCase()}` : ''})
+          </h2>
           <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider font-mono bg-white/5 px-3 py-1 rounded-md border border-white/10">Sincronizado con Hermes Relational Mesh</span>
         </div>
 
@@ -117,7 +167,12 @@ export default async function PipelinePage({ params }: { params: Promise<{ organ
                     {lead.phone && <span className="bg-white/5 px-2 py-0.5 rounded border border-white/10">{lead.phone}</span>}
                     <span className="text-zinc-500 uppercase">Origen: {lead.source}</span>
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {lead.vertical && (
+                      <span className="text-[10px] uppercase font-bold tracking-wider bg-sky-500/10 border border-sky-500/20 text-sky-300 px-2 py-1 rounded-md">
+                        {lead.vertical}
+                      </span>
+                    )}
                     {lead.tags.map((tag: string) => (
                       <span key={tag} className="text-[10px] uppercase font-bold tracking-wider bg-white/[0.04] border border-white/10 text-zinc-300 px-2 py-1 rounded-md">
                         {tag}

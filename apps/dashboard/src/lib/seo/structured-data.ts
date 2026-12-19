@@ -129,3 +129,27 @@ export function breadcrumbSchema(items: readonly BreadcrumbItem[]): JsonLdNode {
     })),
   };
 }
+
+export interface FaqSchemaItem {
+  question: string;
+  answer: string;
+}
+
+/**
+ * FAQPage schema. Sólo se emite donde la misma pregunta y respuesta son
+ * visibles en la página; nunca para contenido oculto.
+ */
+export function faqPageSchema(items: readonly FaqSchemaItem[]): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}

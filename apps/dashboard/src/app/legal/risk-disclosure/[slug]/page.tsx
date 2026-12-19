@@ -4,6 +4,7 @@ import { PrintButton } from '@/components/legal/PrintButton';
 import { db } from '@saasfly/db-core';
 import { projects } from '@saasfly/db-core';
 import { eq } from "@saasfly/db-core";
+import { redirect } from 'next/navigation';
 
 export default async function RiskDisclosurePage({ 
   params, 
@@ -13,6 +14,7 @@ export default async function RiskDisclosurePage({
   searchParams: Promise<{ origin?: string }> 
 }) {
   const { slug } = await params;
+  if (slug.toLowerCase().replace(/[^a-z0-9]/g, '') === 'snarai') redirect('https://snarai.aztecaz.xyz/en/institutional/legal/investor-risk-disclosure');
   const resolvedSearchParams = await searchParams;
   const origin = resolvedSearchParams.origin || '';
   const returnUrl = origin ? `${origin}?openPortal=true` : '/';

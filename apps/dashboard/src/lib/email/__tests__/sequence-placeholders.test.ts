@@ -8,6 +8,7 @@ import {
   isRetryableFailure,
   partitionProgramSteps,
   renderEmailHtml,
+  resolveDeliverableDocumentUrl,
   resolveStepPlaceholders,
   type EmailSendRow,
 } from "../sequence-runner";
@@ -97,6 +98,32 @@ describe("buildEmailVariables", () => {
     expect(resolution.step.cta?.href).toBe(
       "https://dash.pandoras.finance/resources/snarai/docs/plano",
     );
+  });
+});
+
+describe("resolveDeliverableDocumentUrl", () => {
+  const community = {
+    deliverables: {
+      D1: {
+        pdfUrl: "https://blob.example/d1.pdf",
+        url: "https://dash.pandoras.finance/r/snarai/hoja",
+      },
+      D2: { url: "https://dash.pandoras.finance/r/snarai/expediente" },
+      D3: { url: "javascript:alert(1)" },
+    },
+  };
+
+  it("prefiere el PDF del entregable y cae a la landing", () => {
+    expect(resolveDeliverableDocumentUrl(community, "D1")).toBe("https://blob.example/d1.pdf");
+    expect(resolveDeliverableDocumentUrl(community, "d2")).toBe(
+      "https://dash.pandoras.finance/r/snarai/expediente",
+    );
+  });
+
+  it("falla cerrado si el código no existe o la URL no es http(s)", () => {
+    expect(resolveDeliverableDocumentUrl(community, "D3")).toBeNull();
+    expect(resolveDeliverableDocumentUrl(community, "D9")).toBeNull();
+    expect(resolveDeliverableDocumentUrl(null, "D1")).toBeNull();
   });
 });
 
@@ -282,6 +309,17 @@ describe("filas de email_sends", () => {
     });
     expect(isRetryableFailure(failed, NOW)).toBe(false);
     expect(blockedSteps([failed], NOW).has("narai_01_documento")).toBe(true);
+  });
+
+  it("reintenta el fallo legado del tag de Resend con ':'", () => {
+    const failed = row({
+      status: "FAILED",
+      sent_at: null,
+      error: "Tags should only contain ASCII letters, numbers, underscores, or dashes.",
+      scheduled_at: hoursAgo(72),
+    });
+    expect(isRetryableFailure(failed, NOW)).toBe(true);
+    expect(blockedSteps([failed], NOW).size).toBe(0);
   });
 
   it("un fallo del proveedor o del humanizador no se reintenta solo", () => {

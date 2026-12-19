@@ -15,6 +15,7 @@ import {
   webPageSchema,
 } from '@/lib/seo/structured-data';
 import CaptureForm from './CaptureForm';
+import { findDeliverable, getTenantDeliverables } from '@/lib/content/deliverables';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,11 +97,21 @@ export async function generateMetadata({
  * consentimiento y el runner de email toma el relevo. No vende nada ni pide
  * datos que no use.
  */
-export default async function CapturePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CapturePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ d?: string; src?: string }>;
+}) {
   const { slug } = await params;
+  const { d, src } = await searchParams;
   const profile = await getTenantSeoProfile(slug);
 
   if (!profile) notFound();
+
+  const deliverables = await getTenantDeliverables(profile.slug);
+  const requested = findDeliverable(deliverables, d);
 
   const path = `/c/${profile.slug}`;
   const pageTitle =
@@ -134,14 +145,33 @@ export default async function CapturePage({ params }: { params: Promise<{ slug: 
           {profile.title}
         </p>
         <h1 className="text-2xl font-semibold leading-snug mb-3">
-          Te enviamos el documento, sin prisa.
+          {requested ? `Te enviamos ${requested.title}, sin prisa.` : 'Te enviamos el documento, sin prisa.'}
         </h1>
         <p className="text-sm text-[#b9b3a6] leading-relaxed mb-6">
-          Déjanos tu correo y te llega el expediente completo: contrato tipo, calendario y
-          operación del inmueble. Se lee con calma y se responde por correo.
+          {requested?.summary ||
+            'Déjanos tu correo y te llega el documento que pediste. Se lee con calma y se responde por correo.'}
         </p>
 
-        <CaptureForm org={profile.slug} />
+        {requested && (
+          <p className="text-xs text-[#b9b3a6] leading-relaxed mb-5">
+            También puedes abrirlo ahora:{' '}
+            <a
+              href={requested.pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#C99960] underline underline-offset-2 hover:text-[#d8a86e]"
+            >
+              {requested.title} (PDF)
+            </a>
+          </p>
+        )}
+
+        <CaptureForm
+          org={profile.slug}
+          source={src?.trim().slice(0, 64) || 'web'}
+          keyword={requested?.keyword ?? null}
+          deliverableCode={requested?.code ?? null}
+        />
 
         <p className="text-[11px] text-[#6f6a60] mt-6 leading-relaxed">
           Sólo te escribimos sobre esto. Puedes darte de baja en un clic desde cualquier correo.

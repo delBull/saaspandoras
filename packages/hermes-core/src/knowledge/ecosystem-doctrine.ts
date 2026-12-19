@@ -38,6 +38,36 @@ function computeProvenance(artifactId: string, assertion: string, version: numbe
   };
 }
 
+// =============================================================================
+// DEAL PACK · CELESTE BEACH RESIDENCES & SPA (PDR-63C2E9 v3.0, DRAFT)
+// Fuente de verdad: packages/hermes-core/src/packs/celeste/* y Deal Room PDR-63C2E9.
+// Clasificación TENANT_RESTRICTED: contexto de deal, no doctrina pública.
+// =============================================================================
+
+const CELESTE_DEAL_IDENTITY_ASSERTION =
+  "La propuesta vigente con Celeste Beach Residences & Spa es el Deal Room PDR-63C2E9 v3.0, en estado DRAFT, sin firmar ni aceptado. Eduardo es el contacto principal (Dirección Comercial / Propietario) y Annie es la nueva encargada comercial (WhatsApp +52 1 55 2909 3538).";
+
+const CELESTE_SCOPE_BOUNDARIES_ASSERTION =
+  "Pandora's diseña, implementa y opera la infraestructura comercial para vender el 50% restante del inventario fraccional de Celeste: estrategia, landing/catálogo, CRM, 4 piezas de contenido/mes, campañas, atención y precalificación, seguimiento, coordinación de solicitudes de Estancia Discovery y medición. Celeste conserva marca, inventario, precio, cierre y relación con el comprador. No incluye operación hotelera, administración del inmueble, estructura legal/financiera, tokenización ni migración de sistemas. La atención es humana asistida y no 24/7; la automatización de WhatsApp requiere validar número, verificación de Meta y plantillas.";
+
+const CELESTE_INVENTORY_PRICING_ASSERTION =
+  "Celeste Beach Residences & Spa tiene 104 fracciones disponibles (50% restante del inventario fraccional): 2 recámaras ≈ USD 138,000; 3 recámaras ≈ USD 181,000; ticket promedio USD 155,000 e inventario nominal ≈ USD 16.12M (no es venta ni ingreso). Los precios exactos por tipología y la disponibilidad de una unidad específica se confirman con Celeste antes de comprometerla; no se usan subdivisiones 1/8 ni 1/16 ni un ticket de USD 80,000.";
+
+const CELESTE_INVESTMENT_TERMS_ASSERTION =
+  "La inversión del piloto de 90 días de Celeste es: configuración inicial USD 2,500 + operación USD 1,800/mes × 3 meses = USD 7,900 (≈ USD 87/día) por el primer ciclo. La pauta va aparte, USD 1,500–3,000/mes estimado, pagada por Celeste directo a plataformas. Incluye 4 piezas de contenido/mes, seguimiento y reporte semanal. El incentivo por ventas es opcional y adicional, con porcentaje abierto (sin cifra), calculado sobre importe efectivamente cobrado, con ventana de atribución de 90 días, excluyendo prospectos preexistentes y con revisión legal; no sustituye honorarios.";
+
+const CELESTE_DISCOVERY_STAY_ASSERTION =
+  'La Estancia Discovery de Celeste cuesta USD 250/noche, descontable del anticipo; las reglas de la "Estancia Discovery" (noches incluidas, disponibilidad, reembolso o descuento y condiciones) están pendientes de confirmar con Celeste.';
+
+const CELESTE_GUARANTEES_LIMITS_ASSERTION =
+  "En el piloto con Celeste no se garantizan ventas, prospectos, visitas, rendimientos, plusvalía ni liquidez; se garantiza proceso, operación y medición con reporte semanal. El piloto termina a los 90 días con reporte final y entrega de activos, sin penalización por no renovar. Los activos digitales de la implementación quedan bajo control de Celeste y Pandora's conserva su metodología, herramientas y propiedad intelectual preexistente.";
+
+const CELESTE_PENDING_AND_PLAN_ASSERTION =
+  "Datos pendientes de confirmar con Celeste: confirmación escrita de las 104 fracciones y precios por tipología, anticipo y condiciones de pago, definición de venta cerrada, reglas de la Estancia Discovery, presupuesto de pauta y accesos a cuentas publicitarias, activos de marca y derechos de uso, datos legales y facturación, y gate de WhatsApp. El plan de 90 días es: semana 1 diagnóstico y arquitectura; semanas 2–3 implementación; semana 4 lanzamiento sujeto a accesos, materiales y aprobaciones; semanas 5–11 operación; semana 12 reporte final y entrega de activos.";
+
+const CELESTE_THIRD_PARTY_ASSERTION =
+  "Posadas/Curamoria comercializa inventario no vendido de Celeste con 8% de comisión (base a confirmar); ese dato es del cliente, no se usa para justificar el precio y no debe presentarse como confirmado.";
+
 export const PANDORAS_ECOSYSTEM_CLAIMS: EcosystemDoctrineClaim[] = [
   // ===========================================================================
   // 1. PUBLIC TIER (Accessible to all: Retail investors, leads, operators, admins)
@@ -308,6 +338,143 @@ export const PANDORAS_ECOSYSTEM_CLAIMS: EcosystemDoctrineClaim[] = [
       'pandoras-sovereign-vault',
       "Hermes OS custodia la información de cada proyecto mediante bóvedas soberanas en IPFS con cifrado de grado institucional y firmas EIP-712. El stack se compone de K25 (Envelope Vault AES-256-GCM), K26 (Anclaje forense de hash-chain) y K27 (Pinning resiliente multi-nodo con fail-closed en producción)."
     ),
+  },
+
+  // ===========================================================================
+  // 5. DEAL PACKS — CELESTE BEACH RESIDENCES & SPA (PDR-63C2E9, TENANT_RESTRICTED)
+  // ===========================================================================
+  {
+    claimId: 'claim_celeste_deal_identity_status',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_DEAL_IDENTITY_ASSERTION,
+    permittedPhrasings: [
+      'propuesta vigente PDR-63C2E9 v3.0',
+      'Deal Room PDR-63C2E9',
+      'PDR-63C2E9 está en DRAFT, sin firmar ni aceptado',
+      'Annie es la nueva encargada comercial de Celeste',
+      'Eduardo es el contacto principal de Celeste',
+      'Celeste Beach Residences & Spa',
+    ],
+    provenance: computeProvenance('celeste-deal-identity', CELESTE_DEAL_IDENTITY_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_scope_boundaries',
+    category: 'PRODUCT_BOUNDARY',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_SCOPE_BOUNDARIES_ASSERTION,
+    permittedPhrasings: [
+      'Celeste conserva marca, inventario, precio, cierre y relación con el comprador',
+      "Pandora's diseña, implementa y opera la infraestructura comercial",
+      'atención humana asistida y no 24/7',
+      'no incluye operación hotelera, administración del inmueble, estructura legal/financiera, tokenización ni migración de sistemas',
+      'la automatización de WhatsApp requiere validar número, verificación de Meta y plantillas',
+      'coordinación de solicitudes de Estancia Discovery',
+    ],
+    provenance: computeProvenance('celeste-scope-boundaries', CELESTE_SCOPE_BOUNDARIES_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_inventory_pricing',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_INVENTORY_PRICING_ASSERTION,
+    permittedPhrasings: [
+      '104 fracciones disponibles',
+      'precios exactos por tipología',
+      '2 recámaras ≈ USD 138,000',
+      '3 recámaras ≈ USD 181,000',
+      'ticket promedio USD 155,000',
+      'inventario nominal ≈ USD 16.12M (no es venta ni ingreso)',
+      'la disponibilidad de una unidad específica se confirma con Celeste',
+    ],
+    provenance: computeProvenance('celeste-inventory-pricing', CELESTE_INVENTORY_PRICING_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_investment_terms',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_INVESTMENT_TERMS_ASSERTION,
+    permittedPhrasings: [
+      'inversión de USD 7,900 por el primer ciclo de 90 días',
+      'configuración inicial USD 2,500 + operación USD 1,800/mes × 3 meses = USD 7,900',
+      'USD 7,900 (≈ USD 87/día)',
+      'pauta aparte, USD 1,500–3,000/mes estimado',
+      '4 piezas de contenido/mes, seguimiento y reporte semanal',
+      'incentivo por ventas opcional y adicional con porcentaje abierto',
+      'el porcentaje del incentivo está abierto',
+    ],
+    provenance: computeProvenance('celeste-investment-terms', CELESTE_INVESTMENT_TERMS_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_discovery_stay',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_DISCOVERY_STAY_ASSERTION,
+    permittedPhrasings: [
+      'Estancia Discovery cuesta USD 250/noche',
+      'reglas de la "Estancia Discovery" (USD 250/noche)',
+      'USD 250/noche, descontable del anticipo',
+      'reglas de la Estancia Discovery pendientes de confirmar',
+    ],
+    provenance: computeProvenance('celeste-discovery-stay', CELESTE_DISCOVERY_STAY_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_guarantees_limits',
+    category: 'PRODUCT_BOUNDARY',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_GUARANTEES_LIMITS_ASSERTION,
+    permittedPhrasings: [
+      'no se garantizan ventas, prospectos, visitas, rendimientos, plusvalía ni liquidez',
+      'no garantizamos ventas',
+      'se garantiza proceso, operación y medición con reporte semanal',
+      'piloto de 90 días sin penalización por no renovar',
+      'reporte final y entrega de activos',
+      'los activos digitales quedan bajo control de Celeste',
+    ],
+    provenance: computeProvenance('celeste-guarantees-limits', CELESTE_GUARANTEES_LIMITS_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_pending_and_plan',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_PENDING_AND_PLAN_ASSERTION,
+    permittedPhrasings: [
+      'datos pendientes de confirmar con Celeste',
+      'confirmación escrita de las 104 fracciones y precios por tipología',
+      'anticipo y condiciones de pago; definición de venta cerrada',
+      'presupuesto de pauta y accesos a cuentas publicitarias',
+      'plan de 90 días: semana 1 diagnóstico y arquitectura',
+      'semana 12 reporte final y entrega de activos',
+      'gate de WhatsApp',
+    ],
+    provenance: computeProvenance('celeste-pending-plan', CELESTE_PENDING_AND_PLAN_ASSERTION),
+  },
+  {
+    claimId: 'claim_celeste_third_party_curamoria',
+    category: 'FACT',
+    disclosureClearance: 'TENANT_RESTRICTED',
+    targetSurface: 'DASH_PANDORAS',
+    subArea: 'Deal Room PDR-63C2E9 · Celeste',
+    canonicalAssertion: CELESTE_THIRD_PARTY_ASSERTION,
+    permittedPhrasings: [
+      'Posadas/Curamoria comercializa inventario no vendido con 8%',
+      '8% de comisión a confirmar',
+    ],
+    provenance: computeProvenance('celeste-third-party-curamoria', CELESTE_THIRD_PARTY_ASSERTION),
   },
 ];
 

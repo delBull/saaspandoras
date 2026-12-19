@@ -17,7 +17,7 @@ async function handle(req: NextRequest) {
 
   const dry = req.nextUrl.searchParams.get("dry") === "1";
   try {
-    const summary = await publishXDue("pandoras", dry);
+    const summary = await publishXDue(null, dry);
     return NextResponse.json({ ok: true, ...summary });
   } catch (err) {
     const message = err instanceof Error ? err.message : "error";

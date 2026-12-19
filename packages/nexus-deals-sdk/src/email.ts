@@ -175,7 +175,9 @@ export async function sendDealSignedEmail(input: {
   } = input;
   const base = baseUrl ?? "https://dash.pandoras.finance";
   const date = new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
-  const opsEmail = contactEmail || "operaciones@pandoras.finance";
+  const opsEmail = contactEmail || process.env.DEAL_OPS_EMAIL || "marco@pandoras.finance";
+  const opsPhone = (process.env.DEAL_OPS_PHONE || "+52 1 322 137 4392").trim();
+  const opsPhoneDigits = opsPhone.replace(/\D/g, "");
   const steps = nextSteps && nextSteps.length > 0
     ? nextSteps
     : [
@@ -206,7 +208,7 @@ export async function sendDealSignedEmail(input: {
                   ${steps.map((step) => `<li>${step}</li>`).join("")}
                 </ol>
                 <p style="margin:12px 0 0;font-size:12px;color:rgba(255,255,255,0.45);">
-                  Seguimiento: <a href="mailto:${opsEmail}" style="color:rgba(134,239,172,0.8);">${opsEmail}</a>
+                  Seguimiento: <a href="mailto:${opsEmail}" style="color:rgba(134,239,172,0.8);">${opsEmail}</a>${opsPhone ? ` · WhatsApp <a href="https://wa.me/${opsPhoneDigits}" style="color:rgba(134,239,172,0.8);">${opsPhone}</a>` : ""}
                 </p>
               </td></tr>
             </table>`;

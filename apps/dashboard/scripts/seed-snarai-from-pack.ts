@@ -34,10 +34,27 @@ import {
 import { hermesKnowledgeRegistry, hermesKnowledge, knowledgeVaultBlobs } from '@saasfly/db-core/schema';
 
 const TENANT = 'snarai';
-const ACTOR = 'pack:snarai_knowledge_v1.1';
+const ACTOR = 'pack:snarai_knowledge_v3';
+const PACK_VERSION = 'snarai_knowledge_v3';
 
-// Los 4 artefactos que estaban literalmente en `MISSING`. Se puede ampliar con --only.
-const DEFAULT_TARGETS = ['snarai-brand', 'snarai-market', 'snarai-projects', 'snarai-operations'];
+// Sin --only se procesan TODOS los documentos del pack (incluye dossier, soporte,
+// plan de lanzamiento y métricas internas reparadas).
+const DEFAULT_TARGETS = [
+  'snarai-identity',
+  'snarai-business',
+  'snarai-brand',
+  'snarai-agent-soul',
+  'snarai-projects',
+  'snarai-products',
+  'snarai-market',
+  'snarai-operations',
+  'snarai-governance',
+  'snarai-public-faq',
+  'project_dossier_es',
+  'snarai_ai_support',
+  'snarai_launch_plan',
+  'snarai_metrics',
+];
 
 function arg(name: string): string | undefined {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -154,7 +171,7 @@ async function main() {
     const sourceId = meta.sourceId;
     if (!sourceId || !targets.includes(sourceId)) continue;
 
-    const dimension = file.replace(/^\d+_/, '').replace(/\.md$/, '');
+    const dimension = meta.dimension || file.replace(/^\d+_/, '').replace(/\.md$/, '');
     const classification = classificationFor(meta.visibility);
     const version = Number(meta.version || 1);
     const contentHash = sha256(body);
@@ -258,7 +275,15 @@ async function main() {
       if (knowledgeRow) {
         await db
           .update(hermesKnowledge)
-          .set({ content: null, version, updatedAt: new Date(), sourceReference: `pack:${file}` })
+          .set({
+            content: null,
+            version,
+            classification,
+            status: 'ACTIVE',
+            visibility: (meta.visibility || 'PUBLIC').toUpperCase() === 'PUBLIC' ? 'PUBLIC' : 'INTERNAL',
+            updatedAt: new Date(),
+            sourceReference: `pack:${PACK_VERSION}:${file}`,
+          })
           .where(eq(hermesKnowledge.id, knowledgeRow.id));
       } else {
         await db.insert(hermesKnowledge).values({
@@ -268,12 +293,12 @@ async function main() {
           key: sourceId,
           content: null,
           status: 'ACTIVE',
-          visibility: (meta.visibility || 'PUBLIC').toUpperCase() === 'INTERNAL' ? 'INTERNAL' : 'PUBLIC',
+          visibility: (meta.visibility || 'PUBLIC').toUpperCase() === 'PUBLIC' ? 'PUBLIC' : 'INTERNAL',
           classification,
           authority: meta.authority || 'VERIFIED',
           version,
           source: 'PACK',
-          sourceReference: `pack:${file}`,
+          sourceReference: `pack:${PACK_VERSION}:${file}`,
           createdBy: ACTOR,
         });
       }

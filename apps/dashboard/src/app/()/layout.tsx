@@ -1,5 +1,6 @@
 
-import { headers as _headers, cookies } from "next/headers";
+import { headers, cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { SUPER_ADMIN_WALLET } from "@saasfly/auth-sdk";
 import { DashboardClientWrapper } from "./dashboard-client-wrapper";
@@ -21,6 +22,15 @@ export default async function DashboardLayout({
   const { session } = await getAuth(undefined, walletFromCookies ?? undefined);
   const userIsAdmin = await isAdmin(session?.address);
   const userIsSuperAdmin = session?.address?.toLowerCase() === SUPER_ADMIN_WALLET.toLowerCase();
+
+  // El hub Web3 viejo (grupo `()`) queda reservado para admin hasta abrir
+  // app.pandoras.finance al público. Clientes y prospectos van al sitio público.
+  const hdrs = await headers();
+  const pathname = hdrs.get("x-pathname") || "";
+  const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (pathname && !isAdminArea && !userIsAdmin && !userIsSuperAdmin) {
+    redirect("https://pandoras.finance");
+  }
 
   return (
     <ProjectModalProvider>

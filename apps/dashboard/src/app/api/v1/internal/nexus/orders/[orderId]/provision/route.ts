@@ -80,6 +80,19 @@ export async function POST(req: NextRequest, context: { params: Promise<{ orderI
       .from(commercialOrderLines)
       .where(eq(commercialOrderLines.orderId, orderId));
 
+    // Órdenes antiguas de RWA no se aprovisionan por self-serve: esa línea se
+    // trabaja por due diligence. Se falla cerrado con código explícito.
+    if (orderLines.some(l => l.productKey === 'PANDORAS_RWA' || l.productKey === 'TOKENIZATION')) {
+      return NextResponse.json(
+        {
+          error: 'RWA_DUE_DILIGENCE_ONLY',
+          message:
+            'RWA se evalúa por due diligence, sin paquetes ni aprovisionamiento self-serve. Aplica en https://pandoras.finance/es/rwa/aplicar.',
+        },
+        { status: 422 }
+      );
+    }
+
     const productsToInstall = orderLines.map(l => l.productKey as any);
     const intents = orderLines[0]?.metadata || {};
 

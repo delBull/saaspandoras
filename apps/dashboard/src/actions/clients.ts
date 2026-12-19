@@ -1,8 +1,9 @@
 "use server";
 
+import crypto from "node:crypto";
 import { db } from "@saasfly/db-core";
 import { clients, paymentLinks, transactions, sowTemplates, marketingLeads } from "@saasfly/db-core";
-import { desc, eq, sql } from "@saasfly/db-core";
+import { and, desc, eq, sql } from "@saasfly/db-core";
 import { sendEmail } from "@/lib/email/client";
 import { sendPaymentNotification } from "@/lib/discord/notifier";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
@@ -92,19 +93,27 @@ export async function updatePaymentStatus(linkId: string, status: 'pending' | 'p
 
         if (!link) return { success: false, error: "Link not found" };
 
-        // Insert Transaction Record (Idempotent)
-        await db.insert(transactions).values({
-            linkId: link.id,
-            clientId: link.clientId,
-            amount: link.amount,
-            currency: link.currency || "USD",
-            method: method,
-            status: status === 'paid' ? 'completed' : 'pending',
-            processedAt: new Date(),
-            createdAt: new Date(),
-        }).onConflictDoNothing({ 
-            target: [transactions.linkId, transactions.status] 
-        });
+        // Insert Transaction Record (Idempotent, sin depender de un índice único
+        // que no existe en todas las bases desplegadas).
+        const targetStatus = status === 'paid' ? 'completed' : 'pending';
+        const [existingTx] = await db
+            .select({ id: transactions.id })
+            .from(transactions)
+            .where(and(eq(transactions.linkId, link.id), eq(transactions.status, targetStatus)))
+            .limit(1);
+        if (!existingTx) {
+            await db.insert(transactions).values({
+                id: crypto.randomUUID(),
+                linkId: link.id,
+                clientId: link.clientId,
+                amount: link.amount,
+                currency: link.currency || "USD",
+                method: method,
+                status: targetStatus,
+                processedAt: new Date(),
+                createdAt: new Date(),
+            });
+        }
 
         // Trigger Business Logic if Paid
         if (status === 'paid') {
@@ -117,9 +126,11 @@ export async function updatePaymentStatus(linkId: string, status: 'pending' | 'p
                 linkId, 
                 { metadata: { adminApproved: true } },
                 async () => {
-                    await processPaymentSuccess(linkId);
+                    await processPaymentSuccess(linkId, { skipReceipt: true });
                 }
             );
+            const { markPaymentConfirmed } = await import("@/lib/payments/payment-lifecycle");
+            await markPaymentConfirmed({ linkId, method, actor: "admin" });
 
             // Notify Discord (H9: Asynchronous side effect)
             sendPaymentNotification({
@@ -164,7 +175,7 @@ async function resolveProjectContext({ leadId, userId, email }: { leadId?: strin
     return null;
 }
 
-export async function processPaymentSuccess(linkId: string) {
+export async function processPaymentSuccess(linkId: string, options: { skipReceipt?: boolean } = {}) {
     try {
         // Fetch Link & Client details
         const link = await db.query.paymentLinks.findFirst({
@@ -281,7 +292,9 @@ export async function processPaymentSuccess(linkId: string) {
 
         // 4. Send Receipt
         // H9: Asynchronous side effect
-        sendReceiptEmail(client.email, client.name || "Builder", link.title, link.amount).catch(() => {});
+        if (!options.skipReceipt) {
+            sendReceiptEmail(client.email, client.name || "Builder", link.title, link.amount).catch(() => {});
+        }
 
         return { success: true };
     } catch (e) {

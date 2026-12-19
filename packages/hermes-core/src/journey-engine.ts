@@ -62,7 +62,7 @@ export const BUILTIN_PLAYBOOKS: Record<string, PlaybookDefinition> = {
       {
         id: 'stage_qualification_objections',
         name: 'Resolución de Preguntas & Documentación',
-        objective: 'Responder dudas sobre la estructura de Certificados de Participación, el marco jurídico de Aztecas Hub S.A.P.I. de C.V. y certificar seguridad patrimonial.',
+        objective: 'Responder dudas sobre el Título de Propiedad, el marco contractual de Aztecas Hub S.A.P.I. de C.V. y la documentación del proyecto.',
         requiredData: ['email', 'phone'],
         nextStageId: 'stage_founder_meeting',
         suggestedAction: 'Compartir dossier informativo y validar interés.'
@@ -70,7 +70,7 @@ export const BUILTIN_PLAYBOOKS: Record<string, PlaybookDefinition> = {
       {
         id: 'stage_founder_meeting',
         name: 'Agendamiento con Fundadores',
-        objective: 'Coordinar reunión ejecutiva privada o emisión de referencia SPEI.',
+        objective: 'Coordinar una sesión patrimonial privada con el equipo; las condiciones se revisan en sesión.',
         suggestedAction: 'Ejecutar calendar.schedule o payments.create_spei_link.'
       }
     ]
@@ -221,9 +221,9 @@ export const BUILTIN_PLAYBOOKS: Record<string, PlaybookDefinition> = {
       {
         id: 'stage_rwa_asset_qualification',
         name: 'Diagnóstico de Activo & Estructura Legal',
-        objective: 'Calificar el tipo de activo (inmueble, desarrollo hotelero, portafolio) y estructura societaria/fideicomiso.',
+        objective: 'Calificar el tipo de activo (inmueble, desarrollo inmobiliario, portafolio) y su estructura societaria y contractual.',
         nextStageId: 'stage_rwa_teaser_absorption',
-        suggestedAction: 'Explicar cómo opera la tokenización vía SPV/Certificados de Participación y solicitar dossier del activo.'
+        suggestedAction: 'Explicar cómo opera la estructuración de activos reales y la due diligence, y solicitar el expediente del activo.'
       },
       {
         id: 'stage_rwa_teaser_absorption',

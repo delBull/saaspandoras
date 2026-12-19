@@ -64,6 +64,7 @@ import { HermesIdentitySigner } from '../identity/identity-signer';
 import { SecurityAuditLogger } from './security-audit-logger';
 
 import { TenantAuthorityService } from '../tenants/tenant-authority';
+import { effectiveCeiling, normalizeHermesChannel } from '../channels/channel-mesh';
 
 // ─── Internal shared types ────────────────────────────────────────────────────
 
@@ -946,7 +947,18 @@ export class HermesRuntime implements HermesCognitiveRuntime {
       }
 
       // Step 6: Policy Boundary (K12-A29, K12-A30)
+      // El output gate usa el mismo techo de canal que el Channel Mesh, y
+      // reporta el canal real en la auditoría (antes salía "unknown").
       const policyValidator = new DefaultRuntimePolicyValidator();
+      const rawChannel = (input.controlPlaneContext as any)?.channel;
+      const isExecutiveOutput = Boolean(
+        (input.controlPlaneContext as any)?.interlocutor?.isBoss ||
+          (input.controlPlaneContext as any)?.identity?.isBoss ||
+          input.controlPlaneContext.role === 'OWNER'
+      );
+      const channelMaxClassification = rawChannel
+        ? effectiveCeiling(normalizeHermesChannel(String(rawChannel)), isExecutiveOutput)
+        : undefined;
       const policyResult = await policyValidator.validate(
         reasoningOutput,
         setup.reasoningContext,
@@ -955,6 +967,8 @@ export class HermesRuntime implements HermesCognitiveRuntime {
           organizationId,
           controlPlaneContext: input.controlPlaneContext,
           correlationId: traceHandle.traceId,
+          channel: rawChannel ? String(rawChannel) : undefined,
+          channelMaxClassification,
         }
       );
       const decision: PolicyDecision = policyResult.decision;
@@ -1258,6 +1272,15 @@ export class HermesRuntime implements HermesCognitiveRuntime {
         }
 
         const fakeOutput = { content: accumulatedContent, meta: { provider: 'stream', model: '', promptTokens: 0, completionTokens: 0, durationMs: Date.now() - start } };
+        const streamRawChannel = (input.controlPlaneContext as any)?.channel;
+        const streamIsExecutive = Boolean(
+          (input.controlPlaneContext as any)?.interlocutor?.isBoss ||
+            (input.controlPlaneContext as any)?.identity?.isBoss ||
+            input.controlPlaneContext.role === 'OWNER'
+        );
+        const streamChannelMax = streamRawChannel
+          ? effectiveCeiling(normalizeHermesChannel(String(streamRawChannel)), streamIsExecutive)
+          : undefined;
         const policyResult = await policyValidator.validate(
           fakeOutput,
           setup.reasoningContext,
@@ -1266,6 +1289,8 @@ export class HermesRuntime implements HermesCognitiveRuntime {
             organizationId,
             controlPlaneContext: input.controlPlaneContext,
             correlationId: traceHandle!.traceId,
+            channel: streamRawChannel ? String(streamRawChannel) : undefined,
+            channelMaxClassification: streamChannelMax,
           }
         );
         const decision: PolicyDecision = policyResult.decision;

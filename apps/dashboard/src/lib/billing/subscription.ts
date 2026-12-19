@@ -8,10 +8,14 @@ import { sendEmail } from '@/lib/email/client';
 /**
  * Suscripción mensual del tenant (acceso a los productos instalados).
  *
- * Decisiones de negocio (2026-11-12):
- *  - El fee es la SUMA de los precios de los productos instalados (paquetes del
- *    PRODUCT_REGISTRY). Nivel: starter por defecto; growth si el producto está
- *    en ese plan; enterprise = precio custom (0 en la tabla, se pacta).
+ * Decisiones de negocio (actualizado 2026-12-18):
+ *  - Hermes y Growth son un solo sistema: se contratan juntos en un plan único
+ *    (bundle). Aunque el tenant tenga ambos productos instalados, se cobra UNA
+ *    sola línea al precio del bundle (HERMES: starter 299 / growth 699 /
+ *    enterprise se pacta). No se suman 299 + 249.
+ *  - Nivel del bundle: el mayor entre los planes de HERMES y GROWTH_OS
+ *    (starter < growth < enterprise).
+ *  - Otros productos instalados sí se suman aparte.
  *  - Es INDEPENDIENTE de los créditos de media (esos siguen por consumo).
  *  - Impago ⇒ 7 días de gracia ⇒ suspensión (solo lectura).
  */
@@ -49,16 +53,49 @@ function priceFor(product: string, tier: 'starter' | 'growth' | 'enterprise'): n
   return typeof price === 'number' ? price : 0;
 }
 
+const PLATFORM_BUNDLE_PRODUCTS = new Set(['HERMES', 'GROWTH_OS']);
+const TIER_RANK: Record<'starter' | 'growth' | 'enterprise', number> = {
+  starter: 0,
+  growth: 1,
+  enterprise: 2,
+};
+
+function higherTier(
+  a: 'starter' | 'growth' | 'enterprise',
+  b: 'starter' | 'growth' | 'enterprise',
+): 'starter' | 'growth' | 'enterprise' {
+  return TIER_RANK[b] > TIER_RANK[a] ? b : a;
+}
+
 /** Fee mensual a partir de los productos instalados (puro, testeable). */
 export function monthlyFeeForProducts(products: Array<{ product: string; plan?: string | null }>): MonthlyFee {
   const lines: ProductLine[] = [];
+  let bundleTier: 'starter' | 'growth' | 'enterprise' | null = null;
+
   for (const item of products) {
     const product = (item.product ?? '').toUpperCase();
     if (!product) continue;
     const tier = tierForPlan(item.plan ?? 'starter');
+
+    // Hermes y Growth son un solo sistema: se colapsan en una sola línea.
+    if (PLATFORM_BUNDLE_PRODUCTS.has(product)) {
+      bundleTier = bundleTier ? higherTier(bundleTier, tier) : tier;
+      continue;
+    }
+
     const priceUsd = priceFor(product, tier);
     lines.push({ product, plan: item.plan ?? 'starter', tier, priceUsd });
   }
+
+  if (bundleTier) {
+    lines.unshift({
+      product: 'PANDORAS',
+      plan: bundleTier,
+      tier: bundleTier,
+      priceUsd: priceFor('HERMES', bundleTier),
+    });
+  }
+
   const totalUsd = Number(lines.reduce((sum, l) => sum + l.priceUsd, 0).toFixed(2));
   return { totalUsd, lines };
 }

@@ -73,9 +73,11 @@ describe("Milestone K25 — S'Narai Intelligence & Knowledge Governance", () => 
   const validator = new DefaultRuntimePolicyValidator();
 
   // ─── TEST 1: Canonical Model Description ─────────────────────────────────────
-  it('TEST 1: Canonical S\'Narai Model enforces S.A.P.I. and Inversión Fraccionada without hotel/fideicomiso', () => {
+  it('TEST 1: Canonical S\'Narai Model enforces S.A.P.I. and Título de Propiedad without hotel/fideicomiso', () => {
     expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).toContain("S'Narai es un desarrollo residencial boutique");
-    expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).toContain('Inversión Fraccionada');
+    expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).toContain('Título de Propiedad');
+    expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).not.toContain('Inversión Fraccionada');
+    expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).not.toContain('Certificados de Participación');
     expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).not.toContain('fideicomiso');
     expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).not.toContain('NOM-151');
     expect(SNARAI_KNOWLEDGE_PACK.publicKnowledge.summary).not.toContain('rentas hoteleras');

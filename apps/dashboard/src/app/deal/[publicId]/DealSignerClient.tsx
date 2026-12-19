@@ -149,6 +149,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
   const [signing, setSigning] = useState(false);
   const [signingNda, setSigningNda] = useState(false);
   const [signed, setSigned] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const router = useRouter();
   const [signError, setSignError] = useState<string | null>(null);
 
@@ -522,6 +523,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Error al firmar");
+      setPaymentUrl(typeof data.paymentUrl === "string" ? data.paymentUrl : null);
       setSigned(true);
       router.refresh();
     } catch (err: any) {
@@ -1218,17 +1220,47 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
             {signed ? (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="p-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] text-center">
                 <Check className="w-8 h-8 text-emerald-300 mx-auto mb-3" />
-                <h3 className="text-[15px] font-semibold text-emerald-200">¡Acuerdo B2B Firmado!</h3>
+                <h3 className="text-[15px] font-semibold text-emerald-200">
+                  {isProposal ? "¡Propuesta aceptada!" : "¡Acuerdo B2B Firmado!"}
+                </h3>
                 <p className="text-[12px] text-zinc-400 mt-2 leading-relaxed">
                   Tu aceptación quedó registrada en el audit trail del Deal Room. Gracias por tu confianza.
                 </p>
+                {isProposal && (
+                  <div className="mt-4 flex flex-col items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.05] p-3">
+                    <img
+                      src="/badges/cliente-pandoras.png"
+                      alt="Insignia de cliente Pandora's · Miembro Fundador 2026"
+                      width={128}
+                      height={128}
+                      className="h-28 w-28 rounded-xl border border-amber-500/20"
+                    />
+                    <p className="text-[10px] font-mono uppercase tracking-widest text-amber-200">
+                      Insignia de adquisición emitida
+                    </p>
+                    <p className="text-[10px] leading-relaxed text-zinc-500">
+                      Revisa tu correo: te enviamos la opción de pago de la configuración inicial (USD 2,500) y el seguimiento de onboarding.
+                    </p>
+                  </div>
+                )}
+                {isProposal && paymentUrl && (
+                  <a
+                    href={paymentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-amber-500 text-black text-[12px] font-mono font-semibold hover:bg-amber-400 transition-colors"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    PAGAR CONFIGURACIÓN INICIAL (USD 2,500) →
+                  </a>
+                )}
                 <a
                   href={`/api/public/deals/${publicId}/pdf${rawToken && rawToken !== "creator-preview-token" ? `?token=${encodeURIComponent(rawToken)}` : ""}`}
                   download
                   className="mt-4 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/20 text-emerald-200 text-[12px] font-mono hover:bg-emerald-500/30 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  DESCARGAR ACUERDO (PDF)
+                  {isProposal ? "DESCARGAR PROPUESTA (PDF)" : "DESCARGAR ACUERDO (PDF)"}
                 </a>
               </motion.div>
             ) : (initialEmail && rawToken) || isOpenSign ? (
@@ -1517,7 +1549,7 @@ export default function DealSignerClient({ publicId, room, initialEmail, rawToke
                         className={SIGN_BUTTON_STYLE}
                       >
                         {signing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSignature className="w-4 h-4" />}
-                        {signing ? "FIRMANDO..." : isProposal ? `ACEPTAR PROPUESTA (${dealScope})` : `FIRMAR ACUERDO (${dealScope})`}
+                        {signing ? "FIRMANDO..." : isProposal ? `ACEPTO LA PROPUESTA (${dealScope})` : `FIRMAR ACUERDO (${dealScope})`}
                       </button>
                     </form>
                     <p className="text-[9px] text-zinc-600 mt-1 text-center leading-relaxed">

@@ -1,5 +1,9 @@
 # S'Narai · Auditoría de readiness + estrategia de captación (24 nov 2026)
 
+
+> **⚠️ DOCUMENTO HISTÓRICO — NO USAR COMO FUENTE DE VERDAD.**
+> Contenido superado por el pack de conocimiento v3 (`packages/hermes-core/src/packs/snarai_knowledge_v1.1/`, sellado en IPFS) y la doctrina vigente: sin precios, montos, fases, número de títulos por nivel, fideicomiso/NOM-151, "hotel", "noches" ni "CPs". El producto es el **Título de Propiedad** bajo Aztecas Hub S.A.P.I. de C.V.; los niveles oficiales son Explorador, Residente, Embajador y Riviera Owner, y las condiciones se revisan en sesión. Se conserva solo como registro histórico fechado.
+
 Alcance: portal y proyecto real (`/Users/Marco/Documents/Company/Aztecas/Proyectos/Narai/apps/web`),
 su lugar como tenant en `dash.pandoras.finance` (Growth / Hermes / RWA) y el plan de Discord.
 Todo lo que sigue está verificado en código o en base de datos; lo inferido va marcado como tal.

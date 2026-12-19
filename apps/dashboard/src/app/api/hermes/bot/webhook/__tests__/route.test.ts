@@ -28,6 +28,11 @@ vi.mock('@saasfly/hermes-core', async (importOriginal) => {
       getEscalations: vi.fn().mockResolvedValue([]),
       triggerEscalation: vi.fn().mockResolvedValue({ id: 'esc_test_1', conversationId: 'conv_test' }),
     },
+    HermesTenantMembershipService: class {
+      async getAuthorizedTenants() {
+        return [];
+      }
+    },
   };
 });
 

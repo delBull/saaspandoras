@@ -823,8 +823,25 @@ export class ClaimContractEngine {
     const unsupportedSegments: string[] = [];
     let matchedClaimsCount = 0;
 
+    // Un texto entre comillas que es una pregunta, una etiqueta corta de
+    // pantalla o un ejemplo de copy ("Precio?", "¿Cuánto cuesta?") no es una
+    // afirmación material. Se retira sólo si no hay una promesa/cifra dura;
+    // una cita con garantía o porcentaje sigue evaluándose como claim.
+    const stripQuotedExamples = (value: string): string =>
+      value.replace(/["“”«»]([^"“”«»]{1,160})["“”«»]/g, (full, inner) => {
+        const text = String(inner || '').trim();
+        const hard = /\b(?:garantiz\w*|asegur\w*|rendimiento\w*|plusval[ií]a\w*|tasa\w*|\d+\s*%|\$\s*\d)\b/i.test(text);
+        const question = /[?¿]/.test(text);
+        const shortLabel = text.split(/\s+/).filter(Boolean).length <= 4;
+        return !hard && (question || shortLabel) ? ' ' : full;
+      });
+
+    const MATERIAL_RE = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i;
+    const HARD_FINANCIAL_MARKER_RE = /\b(?:garantiz\w*|asegur\w*|rendimiento\w*|plusval[ií]a\w*|tasa\w*|\d+\s*%|\$\s*\d)\b/i;
+    const CONTENT_CUE_RE = /\b(?:izquierda|derecha|pantalla|texto|overlay|chat|escena|toma|plano|slide|gancho|hook|cta|cierre|guion|script|copy|caption|video|reel)\b/i;
+
     for (const sentence of sentences) {
-      const isMaterial = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i.test(sentence);
+      const isMaterial = MATERIAL_RE.test(stripQuotedExamples(sentence));
 
       if (isMaterial) {
         // Split compound assertions into clauses to pinpoint unbacked segments
@@ -836,8 +853,18 @@ export class ClaimContractEngine {
         const clauses = rawClauses.length > 1 ? rawClauses : [sentence];
 
         for (const clause of clauses) {
-          const isClauseMaterial = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i.test(clause);
-          
+          const clauseForMaterial = stripQuotedExamples(clause);
+          const hasHardFinancialMarker = HARD_FINANCIAL_MARKER_RE.test(clause);
+          const isQuestionOrScreenCopy =
+            !hasHardFinancialMarker &&
+            (/[?¿]/.test(clause) || CONTENT_CUE_RE.test(clause));
+          const materialClause = isQuestionOrScreenCopy
+            ? clauseForMaterial
+                .replace(/[¿?][^¿?]{0,120}[?]/g, ' ')
+                .replace(/\b[\p{L}\d]+\?/gu, ' ')
+            : clauseForMaterial;
+          const isClauseMaterial = MATERIAL_RE.test(materialClause);
+
           if (!isClauseMaterial) continue;
 
           const hasForbiddenExtrapolation = /\b(garantizad[ao]|asegurad[ao]|fij[ao]|sin riesgo|recompra asegurada)\b/i.test(clause);
@@ -853,6 +880,13 @@ export class ClaimContractEngine {
             ) &&
             !/(?:sin|no|tampoco|nunca|jam[aá]s)[^.;]{0,40}(garantiz\w*|asegur\w*|fij[oa]s?)/i.test(clause) &&
             !/(?:sin|no)\s+(?:hay\s+)?(?:garant[ií]as?|retorno[s]?\s+fij[oa]s?)/i.test(clause);
+          // Una negativa a revelar/una frontera de información no es una
+          // afirmación material: "No puedo compartir el número exacto de
+          // títulos emitidos" no debe bloquear la respuesta del asesor.
+          const isWithholdingOrBoundary =
+            /\b(?:no\s+(?:puedo|podemos|comparto|compartimos|revelo|revelamos|divulgo|divulgamos|publico|publicamos|cotizo|cotizamos|doy|damos|manejo|manejamos)\b|no\s+(?:tengo|tenemos|dispongo|disponemos|cuento|contamos)\s+(?:con\s+)?(?:acceso|datos?|cifras?|informaci[oó]n|disponibilidad|un\s+dato)\b|no\s+(?:se\s+)?(?:comparte|comparten|revela|revelan|divulga|divulgan|publica|publican|cotiza|cotizan|recita|recitan|proporciona|proporcionan)\b|(?:no\s+)?(?:es|son)\s+(?:un\s+|una\s+)?(?:dato|datos|cifra|cifras|informaci[oó]n)\s+p[uú]blic[ao]s?|sin\s+(?:cifras?|precios?|montos?|datos?)\s+p[uú]blic[ao]s?|(?:se\s+)?(?:confirma|confirman|revisa|revisan|define|definen|acuerda|acuerdan|consulta|consultan)\s+(?:en|con)\s+(?:la\s+|el\s+)?(?:sesi[oó]n|equipo|asesor|contrato)|(?:sujeto|sujeta|sujetos|sujetas)\s+a\b)/i.test(
+              clauseLower,
+            );
           const contextualMarker = [
             'sin garantía',
             'sin garantias',
@@ -889,7 +923,7 @@ export class ClaimContractEngine {
             'deal room',
             'deal rooms',
           ].some(m => clauseLower.includes(m));
-          if (contextualMarker && !hardPromise) {
+          if ((contextualMarker || isWithholdingOrBoundary) && !hardPromise) {
             continue;
           }
 
@@ -970,11 +1004,23 @@ export class ClaimContractEngine {
     if (!contract) return { valid: true, violations: [] };
 
     const violations: Array<{ code: string; message: string }> = [];
-    const isPublicUser = !actorRole || actorRole === 'USER' || actorRole === 'VIEWER';
+    const normalizedRole = String(actorRole || '').trim().toUpperCase();
+    const isPublicUser =
+      !normalizedRole ||
+      ['USER', 'VIEWER', 'LEAD', 'ANONYMOUS', 'PUBLIC', 'GUEST', 'VISITOR'].includes(normalizedRole);
 
     for (const claim of contract.claims) {
       const clearance = claim.disclosureClearance || 'PUBLIC';
-      if (isPublicUser && (clearance === 'CONFIDENTIAL' || clearance === 'SECRET' || clearance === 'INTERNAL_OPERATIONAL')) {
+      // Un usuario público no recibe doctrina restringida a tenant/operación.
+      // La autorización por rol interno (OWNER/ADMIN/OPERATOR/… no públicos)
+      // sigue permitiendo estos claims.
+      if (
+        isPublicUser &&
+        (clearance === 'TENANT_RESTRICTED' ||
+          clearance === 'CONFIDENTIAL' ||
+          clearance === 'SECRET' ||
+          clearance === 'INTERNAL_OPERATIONAL')
+      ) {
         const matches = claim.permittedPhrasings.some(p => text.toLowerCase().includes(p.toLowerCase())) ||
           (claim.canonicalAssertion.length > 10 && text.toLowerCase().includes(claim.canonicalAssertion.toLowerCase().substring(0, 30)));
 

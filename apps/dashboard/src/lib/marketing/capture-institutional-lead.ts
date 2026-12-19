@@ -48,14 +48,17 @@ export async function captureInstitutionalLead(
     // headers() unavailable (e.g. invoked outside a request scope) — fall back to app URL.
   }
 
+  // El header `origin` de la llamada interna se presenta desde el dominio
+  // canónico (pasa el allowlist del endpoint también en previews); el origen
+  // real de captura viaja en el body para la atribución del lead.
+  const internalOrigin = (process.env.NEXT_PUBLIC_SITE_URL || 'https://pandoras.finance').replace(/\/$/, '');
+
   try {
     const res = await fetch(`${origin}/api/v1/marketing/leads/register`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // Internal-origin routing: this server action IS the dashboard's own marketing
-        // form, which the ingestion endpoint explicitly tolerates (never a client header).
-        origin,
+        origin: internalOrigin,
       },
       body: JSON.stringify({
         name: input.name,
@@ -63,6 +66,7 @@ export async function captureInstitutionalLead(
         intent: 'invest',
         scope: 'b2b',
         consent: true,
+        origin,
         projectId: 'pandoras', // canonical slug — resolved server-side, never trusted from client
         metadata: {
           source: input.source,
