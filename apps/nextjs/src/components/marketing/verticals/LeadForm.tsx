@@ -14,7 +14,7 @@ interface LeadFormProps {
 
 type SubmitState = "idle" | "loading" | "success" | "error";
 
-const UTM_KEYS = ["gclid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const UTM_KEYS = ["gclid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "origen"] as const;
 const FIRST_TOUCH_COOKIE = "pandoras_ft";
 const FIRST_TOUCH_DAYS = 30;
 

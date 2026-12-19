@@ -22,6 +22,13 @@ export const metadata: Metadata = {
     description: "Accede antes. Invierte en lo real. Gana con el tiempo.",
     siteName: "Pandoras Finance",
     type: "website",
+    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: "Pandora's" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pandoras Finance — Investment Access Platform",
+    description: "Accede antes. Invierte en lo real. Gana con el tiempo.",
+    images: [siteConfig.ogImage],
   },
   robots: "index, follow",
 };

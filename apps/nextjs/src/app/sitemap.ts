@@ -42,6 +42,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
+  // Aplicación RWA por due diligence (rutas bajo el dominio principal).
+  entries.push({
+    url: `${siteConfig.url}/es/rwa/aplicar`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  });
+  entries.push({
+    url: `${siteConfig.url}/en/rwa/apply`,
+    lastModified,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  });
+
   // Artículos AEO/GEO con contenido propio es/en.
   for (const slug of AEO_SLUGS) {
     for (const locale of ["es", "en"]) {

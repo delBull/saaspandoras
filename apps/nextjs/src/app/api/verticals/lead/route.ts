@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolvePublicDashboardUrl } from "~/lib/public-dashboard-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +48,10 @@ const leadSchema = z.object({
   consent: z.literal(true),
   landingPage: z.string().trim().max(200).optional().or(z.literal("")),
   website_url: z.string().max(200).optional().or(z.literal("")),
+  formType: z.string().trim().max(60).optional().or(z.literal("")),
+  assetType: z.string().trim().max(120).optional().or(z.literal("")),
+  assetLocation: z.string().trim().max(180).optional().or(z.literal("")),
+  origen: z.string().trim().max(80).optional().or(z.literal("")),
   ...attributionShape,
 });
 
@@ -61,9 +66,10 @@ const VERTICAL_PRODUCT: Record<Vertical, { family: string; product: string; tag:
 function dashboardBaseUrl(request: Request): string {
   const host = request.headers.get("host") ?? "";
   const isStaging = host.includes("staging") || host.includes("vercel.app");
-  const configured = process.env.NEXT_PUBLIC_DASHBOARD_URL ?? process.env.DASHBOARD_API_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  return isStaging ? "https://staging.dash.pandoras.finance" : "https://dash.pandoras.finance";
+  if (isStaging) return "https://staging.dash.pandoras.finance";
+  const configured = process.env.DASHBOARD_API_URL;
+  if (configured && configured.trim()) return configured.trim().replace(/\/$/, "");
+  return resolvePublicDashboardUrl();
 }
 
 /**
@@ -77,14 +83,14 @@ function internalOrigin(request: Request): string {
     try {
       const parsed = new URL(raw);
       const host = parsed.hostname.toLowerCase();
-      if (
-        host.endsWith("pandoras.finance") ||
-        host.endsWith("pandoras.org") ||
+      const isOwnHost =
+        host === "pandoras.finance" ||
+        host.endsWith(".pandoras.finance") ||
+        host === "pandoras.org" ||
+        host.endsWith(".pandoras.org") ||
         host === "localhost" ||
-        host === "127.0.0.1" ||
-        host.includes("saaspandoras") ||
-        host.includes("railway.app")
-      ) {
+        host === "127.0.0.1";
+      if (isOwnHost) {
         return parsed.origin;
       }
     } catch {
@@ -135,6 +141,8 @@ export async function POST(request: Request) {
   }
 
   const email = input.email.toLowerCase();
+  const forwardedFor = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "";
+  const userAgent = request.headers.get("user-agent") ?? "";
   const vertical = input.vertical;
   const mapping = VERTICAL_PRODUCT[vertical];
   const source = `landing_${vertical}`;
@@ -167,9 +175,10 @@ export async function POST(request: Request) {
     if (value) attribution[key] = value;
   }
 
+  const isRwaApplication = vertical === "rwa" && input.formType === "rwa_due_diligence";
   const metadata: Record<string, unknown> = {
     source,
-    source_detail: source,
+    source_detail: isRwaApplication ? `${source}_due_diligence` : source,
     vertical,
     lang: input.lang ?? "es",
     company: input.company || undefined,
@@ -177,7 +186,13 @@ export async function POST(request: Request) {
     interest: input.interest || undefined,
     message: input.message || undefined,
     landingPage,
-    tags: [mapping.tag, "LANDING", ...(input.interest ? ["INBOUND"] : [])],
+    formType: input.formType || undefined,
+    assetType: input.assetType || undefined,
+    assetLocation: input.assetLocation || undefined,
+    origen: input.origen || undefined,
+    tags: isRwaApplication
+      ? [mapping.tag, "RWA_DUE_DILIGENCE", "RWA_APPLICATION", ...(input.interest ? ["INBOUND"] : [])]
+      : [mapping.tag, "LANDING", ...(input.interest ? ["INBOUND"] : [])],
     ...attribution,
   };
 
@@ -202,6 +217,8 @@ export async function POST(request: Request) {
       headers: {
         "Content-Type": "application/json",
         origin: originHeader,
+        ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
+        ...(userAgent ? { "user-agent": userAgent } : {}),
       },
       body: JSON.stringify(registerPayload),
       cache: "no-store",
@@ -215,9 +232,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "LEAD_REGISTER_FAILED" }, { status: 502 });
     }
   } catch (error) {
+    const err = error as any;
+    const cause = err?.cause;
     console.error(
-      `[verticals/lead] register network error vertical=${vertical}:`,
-      error instanceof Error ? error.message : error,
+      `[verticals/lead] register network error vertical=${vertical}: ${JSON.stringify({
+        message: err?.message ?? String(error),
+        code: err?.code ?? null,
+        causeMessage: cause?.message ?? null,
+        causeCode: cause?.code ?? null,
+        errno: cause?.errno ?? null,
+        syscall: cause?.syscall ?? null,
+        hostname: cause?.hostname ?? null,
+        dashboardHost: (() => {
+          try {
+            return new URL(dashboard).hostname;
+          } catch {
+            return "invalid-url";
+          }
+        })(),
+      })}`,
     );
     return NextResponse.json({ ok: false, error: "LEAD_REGISTER_UNAVAILABLE" }, { status: 502 });
   }
@@ -244,6 +277,8 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
           origin: originHeader,
           referer: landingPage,
+          ...(forwardedFor ? { "x-forwarded-for": forwardedFor } : {}),
+          ...(userAgent ? { "user-agent": userAgent } : {}),
         },
         body: consentBody,
         cache: "no-store",

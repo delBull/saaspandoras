@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolvePublicDashboardUrl } from "~/lib/public-dashboard-url";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,13 +30,11 @@ export async function POST(request: Request) {
     const host = request.headers.get("host") || "";
     const isStaging = host.includes("staging") || host.includes("vercel.app");
     
-    const defaultProd = "https://dash.pandoras.finance";
     const defaultStaging = "https://staging.dash.pandoras.finance";
 
-    const dashboardUrl =
-      process.env.NEXT_PUBLIC_DASHBOARD_URL ??
-      process.env.DASHBOARD_API_URL ??
-      (isStaging ? defaultStaging : (process.env.NODE_ENV === 'development' ? "http://localhost:3000" : defaultProd));
+    const dashboardUrl = isStaging
+      ? defaultStaging
+      : (process.env.DASHBOARD_API_URL?.trim().replace(/\/$/, "") || resolvePublicDashboardUrl());
 
     // FIX 5: Pre-check to avoid duplicate registration and trigger "success_existing" state
     const checkRes = await fetch(`${dashboardUrl}/api/lead-exists?email=${encodeURIComponent(email)}`);

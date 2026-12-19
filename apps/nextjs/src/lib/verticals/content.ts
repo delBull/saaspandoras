@@ -86,6 +86,8 @@ export interface VerticalContent {
   plansTitle: string;
   plansNote: string;
   plans: VerticalPlan[];
+  /** RWA no vende paquetes: pasos de la evaluación por due diligence. */
+  dueDiligencePoints?: string[];
   faq: VerticalFaq[];
   form: VerticalFormCopy;
   formRoleOptions: string[];
@@ -99,6 +101,9 @@ const TRIAL_URL = `${DASH}/hermes/experience`;
 
 const AEO_AGENTS = "agentes-ia-autorizacion-humana";
 const AEO_CONSENT = "consentimiento-lfpdp-y-atribucion-de-leads";
+const AEO_CPL = "costo-por-lead-calificado-sin-inflar-reportes";
+const AEO_RWA = "estructuracion-rwa-expediente-gobierno-salida";
+const AEO_TRIAL = "prueba-72-horas-hermes-growth";
 
 const UNIFIED_PLANS_ES: VerticalPlan[] = [
   {
@@ -226,96 +231,6 @@ const UNIFIED_PLANS_EN: VerticalPlan[] = [
       "Custom integrations",
       "SLA and security review",
       "Dedicated support",
-    ],
-    ctaLabel: "Talk to the team",
-    ctaHref: "#contacto",
-  },
-];
-
-const RWA_PLANS_ES: VerticalPlan[] = [
-  {
-    name: "Starter",
-    price: "$999",
-    period: "USD / mes",
-    description: "Para ordenar un activo y abrir su Deal Room con evidencia.",
-    features: [
-      "Estructuración inicial",
-      "Deal Room con NDA",
-      "Firma electrónica y evidencia",
-      "1 activo",
-    ],
-    ctaLabel: "Solicitar diagnóstico",
-    ctaHref: "#contacto",
-  },
-  {
-    name: "Growth",
-    price: "$2,499",
-    period: "USD / mes",
-    description: "Para operar el activo y dar seguimiento a titulares.",
-    features: [
-      "Todo lo de Starter",
-      "Registro y portal para titulares",
-      "Expediente documental y gobierno",
-      "Pagos y tesorería",
-    ],
-    ctaLabel: "Solicitar diagnóstico",
-    ctaHref: "#contacto",
-    featured: true,
-  },
-  {
-    name: "Enterprise",
-    price: "A medida",
-    description: "Para fondos u operadores con varios activos y requerimientos propios.",
-    features: [
-      "Multi-activo",
-      "Integraciones propias",
-      "Acompañamiento dedicado",
-      "Revisión de seguridad",
-    ],
-    ctaLabel: "Hablar con el equipo",
-    ctaHref: "#contacto",
-  },
-];
-
-const RWA_PLANS_EN: VerticalPlan[] = [
-  {
-    name: "Starter",
-    price: "$999",
-    period: "USD / month",
-    description: "To organize an asset and open its Deal Room with evidence.",
-    features: [
-      "Initial structuring",
-      "Deal Room with NDA",
-      "Electronic signature and evidence",
-      "1 asset",
-    ],
-    ctaLabel: "Request an assessment",
-    ctaHref: "#contacto",
-  },
-  {
-    name: "Growth",
-    price: "$2,499",
-    period: "USD / month",
-    description: "To operate the asset and follow up with holders.",
-    features: [
-      "Everything in Starter",
-      "Registry and holder portal",
-      "Document file and governance",
-      "Payments and treasury",
-    ],
-    ctaLabel: "Request an assessment",
-    ctaHref: "#contacto",
-    featured: true,
-  },
-  {
-    name: "Enterprise",
-    price: "Custom",
-    description: "For funds or operators with multiple assets and specific requirements.",
-    features: [
-      "Multi-asset",
-      "Custom integrations",
-      "Dedicated support",
-      "Security review",
     ],
     ctaLabel: "Talk to the team",
     ctaHref: "#contacto",
@@ -469,6 +384,7 @@ const HERMES_ES: VerticalContent = {
   readingTitle: "Sigue leyendo",
   reading: [
     { title: "Agentes de IA con autorización humana: qué automatizar y qué nunca", slug: AEO_AGENTS },
+    { title: "Prueba de 72 horas de Hermes + Growth: qué revisar antes de decidir", slug: AEO_TRIAL },
   ],
   disclaimer:
     "Pandora's es infraestructura tecnológica. No sustituye asesoría legal, fiscal ni financiera y no garantiza resultados de negocio.",
@@ -621,6 +537,7 @@ const HERMES_EN: VerticalContent = {
   readingTitle: "Keep reading",
   reading: [
     { title: "AI agents with human authorization: what to automate and what not", slug: AEO_AGENTS },
+    { title: "Hermes + Growth 72-hour trial: what to review before deciding", slug: AEO_TRIAL },
   ],
   disclaimer:
     "Pandora's is technology infrastructure. It does not replace legal, tax or financial advice and does not guarantee business results.",
@@ -732,7 +649,7 @@ const GROWTH_ES: VerticalContent = {
     },
     {
       q: "¿La prueba de 72 horas es solo para Hermes?",
-      a: "No. La prueba de 72 horas es la prueba general de Pandora's para Hermes y Growth: crea un espacio de evaluación con acceso a ambas capacidades. RWA no tiene prueba automática; se trabaja por diagnóstico.",
+      a: "No. La prueba de 72 horas es la prueba general de Pandora's para Hermes y Growth: crea un espacio de evaluación con acceso a ambas capacidades. RWA no tiene prueba automática; se trabaja por evaluación de due diligence.",
     },
     {
       q: "¿Puedo migrar mis leads actuales?",
@@ -780,6 +697,10 @@ const GROWTH_ES: VerticalContent = {
     {
       title: "Consentimiento LFPDPPP y atribución de leads: qué sí es un CRM propio",
       slug: AEO_CONSENT,
+    },
+    {
+      title: "Cómo medir el costo por lead calificado sin inflar reportes",
+      slug: AEO_CPL,
     },
   ],
   disclaimer:
@@ -892,7 +813,7 @@ const GROWTH_EN: VerticalContent = {
     },
     {
       q: "Is the 72-hour trial only for Hermes?",
-      a: "No. The 72-hour trial is Pandora's general trial for Hermes and Growth: it creates an evaluation workspace with access to both capabilities. RWA does not have an automatic trial; it starts with an assessment.",
+      a: "No. The 72-hour trial is Pandora's general trial for Hermes and Growth: it creates an evaluation workspace with access to both capabilities. RWA does not have an automatic trial; it starts with a due diligence evaluation.",
     },
     {
       q: "Can I migrate my current leads?",
@@ -941,6 +862,10 @@ const GROWTH_EN: VerticalContent = {
       title: "Consent and lead attribution: what a real first-party CRM looks like",
       slug: AEO_CONSENT,
     },
+    {
+      title: "How to measure cost per qualified lead without inflating reports",
+      slug: AEO_CPL,
+    },
   ],
   disclaimer:
     "Pandora's is technology infrastructure. It does not replace legal, tax or financial advice and does not guarantee business results.",
@@ -951,57 +876,57 @@ const RWA_ES: VerticalContent = {
   locale: "es",
   eyebrow: "Pandora's · RWA",
   name: "RWA",
-  title: "Activos reales. Estructura digital.",
-  accent: "Tokenización con expediente, gobierno y salida.",
+  title: "Tu activo es real.",
+  accent: "Ahora demuéstralo.",
   subtitle:
-    "Convertimos un inmueble, un proyecto o un fondo en un instrumento digital legible: Deal Room privado, documentos, firma electrónica, registro y portal para titulares. Cada parte sabe qué recibe, quién decide y cómo se sale.",
-  primaryCta: { label: "Solicitar diagnóstico", href: "#contacto" },
+    "Deja de vender la idea con un deck bonito. El capital no se mueve por entusiasmo: se mueve por evidencia. Entra a due diligence, abre tus números y deja que los documentos hablen. Si tu activo aguanta, construimos la estructura. Si no, te lo decimos derecho.",
+  primaryCta: { label: "Aplicar a due diligence", href: "/es/rwa/aplicar" },
   secondaryCta: { label: "Ver cómo opera", href: "#como-opera" },
   proof: [
-    "Deal Room con NDA",
-    "Firma electrónica con evidencia verificable",
-    "Expediente documental con trazabilidad",
-    "Portal para titulares",
+    "Due diligence antes de estructura",
+    "Deal Room con NDA y evidencia",
+    "Sin paquetes ni precios públicos",
+    "Decisión clara: sí, no o qué falta",
   ],
-  problemTitle: "El activo es bueno. El proceso no se puede auditar.",
+  problemTitle: "Tu activo no es el problema. La falta de evidencia sí.",
   problemBody:
-    "La operación vive en PDFs, correos y juntas. Cada contraparte recibe una versión distinta, nadie tiene una sola fuente de verdad y la salida se discute cuando ya urge.",
+    "Puedes tener el mejor inmueble de la zona. Pero si tu expediente vive en WhatsApp, tus números no cuadran y nadie sabe cómo se sale, el capital se va y la confianza también. El mercado no premia promesas: premia pruebas. Y mientras sigues ordenando el desorden, el capital se va con quien sí puede demostrar.",
   problemPoints: [
-    "El expediente está repartido entre correos y versiones distintas.",
-    "No hay un registro claro de quién autorizó cada cambio.",
-    "La salida se negocia al final, no se escribe antes de entrar.",
-    "El operador no puede demostrar con evidencia qué pasó y cuándo.",
+    "El inversionista pregunta “¿dónde está el documento?” y no hay respuesta.",
+    "Cada socio tiene una versión distinta de los números.",
+    "La salida no está escrita; se discute cuando ya hay fuego.",
+    "El activo parece bueno, pero no se puede auditar en diez minutos.",
   ],
   steps: [
     {
       n: "01",
-      title: "Diagnóstico",
-      body: "Entendemos el activo, el objetivo, la estructura y los límites del proyecto.",
+      title: "Diagnóstico sin maquillaje",
+      body: "Miramos el activo, el objetivo, los números y los límites. Sin aplausos automáticos.",
     },
     {
       n: "02",
-      title: "Estructura y gobierno",
-      body: "Definimos derechos, reglas, responsables y el procedimiento de salida.",
+      title: "Due diligence real",
+      body: "Documentos, estructura, riesgos, responsables y salida. Si falta algo, se dice.",
     },
     {
       n: "03",
       title: "Deal Room",
-      body: "Documentos, NDA, firma electrónica y accesos por perfil en un solo lugar.",
+      body: "Si califica, abrimos Deal Room con NDA, documentos, firma y accesos por perfil.",
     },
     {
       n: "04",
-      title: "Registro y operación",
-      body: "Tokenización, portal para titulares, cobros, reportes y trazabilidad continua.",
+      title: "Operación con evidencia",
+      body: "Registro, portal para titulares, cobros, reportes y trazabilidad continua.",
     },
   ],
-  ownerTitle: "Para el dueño del activo",
+  ownerTitle: "Para el dueño que quiere dejar de improvisar",
   ownerPoints: [
     "Ordenas el activo antes de salir a buscar capital.",
     "El titular ve el mismo expediente que tú, con acceso por perfil.",
     "Cada acuerdo queda firmado y con evidencia.",
     "La salida se escribe antes de entrar, no cuando urge.",
   ],
-  trustTitle: "Confianza que se puede verificar",
+  trustTitle: "La confianza se demuestra, no se pide",
   trustPoints: [
     "Cada acuerdo queda firmado con evidencia verificable y fecha.",
     "Los accesos se definen por perfil: cada parte ve lo que le corresponde.",
@@ -1009,7 +934,7 @@ const RWA_ES: VerticalContent = {
     "El procedimiento de salida queda escrito antes de entrar.",
     "La operación y los datos quedan bajo control del dueño del activo.",
   ],
-  capabilitiesTitle: "Lo que construye Pandora's RWA",
+  capabilitiesTitle: "Lo que construimos cuando el activo pasa la prueba",
   capabilities: [
     {
       title: "Estructuración del instrumento",
@@ -1040,11 +965,17 @@ const RWA_ES: VerticalContent = {
   founderTitle: "Estamos documentando los primeros casos.",
   founderBody:
     "La fase fundadora abre los primeros permisos, gastos y casos piloto. Cuando un cliente lo autorice y los datos estén verificados, publicaremos evidencia con cifras y fecha. No inventamos testimonios, logos ni resultados.",
-  plansKicker: "Planes",
-  plansTitle: "Elige el alcance de tu estructura.",
+  plansKicker: "Due diligence",
+  plansTitle: "No vendemos paquetes. Si tu activo no pasa due diligence, no hay trato.",
   plansNote:
-    "Todo comienza con una sesión de diagnóstico para definir alcance, estructura y tiempos. La infraestructura se adapta al activo, no al revés. Enterprise se define en conversación.",
-  plans: RWA_PLANS_ES,
+    "Aquí no compras una membresía ni un plan de tres niveles. Aplicas, revisamos el activo, los documentos, la estructura, los riesgos y la salida. Si califica, definimos alcance y condiciones por escrito. Si no, te lo decimos derecho.",
+  plans: [],
+  dueDiligencePoints: [
+    "Revisamos el activo, su documentación y sus números",
+    "Estructura, derechos, responsables y riesgos",
+    "Procedimiento de salida escrito antes de entrar",
+    "Alcance y condiciones por escrito solo si califica",
+  ],
   faq: [
     {
       q: "¿Qué es tokenizar un activo real?",
@@ -1060,21 +991,21 @@ const RWA_ES: VerticalContent = {
     },
     {
       q: "¿Qué necesita un proyecto para empezar?",
-      a: "Un activo identificable, documentación básica y claridad sobre qué derecho se quiere estructurar. En el diagnóstico vemos qué falta y si tiene sentido avanzar.",
+      a: "Un activo identificable, documentación básica y claridad sobre qué derecho se quiere estructurar. En la evaluación de due diligence vemos qué falta y si tiene sentido avanzar.",
     },
     {
       q: "¿Puedo usar solo el Deal Room sin tokenizar?",
       a: "Sí, según el alcance. Puedes empezar ordenando documentos, NDA, firma y acceso a inversionistas, y decidir después si necesitas el registro digital.",
     },
     {
-      q: "¿Qué incluye Enterprise?",
-      a: "Se define en conversación: varios activos, integraciones propias, acompañamiento dedicado y revisión de seguridad. Escríbenos desde el formulario o por WhatsApp.",
+      q: "¿Cómo se define el alcance y el costo?",
+      a: "Cada proyecto se evalúa por due diligence antes de definir alcance y condiciones. No hay paquetes cerrados ni precios públicos para RWA; si el proyecto califica, el alcance, responsables, tiempos y modelo de colaboración se acuerdan por escrito.",
     },
   ],
   form: {
-    title: "Hablemos de tu activo.",
+    title: "¿Prefieres preguntar antes de aplicar?",
     description:
-      "Cuéntanos qué tipo de activo tienes y qué te gustaría estructurar. Te respondemos con una sesión de diagnóstico y el alcance recomendado.",
+      "Si tienes una duda puntual, escríbenos aquí. Si ya sabes que tu activo va en serio, ve directo a la aplicación de due diligence y ábrelo completo.",
     interestLabel: "¿Qué tipo de activo es?",
     interestOptions: [
       "Inmobiliario en operación",
@@ -1084,14 +1015,18 @@ const RWA_ES: VerticalContent = {
     ],
     messageLabel: "Contexto (opcional)",
     messagePlaceholder: "Ej. torre boutique en Bucerías, buscamos ordenar el expediente y abrir el Deal Room.",
-    submitLabel: "Solicitar diagnóstico",
+    submitLabel: "Enviar mensaje",
     successTitle: "Recibimos tu mensaje.",
     successBody:
-      "Te escribiremos al correo que dejaste para agendar el diagnóstico y revisar el alcance de tu estructura. Si quieres acelerar, escríbenos por WhatsApp.",
+      "Te escribiremos al correo que dejaste. Si tu activo va en serio, el siguiente paso es la aplicación de due diligence. Si quieres acelerar, escríbenos por WhatsApp.",
   },
   formRoleOptions: ["Desarrollador", "Fondo / Family office", "Operador de activo", "Broker", "Otro"],
   readingTitle: "Sigue leyendo",
   reading: [
+    {
+      title: "Estructuración RWA en México: expediente, gobierno y salida",
+      slug: AEO_RWA,
+    },
     { title: "Agentes de IA con autorización humana: qué automatizar y qué nunca", slug: AEO_AGENTS },
     {
       title: "Consentimiento LFPDPPP y atribución de leads: qué sí es un CRM propio",
@@ -1107,57 +1042,57 @@ const RWA_EN: VerticalContent = {
   locale: "en",
   eyebrow: "Pandora's · RWA",
   name: "RWA",
-  title: "Real assets. Digital structure.",
-  accent: "Tokenization with a file, governance and an exit.",
+  title: "Your asset is real.",
+  accent: "Now prove it.",
   subtitle:
-    "We turn a property, a project or a fund into a readable digital instrument: private Deal Room, documents, electronic signature, registry and holder portal. Every party knows what it receives, who decides and how the exit works.",
-  primaryCta: { label: "Request an assessment", href: "#contacto" },
+    "Stop selling the idea with a pretty deck. Capital does not move on enthusiasm; it moves on evidence. Enter due diligence, open your numbers and let the documents speak. If your asset holds up, we build the structure. If it doesn't, we tell you straight.",
+  primaryCta: { label: "Apply for due diligence", href: "/en/rwa/apply" },
   secondaryCta: { label: "See how it works", href: "#como-opera" },
   proof: [
-    "Deal Room with NDA",
-    "Electronic signature with verifiable evidence",
-    "Document file with traceability",
-    "Holder portal",
+    "Due diligence before structure",
+    "Deal Room with NDA and evidence",
+    "No packages or public pricing",
+    "Clear decision: yes, no or what is missing",
   ],
-  problemTitle: "The asset is good. The process cannot be audited.",
+  problemTitle: "Your asset is not the problem. The lack of evidence is.",
   problemBody:
-    "The operation lives in PDFs, emails and calls. Every counterparty gets a different version, nobody has a single source of truth, and the exit is discussed only when it is urgent.",
+    "You may have the best property in town. But if your file lives in WhatsApp, your numbers don't add up and nobody knows how the exit works, capital leaves and trust leaves with it. The market does not reward promises: it rewards proof. And while you keep sorting out the mess, capital goes to whoever can prove it.",
   problemPoints: [
-    "The file is scattered across emails and different versions.",
-    "There is no clear record of who authorized each change.",
-    "The exit is negotiated at the end, not written before entering.",
-    "The operator cannot prove with evidence what happened and when.",
+    "The investor asks “where is the document?” and there is no answer.",
+    "Every partner has a different version of the numbers.",
+    "The exit is not written; it gets argued about once there is already a fire.",
+    "The asset looks good, but it cannot be audited in ten minutes.",
   ],
   steps: [
     {
       n: "01",
-      title: "Assessment",
-      body: "We understand the asset, the objective, the structure and the project limits.",
+      title: "Assessment with no makeup",
+      body: "We look at the asset, the objective, the numbers and the limits. No automatic applause.",
     },
     {
       n: "02",
-      title: "Structure and governance",
-      body: "We define rights, rules, owners and the exit procedure.",
+      title: "Real due diligence",
+      body: "Documents, structure, risks, owners and exit. If something is missing, we say it.",
     },
     {
       n: "03",
       title: "Deal Room",
-      body: "Documents, NDA, electronic signature and profile-based access in one place.",
+      body: "If it qualifies, we open the Deal Room with NDA, documents, signature and profile-based access.",
     },
     {
       n: "04",
-      title: "Registry and operation",
-      body: "Tokenization, holder portal, collections, reports and continuous traceability.",
+      title: "Operation with evidence",
+      body: "Registry, holder portal, collections, reports and continuous traceability.",
     },
   ],
-  ownerTitle: "For the asset owner",
+  ownerTitle: "For the owner who is done improvising",
   ownerPoints: [
     "Organize the asset before going out to seek capital.",
     "The holder sees the same file you do, with profile-based access.",
     "Every agreement is signed and backed by evidence.",
     "The exit is written before entering, not when it becomes urgent.",
   ],
-  trustTitle: "Trust you can verify",
+  trustTitle: "Trust is proven, not requested",
   trustPoints: [
     "Every agreement is signed with verifiable evidence and a date.",
     "Access is defined by profile: each party sees only what it should.",
@@ -1165,7 +1100,7 @@ const RWA_EN: VerticalContent = {
     "The exit procedure is written before entering.",
     "The operation and its data remain under the asset owner's control.",
   ],
-  capabilitiesTitle: "What Pandora's RWA builds",
+  capabilitiesTitle: "What we build when the asset passes the test",
   capabilities: [
     {
       title: "Instrument structuring",
@@ -1196,11 +1131,17 @@ const RWA_EN: VerticalContent = {
   founderTitle: "We are documenting the first cases.",
   founderBody:
     "The founder phase opens the first permits, expenses and pilot cases. When a client authorizes it and the data is verified, we will publish evidence with figures and dates. We do not invent testimonials, logos or results.",
-  plansKicker: "Plans",
-  plansTitle: "Choose the scope of your structure.",
+  plansKicker: "Due diligence",
+  plansTitle: "We don't sell packages. If your asset doesn't pass due diligence, there is no deal.",
   plansNote:
-    "Everything starts with an assessment session to define scope, structure and timing. The infrastructure adapts to the asset, not the other way around. Enterprise is defined in conversation.",
-  plans: RWA_PLANS_EN,
+    "You are not buying a membership or a three-tier plan. You apply; we review the asset, the documents, the structure, the risks and the exit. If it qualifies, we define scope and terms in writing. If it doesn't, we tell you straight.",
+  plans: [],
+  dueDiligencePoints: [
+    "We review the asset, its documentation and its numbers",
+    "Structure, rights, responsibilities and risks",
+    "Written exit procedure before entering",
+    "Scope and terms in writing only if it qualifies",
+  ],
   faq: [
     {
       q: "What does tokenizing a real asset mean?",
@@ -1216,21 +1157,21 @@ const RWA_EN: VerticalContent = {
     },
     {
       q: "What does a project need to start?",
-      a: "An identifiable asset, basic documentation and clarity on which right is being structured. In the assessment we see what is missing and whether it makes sense to move forward.",
+      a: "An identifiable asset, basic documentation and clarity on which right is being structured. In the due diligence evaluation we see what is missing and whether it makes sense to move forward.",
     },
     {
       q: "Can I use only the Deal Room without tokenizing?",
       a: "Yes, depending on scope. You can start by organizing documents, NDA, signature and investor access, and decide later whether you need digital registry.",
     },
     {
-      q: "What does Enterprise include?",
-      a: "Defined in conversation: multiple assets, custom integrations, dedicated support and security review. Write to us from the form or via WhatsApp.",
+      q: "How are scope and cost defined?",
+      a: "Every project is evaluated through due diligence before scope and terms are defined. There are no closed packages or public RWA prices; if the project qualifies, scope, responsibilities, timing and collaboration model are agreed in writing.",
     },
   ],
   form: {
-    title: "Let's talk about your asset.",
+    title: "Prefer to ask before applying?",
     description:
-      "Tell us what type of asset you have and what you would like to structure. We will reply with an assessment session and the recommended scope.",
+      "If you have a specific question, write to us here. If you already know your asset is serious, go straight to the due diligence application and open it up completely.",
     interestLabel: "What type of asset is it?",
     interestOptions: [
       "Operating real estate",
@@ -1240,14 +1181,18 @@ const RWA_EN: VerticalContent = {
     ],
     messageLabel: "Context (optional)",
     messagePlaceholder: "E.g. boutique tower in Bucerías; we want to organize the file and open the Deal Room.",
-    submitLabel: "Request an assessment",
+    submitLabel: "Send message",
     successTitle: "We received your message.",
     successBody:
-      "We will write to the email you left to schedule the assessment and review the scope of your structure. To move faster, message us on WhatsApp.",
+      "We will write to the email you left. If your asset is serious, the next step is the due diligence application. To move faster, message us on WhatsApp.",
   },
   formRoleOptions: ["Developer", "Fund / Family office", "Asset operator", "Broker", "Other"],
   readingTitle: "Keep reading",
   reading: [
+    {
+      title: "RWA structuring in Mexico: file, governance and exit",
+      slug: AEO_RWA,
+    },
     { title: "AI agents with human authorization: what to automate and what not", slug: AEO_AGENTS },
     {
       title: "Consent and lead attribution: what a real first-party CRM looks like",

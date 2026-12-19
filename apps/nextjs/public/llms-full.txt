@@ -8,7 +8,7 @@
   - Starter: USD 299/mes. Incluye Hermes + Growth, agente con WebChat y Telegram, CRM y pipeline con origen, aprobaciones humanas y bitácora, hasta 1,500 conversaciones/mes, 1 proyecto.
   - Growth: USD 699/mes. Incluye todo Starter + voz y analítica, WhatsApp/correo/Instagram, multi-proyecto y acompañamiento de implementación.
   - Enterprise: a medida (multi-agente, multi-activo, integraciones propias, SLA y revisión de seguridad).
-- RWA: Starter USD 999/mes, Growth USD 2,499/mes, Enterprise a medida. Comienza con diagnóstico.
+- RWA: no tiene paquetes ni precios públicos. Cada proyecto entra por una evaluación de due diligence (activo, documentación, estructura, riesgos, responsables y salida); si califica, se define alcance y condiciones por escrito.
 - No se garantizan ventas, prospectos, visitas, rendimientos ni liquidez. Pandora's no sustituye asesoría legal, fiscal o financiera.
 
 ## Preguntas frecuentes (Hermes + Growth)
@@ -22,6 +22,8 @@
 - ¿Qué es tokenizar un activo real? Representar digitalmente derechos sobre un activo —inmueble, proyecto o fondo— con reglas escritas, registro y trazabilidad; requiere revisión legal y fiscal independiente.
 - ¿Pandora's garantiza liquidez o rendimientos? No. Escribe el procedimiento de salida y deja registro de quién firma y bajo qué condiciones.
 - ¿Se puede usar solo el Deal Room? Sí, según el alcance.
+- ¿RWA tiene paquetes o precios públicos? No. Cada proyecto entra por una evaluación de due diligence; si califica, el alcance y las condiciones se definen por escrito.
+- ¿Cómo aplicar a RWA? En https://pandoras.finance/es/rwa/aplicar (EN: https://pandoras.finance/en/rwa/apply). Sin wallet ni paquetes: la aplicación entra a evaluación de due diligence.
 
 ## Artículos de aprendizaje (ES/EN)
 ### Agentes de IA con autorización humana: qué automatizar y qué nunca
@@ -34,10 +36,26 @@ Un CRM propio guarda por cada contacto origen, consentimiento, responsable y sig
 ES: https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads
 EN: https://pandoras.finance/en/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads
 
+### Cómo medir el costo por lead calificado sin inflar reportes
+Define criterios observables de lead calificado, incluye los costos directos del periodo y declara el periodo exacto. Depura duplicados y pruebas, separa leads totales de calificados y no rellenes métricas ausentes con estimaciones. Revisa cada semana costo por lead calificado, avance de etapa y leads sin próximo paso.
+ES: https://pandoras.finance/es/aprendizaje/costo-por-lead-calificado-sin-inflar-reportes
+EN: https://pandoras.finance/en/aprendizaje/costo-por-lead-calificado-sin-inflar-reportes
+
+### Estructuración RWA en México: expediente, gobierno y salida
+Estructurar un activo real exige identificar el activo y su titular, ordenar el expediente, definir quién decide y escribir la salida antes de entrar. La tecnología aporta trazabilidad y evidencia, no sustituye revisión legal, fiscal ni valuación independiente. Pandora's no hace oferta pública ni garantiza liquidez o rendimiento; cada proyecto se evalúa por due diligence y el alcance se define por escrito si califica.
+ES: https://pandoras.finance/es/aprendizaje/estructuracion-rwa-expediente-gobierno-salida
+EN: https://pandoras.finance/en/aprendizaje/estructuracion-rwa-expediente-gobierno-salida
+
+### Prueba de 72 horas de Hermes + Growth: qué revisar antes de decidir
+La prueba dura 72 horas, es gratuita y no requiere tarjeta; crea un espacio aislado por organización con Hermes y Growth. Carga conocimiento aprobado, conecta un canal y envía un lead de prueba con UTM para verificar origen, consentimiento y siguiente paso. Mide primera respuesta, calidad de calificación y avance real; si no hay oferta o proceso claro, primero ordénalo.
+ES: https://pandoras.finance/es/aprendizaje/prueba-72-horas-hermes-growth
+EN: https://pandoras.finance/en/aprendizaje/prueba-72-horas-hermes-growth
+
 ## Enlaces oficiales
 - https://pandoras.finance
 - https://pandoras.finance/es/hermes · https://pandoras.finance/en/hermes
 - https://pandoras.finance/es/growth · https://pandoras.finance/en/growth
 - https://pandoras.finance/es/rwa · https://pandoras.finance/en/rwa
+- https://pandoras.finance/es/rwa/aplicar · https://pandoras.finance/en/rwa/apply
 - https://dash.pandoras.finance/pricing
 - https://pandoras.finance/sitemap.xml

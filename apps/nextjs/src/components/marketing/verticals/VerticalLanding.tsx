@@ -31,7 +31,7 @@ const UI = {
     navAria: "Verticales",
     login: "Entrar",
     topCtaHermes: "Probar 72 h",
-    topCtaRwa: "Diagnóstico",
+    topCtaRwa: "Due diligence",
     howKicker: "Cómo opera",
     howTitle: "Cuatro pasos, cada uno con evidencia.",
     business: "Negocio",
@@ -62,7 +62,7 @@ const UI = {
     navAria: "Verticals",
     login: "Sign in",
     topCtaHermes: "Try 72 h",
-    topCtaRwa: "Assessment",
+    topCtaRwa: "Due diligence",
     howKicker: "How it works",
     howTitle: "Four steps, each with evidence.",
     business: "Business",
@@ -221,7 +221,7 @@ export function VerticalLanding({
       {/* Header */}
       <header className="pl-header sticky top-0 z-50 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
-          <Link href={base} className="flex items-center gap-2.5">
+          <Link href="/v3" className="flex items-center gap-2.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--pl-accent)]" />
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.24em]">
               Pandora&apos;s
@@ -443,8 +443,11 @@ export function VerticalLanding({
         </div>
       </section>
 
-      {/* Plans */}
-      <section id="planes" className="pl-border relative z-10 border-t py-20 md:py-24">
+      {/* Plans / Due diligence */}
+      <section
+        id={content.plans.length > 0 ? "planes" : "due-diligence"}
+        className="pl-border relative z-10 border-t py-20 md:py-24"
+      >
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <p className="pl-accent font-mono text-[10px] font-medium uppercase tracking-[0.24em]">
             {content.plansKicker}
@@ -456,56 +459,78 @@ export function VerticalLanding({
             <p className="pl-muted mt-4 max-w-3xl text-sm leading-relaxed">{content.plansNote}</p>
           ) : null}
 
-          <div
-            className={`mt-12 grid gap-4 ${
-              content.plans.length >= 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"
-            }`}
-          >
-            {content.plans.map((plan) => (
-              <article
-                key={plan.name}
-                className={`flex flex-col rounded-2xl border p-6 ${
-                  plan.featured
-                    ? "border-[var(--pl-accent-strong)] bg-[var(--pl-soft)]"
-                    : "border-[var(--pl-border)] bg-[var(--pl-panel)]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.16em]">
-                    {plan.name}
-                  </h3>
-                  {plan.featured ? (
-                    <span className="pl-chip rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-                      {t.recommended}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-4 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-semibold tracking-tight">{plan.price}</span>
-                  {plan.period ? <span className="pl-subtle text-xs">{plan.period}</span> : null}
-                </p>
-                <p className="pl-muted mt-3 text-sm leading-relaxed">{plan.description}</p>
-                <ul className="mt-5 flex-1 space-y-2">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-xs leading-relaxed">
-                      <Check className="pl-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <CtaLink
-                  href={plan.ctaHref}
-                  className={`mt-6 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-semibold transition ${
+          {content.plans.length > 0 ? (
+            <div
+              className={`mt-12 grid gap-4 ${
+                content.plans.length >= 4 ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"
+              }`}
+            >
+              {content.plans.map((plan) => (
+                <article
+                  key={plan.name}
+                  className={`flex flex-col rounded-2xl border p-6 ${
                     plan.featured
-                      ? "pl-btn-primary"
-                      : "pl-btn-ghost"
+                      ? "border-[var(--pl-accent-strong)] bg-[var(--pl-soft)]"
+                      : "border-[var(--pl-border)] bg-[var(--pl-panel)]"
                   }`}
                 >
-                  {plan.ctaLabel}
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.16em]">
+                      {plan.name}
+                    </h3>
+                    {plan.featured ? (
+                      <span className="pl-chip rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+                        {t.recommended}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-4 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-semibold tracking-tight">{plan.price}</span>
+                    {plan.period ? <span className="pl-subtle text-xs">{plan.period}</span> : null}
+                  </p>
+                  <p className="pl-muted mt-3 text-sm leading-relaxed">{plan.description}</p>
+                  <ul className="mt-5 flex-1 space-y-2">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2 text-xs leading-relaxed">
+                        <Check className="pl-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <CtaLink
+                    href={plan.ctaHref}
+                    className={`mt-6 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-semibold transition ${
+                      plan.featured
+                        ? "pl-btn-primary"
+                        : "pl-btn-ghost"
+                    }`}
+                  >
+                    {plan.ctaLabel}
+                  </CtaLink>
+                </article>
+              ))}
+            </div>
+          ) : content.dueDiligencePoints?.length ? (
+            <div className="pl-panel mt-12 rounded-3xl p-7 md:p-8">
+              <ul className="grid gap-4 md:grid-cols-2">
+                {content.dueDiligencePoints.map((point) => (
+                  <li key={point} className="flex items-start gap-3 text-sm leading-relaxed">
+                    <Check className="pl-accent mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8">
+                <CtaLink
+                  href={content.primaryCta.href}
+                  className="pl-btn-primary inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition"
+                >
+                  {content.primaryCta.label}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </CtaLink>
-              </article>
-            ))}
-          </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

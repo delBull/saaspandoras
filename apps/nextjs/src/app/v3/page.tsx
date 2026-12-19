@@ -4,11 +4,11 @@ import { motion, useInView } from 'framer-motion';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, CheckCircle } from 'lucide-react';
+import { resolvePublicDashboardUrl } from '~/lib/public-dashboard-url';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const DASHBOARD_URL =
-  process.env.NEXT_PUBLIC_DASHBOARD_URL || 'https://dash.pandoras.finance';
+const DASHBOARD_URL = resolvePublicDashboardUrl();
 
 const ACCESS_URL = `${DASHBOARD_URL}/accessv2`;
 

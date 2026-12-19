@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { cn } from '~/lib/utils';
+import { resolvePublicDashboardUrl } from '~/lib/public-dashboard-url';
 import { buttonVariants } from "@saasfly/ui/button";
 import * as Icons from "@saasfly/ui/icons";
 import { Input } from "@saasfly/ui/input";
@@ -61,10 +62,9 @@ export function UserAuthForm({
     // Captures the intent in the Growth OS even if they are in the secondary app
     if (data.email) {
       // Dynamic resolution for client-side too
-      const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || 
-        (typeof window !== 'undefined' && window.location.hostname.includes('staging') 
-          ? 'https://staging.dash.pandoras.finance' 
-          : 'https://dash.pandoras.finance');
+      const dashboardUrl = typeof window !== 'undefined' && window.location.hostname.includes('staging')
+        ? 'https://staging.dash.pandoras.finance'
+        : resolvePublicDashboardUrl();
 
       fetch(`${dashboardUrl}/api/v1/marketing/events`, {
         method: 'POST',

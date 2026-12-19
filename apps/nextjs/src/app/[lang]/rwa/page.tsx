@@ -19,8 +19,8 @@ export function generateMetadata({
       ? "RWA · Digital structure for real assets"
       : "RWA · Estructura digital para activos reales";
     const description = isEn
-      ? "We structure real estate, projects and funds with a private Deal Room, document file, electronic signature with verifiable evidence, registry and holder portal. Request an assessment."
-      : "Estructuramos inmuebles, proyectos y fondos con Deal Room privado, expediente documental, firma electrónica con evidencia verificable, registro y portal para titulares. Solicita un diagnóstico.";
+      ? "We structure real estate, projects and funds with a private Deal Room, document file, electronic signature with verifiable evidence, registry and holder portal. Every project is evaluated through due diligence; no public packages."
+      : "Estructuramos inmuebles, proyectos y fondos con Deal Room privado, expediente documental, firma electrónica con evidencia verificable, registro y portal para titulares. Cada proyecto se evalúa por due diligence; sin paquetes públicos.";
     return {
       title,
       description,
@@ -56,11 +56,13 @@ export function generateMetadata({
         siteName: siteConfig.name,
         title,
         description,
+        images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: "Pandora's RWA" }],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
+        images: [siteConfig.ogImage],
       },
     };
   });
@@ -94,13 +96,17 @@ export default async function RwaLandingPage({
           name: "Pandora's Finance",
           url: siteConfig.url,
         },
-        offers: content.plans.map((plan) => ({
-          "@type": "Offer",
-          name: plan.name,
-          description: plan.description,
-          price: plan.price.replace(/[^0-9.]/g, "") || undefined,
-          priceCurrency: "USD",
-        })),
+        ...(content.plans.length > 0
+          ? {
+              offers: content.plans.map((plan) => ({
+                "@type": "Offer",
+                name: plan.name,
+                description: plan.description,
+                price: plan.price.replace(/[^0-9.]/g, "") || undefined,
+                priceCurrency: "USD",
+              })),
+            }
+          : {}),
       },
       {
         "@type": "FAQPage",

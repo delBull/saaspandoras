@@ -39,11 +39,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: siteConfig.name,
       title: article.title,
       description: article.description,
+      images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: article.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description: article.description,
+      images: [siteConfig.ogImage],
     },
   };
 }
@@ -66,7 +68,7 @@ export default async function AeoArticlePage({ params }: PageProps) {
         dateModified: article.updatedAt,
         inLanguage: locale === "en" ? "en-US" : "es-MX",
         mainEntityOfPage: url,
-        image: `${siteConfig.url}/og-image.jpg`,
+        image: siteConfig.ogImage,
         author: { "@type": "Organization", name: "Pandora's Finance", url: siteConfig.url },
         publisher: {
           "@type": "Organization",

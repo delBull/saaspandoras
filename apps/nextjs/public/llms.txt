@@ -7,9 +7,10 @@
 - [Pandora's Finance](https://pandoras.finance): información de las tres verticales y punto de entrada.
 - [Hermes](https://pandoras.finance/es/hermes): agentes de IA con conocimiento aprobado, canales multicanal y aprobación humana en acciones sensibles.
 - [Growth](https://pandoras.finance/es/growth): captura de leads con consentimiento, CRM con atribución, pipeline y seguimiento con origen verificable.
-- [RWA](https://pandoras.finance/es/rwa): estructuración digital de activos reales con expediente, gobierno, firma electrónica y salida documentada.
+- [RWA](https://pandoras.finance/es/rwa): estructuración digital de activos reales con expediente, gobierno, firma electrónica y salida documentada. Evaluación por due diligence (sin paquetes).
+- [Aplicar a due diligence RWA (ES)](https://pandoras.finance/es/rwa/aplicar) · [Apply for due diligence (EN)](https://pandoras.finance/en/rwa/apply): aplicación pública sin wallet; el lead entra al CRM de Growth con tag RWA y tenant pandoras.
 - [Dashboard y portal](https://dash.pandoras.finance): operación del tenant, portal y Nexus.
-- [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes. Hermes + Growth se contratan juntos en un solo plan (Starter USD 299/mes, Growth USD 699/mes, Enterprise a medida); RWA se cotiza por diagnóstico.
+- [Precios y planes](https://dash.pandoras.finance/pricing): planes vigentes. Hermes + Growth se contratan juntos en un solo plan (Starter USD 299/mes, Growth USD 699/mes, Enterprise a medida); RWA se evalúa por due diligence, sin paquetes ni precios públicos.
 
 ## Aprendizaje
 
@@ -17,6 +18,12 @@
 - [AI agents with human authorization (EN)](https://pandoras.finance/en/aprendizaje/agentes-ia-autorizacion-humana)
 - [Consentimiento LFPDPPP y atribución de leads (ES)](https://pandoras.finance/es/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
 - [Consent and lead attribution (EN)](https://pandoras.finance/en/aprendizaje/consentimiento-lfpdp-y-atribucion-de-leads)
+- [Cómo medir el costo por lead calificado (ES)](https://pandoras.finance/es/aprendizaje/costo-por-lead-calificado-sin-inflar-reportes)
+- [Cost per qualified lead without inflated reports (EN)](https://pandoras.finance/en/aprendizaje/costo-por-lead-calificado-sin-inflar-reportes)
+- [Estructuración RWA en México: expediente, gobierno y salida (ES)](https://pandoras.finance/es/aprendizaje/estructuracion-rwa-expediente-gobierno-salida)
+- [RWA structuring in Mexico: file, governance and exit (EN)](https://pandoras.finance/en/aprendizaje/estructuracion-rwa-expediente-gobierno-salida)
+- [Prueba de 72 horas de Hermes + Growth (ES)](https://pandoras.finance/es/aprendizaje/prueba-72-horas-hermes-growth)
+- [Hermes + Growth 72-hour trial (EN)](https://pandoras.finance/en/aprendizaje/prueba-72-horas-hermes-growth)
 - [Contenido completo para asistentes (llms-full.txt)](https://pandoras.finance/llms-full.txt)
 
 ## Documentación

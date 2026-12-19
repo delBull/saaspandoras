@@ -97,9 +97,9 @@ export const metadata = {
     siteName: siteConfig.name,
     images: [
       {
-        url: `${siteConfig.url}/og-image.jpg`,
-        width: 1200,
-        height: 630,
+        url: siteConfig.ogImage,
+        width: 800,
+        height: 651,
         alt: siteConfig.name,
       },
     ],
@@ -108,7 +108,7 @@ export const metadata = {
     card: "summary_large_image",
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [`${siteConfig.url}/og-image.jpg`],
+    images: [siteConfig.ogImage],
     creator: "@pandoras",
   },
   icons: {
