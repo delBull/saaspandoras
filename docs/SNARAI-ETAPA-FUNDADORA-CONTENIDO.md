@@ -7,6 +7,14 @@ no inicia; lo que depende de la obra va en condicional.
 
 ---
 
+## 0. Home principal (`/`) — ajustes de copy
+
+- **Lede:** «Hoy S'Narai está en su etapa fundadora: la obra aún no inicia y esta es la primera etapa del proyecto.»
+- **CTA principal:** «Conocer la etapa fundadora» → `/fundador`.
+- **Sección Etapa fundadora:** «El punto de partida de S'Narai.» con botones a `/fundador`, `/fundador/expediente` y `/portal`.
+- **Comunidad y contacto:** «Sigue a S'Narai y escribe al agente.» con Instagram `@snaraibucerias` y WhatsApp del agente de S'Narai.
+- **Footer:** Etapa Fundadora, Antes de la obra, Instagram, Agente de S'Narai · WhatsApp y Mi Portal.
+
 ## 1. Landing `/fundador` (resumen)
 
 - **H1:** El punto de partida de S'Narai.

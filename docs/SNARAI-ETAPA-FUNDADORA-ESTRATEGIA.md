@@ -72,6 +72,21 @@ de la arquitectura son las páginas canónicas existentes (`/`, `/white-paper`,
 Ambas incluyen `FAQPage` JSON-LD, canonical y hreflang. Enlaces añadidos en
 home, sitemap, `llms.txt` y `llms-full.txt`.
 
+### Home principal (`/`)
+
+- El hero ahora declara que S'Narai está en etapa fundadora y que la obra aún
+  no inicia.
+- CTA principal del hero: «Conocer la etapa fundadora» → `/fundador`.
+- Nueva sección «Etapa fundadora» en la home con acceso a `/fundador`,
+  `/fundador/expediente` y `/portal`.
+- Nueva sección «Comunidad y contacto» con Instagram `@snaraibucerias` y el
+  agente de S'Narai por WhatsApp (`wa.me/18336529213?text=SNARAI`).
+- Footer v2: enlaces a «Etapa Fundadora», «Antes de la obra», Instagram,
+  «Agente de S'Narai · WhatsApp» y Mi Portal.
+- La home y las landings comparten el mismo agente de WhatsApp configurado en
+  `projects.extra_config.community.whatsappNumber` (+18336529213); los enlaces
+  de campaña usan la keyword `SNARAI FUNDADOR` o `SNARAI EXPEDIENTE`.
+
 ### Checkout y portal de inversionista
 
 - El CTA de checkout usa el mecanismo existente `useCheckout('Fundador')`, que
