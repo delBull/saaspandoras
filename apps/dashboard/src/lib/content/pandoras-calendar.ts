@@ -30,6 +30,8 @@ export interface PandoraCalendarItem extends Omit<CalendarItem, 'channel'> {
   channel: PandoraChannel;
   line: PandoraLine;
   vertical: PandoraVertical;
+  /** Algunas piezas de X derivan a la comunidad de Discord en lugar del sitio. */
+  ctaTarget?: 'link' | 'discord';
   link: string;
   utm: {
     utm_source: string;
@@ -47,6 +49,9 @@ const LINKS: Record<PandoraVertical, string> = {
 };
 
 const RWA_APPLY_URL = 'https://pandoras.finance/es/rwa/aplicar';
+const PANDORAS_DISCORD_URL =
+  process.env.NEXT_PUBLIC_PANDORAS_DISCORD_URL || 'https://discord.gg/mAhnd7pXZW';
+const DISCORD_X_SERIES = new Set(['X01', 'X11']);
 
 function buildUtm(
   channel: PandoraChannel,
@@ -403,15 +408,95 @@ const dayIndexByDate = new Map<string, number>();
   }
 }
 
-const posts: PandoraCalendarItem[] = POST_SEEDS.map((seed) => {
+const posts: PandoraCalendarItem[] = POST_SEEDS.flatMap((seed) => {
   const { date, link, ...rest } = seed;
-  const channel: PandoraChannel = 'linkedin';
-  return {
+  const day = dayIndexByDate.get(date) ?? 1;
+  const linkedin: PandoraCalendarItem = {
     ...rest,
-    channel,
-    day: dayIndexByDate.get(date) ?? 1,
+    channel: 'linkedin',
+    day,
     date,
-    ...withLink(link, channel, seed.vertical, `pandoras-${seed.seriesNo.toLowerCase()}`),
+    ctaTarget: 'link',
+    ...withLink(link, 'linkedin', seed.vertical, `pandoras-${seed.seriesNo.toLowerCase()}`),
+  };
+  const xSeries = seed.seriesNo.replace(/^P/, 'X');
+  const xChannel: PandoraChannel = 'x';
+  const useDiscord = DISCORD_X_SERIES.has(xSeries);
+  const xBase = useDiscord ? PANDORAS_DISCORD_URL : link;
+  const xPost: PandoraCalendarItem = {
+    ...rest,
+    seriesNo: xSeries,
+    channel: xChannel,
+    day,
+    date,
+    ctaTarget: useDiscord ? 'discord' : 'link',
+    ...withLink(xBase, xChannel, seed.vertical, `pandoras-${xSeries.toLowerCase()}`),
+  };
+  return [linkedin, xPost];
+});
+
+const REEL_SEEDS: Array<{
+  date: string;
+  seriesNo: string;
+  title: string;
+  hook: string;
+  vertical: PandoraVertical;
+  beats: string[];
+}> = [
+  {
+    date: '2026-12-27',
+    seriesNo: 'R01',
+    title: 'Reel · Hermes propone, una persona autoriza',
+    hook: 'La pregunta no es si el agente puede responder. Es qué puede hacer sin permiso.',
+    vertical: 'hermes',
+    beats: ['Hermes lee y propone', 'La autorización se resuelve en servidor', 'Pagos, contratos y envíos masivos requieren aprobación', 'Todo queda auditado'],
+  },
+  {
+    date: '2027-01-03',
+    seriesNo: 'R02',
+    title: 'Reel · Un CRM con origen verificable',
+    hook: 'Si el CRM no guarda de dónde vino el lead, el reporte es una opinión.',
+    vertical: 'growth',
+    beats: ['Canal, campaña y pieza en la captura', 'Consentimiento separado de la atribución', 'Pipeline sin ruido', 'Lo que falta se marca, no se inventa'],
+  },
+  {
+    date: '2027-01-10',
+    seriesNo: 'R03',
+    title: 'Reel · Due diligence antes de digitalizar',
+    hook: 'El activo no se digitaliza para parecer moderno. Se documenta para poder revisarlo.',
+    vertical: 'rwa',
+    beats: ['Primero el activo y su expediente', 'Después la estructura y la gobernanza', 'Sin promesas de rendimiento', 'Aplicar a due diligence'],
+  },
+  {
+    date: '2027-01-17',
+    seriesNo: 'R04',
+    title: 'Reel · Seguimiento que no se pierde',
+    hook: 'Un prospecto que escribió ayer merece respuesta hoy, no en tres días.',
+    vertical: 'hermes',
+    beats: ['Cada conversación conserva contexto', 'El seguimiento se apoya en consentimiento', 'Hermes propone el siguiente paso', 'La persona decide si se envía'],
+  },
+];
+
+const reels: PandoraCalendarItem[] = REEL_SEEDS.map((seed) => {
+  const channel: PandoraChannel = 'instagram';
+  const day = dayIndexByDate.get(seed.date) ?? 1;
+  return {
+    day,
+    date: seed.date,
+    channel,
+    format: 'reel',
+    seriesNo: seed.seriesNo,
+    title: seed.title,
+    hook: seed.hook,
+    mechanic: 'reply',
+    status: 'DRAFT',
+    produce: false,
+    durationSeconds: 22,
+    beats: seed.beats,
+    line: seed.vertical === 'rwa' ? 'rwa' : 'hermes_growth',
+    vertical: seed.vertical,
+    ctaTarget: 'link',
+    ...withLink(LINKS[seed.vertical], channel, seed.vertical, `pandoras-${seed.seriesNo.toLowerCase()}`),
   };
 });
 
@@ -432,11 +517,12 @@ const stories: PandoraCalendarItem[] = STORY_SEEDS.map((seed) => {
     beats: seed.beats,
     line: seed.vertical === 'rwa' ? 'rwa' : 'hermes_growth',
     vertical: seed.vertical,
+    ctaTarget: 'link',
     ...withLink(LINKS[seed.vertical], channel, seed.vertical, pieceId),
   };
 });
 
-export const PANDORAS_CALENDAR: PandoraCalendarItem[] = [...posts, ...stories].sort((a, b) =>
+export const PANDORAS_CALENDAR: PandoraCalendarItem[] = [...posts, ...stories, ...reels].sort((a, b) =>
   a.date === b.date ? (a.format === 'story' ? 1 : -1) : a.date.localeCompare(b.date),
 );
 
@@ -448,6 +534,9 @@ export const PANDORAS_CALENDAR_META = {
   startsOn: '2026-12-21',
   endsOn: '2027-01-19',
   produce: ['P01', 'P02', 'P03'],
+  channels: ['linkedin', 'x', 'instagram'] as const,
+  discordXSeries: ['X01', 'X11'] as const,
+  facebook: 'DEFERRED',
   lines: ['hermes_growth', 'rwa'] as const,
   verticals: ['hermes', 'growth', 'rwa'] as const,
 } as const;

@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { announceDiscord } from "./announce";
+import { instagramMissingCredentialNames, instagramPublisherCredentials } from "./instagram-credentials";
 
 /**
  * Publicador de contenido en la nube.
@@ -19,6 +20,7 @@ type MediaPart = { type: "video" | "cover" | "image"; url: string };
 
 export type Publication = {
   id: string;
+  canonical_org_id: string;
   series: string;
   title: string;
   kind: "reel" | "carousel" | "story";
@@ -38,11 +40,14 @@ function sql() {
   return client;
 }
 
-function credentials() {
-  const token = process.env.META_IG_ACCESS_TOKEN_SNARAI || "";
-  const ig = process.env.META_IG_USER_ID_SNARAI || process.env.IG_USER_ID || "";
-  if (!token || !ig) throw new Error("NOT_CONFIGURED: faltan META_IG_ACCESS_TOKEN_SNARAI / META_IG_USER_ID_SNARAI");
-  return { token, ig };
+function credentials(orgSlug: string) {
+  const resolved = instagramPublisherCredentials(orgSlug);
+  if (!resolved) {
+    throw new Error(
+      `NOT_CONFIGURED: faltan credenciales de Instagram para ${orgSlug}: ${instagramMissingCredentialNames(orgSlug).join(", ")}`,
+    );
+  }
+  return { token: resolved.token, ig: resolved.igUserId };
 }
 
 async function graphPost(path: string, params: Record<string, string>) {
@@ -68,7 +73,7 @@ async function waitReady(container: string, token: string) {
 }
 
 export async function publishNow(row: Publication): Promise<string> {
-  const { token, ig } = credentials();
+  const { token, ig } = credentials(row.canonical_org_id || "pandoras");
   const media = row.media_urls ?? [];
   let container: string;
 
@@ -124,7 +129,7 @@ export async function publishNow(row: Publication): Promise<string> {
 export async function runDue(limit = 3) {
   const db = sql();
   const due = await db<Publication[]>`
-    select id, series, title, kind, media_urls, cover_url, caption
+    select id, canonical_org_id, series, title, kind, media_urls, cover_url, caption
     from content_publications
     where status = 'pending'
       and approved = true
@@ -155,11 +160,11 @@ export async function runDue(limit = 3) {
       await db`update content_publications
                set status = 'published', media_id = ${mediaId}, published_at = now(), error = null, locked_until = null
                where id = ${row.id}`;
-      const credentialsForLink = credentials();
+      const credentialsForLink = credentials(row.canonical_org_id || "pandoras");
       const link = await fetch(`${GRAPH}/${mediaId}?fields=permalink&access_token=${credentialsForLink.token}`)
         .then((response) => (response.ok ? (response.json() as Promise<{ permalink?: string }>) : null))
         .catch(() => null);
-      await announceDiscord({ platform: "instagram", title: row.title, url: (await link)?.permalink ?? null });
+      await announceDiscord({ platform: "instagram", title: row.title, url: (await link)?.permalink ?? null, org: row.canonical_org_id });
       results.push({ series: row.series, ok: true, mediaId });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";

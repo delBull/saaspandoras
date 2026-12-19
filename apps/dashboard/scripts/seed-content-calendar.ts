@@ -71,6 +71,7 @@ const pandoraPublishConfig = (item: (typeof PANDORAS_CALENDAR)[number]) => {
       line: item.line,
       link: item.link,
       utm: item.utm,
+      ctaTarget: item.ctaTarget ?? 'link',
     },
   };
   return JSON.stringify(base);

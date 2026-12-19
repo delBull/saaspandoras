@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { probeMp4DurationMs } from "./video-duration";
+import { instagramMetricsToken } from "./instagram-credentials";
 
 /**
  * Métricas de Instagram por ventana (24 h, 72 h, 168 h).
@@ -211,10 +212,7 @@ function firstVideoUrl(mediaUrls: unknown): string | null {
   return null;
 }
 
-export async function collectIgDue(orgId = "pandoras") {
-  const token = process.env.META_IG_ACCESS_TOKEN_SNARAI || "";
-  if (!token) throw new Error("NOT_CONFIGURED: falta META_IG_ACCESS_TOKEN_SNARAI");
-
+export async function collectIgDue(orgId: string | null = null) {
   const db = sql();
   const captured: Array<{ series: string; window: number; ok: boolean }> = [];
   /** Historias que pasaron de 48 h sin lectura: no hay nodo que consultar. */
@@ -229,6 +227,7 @@ export async function collectIgDue(orgId = "pandoras") {
     const posts = await db<
       Array<{
         id: string;
+        canonical_org_id: string;
         series: string;
         kind: string;
         media_id: string;
@@ -236,15 +235,16 @@ export async function collectIgDue(orgId = "pandoras") {
         media_urls: unknown;
       }>
     >`
-      select id, series, kind, media_id, published_at, media_urls
+      select id, canonical_org_id, series, kind, media_id, published_at, media_urls
       from content_publications
-      where canonical_org_id = ${orgId}
+      where (${orgId}::text is null or canonical_org_id = ${orgId})
         and status = 'published'
         and media_id is not null
         and published_at > now() - interval '8 days'
       order by published_at asc
     `;
     if (!posts.length) return { checked: 0, captured: 0, expired: [], deferred: 0 };
+    const tokens = new Map<string, string>();
 
     for (const [index, post] of posts.entries()) {
       if (Date.now() - startedAt > TIME_BUDGET_MS) {
@@ -252,6 +252,18 @@ export async function collectIgDue(orgId = "pandoras") {
         // inventa un resultado para estas piezas.
         deferred = posts.length - index;
         break;
+      }
+
+      const orgKey = String(post.canonical_org_id || 'pandoras').toLowerCase();
+      let token = tokens.get(orgKey);
+      if (!token) {
+        const resolvedToken = instagramMetricsToken(orgKey);
+        if (!resolvedToken) {
+          console.warn(`[ig-metrics] Sin token de Instagram para ${orgKey}; se omite ${post.series}.`);
+          continue;
+        }
+        token = resolvedToken;
+        tokens.set(orgKey, token);
       }
 
       const ageHours = (Date.now() - new Date(post.published_at).getTime()) / 3_600_000;

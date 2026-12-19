@@ -10,8 +10,8 @@ import {
  * rompe aunque el build siga pasando.
  */
 describe("Pandora's — calendario editorial", () => {
-  it('tiene 43 piezas de 30 días y cubre las tres verticales', () => {
-    expect(PANDORAS_CALENDAR).toHaveLength(43);
+  it('tiene 60 piezas de 30 días y cubre las tres verticales y los canales definidos', () => {
+    expect(PANDORAS_CALENDAR).toHaveLength(60);
     expect(PANDORAS_CALENDAR_META.key).toBe('pandoras-2026-12');
     expect(PANDORAS_CALENDAR_META.organizationId).toBe('pandoras');
     expect(PANDORAS_CALENDAR_META.projectId).toBe(148);
@@ -21,6 +21,14 @@ describe("Pandora's — calendario editorial", () => {
 
     const lines = new Set(PANDORAS_CALENDAR.map((item) => item.line));
     expect(lines).toEqual(new Set(['hermes_growth', 'rwa']));
+
+    const byChannel = (channel: string) => PANDORAS_CALENDAR.filter((item) => item.channel === channel);
+    expect(byChannel('linkedin')).toHaveLength(13);
+    expect(byChannel('x')).toHaveLength(13);
+    expect(byChannel('instagram')).toHaveLength(34);
+    expect(byChannel('instagram').filter((item) => item.format === 'reel')).toHaveLength(4);
+    expect(byChannel('instagram').filter((item) => item.format === 'story')).toHaveLength(30);
+    expect(PANDORAS_CALENDAR.filter((item) => item.ctaTarget === 'discord')).toHaveLength(2);
 
     for (const item of PANDORAS_CALENDAR) {
       expect(item.day).toBeGreaterThanOrEqual(1);
@@ -40,7 +48,10 @@ describe("Pandora's — calendario editorial", () => {
       expect(url.searchParams.get('utm_term')).toBe(item.vertical);
       expect(item.utm.utm_content.startsWith('pandoras-')).toBe(true);
 
-      if (item.vertical === 'rwa') {
+      if (item.ctaTarget === 'discord') {
+        expect(item.channel).toBe('x');
+        expect(url.hostname).toBe('discord.gg');
+      } else if (item.vertical === 'rwa') {
         expect(url.origin).toBe('https://pandoras.finance');
         expect(url.pathname.startsWith('/es/rwa')).toBe(true);
       } else {
@@ -53,6 +64,9 @@ describe("Pandora's — calendario editorial", () => {
   it('RWA incluye aplicación a due diligence y ninguna pieza usa términos prohibidos', () => {
     expect(
       PANDORAS_CALENDAR.some((item) => item.link.startsWith('https://pandoras.finance/es/rwa/aplicar')),
+    ).toBe(true);
+    expect(
+      PANDORAS_CALENDAR.filter((item) => item.ctaTarget === 'discord').every((item) => item.channel === 'x'),
     ).toBe(true);
 
     const allText = PANDORAS_CALENDAR.map(
