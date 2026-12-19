@@ -133,6 +133,7 @@ Empaquetado comercial como técnica Pandora's: `docs/PANDORAS-TECNICAS-PROPIETAR
 - `snarai-fundadora-2027-01` sembrado en paralelo (14 piezas; F01–F03 producidas).
 - Camino B azul sigue aprobado en `content_publications` (12 piezas; `b-s1-01` publicada, 11 pendientes).
 - Cola S'Narai reconciliada el 19 dic: F01–F03 insertadas con media pública; piezas viejas verdes re-aprobadas; `C4` en hold; X reordenado. Ver `docs/SNARAI-COLA-RECONCILIACION-2026-12-19.md`.
+- **Producido 19 dic (GO):** F04/F05/FS/X y los 16 reels paralelos (`PA01–PA08` verde/Marto + `PB01–PB08` azul/`sn_oficial`) subidos y encolados; FW01–FW02 manuales. Ver `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md`.
 - Camino paralelo dual 2027 planificado como DRAFT (`snarai-paralelo-2027`, 16 piezas / 8 pares A verde/Marto vs B azul/voz femenina, 11 ene–4 mar, horas 11:00/16:00 CDMX): `docs/SNARAI-PARALELO-DUAL-2027.md`.
 - Estrategia y copy de Etapas Estratégica y Pública documentados (no activadas): `docs/SNARAI-ETAPAS-ESTRATEGICA-Y-PUBLICA.md`.
 - Fechas base reacomodadas para no chocar con Camino B (ver tabla en el documento dual).

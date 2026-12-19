@@ -192,10 +192,9 @@ comentario/DM de prueba, y aprobación humana del lote.
 
 ---
 
-## 10. Producción pendiente para completar la campaña fundadora
+## 10. Producción para completar la campaña fundadora
 
-F01–F03 ya están producidas y en `content_publications` (22, 24 y 26 dic).
-Quedan por producir/copy listo:
+**Actualizado 2026-12-19 (GO de producción):** F04, F05, FS01–FS04 y FX01–FX03 están producidas, subidas a Blob y encoladas; FW01–FW02 están producidas como assets manuales de WhatsApp. Evidencia: `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md`. Copy y slots originales:
 
 ### F04 · «La etapa fundadora no es permanente»
 - **Formato:** reel verde/Marto ~24 s.

@@ -81,5 +81,5 @@ Historias: 14 historias base re-aprobadas en sus fechas (19, 20, 21, 22, 23, 24,
 
 - **Hecho:** cola pausada → reconciliada → F01–F03 listas para que el cron publique el 22/24/26 dic 20:00 CDMX.
 - **Hoy 19 dic 20:00 CDMX:** quedan aprobadas `06 · 2 de 52` y `SV-03` como parte del calendario base verde; si no se quieren publicar, retirar antes de esa hora.
-- **Pendiente:** F04 y F05 (no producidas); `C4` en hold; `FX01–FX03` por aprobar/producir; deploy de landings sin ejecutar.
-- **Script reproducible:** `scripts/content/reconcile-snarai-dual-2026-12-19.sql`.
+- **Actualizado 19 dic (GO de producción):** F04/F05/FS01–FS04/FX01–FX03 producidas y encoladas; los 16 reels del camino paralelo (`PA01–PA08`, `PB01–PB08`) producidos y encolados; `C4` sigue en hold. Ver `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md`.
+- **Script reproducible:** `scripts/content/reconcile-snarai-dual-2026-12-19.sql` y `scripts/content/queue-snarai-lote2-2026-12-19.sql`.

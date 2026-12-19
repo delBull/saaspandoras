@@ -121,9 +121,9 @@ Todas las fechas son días libres en `content_publications`; no chocan con la co
 
 ---
 
-## 6. Estado y pendientes
+## 6. Estado
 
-- `snarai-paralelo-2027` es **DRAFT** en `content_calendar_items`; no hay filas en `content_publications`.
-- No se ha renderizado ni grabado voz de ninguna de las 16 piezas.
-- Antes de producir: crear modo corto azul, validar safe-zone y subtítulos, y aprobar el lote.
+- **Producido y encolado el 2026-12-19** (GO de producción): 16 reels de 24.0 s exactos, 8 A verde/Marto + 8 B azul/`sn_oficial`, con cover propio; `PA01–PA08` y `PB01–PB08` están en `content_publications` como `pending` + `approved=true`.
+- El calendario `snarai-paralelo-2027` en `content_calendar_items` permanece como planificación `DRAFT`; la cola real vive en `content_publications`.
+- Evidencia y manifiesto: `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md` y `snarai-studio/out/MANIFEST-LOTE2.md`.
 - Las otras dos etapas tienen estrategia y copy en `docs/SNARAI-ETAPAS-ESTRATEGICA-Y-PUBLICA.md`.
