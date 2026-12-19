@@ -853,6 +853,13 @@ export class ClaimContractEngine {
             ) &&
             !/(?:sin|no|tampoco|nunca|jam[aá]s)[^.;]{0,40}(garantiz\w*|asegur\w*|fij[oa]s?)/i.test(clause) &&
             !/(?:sin|no)\s+(?:hay\s+)?(?:garant[ií]as?|retorno[s]?\s+fij[oa]s?)/i.test(clause);
+          // Una negativa a revelar/una frontera de información no es una
+          // afirmación material: "No puedo compartir el número exacto de
+          // títulos emitidos" no debe bloquear la respuesta del asesor.
+          const isWithholdingOrBoundary =
+            /\b(?:no\s+(?:puedo|podemos|comparto|compartimos|revelo|revelamos|divulgo|divulgamos|publico|publicamos|cotizo|cotizamos|doy|damos|manejo|manejamos)\b|no\s+(?:tengo|tenemos|dispongo|disponemos|cuento|contamos)\s+(?:con\s+)?(?:acceso|datos?|cifras?|informaci[oó]n|disponibilidad|un\s+dato)\b|no\s+(?:se\s+)?(?:comparte|comparten|revela|revelan|divulga|divulgan|publica|publican|cotiza|cotizan|recita|recitan|proporciona|proporcionan)\b|(?:no\s+)?(?:es|son)\s+(?:un\s+|una\s+)?(?:dato|datos|cifra|cifras|informaci[oó]n)\s+p[uú]blic[ao]s?|sin\s+(?:cifras?|precios?|montos?|datos?)\s+p[uú]blic[ao]s?|(?:se\s+)?(?:confirma|confirman|revisa|revisan|define|definen|acuerda|acuerdan|consulta|consultan)\s+(?:en|con)\s+(?:la\s+|el\s+)?(?:sesi[oó]n|equipo|asesor|contrato)|(?:sujeto|sujeta|sujetos|sujetas)\s+a\b)/i.test(
+              clauseLower,
+            );
           const contextualMarker = [
             'sin garantía',
             'sin garantias',
@@ -889,7 +896,7 @@ export class ClaimContractEngine {
             'deal room',
             'deal rooms',
           ].some(m => clauseLower.includes(m));
-          if (contextualMarker && !hardPromise) {
+          if ((contextualMarker || isWithholdingOrBoundary) && !hardPromise) {
             continue;
           }
 
@@ -970,11 +977,23 @@ export class ClaimContractEngine {
     if (!contract) return { valid: true, violations: [] };
 
     const violations: Array<{ code: string; message: string }> = [];
-    const isPublicUser = !actorRole || actorRole === 'USER' || actorRole === 'VIEWER';
+    const normalizedRole = String(actorRole || '').trim().toUpperCase();
+    const isPublicUser =
+      !normalizedRole ||
+      ['USER', 'VIEWER', 'LEAD', 'ANONYMOUS', 'PUBLIC', 'GUEST', 'VISITOR'].includes(normalizedRole);
 
     for (const claim of contract.claims) {
       const clearance = claim.disclosureClearance || 'PUBLIC';
-      if (isPublicUser && (clearance === 'CONFIDENTIAL' || clearance === 'SECRET' || clearance === 'INTERNAL_OPERATIONAL')) {
+      // Un usuario público no recibe doctrina restringida a tenant/operación.
+      // La autorización por rol interno (OWNER/ADMIN/OPERATOR/… no públicos)
+      // sigue permitiendo estos claims.
+      if (
+        isPublicUser &&
+        (clearance === 'TENANT_RESTRICTED' ||
+          clearance === 'CONFIDENTIAL' ||
+          clearance === 'SECRET' ||
+          clearance === 'INTERNAL_OPERATIONAL')
+      ) {
         const matches = claim.permittedPhrasings.some(p => text.toLowerCase().includes(p.toLowerCase())) ||
           (claim.canonicalAssertion.length > 10 && text.toLowerCase().includes(claim.canonicalAssertion.toLowerCase().substring(0, 30)));
 

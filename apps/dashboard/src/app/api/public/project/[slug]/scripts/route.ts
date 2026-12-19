@@ -21,19 +21,19 @@ export async function GET(
       {
         id: "script_1",
         title: "Primer Contacto (Generando Interés)",
-        script: "Hola [Nombre], estoy trabajando con un nuevo modelo de inversión inmobiliaria en Riviera Nayarit. Es una forma de participar en un desarrollo premium de hotelería sin adquirir una propiedad completa ni lidiar con inquilinos. Pensé que podría interesarte porque sé que buscas diversificar tu patrimonio con flujos de caja constantes. ¿Tienes 5 minutos esta semana para enviarte el enlace al Transparency Center y que lo revises?",
+        script: "Hola [Nombre], estoy compartiendo información de un proyecto inmobiliario en Riviera Nayarit con Títulos de Propiedad. La documentación, el modelo de participación y las condiciones se revisan en una sesión con el equipo. ¿Tienes 5 minutos esta semana para enviarte la ficha y que la revises?",
         category: "contact"
       },
       {
         id: "script_2",
         title: "Manejo de la pregunta '¿Es Crypto?'",
-        script: "Excelente pregunta. La tecnología blockchain está detrás de la transparencia del sistema, pero la inversión está 100% enfocada en un activo inmobiliario real (tabiques, operación hotelera, escrituras). Es como el sistema de un banco: no te importa el software que usan, sino que tu dinero esté respaldado.",
+        script: "Excelente pregunta. La tecnología funciona como infraestructura de trazabilidad y evidencia, pero la participación se apoya en un activo inmobiliario real y en el contrato correspondiente. La documentación se revisa en el Data Room institucional.",
         category: "objection"
       },
       {
         id: "script_3",
         title: "Seguimiento / 'Déjame pensarlo'",
-        script: "Perfecto [Nombre]. No hay ninguna prisa. Mi recomendación es que entres directamente a nuestro Centro de Transparencia. Ahí puedes revisar por ti mismo las proyecciones financieras, los documentos legales y el estado del fideicomiso. Te dejo el acceso directo aquí: [TU LINK DE PARTNER]. Mándame mensaje cuando lo leas si tienes alguna duda sobre el Yield.",
+        script: "Perfecto [Nombre]. No hay ninguna prisa. Te recomiendo revisar la documentación del proyecto con calma: estructura legal, operación, riesgos y reglas de salida. Te dejo el acceso aquí: [TU LINK DE PARTNER]. Escríbeme cuando lo leas si tienes alguna duda.",
         category: "followup"
       }
     ];

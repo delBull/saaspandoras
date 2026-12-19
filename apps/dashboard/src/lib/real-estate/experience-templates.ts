@@ -51,7 +51,7 @@ export const REAL_ESTATE_EXPERIENCE_TEMPLATES: Record<
     key: 'LUXURY',
     label: 'Boutique & Luxury Resort',
     headline: 'Experiencia Patrimonial de Alta Gama',
-    description: 'Diseñado para villas, condominios frente al mar y copropiedad fraccional con administración hotelera (Referencia S\'Narai).',
+    description: 'Diseñado para villas, condominios frente al mar y proyectos con administración de renta vacacional (referencia RWA).',
     targetPropertyTypes: ['VILLA', 'CONDOMINIUM', 'FRACTIONAL'],
     theme: {
       primaryColor: '#D4AF37', // Champagne Gold
@@ -61,15 +61,15 @@ export const REAL_ESTATE_EXPERIENCE_TEMPLATES: Record<
     },
     modules: {
       dataRoom: { key: 'dataRoom', enabled: true, title: 'Data Room Soberano', order: 1 },
-      calculator: { key: 'calculator', enabled: true, title: 'Calculadora de Plusvalía & Rentas', order: 2 },
+      calculator: { key: 'calculator', enabled: true, title: 'Escenarios de Renta', order: 2 },
       brokerHub: { key: 'brokerHub', enabled: true, title: 'Broker Network Hub', order: 3 },
       transparencyCenter: { key: 'transparencyCenter', enabled: true, title: 'Centro de Transparencia de Obra', order: 4 },
       governanceDao: { key: 'governanceDao', enabled: true, title: 'Gobernanza de Propietarios', order: 5 },
-      rentalPool: { key: 'rentalPool', enabled: true, title: 'Pool de Rentas Hotelero', order: 6 }
+      rentalPool: { key: 'rentalPool', enabled: true, title: 'Pool de Renta Vacacional', order: 6 }
     },
     defaultCustomDoctrines: {
-      legalFocus: 'Estructurado bajo fideicomiso bancario irrevocable de administración con certeza notarial.',
-      financialFocus: 'Rendimiento sustentado en ocupación turística prémium y plusvalía histórica de la costa.'
+      legalFocus: 'Estructura contractual definida en el expediente del activo.',
+      financialFocus: 'Escenarios sujetos al desempeño real de la operación; sin rendimiento garantizado.'
     }
   },
 
@@ -120,7 +120,7 @@ export const REAL_ESTATE_EXPERIENCE_TEMPLATES: Record<
       rentalPool: { key: 'rentalPool', enabled: true, title: 'Distribución Pro-Rata Mensual', order: 6 }
     },
     defaultCustomDoctrines: {
-      legalFocus: 'Vehículo SPV o fideicomiso emisor con custodia fiduciaria y contratos de arrendamiento triple net.',
+      legalFocus: 'Vehículo contractual definido en el expediente del activo y contratos aplicables.',
       financialFocus: 'Flujos generados por arrendatarios corporativos con ajustes inflacionarios anuales.'
     }
   }

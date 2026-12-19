@@ -3,50 +3,47 @@ organizationId: snarai
 visibility: PUBLIC
 authority: VERIFIED
 status: ACTIVE
-version: 1
+version: 2
 sourceId: snarai-public-faq
 ---
 
 # FAQ — S'Narai Preguntas Frecuentes
 
 ## ¿Qué es S'Narai?
-S'Narai es un desarrollo residencial con Títulos de Propiedad: permite participar en un activo inmobiliario real desde $50 USD por Título en fase fundador, con registro digital y distribución de utilidades cuando el activo entra en operación.
+S'Narai es un desarrollo residencial boutique en Bucerías, Riviera Nayarit, con Títulos de Propiedad emitidos bajo Aztecas Hub S.A.P.I. de C.V. Cada título documenta derechos económicos y de uso según el contrato.
 
-## ¿Es seguro?
-S'Narai está estructurado sobre activos inmobiliarios reales con respaldo legal. No es un proyecto especulativo. Las distribuciones vienen del flujo de caja del inmueble, no del precio del título.
+## ¿Qué recibo al adquirir un Título de Propiedad?
+Recibes un contrato de participación y tu Título de Propiedad documentado, disponible en tu portal. Los derechos incluyen estancias anuales según tu nivel, participación pro-rata en utilidades de la renta vacacional y exposición al valor del inmueble, conforme al contrato.
 
-## ¿Cuánto puedo invertir?
-Puedes comenzar desde $50 USD. Existe también acceso VIP para inversores que deseen mayor participación y beneficios adicionales.
+## ¿Cuánto cuesta?
+Los precios, montos y condiciones de cada nivel no son datos públicos: cambian y se revisan en sesión con el equipo. No se cotizan por chat ni se publican paquetes.
 
-## ¿Cómo recibo las distribuciones?
-Las utilidades se liquidan de forma proporcional a tu participación, según el porcentaje del proyecto que corresponda a tus Títulos.
-
-## ¿Necesito saber de blockchain?
-No. El proceso de inversión es similar a cualquier plataforma fintech. La tecnología funciona en segundo plano. Tú solo necesitas registrarte y seleccionar tu monto.
+## ¿Se garantizan rendimientos fijos?
+No. S'Narai no ofrece rendimientos fijos ni garantizados. Las utilidades provienen del desempeño real de la operación de renta vacacional y pueden variar.
 
 ## ¿Puedo salir cuando quiera?
-El proyecto tiene un periodo de inversión definido. En el futuro, el marketplace del protocolo permitirá liquidez secundaria.
+No es una inversión líquida. La liquidez depende del mercado secundario interno (AGORA) o de recompras de tesorería sujetas a disponibilidad. El plazo y las condiciones se revisan en el contrato.
 
-## ¿Qué pasa si el proyecto falla?
-Los activos inmobiliarios respaldan la inversión. En el caso de un escenario adverso, la estructura legal protege la participación de los inversores.
+## ¿Necesito saber de blockchain?
+No. El proceso de participación se documenta en contratos y el registro digital funciona como infraestructura de evidencia.
 
-## ¿Es legal en México?
-Sí. La tenencia y la operación se documentan en contratos de participación con la S.A.P.I. titular, conforme a la legislación mexicana vigente.
+## ¿Dónde reviso la documentación?
+En el Data Room Institucional y el portal oficial: https://snarai.aztecaz.xyz/portal. La documentación legal y financiera se revisa tras el NDA.
+
+## ¿Cómo agendo una sesión?
+Puedes solicitar una sesión patrimonial en la agenda oficial: https://dash.pandoras.finance/schedule/snarai.
 
 ---
 
 # Fundador: Marco — Historia de S'Narai
 
 ## ¿Quién soy?
-Marco es el fundador de S'Narai, un proyecto inmobiliario con Títulos de Propiedad que nació de una convicción simple: **el mercado inmobiliario de alta calidad no debería estar reservado solo para grandes capitales.**
+Marco es el fundador de S'Narai, un proyecto inmobiliario con Títulos de Propiedad que nació de una convicción: el mercado inmobiliario de alta calidad no debería estar reservado solo para grandes capitales.
 Con experiencia en tecnología y finanzas, Marco vio en este modelo una herramienta concreta para abrir el acceso a activos reales, sin prometer rendimientos.
 
 ## Por qué construí S'Narai
-La razón es personal. Durante años observé cómo personas en mi entorno — familia, amigos cercanos — perdían oportunidades de inversión no por falta de recursos, sino por falta de acceso a los canales correctos.
-S'Narai es mi respuesta a eso. No es otro proyecto de criptomonedas especulativo. Es un proyecto inmobiliario con activos reales y flujo de caja real, accesible con Títulos de Propiedad desde $50 USD en fase fundador.
+Durante años observé cómo personas en mi entorno —familia, amigos cercanos— perdían oportunidades de inversión no por falta de recursos, sino por falta de acceso a los canales correctos.
+S'Narai es mi respuesta a eso. No es un proyecto de criptomonedas especulativo. Es un proyecto inmobiliario con activos reales y flujo de caja real, documentado con Títulos de Propiedad.
 
 ## La misión
-Que cualquier persona en Latinoamérica pueda participar como inversor en proyectos inmobiliarios de calidad, con transparencia total y protección legal.
-
-## Por qué S'Narai importa ahora
-El mercado de tokenización de activos reales (RWA) está en su etapa más temprana y con mayor crecimiento. Quienes entren hoy tendrán acceso a condiciones que no existirán en 18–24 meses.
+Que cualquier persona en Latinoamérica pueda participar como inversionista en proyectos inmobiliarios de calidad, con transparencia y documentación clara.

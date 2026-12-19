@@ -174,7 +174,7 @@ export async function GET(request: Request, context: { params: Promise<{ tenantI
             indexes: domainPack?.knowledgeDef?.documents 
                 ? [
                     { id: 'master_dossier', name: 'Master Dossier', status: 'ACTIVE', size: '24KB' },
-                    { id: 'fideicomiso', name: 'Fideicomiso & Legal', status: 'ACTIVE', size: '12KB' }
+                    { id: 'estructura_legal', name: 'Estructura & Legal', status: 'ACTIVE', size: '12KB' }
                   ]
                 : []
         },

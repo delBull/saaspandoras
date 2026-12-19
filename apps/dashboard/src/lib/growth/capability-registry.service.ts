@@ -46,7 +46,7 @@ const STANDARD_CAPABILITIES: Record<GrowthCapabilityKey, Omit<GrowthCapabilityDe
   'growth.nft': {
     key: 'growth.nft',
     label: 'NFT Lab & Smart Passes',
-    description: 'Emisión de certificados de participación y pases VIP en blockchain.',
+    description: 'Emisión de Títulos de Propiedad y pases verificables en blockchain.',
     tierRequired: 'PRO',
     permissions: ['nft.collections.create', 'nft.mint.dispatch'],
     riskLevel: 'MEDIUM',

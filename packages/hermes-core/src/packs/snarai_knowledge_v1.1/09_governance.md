@@ -3,7 +3,7 @@ organizationId: snarai
 visibility: PUBLIC
 authority: VERIFIED
 status: ACTIVE
-version: 3
+version: 4
 sourceId: snarai-governance
 ---
 
@@ -27,17 +27,13 @@ Estructura y mecanismos de gobernanza para los miembros del ecosistema S'Narai.
 
 ## 03 / Niveles de participación
 
-Los nombres y condiciones son los de la landing oficial (`snarai.aztecaz.xyz`):
-
-| Nivel | Títulos incluidos | Estancias anuales | Derecho adicional |
-|---|---|---|---|
-| **Explorador** | 10 | 1 | Acceso al hub de recursos y canal comunitario |
-| **Residente** | 50 | 4 | Voto en mejoras operativas y bono de utilidad |
-| **Embajador** | 500 | 10 | Participación de capital estratégico con voz en la mesa directiva |
-| **Riviera Owner** | 2,000 | 20 | Nivel patrimonial máximo con derechos de gobernanza ampliados |
+Los niveles oficiales son cuatro: **Explorador, Residente, Embajador y Riviera Owner**.
+Cada nivel define estancias anuales, participación y derechos de gobernanza según el contrato;
+las condiciones, disponibilidad y alcance de cada uno se revisan en sesión con el equipo.
 
 - La **estancia** es un derecho de uso anual; su cantidad depende del nivel y de la disponibilidad.
 - El acceso a las estancias se reserva con prioridad según el nivel.
+- No se publican precios, montos ni número de títulos por nivel.
 
 ## 04 / Qué no se afirma
 
@@ -46,5 +42,5 @@ Los nombres y condiciones son los de la landing oficial (`snarai.aztecaz.xyz`):
 
 ## Fuente
 
-`snarai-governance` v3 · alineado a `src/constants/memberships.tsx` y `messages/Packs` de la landing
-oficial, y a las reglas de `banned_topics` v2.
+`snarai-governance` v4 · alineado a `src/constants/memberships.tsx` y `messages/Packs` de la landing
+oficial, y a las reglas de `banned_topics` v2 (sin conteos públicos de títulos por nivel).

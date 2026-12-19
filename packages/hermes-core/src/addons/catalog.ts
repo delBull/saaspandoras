@@ -184,7 +184,7 @@ export const CANONICAL_ADDONS: HermesAddOnManifest[] = [
     name: 'Investment & RWA Guidance Engine',
     version: '1.0.0',
     type: 'CAPABILITY',
-    description: 'Motor de explicación de tokenomics, certificados de participación, flujo de rendimientos y respaldo inmobiliario.',
+    description: 'Motor de explicación de Títulos de Propiedad, niveles, operación y riesgos del activo.',
     capabilities: [
       {
         id: 'investment_guidance',

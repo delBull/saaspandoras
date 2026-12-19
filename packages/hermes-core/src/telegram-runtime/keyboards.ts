@@ -16,9 +16,8 @@ export interface TelegramKeyboard {
 const MAIN_MENU_KB: TelegramKeyboard = {
   inline_keyboard: [
     [{ text: '🏛️ Tesis del Proyecto', callback_data: 'action_thesis' }],
-    [{ text: '📊 Fases & Precios', callback_data: 'action_phases' }],
+    [{ text: '🏛️ Niveles de Participación', callback_data: 'action_phases' }],
     [{ text: '📑 Data Room', callback_data: 'action_dataroom' }],
-    [{ text: '💳 Adquirir Títulos', callback_data: 'action_buy' }],
     [{ text: '🤝 Sesión Patrimonial', callback_data: 'action_reunion' }],
     [{ text: '👤 Mi Posición', callback_data: 'action_position' }]
   ]
@@ -32,18 +31,15 @@ export const mainMenuKeyboard = (): TelegramKeyboard => MAIN_MENU_KB;
 
 export const thesisKeyboard = (): TelegramKeyboard => ({
   inline_keyboard: [
-    [{ text: '📊 Ver Fases & Precios', callback_data: 'action_phases' }],
+    [{ text: '🏛️ Ver Niveles de Participación', callback_data: 'action_phases' }],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
     BACK_ROW
   ]
 });
 
-export const phasesKeyboard = (opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
+export const phasesKeyboard = (_opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
   inline_keyboard: [
-    [
-      ...(opts?.checkoutUrl
-        ? [{ text: '💳 Adquirir Títulos', url: opts.checkoutUrl }]
-        : [{ text: '💳 Adquirir Títulos', callback_data: 'action_buy' }])
-    ],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
     [{ text: '📑 Data Room', callback_data: 'action_dataroom' }],
     BACK_ROW
   ]
@@ -67,29 +63,27 @@ export const dataroomFullKeyboard = (): TelegramKeyboard => ({
 
 export const buySelectorKeyboard = (): TelegramKeyboard => ({
   inline_keyboard: [
-    [{ text: '🇲🇽 SPEI · Pesos MXN', callback_data: 'action_buy_spei' }],
-    [{ text: '🌐 Divisa Digital (USDC)', callback_data: 'action_buy_web3' }],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
+    [{ text: '💬 Hablar con un Asesor', callback_data: 'action_advisor_now' }],
     BACK_ROW
   ]
 });
 
-export const buyWeb3Keyboard = (opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
+export const buyWeb3Keyboard = (_opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
   inline_keyboard: [
-    [{ text: '💳 Ir al Checkout (USDC)', url: opts?.checkoutUrl || buildCheckoutUrl() }],
-    [{ text: '🇲🇽 Prefiero SPEI', callback_data: 'action_buy_spei' }],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
     BACK_ROW
   ]
 });
 
-export const buySpeiKeyboard = (opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
+export const buySpeiKeyboard = (_opts?: { checkoutUrl?: string }): TelegramKeyboard => ({
   inline_keyboard: [
-    [{ text: '💳 Ir al Checkout (SPEI)', url: opts?.checkoutUrl || buildCheckoutUrl() }],
-    [{ text: '🌐 Prefiero Web3', callback_data: 'action_buy_web3' }],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
     BACK_ROW
   ]
 });
 
-export const REUNION_CALENDAR_URL = 'https://dash.pandoras.finance/events/snarai/1';
+export const REUNION_CALENDAR_URL = 'https://dash.pandoras.finance/schedule/snarai';
 
 export const reunionKeyboard = (): TelegramKeyboard => ({
   inline_keyboard: [
@@ -108,8 +102,8 @@ export const reunionConfirmKeyboard = (): TelegramKeyboard => ({
 
 export const positionKeyboard = (): TelegramKeyboard => ({
   inline_keyboard: [
-    [{ text: '💳 Adquirir Certificado', callback_data: 'action_buy' }],
-    [{ text: '🤝 Reunión con Fundadores', callback_data: 'action_reunion' }],
+    [{ text: '🤝 Agendar Sesión Patrimonial', callback_data: 'action_reunion' }],
+    [{ text: '💬 Hablar con un Asesor', callback_data: 'action_advisor_now' }],
     BACK_ROW
   ]
 });

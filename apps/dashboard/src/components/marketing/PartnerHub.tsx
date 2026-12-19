@@ -18,19 +18,19 @@ import {
 const SCRIPT_CATEGORIES = [
   {
     title: "Primer Contacto",
-    script: "¡Hola! ¿Cómo estás? Te escribo porque recordé que estabas buscando diversificar en bienes raíces. Acabo de conocer un proyecto de inversión en preventa en Bucerías (S'Narai) que me pareció espectacular por el modelo de Fideicomiso y los yields operativos (10-12%). ¿Tienes 5 minutos esta semana para contarte rápido de qué trata?"
+    script: "¡Hola! ¿Cómo estás? Te comparto información de S'Narai, un desarrollo residencial boutique en Bucerías con Títulos de Propiedad. La documentación, los niveles de participación y las condiciones se revisan en una sesión con el equipo. ¿Te gustaría que agendemos una conversación?"
   },
   {
     title: "Seguimiento tras enviar info",
-    script: "¡Hola! ¿Tuviste oportunidad de darle una revisada rápida al Investment Deck de S'Narai que te mandé? Cuéntame qué te pareció el esquema de entrada temprana en Fase Fundador. Si tienes dudas con el modelo de participación estructurada, podemos hacer una videollamada de 10 min."
+    script: "¡Hola! ¿Pudiste revisar la información de S'Narai? Si tienes dudas sobre el Título de Propiedad, la operación o los cuatro niveles (Explorador, Residente, Embajador y Riviera Owner), con gusto coordinamos una sesión patrimonial."
   },
   {
     title: "Objeción: 'Está muy caro'",
-    script: "Entiendo perfectamente el punto. Sin embargo, en S'Narai no estás comprando m2 tradicionales, estás adquiriendo una fracción de las utilidades de un edificio premium operado de forma hotelera, entrando con el mayor descuento (Fase Fundador a $50). El retorno real no viene de vender el m2, sino del flujo de caja (yield) a largo plazo."
+    script: "Entiendo la duda. Los montos y condiciones no son públicos: se revisan en sesión con el equipo, junto con la documentación del contrato y los riesgos declarados. No hay rendimientos garantizados; la participación se apoya en la operación real del inmueble."
   },
   {
     title: "Objeción: 'No conozco la zona'",
-    script: "¡Es justo la ventaja! La Zona Dorada de Bucerías tiene un déficit brutal de producto premium para nómadas digitales y turismo internacional de media/larga estancia. S'Narai está posicionado exactamente para absorber esa demanda que Sayulita o Puerto Vallarta ya no pueden soportar por saturación."
+    script: "S'Narai está en la Zona Dorada de Bucerías, Riviera Nayarit, a pasos del mar. Si quieres ubicarte, revisamos juntos la zona y la documentación del proyecto en la sesión."
   }
 ];
 
@@ -67,7 +67,7 @@ export function PartnerHub({ projectSlug }: { projectSlug: string }) {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h2 className="text-3xl font-black text-white">S'Narai <span className="text-amber-500">Partner Hub</span></h2>
-            <p className="text-zinc-400 mt-2">Centro Comercial para Gestores Patrimoniales. Todo lo que necesitas para vender hoy.</p>
+            <p className="text-zinc-400 mt-2">Material de apoyo para Gestores Patrimoniales, alineado a la doctrina vigente del proyecto.</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <button 
@@ -163,18 +163,18 @@ export function PartnerHub({ projectSlug }: { projectSlug: string }) {
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-8">
               <h3 className="text-2xl font-bold text-amber-400 mb-6 flex items-center gap-3">
                 <PlayIcon className="w-8 h-8" />
-                ¿Cómo vender S'Narai en 15 minutos?
+                ¿Cómo presentar S'Narai en 15 minutos?
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   {[
-                    "Manda WhatsApp de Primer Contacto (Pestaña Scripts)",
-                    "Muestra el Video de 90 segundos (Drive)",
-                    "Abre el Investment Deck y enfócate en Fase Fundador",
-                    "Abre la Calculadora de Retornos",
-                    "Envía el Due Diligence para generar certeza técnica",
-                    "Agenda videollamada para cierre de dudas",
-                    "Comparte el proceso de aporte (Investment Process)"
+                    "Manda el mensaje de Primer Contacto (Pestaña Scripts)",
+                    "Comparte la ficha pública y el material autorizado",
+                    "Abre el Dossier Ejecutivo y explica el Título de Propiedad",
+                    "Revisa los cuatro niveles y aclara que las condiciones se ven en sesión",
+                    "Envía el Due Diligence para revisión documental",
+                    "Agenda la sesión patrimonial para dudas",
+                    "Comparte el proceso de incorporación"
                   ].map((step, i) => (
                     <div key={i} className="flex gap-4 items-start">
                       <div className="w-8 h-8 shrink-0 bg-amber-500 text-black font-bold rounded-full flex items-center justify-center">
@@ -207,13 +207,13 @@ export function PartnerHub({ projectSlug }: { projectSlug: string }) {
         {activeTab === 'calculator' && (
           <div className="max-w-3xl mx-auto bg-zinc-900 border border-amber-500/30 rounded-3xl p-8 lg:p-12">
             <div className="text-center mb-10">
-              <h3 className="text-3xl font-black text-white mb-4">Calculadora de Ganancias</h3>
-              <p className="text-zinc-400">Comisión base del Gestor Patrimonial: <strong className="text-amber-400">3%</strong></p>
+              <h3 className="text-3xl font-black text-white mb-4">Calculadora de Comisiones</h3>
+              <p className="text-zinc-400">Comisión base del Gestor Patrimonial: <strong className="text-amber-400">3%</strong>. Sólo estima la comisión; no representa precio ni condición del proyecto.</p>
             </div>
             
             <div className="space-y-8">
               <div>
-                <label className="block text-sm uppercase tracking-widest text-zinc-500 font-bold mb-3">Monto de Inversión del Cliente (USD)</label>
+                <label className="block text-sm uppercase tracking-widest text-zinc-500 font-bold mb-3">Monto estimado de participación (USD)</label>
                 <div className="relative">
                   <span className="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-500">$</span>
                   <input 

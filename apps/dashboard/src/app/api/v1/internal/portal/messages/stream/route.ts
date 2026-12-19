@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { resolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { ControlPlaneContext } from '@saasfly/hermes-core';
-import { getDefaultRuntime, isHermesEnabled } from '@saasfly/hermes-core';
+import { getDefaultRuntime, isHermesEnabled, ActorIdentityBindingService } from '@saasfly/hermes-core';
 import { RuntimeMessage, RuntimeStreamEvent } from '@saasfly/hermes-core';
 import { DefaultOmnichannelGateway } from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
@@ -100,6 +100,15 @@ export async function POST(request: Request) {
       // Non-blocking fallback
     }
 
+    // Sesión ligada al actor autenticado del portal (el runtime exige boundActorSession).
+    const boundActorSession = ActorIdentityBindingService.createInternalSystemSession({
+      actorId: context.tenant.actorId,
+      tenantId: tenantSlug,
+      clearanceLevel:
+        String(context.tenant.role || '').toUpperCase() === 'OWNER' ? 'CONFIDENTIAL' : 'TENANT_RESTRICTED',
+      ttlSeconds: 3600,
+    });
+
     // Start the runtime stream
     const runtimeStream = await runtime.stream({
       organizationId: tenantSlug,
@@ -108,9 +117,11 @@ export async function POST(request: Request) {
       controlPlaneContext: {
         actorId: context.tenant.actorId,
         organizationId: tenantSlug,
+        channel: 'PORTAL_AUTHENTICATED',
         role: context.tenant.role as any,
         permissions: context.tenant.permissions as any,
         sessionId: context.tenant.sessionId,
+        boundActorSession,
         interlocutor: resolvedInterlocutor,
         canonicalIdentity: resolvedInterlocutor?.canonicalIdentity,
         tenantContext: resolvedInterlocutor?.tenantContext,

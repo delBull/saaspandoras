@@ -3,7 +3,7 @@ organizationId: snarai
 visibility: PUBLIC
 authority: VERIFIED
 status: ACTIVE
-version: 2
+version: 3
 sourceId: snarai-brand
 ---
 
@@ -24,7 +24,7 @@ sourceId: snarai-brand
 
 S'Narai fracciona el acceso a un activo inmobiliario premium mediante **Títulos de Propiedad**: el
 titular obtiene derecho de uso (estancias anuales), participación en las utilidades de la operación de
-renta vacacional y exposición a la plusvalía del inmueble, sin comprar la unidad ni firmar un
+renta vacacional y exposición al valor del inmueble, sin comprar la unidad ni firmar un
 arrendamiento tradicional.
 
 ## Voz

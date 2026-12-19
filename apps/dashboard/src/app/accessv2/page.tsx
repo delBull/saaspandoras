@@ -39,8 +39,8 @@ const PROJECT_META: Record<
   snarai: {
     name: "S'Narai",
     category: 'Inversión Inmobiliaria · Bucerías, Riviera Nayarit',
-    minInvestment: 'desde $50 USD',
-    phase: 'Fase 1 — Abierta',
+    minInvestment: 'Condiciones en sesión',
+    phase: 'Títulos de Propiedad',
   },
 };
 
@@ -409,7 +409,7 @@ function AccessV2Inner() {
                   </h1>
                   <p className="text-zinc-500 leading-relaxed font-light">
                     {projectSlug && PROJECT_META[projectSlug]
-                      ? `Pandoras verifica tu identidad para asignarte tu posición en ${PROJECT_META[projectSlug]!.name} — ${PROJECT_META[projectSlug]!.minInvestment}.`
+                      ? `Pandoras verifica tu identidad para orientarte sobre ${PROJECT_META[projectSlug]!.name}. Las condiciones se revisan en sesión con el equipo.`
                       : 'Pandoras utiliza tu identidad para determinar qué proyectos y condiciones corresponden a tu perfil.'}
                   </p>
                 </div>
