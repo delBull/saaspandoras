@@ -5,9 +5,15 @@
  *   bun scripts/seed-content-calendar.ts > /tmp/calendar.sql
  *   psql "$DATABASE_URL" -f /tmp/calendar.sql
  *
+ * Por tenant:
+ *   bun scripts/seed-content-calendar.ts --tenant=snarai > /tmp/snarai.sql
+ *   bun scripts/seed-content-calendar.ts --tenant=pandoras > /tmp/pandoras.sql
+ *   bun scripts/seed-content-calendar.ts --tenant=all > /tmp/all.sql
+ *
  * Idempotente: upsert por (calendar_key, channel, format, day_index).
  */
-import {SNARAI_CALENDAR, SNARAI_CALENDAR_META as META} from '../src/lib/content/snarai-calendar';
+import {SNARAI_CALENDAR, SNARAI_CALENDAR_META} from '../src/lib/content/snarai-calendar';
+import {PANDORAS_CALENDAR, PANDORAS_CALENDAR_META} from '../src/lib/content/pandoras-calendar';
 
 const q = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const n = (value: number | undefined | null) => (value === null || value === undefined ? 'NULL' : String(value));
@@ -34,24 +40,85 @@ const publishConfig = (item: (typeof SNARAI_CALENDAR)[number]) => {
   return JSON.stringify(base);
 };
 
-const rows = SNARAI_CALENDAR.map((item) => {
-  const beats = item.beats ? `${q(JSON.stringify(item.beats))}::jsonb` : 'NULL';
-  return `(
+/**
+ * Config de publicación de Pandora's: incluye la línea, vertical y la
+ * atribución (link + UTM) de cada pieza para que Growth OS/CRM pueda medir
+ * Hermes vs Growth vs RWA sin inferir nada.
+ */
+const pandoraPublishConfig = (item: (typeof PANDORAS_CALENDAR)[number]) => {
+  const channelConfig: Record<string, unknown> = {
+    linkedin: {
+      mode: 'manual',
+      human_steps: ['publicar desde el perfil personal', 'responder comentarios la primera hora'],
+    },
+    instagram: {
+      mode: item.format === 'story' ? 'story' : 'post',
+      audio: item.format === 'story' ? 'own' : 'trending',
+      human_steps:
+        item.format === 'story'
+          ? ['elegir sticker de enlace si aplica', 'responder DMs']
+          : ['elegir portada', 'publicar en el horario', 'responder comentarios'],
+    },
+    x: {
+      mode: 'manual',
+      human_steps: ['publicar el hilo o la ficha', 'responder respuestas'],
+    },
+  };
+  const base: Record<string, unknown> = {
+    [item.channel]: channelConfig[item.channel] ?? {mode: 'manual', human_steps: []},
+    attribution: {
+      vertical: item.vertical,
+      line: item.line,
+      link: item.link,
+      utm: item.utm,
+    },
+  };
+  return JSON.stringify(base);
+};
+
+type TenantKey = 'snarai' | 'pandoras';
+
+function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META; rows: string[] } {
+  if (tenant === 'pandoras') {
+    const META = PANDORAS_CALENDAR_META;
+    const rows = PANDORAS_CALENDAR.map((item) => {
+      const beats = item.beats ? `${q(JSON.stringify(item.beats))}::jsonb` : 'NULL';
+      return `(
+  ${q(META.organizationId)}, ${n(META.projectId)}, ${q(META.key)}, ${n(item.day)},
+  ${q(item.date)}::date, ${q(item.channel)}, ${q(item.format)}, ${q(item.seriesNo ?? '')},
+  ${q(item.title)}, ${q(item.hook)}, ${q(item.mechanic)}, ${q(item.status)},
+  ${n(item.durationSeconds)}, ${q(item.coverVariant ?? '')}, ${beats},
+  ${item.produce ? 'true' : 'false'}, ${q(pandoraPublishConfig(item))}::jsonb
+)`;
+    });
+    return {meta: META, rows};
+  }
+
+  const META = SNARAI_CALENDAR_META;
+  const rows = SNARAI_CALENDAR.map((item) => {
+    const beats = item.beats ? `${q(JSON.stringify(item.beats))}::jsonb` : 'NULL';
+    return `(
   ${q(META.organizationId)}, ${n(META.projectId)}, ${q(META.key)}, ${n(item.day)},
   ${q(item.date)}::date, ${q(item.channel)}, ${q(item.format)}, ${q(item.seriesNo ?? '')},
   ${q(item.title)}, ${q(item.hook)}, ${q(item.mechanic)}, ${q(item.status)},
   ${n(item.durationSeconds)}, ${q(item.coverVariant ?? '')}, ${beats},
   ${item.produce ? 'true' : 'false'}, ${q(publishConfig(item))}::jsonb
 )`;
-});
+  });
+  return {meta: META, rows};
+}
 
-console.log(`-- S'Narai · ${META.name}
+function renderTenantSql(tenant: TenantKey): string {
+  const {meta, rows} = buildRows(tenant);
+  return `-- ${meta.name}
 insert into content_calendar_items
   (organization_id, project_id, calendar_key, day_index, scheduled_for, channel, format,
    series_no, title, hook, mechanic, status, duration_seconds, cover_variant, beats, is_produced, publish_config)
 values
 ${rows.join(',\n')}
 on conflict (calendar_key, channel, format, day_index) do update set
+  organization_id = excluded.organization_id,
+  project_id = excluded.project_id,
   scheduled_for = excluded.scheduled_for,
   title = excluded.title,
   hook = excluded.hook,
@@ -64,6 +131,15 @@ on conflict (calendar_key, channel, format, day_index) do update set
   publish_config = excluded.publish_config,
   updated_at = now();
 
-select format, count(*), sum(case when is_produced then 1 else 0 end) as a_producir
-from content_calendar_items where calendar_key = ${q(META.key)} group by 1 order by 1;
-`);
+select '${meta.key}' as calendar_key, format, count(*), sum(case when is_produced then 1 else 0 end) as a_producir
+from content_calendar_items where calendar_key = ${q(meta.key)} group by 1, 2 order by 2;
+`;
+}
+
+const tenantArg = process.argv.find((arg) => arg.startsWith('--tenant='))?.split('=')[1]?.toLowerCase();
+const tenants: TenantKey[] =
+  tenantArg === 'all' ? ['snarai', 'pandoras'] : tenantArg === 'pandoras' ? ['pandoras'] : ['snarai'];
+
+for (const tenant of tenants) {
+  console.log(renderTenantSql(tenant));
+}
