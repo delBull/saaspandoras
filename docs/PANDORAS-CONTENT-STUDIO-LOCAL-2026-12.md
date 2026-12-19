@@ -35,7 +35,7 @@ Fecha: 2026-12-18. **Sólo local por ahora.** Sirve para visualizar mapa/carrile
 4. **Aprobaciones:** estados `idea→draft→approved→scheduled→published`; publicar sólo tras aprobación humana (regla ya vigente); los crons actuales de IG/X siguen siendo los publicadores.
 5. **Aislamiento de canales:** cada tenant con sus propias cuentas/tokens; no compartir webhooks ni credenciales; Discord/Telegram por organización.
 6. **Métricas:** enlazar `content_metrics`/`x_metrics` al item y mostrar fuente/fecha; `N/D` si falta.
-7. **Empaquetado:** el add-on/plantilla "Content Studio" puede venderse como módulo del portal; documentar feature flag por `projects.tenantRuntimeConfig`.
+7. **Empaquetado:** el add-on/plantilla "Content Studio" puede venderse como módulo del portal; documentar feature flag por `projects.tenantRuntimeConfig`. Catálogo y matriz comercial en `docs/PANDORAS-TECNICAS-PROPIETARIAS.md`.
 8. **Checklist de promoción:** migración aditiva → seed desde planner → feature flag por tenant → QA con un tenant de prueba → retirar LaunchAgent local cuando el panel online sea la fuente de verdad.
 
 ## 5. Estado

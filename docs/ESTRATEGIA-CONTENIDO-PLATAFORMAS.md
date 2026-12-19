@@ -125,6 +125,7 @@ contenido publicado y medido.
 ## 3.0 Estrategia dual S'Narai (Verde/Marto + Azul/voz femenina)
 
 **Estado:** activa. Documento completo: `docs/SNARAI-ESTRATEGIA-DUAL-2026-12.md`.
+Empaquetado comercial como técnica Pandora's: `docs/PANDORAS-TECNICAS-PROPIETARIAS.md`.
 
 - **Pista A · Verde noche / Marto:** reels 22–26 s, carruseles y founder campaign; conversión y lanzamiento.
 - **Pista B · Azul noche / `sn_oficial`:** reels largos 85–121 s (series S1–S3 de Camino B); autoridad y objeción.

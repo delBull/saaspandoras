@@ -109,10 +109,29 @@ Para el fondo o el grupo con varios activos y comité.
 Condición económica: `{{precio}}` · Condición de contrato: `{{plazo}}` · Nivel de
 servicio: `{{sla}}`.
 
-### 3.4 Lo que ningún paquete incluye
+### 3.4 Add-ons y técnicas propietarias
+
+Las técnicas propietarias (contenido dual verde/azul, landing interactiva de
+descubrimiento, keyword → DM → WhatsApp/CRM, SEO + AEO/GEO, Journeys, Content
+Studio y gobernanza de claims) se documentan como catálogo vendible en
+`docs/PANDORAS-TECNICAS-PROPIETARIAS.md`.
+
+- **Incluido en Operación/Growth:** contenido dual con dos plantillas/voces,
+  calendario y aprobaciones, una landing interactiva base, medición 24/72/168 h.
+- **Incluido en Institucional/Enterprise:** lo anterior multi-activo/multi-marca,
+  Journeys (diseño + activación con gate) y API/webhooks cuando estén verificados.
+- **Add-ons:** Content Studio Dual Pack (voces/plantillas/activos extra),
+  Interactive Landing Lab, AEO/GEO Sprint y Journey Design Pack. Precio como
+  `{{precio}}`; alcance como `{{alcance}}`.
+- **No vender como activo:** Journeys sin gate de runtime; Vigía 24/7 antes de
+  implementar; WhatsApp de tenant mientras el conector sea stub.
+
+### 3.5 Lo que ningún paquete incluye
 
 - Colocación de capital, estructuración legal o acompañamiento fiscal.
-- Campañas de medios, contenido o administración de redes.
+- Administración de redes sociales como servicio operativo (el sistema de
+  contenido se incluye como método/tecnología; la operación de cuentas va aparte).
+- Campañas de medios pagados y gestión de pauta.
 - Cualquier afirmación sobre el valor futuro de un activo.
 
 Si el prospecto pide eso, no es cliente de la plataforma: es cliente de otro servicio, con
