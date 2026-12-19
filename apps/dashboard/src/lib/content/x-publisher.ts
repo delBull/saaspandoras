@@ -92,13 +92,24 @@ async function postTweet(token: string, text: string, replyTo?: string, mediaIds
   return String(payload.data?.id);
 }
 
-export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2) {
+/**
+ * La cuenta de X configurada es la de Pandora's (`X_DEFAULT_ORG_ID`), aunque la
+ * pieza pertenezca a un tenant (p. ej. `snarai`). El contenido se filtra por su
+ * `canonical_org_id`, pero el token se resuelve con la organización dueña de la
+ * integración de X.
+ */
+function xCredentialOrg(): string {
+  return process.env.X_DEFAULT_ORG_ID || "pandoras";
+}
+
+export async function publishXDue(orgId: string | null = null, dryRun = false, limit = 2) {
   await ensureXPosts();
   const db = sql();
-  const due = await db<Array<{ id: string; series: string; text: string; thread: string[]; image_url: string | null }>>`
-    select id, series, text, thread, image_url
+  const due = await db<Array<{ id: string; canonical_org_id: string; series: string; text: string; thread: string[]; image_url: string | null }>>`
+    select id, canonical_org_id, series, text, thread, image_url
     from x_posts
-    where canonical_org_id = ${orgId} and status = 'pending' and approved = true
+    where (${orgId}::text is null or canonical_org_id = ${orgId})
+      and status = 'pending' and approved = true
       and scheduled_at <= now()
     order by scheduled_at limit ${limit}
   `;
@@ -107,13 +118,14 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
     return { dryRun: true, checked: due.length, series: due.map((row) => row.series) };
   }
 
-  const token = await getValidAccessToken(orgId);
+  const credentialOrg = xCredentialOrg();
+  const token = await getValidAccessToken(credentialOrg);
   const results: Array<{ series: string; ok: boolean; tweetId?: string; error?: string }> = [];
 
   for (const row of due) {
     await db`update x_posts set status = 'publishing', updated_at = now() where id = ${row.id}`;
     try {
-      const media = row.image_url ? [await uploadMedia(orgId, row.image_url)] : undefined;
+      const media = row.image_url ? [await uploadMedia(credentialOrg, row.image_url)] : undefined;
       const first = await postTweet(token, row.text, undefined, media);
       let cursor = first;
       for (const part of row.thread ?? []) {
@@ -151,7 +163,7 @@ export async function publishXDue(orgId = "pandoras", dryRun = false, limit = 2)
  * Una lectura por pieza y ventana: tres peticiones por post en toda su vida.
  * `impressions` viene en `non_public_metrics`, que exige contexto de usuario.
  */
-export async function collectXDue(orgId = "pandoras") {
+export async function collectXDue(orgId: string | null = null) {
   await ensureXPosts();
   const db = sql();
   await db`
@@ -165,10 +177,10 @@ export async function collectXDue(orgId = "pandoras") {
     )
   `;
 
-  const candidates = await db<Array<{ id: string; tweet_id: string; published_at: string }>>`
-    select p.id, p.tweet_id, p.updated_at as published_at
+  const candidates = await db<Array<{ id: string; canonical_org_id: string; tweet_id: string; published_at: string }>>`
+    select p.id, p.canonical_org_id, p.tweet_id, p.updated_at as published_at
     from x_posts p
-    where p.canonical_org_id = ${orgId}
+    where (${orgId}::text is null or p.canonical_org_id = ${orgId})
       and p.status = 'published'
       and p.tweet_id is not null
       and p.updated_at > now() - interval '8 days'
@@ -176,7 +188,7 @@ export async function collectXDue(orgId = "pandoras") {
 
   if (!candidates.length) return { checked: 0, captured: 0 };
 
-  const token = await getValidAccessToken(orgId);
+  const token = await getValidAccessToken(xCredentialOrg());
   let captured = 0;
 
   for (const post of candidates) {

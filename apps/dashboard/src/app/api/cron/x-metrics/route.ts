@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   if (!authorized) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const summary = await collectXDue();
+    const summary = await collectXDue(null);
     return NextResponse.json({ ok: true, ...summary });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : "error" }, { status: 500 });
