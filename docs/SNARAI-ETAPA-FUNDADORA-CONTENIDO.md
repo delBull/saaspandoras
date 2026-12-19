@@ -189,3 +189,36 @@ captura.
 
 No publicar hasta: landing desplegada, keyword configurada y probada en un
 comentario/DM de prueba, y aprobación humana del lote.
+
+---
+
+## 10. Producción pendiente para completar la campaña fundadora
+
+F01–F03 ya están producidas y en `content_publications` (22, 24 y 26 dic).
+Quedan por producir/copy listo:
+
+### F04 · «La etapa fundadora no es permanente»
+- **Formato:** reel verde/Marto ~24 s.
+- **Slot propuesto:** 29 dic · 11:00 CDMX (la cola base tiene `09` a las 20:00; no se pisa).
+- **Caption:** La etapa fundadora existe antes de la obra y no es permanente: se cierra cuando el proyecto avanza. No hay fecha pública de cierre ni promesa de cupo. Si quieres revisar el expediente y las condiciones, empieza ahora. Comenta FUNDADOR y te mando la guía.
+- **Keyword/landing:** `FUNDADOR` → `/fundador`.
+
+### F05 · «Qué se gana en el punto de partida»
+- **Formato:** carrusel 5 slides verde/Marto.
+- **Slot propuesto:** 31 dic · 16:00 CDMX (día libre en la cola base).
+- **Copy slides:** acceso al expediente y al proceso antes del cierre → revisión del Título de Propiedad y del contrato → derechos de uso y participación conforme al contrato → las condiciones se revisan en sesión → comenta PARTIDA y te mando la guía.
+- **Caption:** Entrar en la etapa fundadora es entrar antes de la obra: acceso al expediente y al proceso antes del cierre, revisión del Título de Propiedad y del contrato, y derechos de uso y participación conforme al contrato. Las condiciones se revisan en sesión. Comenta PARTIDA y te mando la guía.
+- **Keyword/landing:** `PARTIDA` → `/fundador`.
+
+### FS01–FS04 · Historias fundadoras
+- **Slots propuestos:** 12:00 CDMX en sus fechas (22 dic, 23 dic, 31 dic, 1 ene), separadas de las historias base de 20:00.
+- **Copy/acción:** ver §4 de este documento; stickers a `/fundador` o `/fundador/expediente` y respuestas `FUNDADOR` / `ETAPA` / `EXPEDIENTE`.
+
+### FX01–FX03 · X
+- **Slots propuestos:** 6, 7 y 8 ene 2027 · 13:00 CDMX (fechas ya liberadas en `x_posts`).
+- **Copy:** ver §5 de este documento.
+- **Estado:** DRAFT; insertar en `x_posts` sólo cuando se apruebe el copy y se confirme cuenta/API.
+
+### FW01–FW02 · WhatsApp status
+- **Slots propuestos:** 9 y 10 ene · 10:00 CDMX (manual).
+- **Copy:** ver §6 de este documento; no requiere cron.

@@ -15,6 +15,7 @@
 import {SNARAI_CALENDAR, SNARAI_CALENDAR_META} from '../src/lib/content/snarai-calendar';
 import {PANDORAS_CALENDAR, PANDORAS_CALENDAR_META} from '../src/lib/content/pandoras-calendar';
 import {SNARAI_FOUNDER_CALENDAR, SNARAI_FOUNDER_CALENDAR_META} from '../src/lib/content/snarai-founder-calendar';
+import {SNARAI_PARALELO_CALENDAR, SNARAI_PARALELO_CALENDAR_META} from '../src/lib/content/snarai-paralelo-calendar';
 
 const q = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const n = (value: number | undefined | null) => (value === null || value === undefined ? 'NULL' : String(value));
@@ -79,7 +80,30 @@ const pandoraPublishConfig = (item: (typeof PANDORAS_CALENDAR)[number]) => {
   return JSON.stringify(base);
 };
 
-type TenantKey = 'snarai' | 'pandoras' | 'snarai-fundadora';
+type TenantKey = 'snarai' | 'pandoras' | 'snarai-fundadora' | 'snarai-paralelo';
+
+const paraleloPublishConfig = (item: (typeof SNARAI_PARALELO_CALENDAR)[number]) =>
+  JSON.stringify({
+    instagram: {
+      mode: 'post',
+      human_steps: ['publicar en el horario planificado', 'responder comentarios con la keyword'],
+    },
+    attribution: {
+      keyword: item.keyword,
+      link: item.link,
+      utm: item.utm,
+      landing: item.link.split('?')[0],
+    },
+    style: {
+      track: item.style,
+      pairId: item.pairId,
+      palette: item.template,
+      voice: item.voice,
+      template: item.template,
+      planned_time_cdmx: item.plannedTimeCdmx,
+      experiment: 'snarai-paralelo-2027',
+    },
+  });
 
 const founderPublishConfig = (item: (typeof SNARAI_FOUNDER_CALENDAR)[number]) =>
   JSON.stringify({
@@ -106,7 +130,22 @@ const founderPublishConfig = (item: (typeof SNARAI_FOUNDER_CALENDAR)[number]) =>
     },
   });
 
-function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META | typeof SNARAI_FOUNDER_CALENDAR_META; rows: string[] } {
+function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META | typeof SNARAI_FOUNDER_CALENDAR_META | typeof SNARAI_PARALELO_CALENDAR_META; rows: string[] } {
+  if (tenant === 'snarai-paralelo') {
+    const META = SNARAI_PARALELO_CALENDAR_META;
+    const rows = SNARAI_PARALELO_CALENDAR.map((item) => {
+      const beats = item.beats ? `${q(JSON.stringify(item.beats))}::jsonb` : 'NULL';
+      return `(
+  ${q(META.organizationId)}, ${n(META.projectId)}, ${q(META.key)}, ${n(item.day)},
+  ${q(item.date)}::date, ${q(item.channel)}, ${q(item.format)}, ${q(item.seriesNo ?? '')},
+  ${q(item.title)}, ${q(item.hook)}, ${q(item.mechanic)}, ${q(item.status)},
+  ${n(item.durationSeconds)}, ${q(item.coverVariant ?? '')}, ${beats},
+  ${item.produce ? 'true' : 'false'}, ${q(paraleloPublishConfig(item))}::jsonb
+)`;
+    });
+    return {meta: META, rows};
+  }
+
   if (tenant === 'snarai-fundadora') {
     const META = SNARAI_FOUNDER_CALENDAR_META;
     const rows = SNARAI_FOUNDER_CALENDAR.map((item) => {
@@ -198,12 +237,14 @@ from content_calendar_items where calendar_key = ${q(meta.key)} group by 1, 2 or
 const tenantArg = process.argv.find((arg) => arg.startsWith('--tenant='))?.split('=')[1]?.toLowerCase();
 const tenants: TenantKey[] =
   tenantArg === 'all'
-    ? ['snarai', 'pandoras', 'snarai-fundadora']
+    ? ['snarai', 'pandoras', 'snarai-fundadora', 'snarai-paralelo']
     : tenantArg === 'pandoras'
       ? ['pandoras']
       : tenantArg === 'snarai-fundadora'
         ? ['snarai-fundadora']
-        : ['snarai'];
+        : tenantArg === 'snarai-paralelo'
+          ? ['snarai-paralelo']
+          : ['snarai'];
 
 for (const tenant of tenants) {
   console.log(renderTenantSql(tenant));
