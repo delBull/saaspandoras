@@ -60,6 +60,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // RWA no es un producto de aprovisionamiento self-serve: se trabaja por
+    // due diligence. Se bloquea en servidor aunque un cliente lo fuerce.
+    const requestedProducts = Array.isArray(body.products)
+      ? body.products.map((product) => String(product))
+      : [];
+    if (requestedProducts.some((product) => product === 'PANDORAS_RWA' || product === 'TOKENIZATION')) {
+      return NextResponse.json(
+        {
+          error: 'RWA_DUE_DILIGENCE_ONLY',
+          message:
+            'RWA se evalúa por due diligence, sin paquetes ni aprovisionamiento self-serve. Aplica en https://pandoras.finance/es/rwa/aplicar.',
+        },
+        { status: 422 }
+      );
+    }
+
     const result = await tenantProvisioningService.provisionTenant(body, actorWallet);
 
     try {

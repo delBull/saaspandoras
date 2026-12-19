@@ -7,7 +7,6 @@ import {
   Sparkles,
   Building2,
   TrendingUp,
-  Layers,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -70,21 +69,14 @@ const PRODUCTS: ProductOption[] = [
       'Tesorería soberana Safe con guardias de retiro',
     ],
   },
-  {
-    key: 'PANDORAS_RWA',
-    title: 'RWA & Tokenomics',
-    subtitle: 'Capital On-Chain',
-    description: 'Tokeniza activos, estructura participaciones y opera economías on-chain.',
-    badge: 'CAPITAL & TOKENOMICS',
-    badgeColor: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    icon: <Layers className="w-5 h-5 text-sky-400" />,
-    features: [
-      'Emisión de participaciones y contratos tokenizados',
-      'Gobernanza descentralizada para holders',
-      'Conciliación Fast Lane y dispersión pro-rata',
-    ],
-  },
 ];
+
+/**
+ * RWA no forma parte del onboarding comercial self-serve: se evalúa por due
+ * diligence, sin paquetes ni checkout. Este aviso evita que un prospecto RWA
+ * termine comprando un plan que no aplica.
+ */
+const RWA_DUE_DILIGENCE_URL = 'https://pandoras.finance/es/rwa/aplicar';
 
 export interface CommercialLead {
   id: string;
@@ -111,7 +103,6 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
   ]);
   const [hermesPriority, setHermesPriority] = useState<string>('INVESTOR_RELATIONS');
   const [growthPriority, setGrowthPriority] = useState<string>('ACQUIRE_LEADS');
-  const [rwaPriority, setRwaPriority] = useState<string>('TOKENIZE_ASSET');
   const [isProvisioning, setIsProvisioning] = useState(false);
 
   // Auto-prefill for recognized tenant/prospect (e.g. Pablo -> Coffree)
@@ -177,7 +168,7 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
           products: selectedProducts.map(p => ({
             productKey: p,
             metadata: {
-              intent: p === 'HERMES' ? hermesPriority : p === 'GROWTH_OS' ? growthPriority : rwaPriority
+              intent: p === 'HERMES' ? hermesPriority : growthPriority
             }
           }))
         };
@@ -208,7 +199,6 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
           intents: {
             hermesPriority: selectedProducts.includes('HERMES') ? hermesPriority : undefined,
             growthPriority: selectedProducts.includes('GROWTH_OS') ? growthPriority : undefined,
-            rwaPriority: selectedProducts.includes('PANDORAS_RWA') ? rwaPriority : undefined,
           },
         };
 
@@ -420,6 +410,7 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
                   </h2>
                   <p className="text-zinc-400 text-xs mt-1">
                     Selecciona las capacidades que quieres activar ahora. Puedes agregar las demás posteriormente.
+                    RWA se evalúa por separado mediante due diligence.
                   </p>
                 </div>
 
@@ -476,6 +467,20 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
                       </div>
                     );
                   })}
+                </div>
+
+                <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 px-4 py-3 text-xs text-zinc-300">
+                  <span className="font-semibold text-sky-300">RWA se evalúa por due diligence.</span>{' '}
+                  No tiene paquetes ni checkout: si tu interés es estructurar un activo real,{' '}
+                  <a
+                    href={RWA_DUE_DILIGENCE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200"
+                  >
+                    aplica aquí
+                  </a>
+                  .
                 </div>
 
                 <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
@@ -595,41 +600,6 @@ export function UnifiedOnboardingClient({ commercialLead }: { commercialLead?: C
                     </div>
                   )}
 
-                  {/* RWA Intent */}
-                  {selectedProducts.includes('PANDORAS_RWA') && (
-                    <div className="bg-black/40 border border-sky-500/20 rounded-2xl p-4 sm:p-5 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-sky-400">
-                        <Layers className="w-4 h-4" />
-                        <span>¿Qué quieres hacer con Pandoras?</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {[
-                          { id: 'TOKENIZE_ASSET', label: 'Tokenizar un activo real (inmueble, energía)' },
-                          { id: 'RAISE_CAPITAL', label: 'Levantar capital privado' },
-                          { id: 'FRACTIONAL_SHARES', label: 'Crear participaciones fraccionales' },
-                          { id: 'CREATE_DAO', label: 'Crear una DAO y modelo de gobernanza' },
-                          { id: 'EXPLORING', label: 'Todavía estoy explorando viabilidad' },
-                        ].map((opt) => (
-                          <div
-                            key={opt.id}
-                            onClick={() => setRwaPriority(opt.id)}
-                            className={`px-3 py-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-all flex items-center gap-2 ${
-                              rwaPriority === opt.id
-                                ? 'bg-sky-500/20 text-sky-200 border-sky-500/40 shadow-sm'
-                                : 'bg-zinc-900/60 text-zinc-400 border-zinc-800 hover:border-zinc-700'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                              rwaPriority === opt.id ? 'border-sky-400 bg-sky-400' : 'border-zinc-600'
-                            }`}>
-                              {rwaPriority === opt.id && <Check className="w-2.5 h-2.5 text-black stroke-[3]" />}
-                            </div>
-                            <span className="truncate">{opt.label}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Sovereign Agenda Pre-activation Card */}

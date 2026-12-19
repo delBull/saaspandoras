@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { marketingLeads, goldenLinks, projects } from '@saasfly/db/schema';
-import { eq, and } from '@saasfly/db-core';
+import { eq, and, sql } from '@saasfly/db-core';
 import crypto from 'crypto';
 import { IntegrationKeyService } from '@/lib/integrations/auth';
 import { resolveNexusTmaSession } from '@/lib/nexus/nexus-tma-auth';
+import { resolvePlatformProject } from '@/lib/marketing/platform-project';
+import { registerVerticalLead } from '@/lib/marketing/vertical-leads';
 
 // ── TYPES & VALIDATION ────────────────────────────────────────────────────────
 
@@ -108,19 +110,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid payload format or missing required fields' }, { status: 400 });
     }
 
-    // 3. Deduplication Check (Idempotency Key & Existing Data)
-    // First check by idempotency key (metadata -> idempotencyKey)
-    // Drizzle doesn't have native JSONB querying easily without sql``, so we check phone/email first
-    let existingLead = null;
-    
-    if (payload.phoneNumber) {
+    // 3. Proyecto de plataforma por slug (nunca id fijo) y deduplicación
+    //    dentro de ese proyecto. Si no se resuelve, se falla antes de escribir.
+    let platformProject;
+    try {
+      platformProject = await resolvePlatformProject();
+    } catch (resolveErr) {
+      console.error('[POST /api/v1/internal/nexus/leads/inject] PLATFORM_PROJECT_UNAVAILABLE:', resolveErr);
+      return NextResponse.json({ error: 'PLATFORM_PROJECT_UNAVAILABLE' }, { status: 500 });
+    }
+    if (!platformProject) {
+      console.error('[POST /api/v1/internal/nexus/leads/inject] PLATFORM_PROJECT_NOT_RESOLVED');
+      return NextResponse.json({ error: 'PLATFORM_PROJECT_NOT_RESOLVED' }, { status: 500 });
+    }
+
+    // Dedupe por idempotencyKey primero: reintentos del mismo request no
+    // generan otro lead ni otro golden link. Después email/teléfono del proyecto.
+    let existingLead = await db.query.marketingLeads.findFirst({
+      where: and(
+        eq(marketingLeads.projectId, platformProject.id),
+        sql`${marketingLeads.metadata}->>'idempotencyKey' = ${payload.idempotencyKey}`,
+      ),
+    });
+    if (!existingLead && payload.phoneNumber) {
       existingLead = await db.query.marketingLeads.findFirst({
-        where: eq(marketingLeads.phoneNumber, payload.phoneNumber)
+        where: and(
+          eq(marketingLeads.projectId, platformProject.id),
+          eq(marketingLeads.phoneNumber, payload.phoneNumber),
+        ),
       });
     }
     if (!existingLead && payload.email) {
       existingLead = await db.query.marketingLeads.findFirst({
-        where: eq(marketingLeads.email, payload.email)
+        where: and(
+          eq(marketingLeads.projectId, platformProject.id),
+          eq(marketingLeads.email, payload.email),
+        ),
       });
     }
 
@@ -134,30 +159,49 @@ export async function POST(req: NextRequest) {
       }, { status: 409 });
     }
 
-    // 4. Create Lead
-    const newLeadId = crypto.randomUUID();
+    // 4. Create Lead por la captura vertical canónica (CRM + Growth Engine +
+    //    webhook + aviso). Sin consentimiento de marketing: este endpoint crea
+    //    una invitación interna, no un opt-in de correo.
     const referrerId = auth.collaboratorId ? String(auth.collaboratorId) : 'system_service';
-    
-    const [insertedLead] = await db.insert(marketingLeads).values({
-      id: newLeadId,
-      name: payload.name,
-      email: payload.email || '',
-      phoneNumber: payload.phoneNumber || '',
-      projectId: 1, // 'pandoras' internal CRM project ID (assuming 1 for this context)
-      source: 'nexus_kyc_internal',
-      crmStage: 'LEAD',
-      referrer: referrerId,
-      metadata: {
+    const forwardedFor = req.headers.get('x-forwarded-for');
+    const clientIp = forwardedFor
+      ? forwardedFor.split(',')[0]?.trim()
+      : req.headers.get('x-real-ip') || '127.0.0.1';
+    const userAgent = req.headers.get('user-agent') || null;
+    let insertedLeadId: string | undefined;
+    try {
+      const captured = await registerVerticalLead({
+        vertical: 'hermes',
+        name: payload.name,
+        email: payload.email,
+        phoneNumber: payload.phoneNumber,
         companyName: payload.companyName,
-        idempotencyKey: payload.idempotencyKey,
-        canonicalOrgId: auth.canonicalOrgId,
-        injectedAt: new Date().toISOString()
-      },
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }).returning({ id: marketingLeads.id });
-
-    if (!insertedLead) {
+        source: 'nexus_kyc_internal',
+        origin: 'https://dash.pandoras.finance/nexus',
+        consent: false,
+        intent: 'explore',
+        tags: ['NEXUS_INJECT', 'HERMES', 'GROWTH'],
+        metadata: {
+          company: payload.companyName,
+          idempotencyKey: payload.idempotencyKey,
+          canonicalOrgId: auth.canonicalOrgId,
+          injectedAt: new Date().toISOString(),
+          referrerId,
+          referrer: referrerId,
+        },
+        productFamily: 'GROWTH_OS',
+        product: 'HERMES',
+        internalBaseUrl: req.nextUrl?.origin,
+        clientIp,
+        userAgent,
+      });
+      if (!captured.ok || !captured.leadId) {
+        console.error('[POST /api/v1/internal/nexus/leads/inject] Lead capture failed:', captured.error);
+        return NextResponse.json({ error: 'Failed to insert lead' }, { status: 500 });
+      }
+      insertedLeadId = captured.leadId;
+    } catch (captureErr) {
+      console.error('[POST /api/v1/internal/nexus/leads/inject] Lead capture threw:', captureErr);
       return NextResponse.json({ error: 'Failed to insert lead' }, { status: 500 });
     }
 
@@ -174,7 +218,7 @@ export async function POST(req: NextRequest) {
       isActive: true, // We use boolean isActive for atomic consumption
       expiresAt,
       metadata: {
-        leadId: insertedLead.id,
+        leadId: insertedLeadId,
         referrerId: auth.collaboratorId,
         purpose: 'nexus_lead_invitation'
       }
@@ -191,7 +235,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      leadId: insertedLead.id,
+      leadId: insertedLeadId,
       inviteUrl,
       inviteCode: token, // Raw code for WhatsApp injection
       expiresAt

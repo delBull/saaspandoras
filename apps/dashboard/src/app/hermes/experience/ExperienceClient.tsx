@@ -30,6 +30,7 @@ export function ExperienceClient() {
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [industry, setIndustry] = useState('Fintech & Web3');
+  const [emailConsent, setEmailConsent] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -62,6 +63,7 @@ export function ExperienceClient() {
           companyName: companyName.trim(),
           email: email.trim(),
           industry,
+          consent: emailConsent,
           // Tier por defecto para la prueba; no se expone como decisión técnica.
           trialTier: 'MEDIA_ENABLED',
         }),
@@ -265,6 +267,29 @@ export function ExperienceClient() {
                   <option value="eCommerce">Retail, D2C y comercio</option>
                 </select>
               </div>
+
+              <label className="flex cursor-pointer items-start gap-2.5 text-[11px] leading-relaxed text-zinc-400">
+                <input
+                  type="checkbox"
+                  checked={emailConsent}
+                  disabled={loading}
+                  onChange={(e) => setEmailConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-700 accent-purple-500"
+                />
+                <span>
+                  Acepto recibir seguimiento por correo sobre mi prueba y la plataforma. Puedo darme de baja
+                  cuando quiera. He leído el{' '}
+                  <a
+                    href="https://dash.pandoras.finance/legal/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-purple-300 underline underline-offset-2 hover:text-purple-200"
+                  >
+                    aviso de privacidad
+                  </a>
+                  .
+                </span>
+              </label>
 
               <div className="pt-2">
                 <button

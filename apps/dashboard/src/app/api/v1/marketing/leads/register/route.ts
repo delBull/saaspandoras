@@ -20,6 +20,7 @@ import { IdentityResolver } from '@saasfly/shared';
 import { AttributionManager } from '@/lib/marketing/scoring-engine';
 import { resolveProjectSlug } from '@saasfly/shared';
 import { detectProductFromOrigin } from '@saasfly/shared';
+import { isTrustedInternalOrigin } from '@/lib/marketing/internal-origin';
 
 
 export const dynamic = 'force-dynamic';
@@ -54,11 +55,10 @@ export async function POST(req: NextRequest) {
     // (fully spoofable by any anonymous client).
     const requestOrigin = req.headers.get('origin') || req.headers.get('referer');
 
-    const isInternalDashboard = 
-      requestOrigin?.includes('pandoras.finance') || 
-      requestOrigin?.includes('localhost') ||
-      requestOrigin?.includes('saaspandoras') ||
-      requestOrigin?.includes('railway.app'); // Include Vercel/Railway previews
+    // Sólo dominios propios (hostname exacto/subdominio), localhost o el host
+    // configurado. Nunca `includes`: un origen o Referer ajeno con la cadena
+    // `pandoras.finance` no debe autenticar como tráfico interno.
+    const isInternalDashboard = isTrustedInternalOrigin(requestOrigin);
     
     // EXPLICIT ROUTING: Generic Origin Resolution
     // Instead of hardcoding projects, we look up if the origin hostname is registered

@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { PRODUCT_REGISTRY, type ProductKey } from '@saasfly/shared';
 
 export const metadata: Metadata = {
-  title: "Pandora's | Planes de Hermes, Growth y RWA",
+  title: "Pandora's | Planes de Hermes + Growth y RWA por due diligence",
   description:
-    "Planes vigentes de las tres verticales de Pandora's: Hermes (agentes de IA), Growth (CRM y operación) y RWA (estructuración digital de activos). Prueba de 72 horas sin tarjeta y diagnóstico opcional.",
+    "Planes vigentes de Pandora's: Hermes + Growth (agentes de IA y CRM) en un solo plan, y RWA (estructuración digital de activos) por evaluación de due diligence, sin paquetes ni precios públicos. Prueba de 72 horas sin tarjeta.",
 };
 
 const LANDINGS = {
@@ -80,12 +80,13 @@ export default function PricingPage() {
           Pandora&apos;s
         </p>
         <h1 className="text-4xl font-bold leading-tight text-white md:text-5xl">
-          Hermes y Growth van juntos. RWA se cotiza aparte.
+          Hermes y Growth van juntos. RWA se evalúa por due diligence.
         </h1>
         <p className="mt-4 text-lg text-zinc-400">
           Hermes y Growth son un solo sistema: se contratan en un plan único —Starter $299/mes,
-          Growth $699/mes o Enterprise a medida—. RWA es una línea distinta y comienza con
-          diagnóstico.
+          Growth $699/mes o Enterprise a medida—. RWA es una línea distinta: cada proyecto se
+          evalúa por due diligence y el alcance se define por escrito; no hay paquetes ni precios
+          públicos.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
@@ -107,10 +108,13 @@ export default function PricingPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {verticals.map((vertical) => {
             const product = PRODUCT_REGISTRY[vertical.product];
-            const plans = (['starter', 'growth', 'enterprise'] as const).map((planKey) => ({
-              label: PLAN_LABEL[planKey] ?? planKey,
-              pricing: product.pricing[planKey],
-            }));
+            const plans =
+              vertical.key === 'rwa'
+                ? []
+                : (['starter', 'growth', 'enterprise'] as const).map((planKey) => ({
+                    label: PLAN_LABEL[planKey] ?? planKey,
+                    pricing: product.pricing[planKey],
+                  }));
             return (
               <article
                 key={vertical.key}
@@ -124,19 +128,30 @@ export default function PricingPage() {
                     <li key={bullet}>· {bullet}</li>
                   ))}
                 </ul>
-                <dl className="mt-5 space-y-2 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
-                  {plans.map((plan) => (
-                    <div key={plan.label} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-zinc-400">{plan.label}</dt>
-                      <dd className="text-right font-semibold text-white">
-                        {formatPrice(plan.pricing.price)}
-                        <span className="ml-1 text-[10px] font-normal text-zinc-500">
-                          {formatPeriod(plan.pricing.period)}
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                {vertical.key === 'rwa' ? (
+                  <div className="mt-5 rounded-xl border border-white/10 bg-black/20 p-4 text-sm text-zinc-300">
+                    <p className="font-medium text-white">Evaluación por due diligence</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                      Sin paquetes ni precios públicos. Revisamos activo, documentación, estructura,
+                      riesgos, responsables y salida; si el proyecto califica, el alcance y las
+                      condiciones se definen por escrito.
+                    </p>
+                  </div>
+                ) : (
+                  <dl className="mt-5 space-y-2 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
+                    {plans.map((plan) => (
+                      <div key={plan.label} className="flex items-baseline justify-between gap-3">
+                        <dt className="text-zinc-400">{plan.label}</dt>
+                        <dd className="text-right font-semibold text-white">
+                          {formatPrice(plan.pricing.price)}
+                          <span className="ml-1 text-[10px] font-normal text-zinc-500">
+                            {formatPeriod(plan.pricing.period)}
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 <a
                   href={LANDINGS[vertical.key]}
                   className="mt-5 block rounded-lg border border-white/15 px-4 py-2 text-center text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
@@ -150,7 +165,8 @@ export default function PricingPage() {
         <p className="mt-5 text-xs text-zinc-500">
           Hermes y Growth no se venden por separado: un plan cubre el sistema completo. Enterprise
           se define en conversación (multi-agente, integraciones propias, SLA y revisión de
-          seguridad). El alcance de cada operación se confirma en la conversación inicial.
+          seguridad). RWA no tiene paquetes: se evalúa por due diligence y el alcance se acuerda
+          por escrito.
         </p>
       </section>
 

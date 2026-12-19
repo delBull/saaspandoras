@@ -47,13 +47,13 @@ export const SITE_DESCRIPTION =
 export const SITE_LOGO_PATH = "/images/logo.png";
 
 /**
- * Imagen social real y existente (800×651). No se declara como 1200×630
- * porque no lo es: mentir en `og:image:width/height` rompe las vistas previas.
+ * Imagen social 1200×630 generada desde el arte real (`pkey.png`), servida
+ * estáticamente por el dashboard. Dimensiones reales declaradas.
  */
 export const SITE_SOCIAL_IMAGE = {
-  path: "/images/pkey.png",
-  width: 800,
-  height: 651,
+  path: "/images/og-pandoras-1200x630.png",
+  width: 1200,
+  height: 630,
   alt: "Pandora's",
 } as const;
 
@@ -77,25 +77,19 @@ export const PUBLIC_STATIC_ROUTES: readonly PublicRoute[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.9 },
   { path: "/litepaper", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/protocol", changeFrequency: "monthly", priority: 0.8 },
   { path: "/protocol-story", changeFrequency: "monthly", priority: 0.6 },
   { path: "/developers", changeFrequency: "monthly", priority: 0.6 },
   { path: "/developers/docs", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/governance", changeFrequency: "weekly", priority: 0.6 },
   { path: "/bitcoin-initiative", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/founders", changeFrequency: "monthly", priority: 0.6 },
   { path: "/infrastructure", changeFrequency: "monthly", priority: 0.5 },
   { path: "/media", changeFrequency: "monthly", priority: 0.5 },
   { path: "/ambassadors", changeFrequency: "monthly", priority: 0.5 },
   { path: "/help", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/pitch/pandoras", changeFrequency: "monthly", priority: 0.5 },
   { path: "/pitch/snarai", changeFrequency: "monthly", priority: 0.5 },
-  { path: "/pitch/celeste", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/pitch/patria", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/pitch/village", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/pitch/real-estate-growth", changeFrequency: "monthly", priority: 0.4 },
-  { path: "/pitch/institutional-os", changeFrequency: "monthly", priority: 0.4 },
 ] as const;
+// Nota: /protocol y /founders redirigen (308) a pandoras.finance/es/rwa; /governance
+// pertenece al hub Web3 antiguo oculto a no-admins y las demás fichas /pitch/*
+// son material de deal (noindex o fuera de adquisición). No van en el sitemap.
 
 /**
  * Estados del enum `project_status` cuya superficie pública sí muestra el

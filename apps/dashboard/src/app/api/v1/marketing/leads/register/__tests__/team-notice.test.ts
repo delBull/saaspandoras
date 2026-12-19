@@ -219,4 +219,28 @@ describe('register — un solo aviso al equipo', () => {
     expect(queueEvent).toHaveBeenCalledTimes(1);
     expect(queueEvent.mock.calls[0]![1]).toBe('lead.new');
   });
+
+  it('rechaza sin API key un Origin/Referer ajeno que contiene pandoras.finance', async () => {
+    const spoofed = new NextRequest('http://localhost:3000/api/v1/marketing/leads/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        origin: 'https://pandoras.finance.attacker.com',
+      },
+      body: JSON.stringify(b2bBody),
+    });
+    const res = await POST(spoofed);
+    expect(res.status).toBe(403);
+
+    const spoofedReferer = new NextRequest('http://localhost:3000/api/v1/marketing/leads/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        referer: 'https://evil.com/?x=pandoras.finance',
+      },
+      body: JSON.stringify(b2bBody),
+    });
+    const res2 = await POST(spoofedReferer);
+    expect(res2.status).toBe(403);
+  });
 });

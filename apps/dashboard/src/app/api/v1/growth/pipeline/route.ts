@@ -146,7 +146,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Misma consulta que usa la página: una sola verdad para el pipeline.
-    const pipeline = await loadTenantPipeline(cleanSlug);
+    const pipeline = await loadTenantPipeline(cleanSlug, {
+      vertical: searchParams.get('vertical'),
+    });
     const response: GetPipelineResponseDTO = { leads: pipeline.leads, stages: pipeline.stages };
     return NextResponse.json(response);
   } catch (error: any) {

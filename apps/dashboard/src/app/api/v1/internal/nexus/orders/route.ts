@@ -44,9 +44,22 @@ export async function POST(req: NextRequest) {
     for (const p of products) {
       let catalogItem: any = null;
       let registryKey = '';
-      
-      if (p.productKey === 'PANDORAS_RWA') { catalogItem = PRODUCT_REGISTRY.TOKENIZATION; registryKey = 'TOKENIZATION'; }
-      else if (p.productKey === 'GROWTH_OS') { catalogItem = PRODUCT_REGISTRY.HERMES; registryKey = 'HERMES'; }
+
+      // RWA no se vende por checkout self-serve: cada proyecto pasa por due
+      // diligence y el alcance se define por escrito. Se rechaza también
+      // TOKENIZATION por si un cliente antiguo intenta el mapeo interno.
+      if (p.productKey === 'PANDORAS_RWA' || p.productKey === 'TOKENIZATION') {
+        return NextResponse.json(
+          {
+            error: 'RWA_DUE_DILIGENCE_ONLY',
+            message:
+              'RWA se evalúa por due diligence, sin paquetes ni checkout self-serve. Aplica en https://pandoras.finance/es/rwa/aplicar.',
+          },
+          { status: 422 },
+        );
+      }
+
+      if (p.productKey === 'GROWTH_OS') { catalogItem = PRODUCT_REGISTRY.HERMES; registryKey = 'HERMES'; }
       else if (p.productKey === 'HERMES') { catalogItem = PRODUCT_REGISTRY.HERMES; registryKey = 'HERMES'; }
       else if (p.productKey === 'DEV_ACCESS') { catalogItem = PRODUCT_REGISTRY.DEV_ACCESS; registryKey = 'DEV_ACCESS'; }
 

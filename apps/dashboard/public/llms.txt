@@ -24,14 +24,13 @@ de cada dato.
 ## Páginas canónicas
 
 - [Inicio](https://dash.pandoras.finance/): entrada del sistema.
-- [Productos y diagnóstico](https://dash.pandoras.finance/pricing): qué se contrata y cómo se decide.
+- [Productos y diagnóstico](https://dash.pandoras.finance/pricing): Hermes + Growth en un solo plan; RWA se evalúa por due diligence, sin paquetes ni precios públicos.
+- [RWA (sitio principal)](https://pandoras.finance/es/rwa) · [Aplicar a due diligence](https://pandoras.finance/es/rwa/aplicar): estructuración de activos reales; las landings RWA antiguas de este dashboard redirigen aquí.
 - [Litepaper técnico](https://dash.pandoras.finance/litepaper): arquitectura del protocolo.
-- [Despliegue de protocolos](https://dash.pandoras.finance/protocol): ciclo de despliegue.
 - [Historia del protocolo](https://dash.pandoras.finance/protocol-story): origen y marco.
 - [Desarrolladores](https://dash.pandoras.finance/developers) · [documentación](https://dash.pandoras.finance/developers/docs).
-- [Gobernanza](https://dash.pandoras.finance/governance): propuestas y participación.
 - [Iniciativa inmobiliaria Bitcoin](https://dash.pandoras.finance/bitcoin-initiative).
-- [Founders](https://dash.pandoras.finance/founders) · [Infraestructura](https://dash.pandoras.finance/infrastructure) · [Media](https://dash.pandoras.finance/media) · [Ayuda](https://dash.pandoras.finance/help).
+- [Infraestructura](https://dash.pandoras.finance/infrastructure) · [Media](https://dash.pandoras.finance/media) · [Ayuda](https://dash.pandoras.finance/help).
 - [S'Narai (Bucerías, Nayarit)](https://dash.pandoras.finance/pitch/snarai): ficha pública del proyecto.
 - [Sitemap completo](https://dash.pandoras.finance/sitemap.xml).
 - [robots.txt](https://dash.pandoras.finance/robots.txt).
@@ -69,6 +68,6 @@ a los rastreadores, no a los clientes: una petición HTTP normal funciona igual.
 
 ---
 
-Última actualización: 2026-12-09. Mantenido a mano en el repositorio, en
+Última actualización: 2026-12-18. Mantenido a mano en el repositorio, en
 `apps/dashboard/public/llms.txt`. Si cambian las rutas públicas o el sitemap, este archivo
 se actualiza en el mismo cambio.
