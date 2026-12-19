@@ -4,6 +4,19 @@ import { getDefaultRuntime } from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
 import { projects } from '@saasfly/db/schema';
 import { eq, or } from "@saasfly/db-core";
+import {
+  buildAskEmailText,
+  buildDeliveredText,
+  buildRetryText,
+  extractEmail,
+  parseStartCommand,
+  registerEmailConsent,
+  resolveBrandName,
+  resolveConsentSource,
+  resolveDocumentUrl,
+  resolveTenantMessages,
+  sendTelegramMessage as sendTenantTelegramMessage,
+} from '@/lib/telegram/tenant-bot';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -22,6 +35,7 @@ export async function POST(req: NextRequest) {
       { secret: process.env.TELEGRAM_WEBHOOK_SECRET || '' },
       { secret: process.env.TELEGRAM_BOT_WEBHOOK_SECRET || '' },
       { secret: process.env.TELEGRAM_SNARAI_WEBHOOK_SECRET || '', tenantHint: 'snarai' },
+      { secret: process.env.TELEGRAM_WEBHOOK_SECRET_SNARAI || '', tenantHint: 'snarai' },
       { secret: process.env.TELEGRAM_TEAM_BOT_WEBHOOK_SECRET || '', tenantHint: 'pandoras' },
     ].filter(s => !!s.secret);
 
@@ -382,6 +396,63 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 4.6 S'Narai · captura de correo dentro del flujo Hermes.
+    // Conserva la captura (fuente única en `email_consents` + lead del proyecto)
+    // sin sacar al usuario de la conversación: si además del correo hay una
+    // pregunta, se responde después con Hermes.
+    let snaraiAskEmailSuffix = '';
+    if (tenantSlug === 'snarai' && !interlocutor.isBoss) {
+      const start = parseStartCommand(rawText);
+      const sharedEmail = extractEmail(rawText);
+
+      if (sharedEmail) {
+        try {
+          const proj = await db.query.projects.findFirst({
+            where: eq(projects.slug, 'snarai'),
+            columns: { title: true, extraConfig: true, tenantRuntimeConfig: true },
+          });
+          const messages = resolveTenantMessages('snarai', proj?.tenantRuntimeConfig);
+          const brand = resolveBrandName('snarai', proj?.title ?? null);
+          const documentUrl = resolveDocumentUrl(proj?.extraConfig);
+          const source = resolveConsentSource(start.isStart ? start.origin : null);
+          const consent = await registerEmailConsent({ org: 'snarai', email: sharedEmail, source });
+
+          if (consent.ok) {
+            if (botToken) {
+              await sendTenantTelegramMessage({
+                token: botToken,
+                chatId,
+                text: buildDeliveredText(messages, brand, documentUrl, sharedEmail),
+              });
+            }
+            const remainder = rawText
+              .replace(sharedEmail, '')
+              .replace(/[^\p{L}\p{N}]+/gu, ' ')
+              .trim();
+            if (!remainder || remainder.length < 3 || /^(hola|buenas|gracias|ok|listo)$/i.test(remainder)) {
+              return NextResponse.json({ ok: true, registered: true, actor: interlocutor.name });
+            }
+            // Hay una pregunta además del correo: continúa el flujo Hermes.
+          } else {
+            const failureText =
+              consent.reason === 'INVALID_EMAIL'
+                ? buildAskEmailText(messages, brand)
+                : buildRetryText(messages, brand);
+            if (botToken) {
+              await sendTenantTelegramMessage({ token: botToken, chatId, text: failureText });
+            }
+            console.error(`[Hermes Telegram Webhook] Email consent failed for snarai (${consent.reason}).`);
+            return NextResponse.json({ ok: true, registered: false, reason: consent.reason });
+          }
+        } catch (consentErr) {
+          console.error('[Hermes Telegram Webhook] Non-blocking email consent error:', consentErr);
+        }
+      } else if (start.isStart) {
+        snaraiAskEmailSuffix =
+          '\n\nSi deseas recibir el documento del proyecto, compárteme tu correo electrónico.';
+      }
+    }
+
     // Authoritative Clearance Level & Role Derivation (Platform Policy & Least Privilege):
     // 1. Boss / Platform Admin: OWNER role, CONFIDENTIAL clearance.
     // 2. Tenant Members: Role derived from verified membership record (ADMIN -> CONFIDENTIAL, OPERATOR -> TENANT_RESTRICTED).
@@ -478,7 +549,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const replyContent = runtimeResponse.content || 'Entendido. Estoy procesando tu solicitud en Pandora\'s Growth OS.';
+    const baseReplyContent = runtimeResponse.content || 'Entendido. Estoy procesando tu solicitud en Pandora\'s Growth OS.';
+    const replyContent = snaraiAskEmailSuffix ? `${baseReplyContent}${snaraiAskEmailSuffix}` : baseReplyContent;
 
     // 6. Build Rich Inline Keyboard (IPFS Evidence, Portal & Escalation Buttons)
     const inlineKeyboard: Array<Array<{ text: string; url?: string; callback_data?: string }>> = [];
@@ -501,7 +573,7 @@ export async function POST(req: NextRequest) {
     const portalBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance';
     if (tenantSlug === 'snarai') {
       inlineKeyboard.push([
-        { text: "🏛️ Abrir Portal S'Narai", url: 'https://snarai.com/portal' },
+        { text: "🏛️ Abrir Portal S'Narai", url: 'https://snarai.aztecaz.xyz/portal' },
       ]);
     } else if (tenantSlug !== 'pandoras') {
       inlineKeyboard.push([
