@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { PRODUCT_REGISTRY, type ProductKey } from '@saasfly/shared';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { faqPageSchema } from '@/lib/seo/structured-data';
 
 export const metadata: Metadata = {
   title: "Pandora's | Planes de Hermes + Growth y RWA por due diligence",
@@ -51,6 +53,39 @@ const verticals: Array<{
   },
 ];
 
+const PRICING_FAQS = [
+  {
+    question: '¿Qué incluye Hermes + Growth?',
+    answer:
+      'Un solo plan: Hermes atiende, califica y da seguimiento con aprobación humana; Growth captura con origen, ordena el CRM y mide. No se venden por separado.',
+  },
+  {
+    question: '¿Cuánto cuesta Hermes + Growth?',
+    answer:
+      'Starter cuesta $299/mes, Growth $699/mes y Enterprise se define con el equipo. La prueba de 72 horas es gratis y no requiere tarjeta.',
+  },
+  {
+    question: '¿Qué es un agente de IA gobernado?',
+    answer:
+      'Un agente que atiende con el conocimiento aprobado del negocio y pide autorización humana antes de ejecutar acciones sensibles como pagos, contratos, envíos masivos o cambios de datos.',
+  },
+  {
+    question: '¿En qué canales puede atender Hermes?',
+    answer:
+      'En los canales configurados por el tenant: web, WhatsApp, Telegram, correo y API. Cada canal conserva su contexto y permisos.',
+  },
+  {
+    question: '¿Qué significa estructurar un activo real (RWA)?',
+    answer:
+      'Documentar el activo, su gobierno, permisos y expediente antes de digitalizarlo, con evidencia y mecanismos de salida claros.',
+  },
+  {
+    question: '¿Cómo se cotiza RWA?',
+    answer:
+      'No hay paquetes ni precios públicos: cada proyecto se evalúa por due diligence y, si califica, el alcance y las condiciones se definen por escrito.',
+  },
+] as const;
+
 const PLAN_LABEL: Record<string, string> = {
   sandbox: 'Prueba',
   starter: 'Starter',
@@ -75,6 +110,7 @@ function formatPrice(price: number | null): string {
 export default function PricingPage() {
   return (
     <main className="mx-auto max-w-6xl px-5 py-16">
+      <JsonLd data={faqPageSchema(PRICING_FAQS)} />
       <header className="mb-12 max-w-3xl">
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-violet-400">
           Pandora&apos;s
@@ -226,6 +262,23 @@ export default function PricingPage() {
             </span>
           </div>
         </div>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-title" className="mb-14">
+        <h2 id="faq-title" className="mb-2 text-2xl font-bold text-white">
+          Preguntas frecuentes
+        </h2>
+        <p className="mb-6 text-sm text-zinc-400">
+          Respuestas directas sobre planes, Hermes + Growth y RWA.
+        </p>
+        <dl className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+          {PRICING_FAQS.map((faq) => (
+            <div key={faq.question} className="p-6">
+              <dt className="text-base font-semibold text-white">{faq.question}</dt>
+              <dd className="mt-2 text-sm leading-relaxed text-zinc-400">{faq.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <footer className="rounded-2xl border border-white/10 p-6">
