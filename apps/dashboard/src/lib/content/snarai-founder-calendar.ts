@@ -181,7 +181,7 @@ const SEEDS: FounderSeed[] = [
     ],
   },
   {
-    date: '2027-01-02',
+    date: '2026-12-22',
     channel: 'instagram',
     format: 'story',
     seriesNo: 'FS01',
@@ -196,7 +196,7 @@ const SEEDS: FounderSeed[] = [
     beats: ['Hoy', 'Etapa inicial', 'La obra aún no inicia', 'Lo que sigue se documenta'],
   },
   {
-    date: '2027-01-03',
+    date: '2026-12-23',
     channel: 'instagram',
     format: 'story',
     seriesNo: 'FS02',
@@ -211,7 +211,7 @@ const SEEDS: FounderSeed[] = [
     beats: ['Primero el expediente', 'Después la obra', 'La etapa fundadora arranca todo'],
   },
   {
-    date: '2027-01-04',
+    date: '2027-01-01',
     channel: 'instagram',
     format: 'story',
     seriesNo: 'FS03',
@@ -226,7 +226,7 @@ const SEEDS: FounderSeed[] = [
     beats: ['Expediente', 'Contrato', 'Gobernanza', 'Riesgos'],
   },
   {
-    date: '2027-01-05',
+    date: '2026-12-31',
     channel: 'instagram',
     format: 'story',
     seriesNo: 'FS04',
@@ -368,5 +368,5 @@ export const SNARAI_FOUNDER_CALENDAR_META = {
   landing: LANDING,
   expediente: EXPEDIENTE,
   whatsapp: WHATSAPP,
-  status: 'DRAFT — no sembrado; decidir reemplazo o paralelo',
+  status: 'APPROVED — sembrado en paralelo; F01–F03 producidas, F04–F05 por producir',
 } as const;

@@ -165,8 +165,8 @@ const POSTS: CalendarItem[] = [
 
   // ── Segunda mitad del mes: definidas, no producidas todavía ─────────────
   {
-    day: 15,
-    date: '2026-12-21',
+    day: 21,
+    date: '2026-12-27',
     channel: 'instagram',
     format: 'carousel',
     seriesNo: '07',
@@ -179,8 +179,8 @@ const POSTS: CalendarItem[] = [
     beats: ['Slide 1: los cuatro niveles', 'Slide 2: qué cambia entre uno y otro', 'Slide 3: cómo se elige', 'Slide 4: comenta SNARAI'],
   },
   {
-    day: 17,
-    date: '2026-12-23',
+    day: 28,
+    date: '2027-01-03',
     channel: 'instagram',
     format: 'reel',
     seriesNo: '08',
@@ -207,8 +207,8 @@ const POSTS: CalendarItem[] = [
     coverVariant: 'place',
   },
   {
-    day: 22,
-    date: '2026-12-28',
+    day: 31,
+    date: '2027-01-06',
     channel: 'instagram',
     format: 'reel',
     seriesNo: '10',
@@ -222,19 +222,24 @@ const POSTS: CalendarItem[] = [
     beats: ['Compras y no usas', 'El gasto corre igual', 'Un derecho se ejerce o se pierde', 'Comenta SNARAI'],
   },
   {
-    day: 24,
-    date: '2026-12-30',
+    day: 22,
+    date: '2026-12-28',
     channel: 'instagram',
     format: 'reel',
     seriesNo: '11',
-    title: 'Cierre de año: qué pasó',
-    hook: 'Tres cosas que sí pasaron este año. Sin adornos.',
-    mechanic: 'none',
+    title: 'Cierre de año: dónde estamos',
+    hook: 'La obra aún no inicia. La etapa fundadora es el punto de partida.',
+    mechanic: 'comment_keyword',
     status: 'DRAFT',
     produce: false,
     durationSeconds: 40,
     coverVariant: 'proof',
-    beats: ['Lo que avanzó', 'Lo que falta', 'Lo que no prometemos', 'Nos vemos el año que entra'],
+    beats: [
+      'La obra aún no inicia',
+      'La etapa fundadora reúne el capital para arrancar',
+      'El avance se documenta en el Project Status Report',
+      'Comenta SNARAI y revisamos el expediente contigo',
+    ],
   },
   {
     day: 27,
@@ -283,22 +288,36 @@ const STORY_BEATS: Array<[string, string, string, string, CalendarMechanic]> = [
   ['Un año en 30 segundos', 'Enero reservas.', 'Verano opera.', 'Diciembre vuelves.', 'none'],
   ['Reservar no es tener derecho', 'Una reserva caduca.', 'Un derecho se conserva.', 'No es lo mismo.', 'none'],
   ['Cómo se reparte la operación', 'Entra la renta.', 'Salen los gastos.', 'Lo que queda se reparte según el contrato.', 'reply'],
-  ['El día que se entrega el edificio', 'La obra termina.', 'Empieza la operación.', 'Ahí se ve quién sabe administrar.', 'none'],
-  ['Qué NO es S\'Narai', 'No es un hotel.', 'No es una renta por noches.', 'Es un Título de Propiedad.', 'none'],
+  ['Etapa fundadora', 'La obra aún no inicia.', 'La etapa fundadora es el punto de partida.', 'El avance se documenta.', 'none'],
+  ['Qué es S\'Narai', 'Es un Título de Propiedad.', 'Con estancias anuales y participación conforme al contrato.', 'Documentación a la vista.', 'none'],
   ['La pregunta que todos hacen', '“¿Y si no lo uso?”.', 'Se puede poner a trabajar.', 'Con reglas claras.', 'reply'],
-  ['Dos semanas bien usadas', 'Dos semanas no suenan a mucho.', 'Hasta que las usas en el lugar correcto.', 'Y el resto del año trabaja.', 'none'],
+  ['Dos semanas bien usadas', 'Dos semanas no suenan a mucho.', 'El uso y la operación se definen en el contrato.', 'Todo se revisa antes de decidir.', 'none'],
   ['El vecino que renta todo el año', 'Hay quien compra para rentar.', 'Aquí el uso es tuyo.', 'La operación es del equipo.', 'none'],
   ['Por qué el proyecto es pequeño', 'Un edificio pequeño se conoce.', 'Se administra mejor.', 'Y se vive distinto.', 'none'],
   ['Cómo se gobierna una decisión', 'Las decisiones tienen reglas.', 'Y quedan registradas.', 'No dependen del humor de nadie.', 'reply'],
   ['El documento que nadie lee', 'Todos firman.', 'Pocos leen.', 'Ahí están las respuestas.', 'reply'],
   ['Qué cambia cuando firmas', 'Antes eres interesado.', 'Después eres titular.', 'Con derechos y obligaciones.', 'none'],
-  ['De la obra al huésped', 'Primero el concreto.', 'Después el huésped.', 'Al final, el ingreso.', 'none'],
-  ['Cómo se elige el nivel', 'No es una escala de precio.', 'Es una escala de uso.', 'Y de participación.', 'reply'],
-  ['La estancia que no usaste', 'Si no la usas, no desaparece.', 'Se puede poner a trabajar.', 'Según el contrato.', 'reply'],
+  ['De la obra al huésped', 'Primero la obra.', 'Después la operación.', 'Todo conforme al contrato.', 'none'],
+  ['Cómo se elige el nivel', 'No es una categoría suelta.', 'Es una forma de uso.', 'Y de participación conforme al contrato.', 'reply'],
+  ['La estancia que no usaste', 'Si no la usas, no desaparece.', 'Su uso y operación se rigen por el contrato.', 'Las reglas se revisan con el equipo.', 'reply'],
   ['Lo que se mide y lo que no', 'Medimos clics.', 'No medimos promesas.', 'Por eso no las hacemos.', 'none'],
   ['El siguiente paso, sin prisa', 'Primero conversación.', 'Después documento.', 'Al final, decisión.', 'reply'],
-  ['Cierre de mes: qué pasó', 'Esto se publicó.', 'Esto avanzó.', 'Esto viene.', 'none'],
+  ['Cierre de mes: qué pasó', 'Esto se publicó.', 'El avance se documenta en el Project Status Report.', 'Lo que sigue se revisa con el equipo.', 'none'],
 ];
+
+/**
+ * Historias base retiradas: su fecha la ocupa ahora una historia de la campaña
+ * Etapa Fundadora (`snarai-fundadora-2027-01`). El seed borra estas filas del
+ * calendario base para no duplicar historia el mismo día.
+ */
+export const SNARAI_CALENDAR_REMOVED_STORY_DATES = [
+  '2026-12-22',
+  '2026-12-23',
+  '2026-12-31',
+  '2027-01-01',
+] as const;
+
+const REMOVED_STORY_DATES = new Set<string>(SNARAI_CALENDAR_REMOVED_STORY_DATES);
 
 const stories: CalendarItem[] = STORY_BEATS.map(([title, a, b, c, mechanic], index) => {
   const date = new Date(Date.UTC(2026, 11, 7 + index));
@@ -316,7 +335,7 @@ const stories: CalendarItem[] = STORY_BEATS.map(([title, a, b, c, mechanic], ind
     durationSeconds: 18,
     beats: [a, b, c],
   };
-});
+}).filter((story) => !REMOVED_STORY_DATES.has(story.date));
 
 export const SNARAI_CALENDAR: CalendarItem[] = [...POSTS, ...stories].sort((a, b) =>
   a.date === b.date ? (a.format === 'story' ? 1 : -1) : a.date.localeCompare(b.date),
@@ -328,7 +347,7 @@ export const SNARAI_CALENDAR_META = {
   organizationId: 'snarai',
   projectId: 17,
   startsOn: '2026-12-07',
-  endsOn: '2027-01-05',
+  endsOn: '2027-01-06',
   produce: ['01', '02', '03', '04', '05', '06'],
   storyToValidate: 'Qué hay detrás de la palabra Título',
 };

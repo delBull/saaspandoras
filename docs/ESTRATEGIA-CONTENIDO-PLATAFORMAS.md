@@ -122,9 +122,20 @@ contenido publicado y medido.
 
 ---
 
+## 3.0 Estrategia dual S'Narai (Verde/Marto + Azul/voz femenina)
+
+**Estado:** activa. Documento completo: `docs/SNARAI-ESTRATEGIA-DUAL-2026-12.md`.
+
+- **Pista A · Verde noche / Marto:** reels 22–26 s, carruseles y founder campaign; conversión y lanzamiento.
+- **Pista B · Azul noche / `sn_oficial`:** reels largos 85–121 s (series S1–S3 de Camino B); autoridad y objeción.
+- Calendario base `snarai-2026-12` podado y sembrado (39 piezas, 4 historias rojas reemplazadas por FS01–FS04, 0 historias duplicadas).
+- `snarai-fundadora-2027-01` sembrado en paralelo (14 piezas; F01–F03 producidas).
+- Camino B azul sigue aprobado en `content_publications` (12 piezas; `b-s1-01` publicada, 11 pendientes).
+- Fechas base reacomodadas para no chocar con Camino B (ver tabla en el documento dual).
+
 ## 3.1 Campaña «Etapa Fundadora: el punto de partida» (S'Narai)
 
-**Estado:** creada en local; no sembrada en calendario ni desplegada.
+**Estado:** sembrada en paralelo en `snarai-fundadora-2027-01`; F01–F03 producidas; landings en producción con la versión previa al rediseño visual (rediseño aprobado, sin deploy).
 
 | Pieza | Dónde vive | Estado |
 |---|---|---|

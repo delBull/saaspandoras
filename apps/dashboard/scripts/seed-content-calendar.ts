@@ -37,6 +37,7 @@ const publishConfig = (item: (typeof SNARAI_CALENDAR)[number]) => {
     whatsapp: {mode: 'status', human_steps: ['subir el clip al estado']},
     x: {mode: 'clip', human_steps: ['recortar 15 s', 'publicar manual']},
     discord: {mode: 'clip', human_steps: ['publicar en #s-narai-avance']},
+    style: {track: 'A', palette: 'verde-noche', voice: 'marto'},
   };
   return JSON.stringify(base);
 };
@@ -97,6 +98,12 @@ const founderPublishConfig = (item: (typeof SNARAI_FOUNDER_CALENDAR)[number]) =>
       utm: item.utm,
       landing: 'https://snarai.aztecaz.xyz/fundador',
     },
+    style: {
+      track: 'A',
+      palette: 'verde-noche',
+      voice: 'marto',
+      template: 'founder-kit',
+    },
   });
 
 function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META | typeof SNARAI_FOUNDER_CALENDAR_META; rows: string[] } {
@@ -146,7 +153,22 @@ function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typ
 
 function renderTenantSql(tenant: TenantKey): string {
   const {meta, rows} = buildRows(tenant);
-  return `-- ${meta.name}
+  const wantedKeys =
+    tenant === 'snarai'
+      ? SNARAI_CALENDAR.map((item) => `(${n(item.day)}, ${q(item.channel)}, ${q(item.format)})`).join(', ')
+      : '';
+  const cleanup =
+    tenant === 'snarai'
+      ? `delete from content_calendar_items t
+where t.calendar_key = 'snarai-2026-12'
+  and not exists (
+    select 1 from (values ${wantedKeys}) as w(day_index, channel, format)
+    where w.day_index = t.day_index and w.channel = t.channel and w.format = t.format
+  );
+
+`
+      : '';
+  return `${cleanup}-- ${meta.name}
 insert into content_calendar_items
   (organization_id, project_id, calendar_key, day_index, scheduled_for, channel, format,
    series_no, title, hook, mechanic, status, duration_seconds, cover_variant, beats, is_produced, publish_config)
@@ -156,6 +178,7 @@ on conflict (calendar_key, channel, format, day_index) do update set
   organization_id = excluded.organization_id,
   project_id = excluded.project_id,
   scheduled_for = excluded.scheduled_for,
+  series_no = excluded.series_no,
   title = excluded.title,
   hook = excluded.hook,
   mechanic = excluded.mechanic,
