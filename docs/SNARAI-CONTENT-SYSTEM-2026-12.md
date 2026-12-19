@@ -260,3 +260,27 @@ nuevos** con más cuerpo: foto, diagrama, cifras, objetos y cierre.
 
 Regla de producción: antes de generar voz, la pieza declara formato y duración
 objetivo. Si no llega a 22 s con 7 beats, no es reel.
+
+---
+
+## 12. Etapa inicial y tiempo verbal (2026-12-19)
+
+S'Narai aún no tiene obra en curso: la etapa inicial es la que reúne el capital
+para arrancar el proyecto. El copy no debe explicar rendimientos, promesas ni
+reglas internas, pero sí debe ser transparente con el momento del proyecto.
+
+Regla editorial:
+
+- **Presente** solo para lo que existe hoy: Bucerías, Zona Dorada, expediente,
+  contrato, gobernanza, equipo, Data Room, etapa inicial.
+- **Condicional / futuro del modelo** para lo que depende de cerrar la etapa,
+  de la obra y de la operación: «cuando el edificio opere», «está pensado
+  para», «el modelo contempla», «conforme al contrato».
+- **Nunca** operación, ingresos, ocupación, fechas de obra ni resultados como
+  hechos presentes.
+
+Frase guía: «Lo que existe, en presente. Lo que depende de la obra y de la
+operación, en condicional y conforme al contrato. Nada de fechas, cifras de
+retorno ni promesas.»
+
+Revisión y propuestas completas: `docs/SNARAI-COPY-REVIEW-2026-12-19.md`.
