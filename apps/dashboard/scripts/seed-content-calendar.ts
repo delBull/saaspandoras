@@ -14,6 +14,7 @@
  */
 import {SNARAI_CALENDAR, SNARAI_CALENDAR_META} from '../src/lib/content/snarai-calendar';
 import {PANDORAS_CALENDAR, PANDORAS_CALENDAR_META} from '../src/lib/content/pandoras-calendar';
+import {SNARAI_FOUNDER_CALENDAR, SNARAI_FOUNDER_CALENDAR_META} from '../src/lib/content/snarai-founder-calendar';
 
 const q = (value: string) => `'${value.replace(/'/g, "''")}'`;
 const n = (value: number | undefined | null) => (value === null || value === undefined ? 'NULL' : String(value));
@@ -77,9 +78,43 @@ const pandoraPublishConfig = (item: (typeof PANDORAS_CALENDAR)[number]) => {
   return JSON.stringify(base);
 };
 
-type TenantKey = 'snarai' | 'pandoras';
+type TenantKey = 'snarai' | 'pandoras' | 'snarai-fundadora';
 
-function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META; rows: string[] } {
+const founderPublishConfig = (item: (typeof SNARAI_FOUNDER_CALENDAR)[number]) =>
+  JSON.stringify({
+    [item.channel]: {
+      mode: item.format === 'story' ? 'story' : 'post',
+      human_steps:
+        item.channel === 'whatsapp'
+          ? ['publicar en el estado de WhatsApp', 'responder respuestas']
+          : item.format === 'story'
+            ? ['elegir sticker de enlace si aplica', 'responder DMs']
+            : ['publicar en el horario', 'responder comentarios con la keyword'],
+    },
+    attribution: {
+      keyword: item.keyword,
+      link: item.link,
+      utm: item.utm,
+      landing: 'https://snarai.aztecaz.xyz/fundador',
+    },
+  });
+
+function buildRows(tenant: TenantKey): { meta: typeof SNARAI_CALENDAR_META | typeof PANDORAS_CALENDAR_META | typeof SNARAI_FOUNDER_CALENDAR_META; rows: string[] } {
+  if (tenant === 'snarai-fundadora') {
+    const META = SNARAI_FOUNDER_CALENDAR_META;
+    const rows = SNARAI_FOUNDER_CALENDAR.map((item) => {
+      const beats = item.beats ? `${q(JSON.stringify(item.beats))}::jsonb` : 'NULL';
+      return `(
+  ${q(META.organizationId)}, ${n(META.projectId)}, ${q(META.key)}, ${n(item.day)},
+  ${q(item.date)}::date, ${q(item.channel)}, ${q(item.format)}, ${q(item.seriesNo ?? '')},
+  ${q(item.title)}, ${q(item.hook)}, ${q(item.mechanic)}, ${q(item.status)},
+  ${n(item.durationSeconds)}, ${q(item.coverVariant ?? '')}, ${beats},
+  ${item.produce ? 'true' : 'false'}, ${q(founderPublishConfig(item))}::jsonb
+)`;
+    });
+    return {meta: META, rows};
+  }
+
   if (tenant === 'pandoras') {
     const META = PANDORAS_CALENDAR_META;
     const rows = PANDORAS_CALENDAR.map((item) => {
@@ -139,7 +174,13 @@ from content_calendar_items where calendar_key = ${q(meta.key)} group by 1, 2 or
 
 const tenantArg = process.argv.find((arg) => arg.startsWith('--tenant='))?.split('=')[1]?.toLowerCase();
 const tenants: TenantKey[] =
-  tenantArg === 'all' ? ['snarai', 'pandoras'] : tenantArg === 'pandoras' ? ['pandoras'] : ['snarai'];
+  tenantArg === 'all'
+    ? ['snarai', 'pandoras', 'snarai-fundadora']
+    : tenantArg === 'pandoras'
+      ? ['pandoras']
+      : tenantArg === 'snarai-fundadora'
+        ? ['snarai-fundadora']
+        : ['snarai'];
 
 for (const tenant of tenants) {
   console.log(renderTenantSql(tenant));

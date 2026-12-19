@@ -122,6 +122,24 @@ contenido publicado y medido.
 
 ---
 
+## 3.1 Campaña «Etapa Fundadora: el punto de partida» (S'Narai)
+
+**Estado:** creada en local; no sembrada en calendario ni desplegada.
+
+| Pieza | Dónde vive | Estado |
+|---|---|---|
+| Estrategia | `docs/SNARAI-ETAPA-FUNDADORA-ESTRATEGIA.md` | Lista |
+| Banco de copy | `docs/SNARAI-ETAPA-FUNDADORA-CONTENIDO.md` | Listo |
+| Landing principal | `apps/web/src/app/[locale]/fundador/page.tsx` (S'Narai) | Local, pendiente deploy |
+| Landing expediente | `apps/web/src/app/[locale]/fundador/expediente/page.tsx` (S'Narai) | Local, pendiente deploy |
+| Calendario fundador | `apps/dashboard/src/lib/content/snarai-founder-calendar.ts` (14 piezas, `snarai-fundadora-2027-01`) | Fuente lista, no sembrado |
+| Keywords/material | DB `projects.extra_config.community`: `D9` + keywords `FUNDADOR`, `ETAPA`, `PARTIDA` → `https://snarai.aztecaz.xyz/fundador`; plantillas DM configuradas | Aplicado en DB (backup en `scratch/backups/snarai-extra-config-before-founder-keywords-2026-12-19.json`) |
+| Decisión | Reemplazar piezas de `snarai-2026-12` o correr en paralelo | Pendiente de decisión |
+
+Reglas de la campaña: comunicar etapa fundadora, por qué existe, qué se gana y
+por qué no es permanente; sin precios, retornos, fechas prometidas, garantías ni
+términos prohibidos. La obra aún no inicia.
+
 ## 4. Pendientes en un solo lugar
 
 | # | Pendiente | Dueño | Estado / dónde vive |
@@ -138,6 +156,8 @@ contenido publicado y medido.
 | 10 | Aviso de privacidad S'Narai | Marco / S'Narai | Pendiente de crear/enlazar (ya detectado antes) |
 | 11 | Material de apoyo Pandora's (plantillas visuales del primer lote) | Equipo | Por producir al arrancar Fase 2 |
 | 12 | Publicar primeras piezas de Pandora's en X/LinkedIn/IG | Equipo | Calendario listo; requiere aprobación y producción |
+| 13 | Deploy de landings S'Narai `/fundador` y `/fundador/expediente` | Marco autoriza | Local; sin deploy |
+| 14 | Decidir si campaña fundadora reemplaza piezas o corre en paralelo | Marco | Calendario fundador listo (14 piezas), no sembrado |
 
 ---
 
