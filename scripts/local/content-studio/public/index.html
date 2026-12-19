@@ -6,382 +6,831 @@
 <title>Pandora's · Content Studio</title>
 <style>
   :root {
-    --bg: #0a0a0d; --panel: #111116; --panel2: #16161d; --line: rgba(255,255,255,.08);
-    --text: #e7e7ee; --muted: #8f8f9e; --gold: #d4a86a; --green: #4ade80; --amber: #fbbf24;
-    --violet: #a78bfa; --rose: #fb7185; --blue: #60a5fa;
+    --bg: #05080d; --panel: #0c121b; --panel2: #111a26; --panel3: #16202e;
+    --line: rgba(255,255,255,.09); --text: #e8eef7; --muted: #8b97aa; --dim: #5c687b;
+    --gold: #d4a86a; --lime: #a3e635; --green: #34d399; --amber: #fbbf24; --red: #ef4444;
+    --cyan: #22d3ee; --violet: #a78bfa; --rose: #fb7185; --blue: #60a5fa;
+    --radius: 14px;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  body { display: flex; flex-direction: column; overflow: hidden; }
-  header { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0d0d12; }
-  header h1 { font-size: 14px; margin: 0; letter-spacing: .04em; font-weight: 650; }
-  header h1 span { color: var(--gold); }
-  .status { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .dot.on { background: var(--green); } .dot.off { background: var(--amber); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { overflow: hidden; }
+  a { color: var(--gold); text-decoration: none; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { display: flex; min-height: 100vh; }
+
+  /* sidebar */
+  .sidebar { width: 250px; flex: 0 0 250px; height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; background: #070b12; border-right: 1px solid var(--line); overflow: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 6px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #d4a86a, #8a5a2b); display: grid; place-items: center; font-weight: 800; color: #10131a; font-size: 15px; }
+  .brand-txt b { display: block; font-size: 13px; letter-spacing: .02em; }
+  .brand-txt span { font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+  .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); padding: 6px 10px 4px; }
+  .nav-btn { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: 10px; background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; text-align: left; font-size: 12.5px; }
+  .nav-btn:hover { background: var(--panel); color: var(--text); }
+  .nav-btn.active { background: var(--panel2); border-color: var(--line); color: var(--text); box-shadow: inset 2px 0 0 var(--gold); }
+  .nav-btn .n { margin-left: auto; font-size: 10px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .nav-btn.active .n { color: var(--gold); }
+  .sidebar-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: 0 0 7px; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(52,211,153,.6); }
+  .dot.off { background: var(--amber); }
+  .btn { border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 7px 11px; border-radius: 9px; cursor: pointer; font-size: 12px; }
+  .btn:hover { background: var(--panel3); }
+  .btn.ghost { background: transparent; }
+
+  /* main */
+  .main { flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #080d15; flex-wrap: wrap; }
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 12px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: rgba(212,168,106,.5); }
+  #search { width: 240px; }
   .grow { flex: 1; }
-  button, select, input, textarea { font: inherit; color: var(--text); }
-  .tabs { display: flex; gap: 4px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: #0d0d12; align-items: center; flex-wrap: wrap; }
-  .tab { background: transparent; border: 1px solid transparent; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: var(--muted); font-size: 12px; }
-  .tab.active { background: rgba(212,168,106,.12); border-color: rgba(212,168,106,.35); color: #f3e3c8; }
-  .filters { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
-  select, input[type=search] { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px; outline: none; }
-  select:focus, input:focus { border-color: rgba(212,168,106,.5); }
-  .refresh { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
-  .refresh:hover { border-color: rgba(255,255,255,.25); }
-  main { flex: 1; overflow: auto; padding: 16px 18px 60px; }
-  .view { display: none; } .view.active { display: block; }
-  .kpi-row { display: grid; grid-template-columns: repeat(6, minmax(90px, 1fr)); gap: 10px; margin-bottom: 16px; }
-  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .kpi b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
-  .kpi small { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
-  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); margin: 18px 0 8px; }
-  .lane-grid { display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: 12px; }
-  .lane-col { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-height: 160px; }
-  .lane-col h3 { margin: 0 0 4px; font-size: 13px; }
-  .lane-col .desc { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
-  .platform-block { margin-top: 10px; }
-  .platform-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 5px; }
-  .mini-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-bottom: 6px; cursor: pointer; }
-  .mini-card:hover { border-color: rgba(212,168,106,.4); }
-  .mini-card .t { font-size: 12px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .mini-card .m { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
-  .pill { border-radius: 999px; padding: 1px 7px; font-size: 10px; border: 1px solid var(--line); white-space: nowrap; }
-  .st-idea { color: #a1a1aa; } .st-draft { color: var(--blue); } .st-approved { color: var(--violet); }
-  .st-scheduled { color: var(--amber); } .st-published { color: var(--green); } .st-skipped, .st-failed { color: var(--rose); }
-  /* Calendar */
-  .cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .cal-head button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
-  .cal-title { font-size: 15px; font-weight: 600; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 6px; }
-  .cal-dow { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; padding: 4px 6px; }
-  .cal-cell { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 110px; padding: 5px; }
-  .cal-cell.other { opacity: .35; } .cal-cell.today { border-color: rgba(212,168,106,.55); }
-  .cal-day { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
-  .ev { border-radius: 6px; padding: 3px 5px; margin-bottom: 3px; font-size: 10px; cursor: pointer; background: var(--panel2); border-left: 3px solid var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ev:hover { background: #22222c; }
-  .ev.linkedin { border-color: #38bdf8; } .ev.x { border-color: #e5e7eb; } .ev.instagram { border-color: #f472b6; }
-  .ev.facebook { border-color: #3b82f6; } .ev.youtube { border-color: #ef4444; } .ev.whatsapp { border-color: #22c55e; }
-  .ev.newsletter { border-color: var(--gold); } .ev.aeo { border-color: var(--violet); }
-  /* Pipeline */
-  .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 10px; align-items: start; }
-  .col { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px; }
-  .col h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); display: flex; justify-content: space-between; }
-  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px; margin-bottom: 7px; cursor: pointer; }
-  .card:hover { border-color: rgba(212,168,106,.45); }
-  .card .t { font-size: 12px; font-weight: 550; line-height: 1.35; }
-  .card .meta { font-size: 10px; color: var(--muted); margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  /* Table */
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 12px; vertical-align: top; }
-  th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; font-weight: 500; position: sticky; top: 0; background: var(--bg); }
-  tr.row { cursor: pointer; } tr.row:hover { background: rgba(255,255,255,.025); }
-  /* Drawer */
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 20; }
-  .overlay.open { opacity: 1; pointer-events: auto; }
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 92vw); background: #101016; border-left: 1px solid var(--line); transform: translateX(102%); transition: transform .2s ease; z-index: 30; display: flex; flex-direction: column; }
-  .drawer.open { transform: translateX(0); box-shadow: -20px 0 60px rgba(0,0,0,.5); }
-  .drawer-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; }
-  .drawer-head h2 { margin: 0; font-size: 15px; line-height: 1.35; flex: 1; }
-  .close { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
-  .drawer-body { padding: 14px 16px 30px; overflow: auto; }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 4px; }
-  .field .val { font-size: 12px; }
-  .copybox { background: #0b0b10; border: 1px solid var(--line); border-radius: 10px; padding: 10px; white-space: pre-wrap; font-size: 12px; line-height: 1.55; max-height: 320px; overflow: auto; }
-  .drawer textarea, .drawer input[type=text], .drawer select { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px; font-size: 12px; }
-  .drawer textarea { min-height: 70px; resize: vertical; }
-  .btnrow { display: flex; gap: 8px; margin-top: 12px; }
-  .btn { background: linear-gradient(135deg, #c99960, #e4bd84); color: #14100a; border: none; border-radius: 9px; padding: 7px 14px; font-weight: 650; cursor: pointer; font-size: 12px; }
-  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .top-counts { font-size: 11px; color: var(--muted); display: flex; gap: 12px; }
+  .top-counts b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .content { flex: 1; overflow: auto; padding: 18px 20px 60px; }
+
+  /* generic */
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.01em; }
+  h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+  h3 { font-size: 13px; margin: 0; font-weight: 600; }
+  .page-head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 12px; max-width: 760px; }
+  .section { margin-bottom: 24px; }
   .muted { color: var(--muted); }
-  .empty { color: var(--muted); padding: 30px; text-align: center; }
-  @media (max-width: 1100px) { .lane-grid { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(3, 1fr); } .board { grid-template-columns: repeat(2, 1fr); } }
+  .dim { color: var(--dim); }
+  .mono { font-variant-numeric: tabular-nums; }
+  .empty { color: var(--dim); padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); }
+  .grid { display: grid; gap: 12px; }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  @media (max-width: 1280px) { .cols-4 { grid-template-columns: repeat(2, minmax(0,1fr)); } .cols-3 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 900px) { .cols-2, .cols-3, .cols-4 { grid-template-columns: minmax(0,1fr); } }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .card.click { cursor: pointer; }
+  .card.click:hover { border-color: rgba(212,168,106,.35); background: var(--panel2); }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .kpi b { display: block; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi small { color: var(--muted); font-size: 11px; }
+  .kpi.warn b { color: var(--amber); }
+  .kpi.bad b { color: var(--red); }
+  .kpi.ok b { color: var(--green); }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--line); color: var(--muted); background: rgba(255,255,255,.03); white-space: nowrap; }
+  .pill.st-scheduled { color: var(--cyan); border-color: rgba(34,211,238,.35); background: rgba(34,211,238,.08); }
+  .pill.st-published { color: var(--green); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+  .pill.st-draft { color: var(--amber); border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.07); }
+  .pill.st-approved { color: var(--lime); border-color: rgba(163,230,53,.3); background: rgba(163,230,53,.07); }
+  .pill.st-hold { color: var(--amber); border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.12); }
+  .pill.st-failed { color: var(--red); border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.1); }
+  .pill.st-skipped, .pill.st-idea { color: var(--dim); }
+  .pill.track-a { color: var(--lime); border-color: rgba(163,230,53,.3); }
+  .pill.track-b { color: var(--blue); border-color: rgba(96,165,250,.35); }
+
+  /* piece cards with media */
+  .piece { display: flex; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; cursor: pointer; min-width: 0; }
+  .piece:hover { border-color: rgba(212,168,106,.35); background: var(--panel2); }
+  .thumb { position: relative; width: 84px; height: 112px; flex: 0 0 84px; border-radius: 9px; overflow: hidden; background: var(--panel3); display: grid; place-items: center; }
+  .thumb.wide { width: 128px; height: 72px; flex-basis: 128px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.45)); }
+  .thumb .n { position: absolute; bottom: 4px; right: 5px; font-size: 9px; background: rgba(0,0,0,.65); padding: 1px 5px; border-radius: 5px; color: #fff; }
+  .piece-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .piece-title { font-weight: 600; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .piece-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 10.5px; color: var(--muted); }
+  .piece-copy { font-size: 11px; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* list/table */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.05); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--panel); }
+  td .t { font-weight: 550; }
+  td .s { font-size: 10.5px; color: var(--dim); }
+
+  /* board */
+  .board { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 12px; align-items: flex-start; }
+  .board .col { flex: 0 0 250px; background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+  .board .col h4 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .board .mini { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px; margin-bottom: 7px; cursor: pointer; font-size: 11.5px; }
+  .board .mini:hover { border-color: rgba(212,168,106,.35); }
+
+  /* calendar */
+  .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cal-title { font-weight: 600; min-width: 160px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 5px; }
+  .cal-dow { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); padding: 4px 6px; }
+  .cal-cell { min-height: 92px; background: rgba(255,255,255,.02); border: 1px solid var(--line); border-radius: 10px; padding: 5px 6px; display: flex; flex-direction: column; gap: 3px; }
+  .cal-cell.other { opacity: .4; }
+  .cal-cell.today { border-color: rgba(212,168,106,.5); box-shadow: inset 0 0 0 1px rgba(212,168,106,.25); }
+  .cal-day { font-size: 10px; color: var(--dim); }
+  .ev { font-size: 9.5px; padding: 2px 4px; border-radius: 5px; background: var(--panel2); border-left: 2px solid var(--muted); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev.instagram { border-left-color: var(--rose); }
+  .ev.x { border-left-color: var(--text); }
+  .ev.linkedin { border-left-color: var(--blue); }
+  .ev:hover { background: var(--panel3); }
+
+  /* coverage bars */
+  .cov-row { display: grid; grid-template-columns: 150px 60px 1fr 170px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 11.5px; }
+  .cov-track { position: relative; height: 8px; background: rgba(255,255,255,.05); border-radius: 99px; overflow: hidden; }
+  .cov-bar { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(212,168,106,.85), rgba(212,168,106,.35)); border-radius: 99px; }
+
+  /* keyword rows */
+  .kw-row { display: grid; grid-template-columns: 130px 150px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); margin-bottom: 8px; }
+  .kw-row b { font-size: 13px; letter-spacing: .06em; }
+
+  /* drawer */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40; }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 94vw); background: #080d15; border-left: 1px solid var(--line); transform: translateX(102%); transition: transform .22s ease; z-index: 50; display: flex; flex-direction: column; }
+  .drawer.open { transform: none; }
+  .drawer-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .drawer-head h2 { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); margin: 0; }
+  .drawer-head .close { margin-left: auto; }
+  .drawer-body { padding: 14px 16px 40px; overflow: auto; }
+  .field { margin-bottom: 14px; }
+  .field > label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); margin-bottom: 5px; }
+  .copybox { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; font-size: 12px; line-height: 1.6; }
+  .gallery { display: grid; gap: 10px; }
+  .gallery video, .gallery img { width: 100%; border-radius: 12px; background: #000; display: block; }
+  .gallery video { max-height: 62vh; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 12px; }
+  .kv dt { color: var(--dim); }
+  .kv dd { margin: 0; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .metric { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .metric b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .metric small { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+  .beats { display: flex; flex-direction: column; gap: 6px; }
+  .beat { display: grid; grid-template-columns: 74px 1fr; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 11.5px; }
+  .beat .b1 { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .chan { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; }
+  .chan b { text-transform: uppercase; font-size: 10px; letter-spacing: .08em; color: var(--muted); }
+  .chan ul { margin: 5px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--muted); }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--panel3); border: 1px solid var(--line); padding: 9px 14px; border-radius: 10px; font-size: 12px; opacity: 0; transition: all .2s; z-index: 90; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .prod-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin-top: 7px; }
+  .prod-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--lime), var(--green)); }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.05); color: var(--muted); border: 1px solid var(--line); }
+  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 7px; font-size: 12px; }
+  .alert .ico { flex: 0 0 18px; text-align: center; }
+  .alert.warn { border-color: rgba(251,191,36,.3); }
+  .alert.bad { border-color: rgba(239,68,68,.3); }
 </style>
 </head>
 <body>
-<header>
-  <h1>PANDORA'S <span>· Content Studio</span></h1>
-  <div class="status"><span id="dbDot" class="dot"></span><span id="dbStatus">cargando…</span></div>
-  <div class="grow"></div>
-  <span id="updated" class="muted" style="font-size:11px"></span>
-  <button class="refresh" id="refreshBtn">Actualizar</button>
-</header>
-<div class="tabs">
-  <button class="tab active" data-view="map">Mapa estratégico</button>
-  <button class="tab" data-view="calendar">Calendario</button>
-  <button class="tab" data-view="board">Pipeline</button>
-  <button class="tab" data-view="list">Lista</button>
-  <button class="tab" data-view="pending">Pendientes</button>
-  <div class="filters">
-    <input id="search" type="search" placeholder="Buscar título, copy, nota…" style="width:180px" />
-    <select id="platformFilter"><option value="">Todas las plataformas</option></select>
-    <select id="laneFilter"><option value="">Todos los carriles</option><option value="umbrella">Pandora's umbrella</option><option value="tenant">Tenants / S'Narai</option><option value="founder">Marco founder</option></select>
-    <select id="statusFilter"><option value="">Todos los estados</option><option value="idea">Idea</option><option value="draft">Borrador</option><option value="approved">Aprobado</option><option value="scheduled">Programado</option><option value="published">Publicado</option><option value="skipped">Saltado</option><option value="failed">Falló</option></select>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div class="brand-txt"><b>Content Studio</b><span>Pandora's · S'Narai</span></div>
+    </div>
+    <div>
+      <div class="nav-label">Contenido</div>
+      <button class="nav-btn" data-view="overview">Resumen<span class="n" id="n-overview"></span></button>
+      <button class="nav-btn" data-view="map">Mapa de etapas<span class="n" id="n-map"></span></button>
+      <button class="nav-btn" data-view="campaigns">Campañas<span class="n" id="n-campaigns"></span></button>
+      <button class="nav-btn" data-view="series">Series<span class="n" id="n-series"></span></button>
+      <button class="nav-btn" data-view="board">Pipeline<span class="n" id="n-board"></span></button>
+      <button class="nav-btn" data-view="calendar">Calendario<span class="n" id="n-calendar"></span></button>
+      <button class="nav-btn" data-view="list">Piezas<span class="n" id="n-list"></span></button>
+      <div class="nav-label">Producción</div>
+      <button class="nav-btn" data-view="production">Cola y producción<span class="n" id="n-production"></span></button>
+      <button class="nav-btn" data-view="keywords">Keywords<span class="n" id="n-keywords"></span></button>
+      <button class="nav-btn" data-view="pending">Pendientes<span class="n" id="n-pending"></span></button>
+    </div>
+    <div class="sidebar-foot">
+      <div class="status"><span class="dot" id="dbDot"></span><span id="dbStatus">Conectando…</span></div>
+      <div class="status"><span id="updated">—</span></div>
+      <button class="btn" id="refreshBtn">Actualizar ahora</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="filters">
+        <input id="search" type="search" placeholder="Buscar título, copy, keyword, serie…" />
+        <select id="platformFilter"><option value="">Todas las plataformas</option></select>
+        <select id="campaignFilter"><option value="">Todas las campañas</option></select>
+        <select id="statusFilter">
+          <option value="">Todos los estados</option>
+          <option value="scheduled">Programado</option>
+          <option value="published">Publicado</option>
+          <option value="draft">Borrador / hold</option>
+          <option value="approved">Aprobado</option>
+          <option value="failed">Falló</option>
+        </select>
+      </div>
+      <div class="grow"></div>
+      <div class="top-counts" id="topCounts"></div>
+    </header>
+    <main class="content" id="content"></main>
   </div>
 </div>
-<main>
-  <section id="view-map" class="view active">
-    <div class="kpi-row" id="kpis"></div>
-    <div class="section-title">Carriles · quién publica y desde qué cuenta</div>
-    <div class="lane-grid" id="laneGrid"></div>
-  </section>
-  <section id="view-calendar" class="view">
-    <div class="cal-head">
-      <button id="calPrev">←</button><span id="calTitle" class="cal-title"></span><button id="calNext">→</button>
-      <button id="calToday" class="ghost">Hoy</button>
-      <span class="muted" style="font-size:11px">Hora local · clic en una pieza para abrir el drawer</span>
-    </div>
-    <div class="cal-grid" id="calGrid"></div>
-  </section>
-  <section id="view-board" class="view">
-    <div class="board" id="board"></div>
-  </section>
-  <section id="view-list" class="view">
-    <table>
-      <thead><tr><th>Fecha</th><th>Plataforma</th><th>Cuenta / carril</th><th>Título</th><th>Estado</th><th>Fuente</th></tr></thead>
-      <tbody id="listBody"></tbody>
-    </table>
-  </section>
-  <section id="view-pending" class="view">
-    <p class="muted" style="margin-bottom:10px;font-size:12px">Tareas operativas pendientes · se guardan en <code>data/pending.json</code> y se refrescan solas.</p>
-    <div id="pendingList"></div>
-  </section>
-</main>
+
 <div class="overlay" id="overlay"></div>
-<aside class="drawer" id="drawer" aria-label="Detalle de pieza">
-  <div class="drawer-head"><h2 id="dTitle"></h2><button class="close" id="dClose">Cerrar ✕</button></div>
+<aside class="drawer" id="drawer" aria-label="Detalle">
+  <div class="drawer-head"><h2 id="dTitle">Detalle</h2><button class="btn ghost close" id="dClose">Cerrar ✕</button></div>
   <div class="drawer-body" id="dBody"></div>
 </aside>
+<div class="toast" id="toast"></div>
+
 <script>
 const PLATFORMS = { linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', newsletter: 'Newsletter', aeo: 'AEO / Blog' };
-const ACCOUNT_DESC = {
-  umbrella: "Pandora's como umbrella: infraestructura comercial, gobernanza e IA. Nunca se presenta a los tenants como si fueran Pandora's.",
-  tenant: 'S\'Narai y futuros tenants: su marca, su proyecto, su comunidad. Se promocionan desde su cuenta y se amplifican desde el umbrella sin mezclar identidad.',
-  founder: "Marco · perfil personal: perspectiva de fundador y operación de S'Narai. No es la página de empresa de Pandora's."
-};
-const STATUS_LABEL = { idea: 'Idea', draft: 'Borrador', approved: 'Aprobado', scheduled: 'Programado', published: 'Publicado', skipped: 'Saltado', failed: 'Falló' };
-const STATUS_ORDER = ['idea', 'draft', 'approved', 'scheduled', 'published', 'skipped'];
-let DATA = { items: [], counts: {}, dbConnected: false, errors: [] };
-let FILTERED = [];
-let CAL_DATE = new Date();
-let SELECTED = null;
+const STATUS_LABEL = { idea: 'Idea', draft: 'Borrador', approved: 'Aprobado', scheduled: 'Programado', published: 'Publicado', skipped: 'Saltado', failed: 'Falló', pending: 'Pendiente' };
+const STATUS_ORDER = ['scheduled', 'published', 'draft', 'approved', 'failed'];
+const VIEWS = ['overview', 'map', 'campaigns', 'series', 'board', 'calendar', 'list', 'production', 'keywords', 'pending'];
+const AUTO_REFRESH_MS = 20000;
 
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const state = {
+  data: null,
+  view: localStorage.getItem('cs-view') || 'overview',
+  calDate: new Date(),
+  filters: { q: '', platform: '', campaign: '', status: '' },
+  lastLoad: 0,
+  loading: false,
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function fmtDate(v) {
   if (!v) return '—';
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 }
+function fmtDay(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: '2-digit' });
+}
 function dateKey(v) { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA'); }
-function platformName(p) { return PLATFORMS[p] || p; }
-function applyFilters() {
-  const q = document.getElementById('search').value.trim().toLowerCase();
-  const pf = document.getElementById('platformFilter').value;
-  const lf = document.getElementById('laneFilter').value;
-  const sf = document.getElementById('statusFilter').value;
-  FILTERED = DATA.items.filter(it => {
-    if (pf && it.platform !== pf) return false;
-    if (lf && it.lane !== lf) return false;
-    if (sf && it.status !== sf) return false;
+function platformName(p) { return PLATFORMS[p] || p || '—'; }
+function groupBy(arr, fn) {
+  const map = new Map();
+  for (const x of arr) { const k = fn(x); if (!map.has(k)) map.set(k, []); map.get(k).push(x); }
+  return map;
+}
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+/* ---------- data ---------- */
+async function load() {
+  if (state.loading) return;
+  state.loading = true;
+  try {
+    const res = await fetch('/api/content', { cache: 'no-store' });
+    state.data = await res.json();
+    state.lastLoad = Date.now();
+    syncFilterOptions();
+    render();
+    if (!state.deepLinked) {
+      state.deepLinked = true;
+      const params = new URLSearchParams(location.search);
+      const piece = params.get('piece');
+      const cal = params.get('cal');
+      if (piece) openPiece(piece);
+      else if (cal) openCal(cal);
+    }
+  } catch (error) {
+    $('dbStatus').textContent = 'Sin conexión con el servicio local';
+    $('dbDot').className = 'dot off';
+  } finally {
+    state.loading = false;
+  }
+}
+
+function syncFilterOptions() {
+  const d = state.data; if (!d) return;
+  const platforms = [...new Set(d.items.map((i) => i.platform))].sort();
+  const campaigns = [...new Set(d.items.map((i) => i.campaign))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+  const pf = $('platformFilter'), cf = $('campaignFilter');
+  const pfv = pf.value, cfv = cf.value;
+  pf.innerHTML = '<option value="">Todas las plataformas</option>' + platforms.map((p) => `<option value="${esc(p)}">${esc(platformName(p))}</option>`).join('');
+  cf.innerHTML = '<option value="">Todas las campañas</option>' + campaigns.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  pf.value = pfv; cf.value = cfv;
+
+  $('dbDot').className = 'dot ' + (d.dbConnected ? 'on' : 'off');
+  $('dbStatus').textContent = d.dbConnected ? 'DB conectada · lectura en vivo' : 'Sólo planner local';
+  $('dbStatus').title = (d.dbErrors || []).join('\n');
+  $('updated').textContent = 'Actualizado ' + new Date(d.generatedAt).toLocaleTimeString('es-MX');
+
+  const c = d.counts || {};
+  $('topCounts').innerHTML = `<span><b>${d.total}</b> piezas</span><span><b>${c.scheduled || 0}</b> programadas</span><span><b>${c.published || 0}</b> publicadas</span>`;
+  $('n-overview').textContent = d.total;
+  $('n-map').textContent = (d.stages || []).length;
+  $('n-campaigns').textContent = Object.keys(d.byCampaign || {}).length;
+  $('n-series').textContent = seriesGroups(d.items).size;
+  $('n-board').textContent = c.scheduled || 0;
+  $('n-calendar').textContent = (d.calendar || []).length;
+  $('n-list').textContent = d.total;
+  $('n-production').textContent = (d.calendar || []).filter((x) => !x.isProduced).length;
+  $('n-keywords').textContent = (d.keywords || []).length;
+  $('n-pending').textContent = (d.pending || []).length;
+}
+
+function filteredItems() {
+  const d = state.data; if (!d) return [];
+  const { q, platform, campaign, status } = state.filters;
+  return d.items.filter((it) => {
+    if (platform && it.platform !== platform) return false;
+    if (campaign && it.campaign !== campaign) return false;
+    if (status && it.status !== status) return false;
     if (q) {
-      const hay = [it.title, it.copy, it.notes, it.account, it.season, it.pillar, it.platform].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
+      const hay = [it.title, it.copy, it.notes, it.account, it.campaign, it.pillar, it.series, it.keyword, it.caminoLabel, it.etapa, it.platform].join(' ').toLowerCase();
+      if (!hay.includes(q.toLowerCase())) return false;
     }
     return true;
   });
-  renderAll();
-}
-function renderKpis() {
-  const base = FILTERED;
-  const c = {}; for (const it of base) c[it.status] = (c[it.status] || 0) + 1;
-  const cards = [
-    ['Total', base.length], ['Publicadas', c.published || 0], ['Programadas', c.scheduled || 0],
-    ['Aprobadas', c.approved || 0], ['Borradores', c.draft || 0], ['Ideas', c.idea || 0]
-  ];
-  document.getElementById('kpis').innerHTML = cards.map(([k, v]) => `<div class="kpi"><b>${v}</b><small>${k}</small></div>`).join('');
-}
-function renderMap() {
-  const lanes = [
-    ['umbrella', "Pandora's · umbrella", ACCOUNT_DESC.umbrella],
-    ['tenant', "Tenants · S'Narai y otros", ACCOUNT_DESC.tenant],
-    ['founder', 'Marco · founder (personal)', ACCOUNT_DESC.founder],
-  ];
-  const grid = document.getElementById('laneGrid');
-  grid.innerHTML = lanes.map(([lane, name, desc]) => {
-    const items = FILTERED.filter(i => i.lane === lane);
-    const byPlatform = {};
-    for (const it of items) (byPlatform[it.platform] ||= []).push(it);
-    const blocks = Object.keys(byPlatform).sort().map(p => {
-      const list = byPlatform[p].sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
-      return `<div class="platform-block"><div class="platform-head"><span>${esc(platformName(p))}</span><span>${list.length}</span></div>` +
-        list.slice(0, 6).map(it => miniCard(it)).join('') +
-        (list.length > 6 ? `<div class="muted" style="font-size:10px">+ ${list.length - 6} más</div>` : '') + `</div>`;
-    }).join('');
-    return `<div class="lane-col"><h3>${esc(name)}</h3><div class="desc">${esc(desc)}</div>${blocks || '<div class="muted">Sin piezas con este filtro</div>'}</div>`;
-  }).join('');
-}
-function miniCard(it) {
-  return `<div class="mini-card" onclick="openDrawer('${esc(it.id)}')">
-    <div class="t">${esc(it.title)}</div>
-    <div class="m"><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span>${it.scheduledAt ? esc(fmtDate(it.scheduledAt).split(' · ')[0]) : ''}${it.readonly ? ' · DB' : ' · plan'}</div>
-  </div>`;
-}
-function renderCalendar() {
-  const y = CAL_DATE.getFullYear(), m = CAL_DATE.getMonth();
-  document.getElementById('calTitle').textContent = CAL_DATE.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
-  const first = new Date(y, m, 1);
-  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7)); // lunes
-  const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
-  const byDay = {};
-  for (const it of FILTERED) {
-    const ref = it.scheduledAt || it.publishedAt; if (!ref) continue;
-    (byDay[dateKey(ref)] ||= []).push(it);
-  }
-  const todayKey = dateKey(new Date().toISOString());
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start); d.setDate(start.getDate() + i);
-    const key = dateKey(d.toISOString());
-    const evs = (byDay[key] || []).sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
-    html += `<div class="cal-cell ${d.getMonth() !== m ? 'other' : ''} ${key === todayKey ? 'today' : ''}">
-      <div class="cal-day">${d.getDate()}</div>
-      ${evs.slice(0, 5).map(it => `<div class="ev ${esc(it.platform)}" title="${esc(platformName(it.platform) + ' · ' + it.title)}" onclick="openDrawer('${esc(it.id)}')">${esc(platformName(it.platform))} · ${esc(it.title)}</div>`).join('')}
-      ${evs.length > 5 ? `<div class="muted" style="font-size:10px">+${evs.length - 5}</div>` : ''}
-    </div>`;
-  }
-  document.getElementById('calGrid').innerHTML = html;
-}
-function renderBoard() {
-  const board = document.getElementById('board');
-  board.innerHTML = STATUS_ORDER.map(st => {
-    const items = FILTERED.filter(i => i.status === st).sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
-    return `<div class="col"><h4><span>${STATUS_LABEL[st]}</span><span>${items.length}</span></h4>` +
-      items.map(it => `<div class="card" onclick="openDrawer('${esc(it.id)}')">
-        <div class="t">${esc(it.title)}</div>
-        <div class="meta"><span class="pill">${esc(platformName(it.platform))}</span><span>${esc(it.account)}</span>${it.scheduledAt ? `<span>· ${esc(fmtDate(it.scheduledAt).split(' · ')[0])}</span>` : ''}</div>
-      </div>`).join('') + `</div>`;
-  }).join('');
-}
-function renderList() {
-  const rows = [...FILTERED].sort((a, b) => String(b.scheduledAt || b.publishedAt || '').localeCompare(String(a.scheduledAt || a.publishedAt || '')));
-  document.getElementById('listBody').innerHTML = rows.map(it => `<tr class="row" onclick="openDrawer('${esc(it.id)}')">
-    <td>${esc(fmtDate(it.scheduledAt || it.publishedAt))}</td>
-    <td>${esc(platformName(it.platform))}</td>
-    <td>${esc(it.account)}<br><span class="muted">${esc(it.lane)}</span></td>
-    <td>${esc(it.title)}${it.pillar ? `<br><span class="muted">${esc(it.pillar)}</span>` : ''}</td>
-    <td><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span></td>
-    <td class="muted">${esc(it.source || '')}${it.readonly ? ' · solo lectura' : ' · editable'}</td>
-  </tr>`).join('') || `<tr><td colspan="6" class="empty">Sin resultados</td></tr>`;
-}
-function renderAll() { renderKpis(); renderMap(); renderCalendar(); renderBoard(); renderList(); }
-function openDrawer(id) {
-  const it = DATA.items.find(i => i.id === id); if (!it) return;
-  SELECTED = it;
-  document.getElementById('dTitle').textContent = it.title;
-  const editable = !it.readonly;
-  const body = document.getElementById('dBody');
-  body.innerHTML = `
-    <div class="field"><label>Estado</label>${editable
-      ? `<select id="dStatus">${STATUS_ORDER.concat(['failed']).map(s => `<option value="${s}" ${it.status === s ? 'selected' : ''}>${STATUS_LABEL[s] || s}</option>`).join('')}</select>`
-      : `<div class="val"><span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span> <span class="muted">· gestionado en base de datos (${esc(it.source || '')})</span></div>`}</div>
-    <div class="field"><label>Plataforma / cuenta / carril</label><div class="val">${esc(platformName(it.platform))} · ${esc(it.account)} · ${esc(it.lane)}</div></div>
-    ${it.season ? `<div class="field"><label>Temporada / campaña</label><div class="val">${esc(it.season)}</div></div>` : ''}
-    ${it.pillar ? `<div class="field"><label>Pilar</label><div class="val">${esc(it.pillar)}</div></div>` : ''}
-    <div class="field"><label>Programado</label><div class="val">${esc(fmtDate(it.scheduledAt))}</div></div>
-    <div class="field"><label>Publicado</label><div class="val">${esc(fmtDate(it.publishedAt))}</div></div>
-    <div class="field"><label>URL</label><div class="val">${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noreferrer" style="color:var(--gold)">${esc(it.url)}</a>` : '—'}</div></div>
-    <div class="field"><label>Copy / caption</label><div class="copybox">${esc(it.copy || '—')}</div></div>
-    ${editable ? `<div class="field"><label>Notas locales</label><textarea id="dNotes">${esc(it.notes || '')}</textarea></div>
-      <div class="field"><label>Fecha programada (ISO, opcional)</label><input id="dScheduled" type="text" value="${esc(it.scheduledAt || '')}" placeholder="2026-12-29T09:00:00-06:00" /></div>
-      <div class="btnrow"><button class="btn" id="dSave">Guardar cambios</button><button class="btn ghost" id="dClose2">Cerrar</button></div>`
-      : `<div class="field"><label>Notas</label><div class="copybox">${esc(it.notes || '—')}</div></div><div class="btnrow"><button class="btn ghost" id="dClose2">Cerrar</button></div>`}
-  `;
-  const close = () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); };
-  document.getElementById('dClose2')?.addEventListener('click', close);
-  document.getElementById('dSave')?.addEventListener('click', async () => {
-    const payload = {
-      status: document.getElementById('dStatus').value,
-      notes: document.getElementById('dNotes').value,
-      scheduledAt: document.getElementById('dScheduled').value,
-    };
-    if (payload.status === 'published' && !it.publishedAt) payload.publishedAt = new Date().toISOString();
-    const res = await fetch('/api/planner/' + encodeURIComponent(it.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (res.ok) { await load(); close(); }
-    else alert('No se pudo guardar');
-  });
-  document.getElementById('drawer').classList.add('open');
-  document.getElementById('overlay').classList.add('open');
-}
-let PENDING = [];
-const PENDING_LABEL = { pendiente: 'Pendiente', en_progreso: 'En progreso', bloqueado: 'Bloqueado', listo: 'Listo' };
-function renderPending() {
-  const el = document.getElementById('pendingList');
-  if (!el) return;
-  el.innerHTML = PENDING.length ? PENDING.map(t => `<div class="lane-col" style="margin-bottom:10px">
-    <div style="display:flex;align-items:flex-start;gap:10px;justify-content:space-between">
-      <h3>${esc(t.title)}</h3>
-      <select onchange="setPendingStatus('${esc(t.id)}', this.value)">
-        ${Object.keys(PENDING_LABEL).map(k => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${PENDING_LABEL[k]}</option>`).join('')}
-      </select>
-    </div>
-    <div class="desc" style="margin-top:6px">${esc(t.summary || '')}</div>
-    ${(t.needs || []).length ? `<div class="section-title" style="margin:10px 0 4px">Qué se necesita</div><ul style="margin:0;padding-left:16px;font-size:12px">${t.needs.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-    ${(t.steps || []).length ? `<div class="section-title" style="margin:10px 0 4px">Pasos</div><ol style="margin:0;padding-left:16px;font-size:12px">${t.steps.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}
-    <div class="muted" style="margin-top:8px;font-size:10px">${esc(t.owner || '')} · actualizado ${esc(fmtDate(t.updatedAt))}</div>
-  </div>`).join('') : '<div class="empty">Sin pendientes</div>';
-}
-async function setPendingStatus(id, status) {
-  const res = await fetch('/api/pending/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
-  if (res.ok) await loadPending();
-}
-async function loadPending() {
-  try {
-    const res = await fetch('/api/pending');
-    const data = await res.json();
-    PENDING = data.tasks || [];
-    renderPending();
-  } catch { /* noop */ }
 }
 
-async function load() {
-  const res = await fetch('/api/content');
-  DATA = await res.json();
-  const dot = document.getElementById('dbDot');
-  dot.className = 'dot ' + (DATA.dbConnected ? 'on' : 'off');
-  document.getElementById('dbStatus').textContent = DATA.dbConnected ? 'DB conectada · lectura en vivo' : 'Solo planner local (DB no disponible)';
-  document.getElementById('dbStatus').title = (DATA.dbErrors || []).join('\n');
-  document.getElementById('updated').textContent = 'Actualizado ' + new Date(DATA.generatedAt).toLocaleTimeString('es-MX');
-  const sel = document.getElementById('platformFilter');
-  const cur = sel.value;
-  const platforms = [...new Set(DATA.items.map(i => i.platform))].sort();
-  sel.innerHTML = '<option value="">Todas las plataformas</option>' + platforms.map(p => `<option value="${p}">${esc(platformName(p))}</option>`).join('');
-  sel.value = cur;
-  applyFilters();
-  await loadPending();
+/* ---------- pieces ---------- */
+function statusPill(it) {
+  if (it.hold) return `<span class="pill st-hold">Hold</span>`;
+  return `<span class="pill st-${esc(it.status)}">${esc(STATUS_LABEL[it.status] || it.status)}</span>`;
 }
-document.getElementById('refreshBtn').addEventListener('click', load);
-document.getElementById('search').addEventListener('input', applyFilters);
-for (const id of ['platformFilter', 'laneFilter', 'statusFilter']) document.getElementById(id).addEventListener('change', applyFilters);
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  t.classList.add('active');
-  document.getElementById('view-' + t.dataset.view).classList.add('active');
-}));
-document.getElementById('overlay').addEventListener('click', () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
-document.getElementById('dClose').addEventListener('click', () => { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('drawer').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); } });
-document.getElementById('calPrev').addEventListener('click', () => { CAL_DATE = new Date(CAL_DATE.getFullYear(), CAL_DATE.getMonth() - 1, 1); renderCalendar(); });
-document.getElementById('calNext').addEventListener('click', () => { CAL_DATE = new Date(CAL_DATE.getFullYear(), CAL_DATE.getMonth() + 1, 1); renderCalendar(); });
-document.getElementById('calToday').addEventListener('click', () => { CAL_DATE = new Date(); renderCalendar(); });
-load();
-// Auto-refresh: refleja piezas nuevas en DB/planner y pendientes sin recargar.
-const AUTO_REFRESH_MS = 15000;
-setInterval(() => { if (!document.hidden) load(); }, AUTO_REFRESH_MS);
+function trackPill(it) {
+  if (!it.track) return '';
+  return `<span class="pill track-${it.track.toLowerCase()}">${it.track === 'A' ? 'Verde · Marto' : 'Azul · femenina'}</span>`;
+}
+function thumb(it, wide) {
+  const cover = it.coverUrl;
+  const isVideo = (it.media || []).some((m) => m.type === 'video');
+  if (!cover) return `<div class="thumb${wide ? ' wide' : ''}"><span class="dim">sin media</span></div>`;
+  return `<div class="thumb${wide ? ' wide' : ''}"><img loading="lazy" src="${esc(cover)}" alt="">${isVideo ? '<span class="play">▶</span>' : ''}${(it.mediaCount || 0) > 1 ? `<span class="n">${it.mediaCount}</span>` : ''}</div>`;
+}
+function pieceCard(it) {
+  return `<article class="piece" data-piece="${esc(it.id)}">
+    ${thumb(it)}
+    <div class="piece-body">
+      <div class="piece-title">${esc(it.title || 'Sin título')}</div>
+      <div class="piece-meta">${statusPill(it)}<span>${esc(platformName(it.platform))}</span><span>·</span><span>${esc(fmtDay(it.scheduledAt || it.publishedAt))}</span>${it.series ? `<span class="tag">${esc(it.series)}</span>` : ''}</div>
+      <div class="piece-meta">${trackPill(it)}${it.keyword ? `<span class="tag">${esc(it.keyword)}</span>` : ''}${it.deliverable ? `<span class="tag">${esc(it.deliverable)}</span>` : ''}</div>
+      <div class="piece-copy">${esc((it.copy || it.notes || '').slice(0, 160))}</div>
+    </div>
+  </article>`;
+}
+function pieceRow(it) {
+  return `<tr data-piece="${esc(it.id)}">
+    <td style="width:64px">${thumb(it)}</td>
+    <td>${esc(fmtDay(it.scheduledAt || it.publishedAt))}<div class="s">${esc(it.scheduledAt ? new Date(it.scheduledAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '')}</div></td>
+    <td>${esc(platformName(it.platform))}<div class="s">${esc(it.account || '')}</div></td>
+    <td><div class="t">${esc(it.title || '')}</div><div class="s">${esc([it.series, it.campaign].filter(Boolean).join(' · '))}</div></td>
+    <td>${statusPill(it)}</td>
+    <td>${esc(it.keyword || '—')}</td>
+    <td class="s">${esc(it.source || '')}</td>
+  </tr>`;
+}
+
+/* ---------- views ---------- */
+function render() {
+  if (!state.data) return;
+  const el = $('content');
+  const view = state.view;
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  const map = { overview: viewOverview, map: viewMap, campaigns: viewCampaigns, series: viewSeries, board: viewBoard, calendar: viewCalendar, list: viewList, production: viewProduction, keywords: viewKeywords, pending: viewPending };
+  el.innerHTML = (map[view] || viewOverview)();
+  el.scrollTop = view === 'calendar' ? el.scrollTop : 0;
+}
+
+function viewOverview() {
+  const d = state.data;
+  const items = filteredItems();
+  const scheduled = items.filter((i) => i.status === 'scheduled');
+  const published = items.filter((i) => i.status === 'published');
+  const holds = items.filter((i) => i.hold);
+  const failed = items.filter((i) => i.status === 'failed');
+  const visual = new Set(['instagram', 'facebook', 'youtube']);
+  const noMedia = scheduled.filter((i) => visual.has(i.platform) && !(i.media || []).length);
+  const calPending = (d.calendar || []).filter((c) => !c.isProduced);
+  const upcoming = [...scheduled].sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt))).slice(0, 12);
+  const alerts = [
+    ...holds.map((i) => ({ cls: 'warn', ico: '⏸', text: `Hold: ${i.title} (${i.series || i.kind}) · ${fmtDay(i.scheduledAt)}` })),
+    ...failed.map((i) => ({ cls: 'bad', ico: '✕', text: `Falló: ${i.title} · ${i.error || 'sin detalle'}` })),
+    ...noMedia.slice(0, 8).map((i) => ({ cls: 'warn', ico: '▢', text: `Programada sin media: ${i.title} (${i.series || i.kind}) · ${fmtDay(i.scheduledAt)}` })),
+  ];
+  return `
+    <div class="page-head"><div><h1>Resumen</h1><p>Estado vivo de todo el contenido de Pandora's y S'Narai: campañas, series, cola y producción. Se actualiza solo cada 20 s desde la base de datos.</p></div></div>
+    <div class="grid cols-4 section">
+      <div class="kpi"><b>${items.length}</b><small>Piezas con el filtro actual</small></div>
+      <div class="kpi ok"><b>${scheduled.length}</b><small>Programadas / en cola</small></div>
+      <div class="kpi"><b>${published.length}</b><small>Publicadas</small></div>
+      <div class="kpi ${holds.length ? 'warn' : ''}"><b>${holds.length}</b><small>En hold (sin aprobar)</small></div>
+    </div>
+    <div class="grid cols-4 section">
+      <div class="kpi"><b>${(d.calendar || []).length}</b><small>Piezas en calendario</small></div>
+      <div class="kpi ${calPending.length ? 'warn' : ''}"><b>${calPending.length}</b><small>Por producir</small></div>
+      <div class="kpi"><b>${(d.keywords || []).length}</b><small>Keywords activas</small></div>
+      <div class="kpi ${noMedia.length ? 'bad' : 'ok'}"><b>${noMedia.length}</b><small>IG/FB/YT sin media</small></div>
+    </div>
+
+    <section class="section">
+      <h2>Cobertura por canal</h2>
+      <div class="card">${coverageHtml()}</div>
+    </section>
+
+    <div class="grid cols-2 section">
+      <section>
+        <h2>Próximas publicaciones</h2>
+        <div class="grid" style="gap:8px">${upcoming.map(pieceCard).join('') || '<div class="empty">Sin piezas programadas</div>'}</div>
+      </section>
+      <section>
+        <h2>Alertas y holds</h2>
+        ${alerts.length ? alerts.map((a) => `<div class="alert ${a.cls}"><span class="ico">${a.ico}</span><span>${esc(a.text)}</span></div>`).join('') : '<div class="empty">Nada pendiente de corregir</div>'}
+        <h2 style="margin-top:18px">Etapas</h2>
+        <div class="grid" style="gap:8px">${(d.stages || []).map((s) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(s.name)}</h3><span class="pill ${s.isActive ? 'st-published' : 'st-draft'}">${s.isActive ? 'Activa' : 'Inactiva'}</span></div><div class="muted" style="font-size:11.5px;margin-top:4px">${esc(s.description || '')}</div></div>`).join('') || '<div class="empty">Sin etapas configuradas</div>'}</div>
+      </section>
+    </div>`;
+}
+
+function coverageHtml() {
+  const cov = state.data.coverage || {};
+  const entries = Object.entries(cov);
+  if (!entries.length) return '<div class="empty">Sin cobertura calculada</div>';
+  const all = entries.flatMap(([, v]) => [new Date(v.from).getTime(), new Date(v.to).getTime()]);
+  const min = Math.min(...all), max = Math.max(...all);
+  const span = Math.max(1, max - min);
+  return entries.map(([key, v]) => {
+    const [plat, kind] = key.split(':');
+    const from = new Date(v.from).getTime(), to = new Date(v.to).getTime();
+    const left = ((from - min) / span) * 100;
+    const width = Math.max(1.5, ((to - from) / span) * 100);
+    return `<div class="cov-row">
+      <div><b>${esc(platformName(plat))}</b> ${kind ? `<span class="muted">· ${esc(kind)}</span>` : ''}</div>
+      <div class="mono">${v.count}</div>
+      <div class="cov-track"><i class="cov-bar" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></i></div>
+      <div class="dim mono" style="text-align:right">${esc(fmtDay(v.from))} → ${esc(fmtDay(v.to))}</div>
+    </div>`;
+  }).join('');
+}
+
+function viewMap() {
+  const d = state.data;
+  const items = filteredItems();
+  const stages = d.stages || [];
+  const caminos = groupBy(items, (i) => i.caminoLabel || 'Sin camino');
+  const etapas = groupBy(items, (i) => i.etapa || 'Sin etapa');
+  return `
+    <div class="page-head"><div><h1>Mapa de etapas</h1><p>Etapas oficiales de S'Narai, caminos de producción y cómo se reparte el contenido. La etapa fundadora es el punto de partida, no un estado permanente.</p></div></div>
+    <section class="section">
+      <h2>Etapas del proyecto</h2>
+      <div class="grid cols-3">${stages.map((s) => {
+        const count = items.filter((i) => (i.etapa || '').toLowerCase().includes(String(s.name).toLowerCase().slice(0, 6))).length;
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(s.name)}</h3><span class="pill ${s.isActive ? 'st-published' : 'st-draft'}">${s.isActive ? 'Activa' : 'Inactiva'}</span></div>
+          <div class="muted" style="font-size:11.5px;margin:6px 0">${esc(s.description || '')}</div>
+          <div class="piece-meta"><span class="tag">${count} piezas</span>${s.startDate ? `<span class="tag">desde ${esc(fmtDay(s.startDate))}</span>` : ''}${s.type ? `<span class="tag">${esc(s.type)}</span>` : ''}</div>
+        </div>`;
+      }).join('') || '<div class="empty">Sin etapas</div>'}</div>
+    </section>
+    <section class="section">
+      <h2>Caminos de producción</h2>
+      <div class="grid cols-2">${[...caminos.entries()].sort((a, b) => b[1].length - a[1].length).map(([label, list]) => {
+        const sched = list.filter((i) => i.status === 'scheduled').length;
+        const withMedia = list.filter((i) => (i.media || []).length).length;
+        const dates = list.map((i) => i.scheduledAt).filter(Boolean).sort();
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(label)}</h3><span class="pill">${list.length}</span></div>
+          <div class="muted" style="font-size:11.5px;margin:6px 0">${esc(list[0]?.campaign || '')}</div>
+          <div class="piece-meta"><span class="tag">${sched} programadas</span><span class="tag">${withMedia} con media</span>${dates.length ? `<span class="tag">${esc(fmtDay(dates[0]))} → ${esc(fmtDay(dates[dates.length - 1]))}</span>` : ''}</div>
+          <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px">${list.slice(0, 4).map((i) => `<div data-piece="${esc(i.id)}" style="cursor:pointer">${thumb(i)}</div>`).join('')}</div>
+        </div>`;
+      }).join('')}</div>
+    </section>
+    <section class="section">
+      <h2>Reparto por etapa</h2>
+      <div class="grid cols-4">${[...etapas.entries()].sort((a, b) => b[1].length - a[1].length).map(([label, list]) => `<div class="card"><h3>${esc(label)}</h3><div class="muted" style="font-size:11.5px">${list.length} piezas · ${list.filter((i) => i.status === 'scheduled').length} programadas</div></div>`).join('')}</div>
+    </section>`;
+}
+
+function viewCampaigns() {
+  const items = filteredItems();
+  const groups = groupBy(items, (i) => i.campaign || 'Sin campaña');
+  const list = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+  return `
+    <div class="page-head"><div><h1>Campañas</h1><p>Cada campaña agrupa sus series, piezas y cobertura. Abre una pieza para ver el video, el copy y sus métricas.</p></div></div>
+    <div class="grid cols-2">${list.map(([name, group]) => {
+      const sched = group.filter((i) => i.status === 'scheduled').length;
+      const pub = group.filter((i) => i.status === 'published').length;
+      const series = [...new Set(group.map((i) => i.series).filter(Boolean))].sort();
+      const dates = group.map((i) => i.scheduledAt).filter(Boolean).sort();
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h3>${esc(name)}</h3><span class="pill">${group.length}</span></div>
+        <div class="piece-meta" style="margin:6px 0 8px"><span class="tag">${sched} programadas</span><span class="tag">${pub} publicadas</span>${dates.length ? `<span class="tag">${esc(fmtDay(dates[0]))} → ${esc(fmtDay(dates[dates.length - 1]))}</span>` : ''}</div>
+        <div class="piece-meta" style="margin-bottom:8px">${series.slice(0, 8).map((s) => `<span class="tag">${esc(s)}</span>`).join('')}${series.length > 8 ? `<span class="tag">+${series.length - 8}</span>` : ''}</div>
+        <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${group.slice(0, 4).map((i) => `<div data-piece="${esc(i.id)}" style="cursor:pointer">${thumb(i)}</div>`).join('')}</div>
+      </div>`;
+    }).join('') || '<div class="empty">Sin campañas con el filtro actual</div>'}</div>`;
+}
+
+function seriesGroups(items) {
+  return groupBy(items, (i) => i.series || (i.kind ? `(${i.kind})` : 'Sin serie'));
+}
+
+function viewSeries() {
+  const items = filteredItems();
+  const groups = seriesGroups(items);
+  const order = (s) => {
+    const m = String(s).match(/^([A-Z]+)(\d+)$/);
+    if (!m) return [2, String(s)];
+    return [0, m[1] + String(m[2]).padStart(4, '0')];
+  };
+  const keys = [...groups.keys()].sort((a, b) => {
+    const oa = order(a), ob = order(b);
+    return oa[0] - ob[0] || String(oa[1]).localeCompare(String(ob[1]));
+  });
+  return `
+    <div class="page-head"><div><h1>Series</h1><p>Agrupación editorial: cada serie con sus piezas, fechas, media y estado. F01–F05 y FS/FX son la campaña fundadora; PA/PB son el camino paralelo dual.</p></div></div>
+    <div class="grid cols-3">${keys.map((key) => {
+      const list = groups.get(key).slice().sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
+      const sched = list.filter((i) => i.status === 'scheduled').length;
+      const first = list[0];
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(key)}</h3><span class="pill">${list.length}</span></div>
+        <div class="muted" style="font-size:11.5px;margin:4px 0 8px">${esc(first?.campaign || '')}${first?.caminoLabel ? ' · ' + esc(first.caminoLabel) : ''}</div>
+        <div class="piece-meta" style="margin-bottom:8px"><span class="tag">${sched} programadas</span>${list[0]?.scheduledAt ? `<span class="tag">${esc(fmtDay(list[0].scheduledAt))}</span>` : ''}${list.length > 1 && list[list.length - 1]?.scheduledAt ? `<span class="tag">→ ${esc(fmtDay(list[list.length - 1].scheduledAt))}</span>` : ''}</div>
+        <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${list.slice(0, 3).map((i) => `<div data-piece="${esc(i.id)}" style="cursor:pointer">${thumb(i)}</div>`).join('')}</div>
+        <div class="grid" style="gap:6px;margin-top:8px">${list.slice(0, 3).map((i) => `<div class="piece-meta" data-piece="${esc(i.id)}" style="cursor:pointer;justify-content:space-between"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.title)}</span>${statusPill(i)}</div>`).join('')}</div>
+      </div>`;
+    }).join('') || '<div class="empty">Sin series con el filtro actual</div>'}</div>`;
+}
+
+function viewBoard() {
+  const items = filteredItems();
+  return `
+    <div class="page-head"><div><h1>Pipeline</h1><p>Piezas por estado. Hold = pendiente sin aprobación humana; no se publica.</p></div></div>
+    <div class="board">${STATUS_ORDER.map((st) => {
+      const list = items.filter((i) => i.status === st).sort((a, b) => String(a.scheduledAt || '').localeCompare(String(b.scheduledAt || '')));
+      return `<div class="col"><h4><span>${esc(STATUS_LABEL[st] || st)}</span><span>${list.length}</span></h4>
+        ${list.map((i) => `<div class="mini" data-piece="${esc(i.id)}">
+          <div style="font-weight:600;margin-bottom:4px">${esc(i.title)}</div>
+          <div class="piece-meta">${statusPill(i)}<span>${esc(platformName(i.platform))}</span>${i.series ? `<span class="tag">${esc(i.series)}</span>` : ''}</div>
+          <div class="dim" style="font-size:10px;margin-top:3px">${esc(fmtDay(i.scheduledAt))}</div>
+        </div>`).join('') || '<div class="dim" style="font-size:11px">Vacío</div>'}
+      </div>`;
+    }).join('')}</div>`;
+}
+
+function viewCalendar() {
+  const items = filteredItems().filter((i) => i.scheduledAt || i.publishedAt);
+  const d = state.calDate;
+  const y = d.getFullYear(), m = d.getMonth();
+  const first = new Date(y, m, 1);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const byDay = groupBy(items, (i) => dateKey(i.scheduledAt || i.publishedAt));
+  const todayKey = dateKey(new Date().toISOString());
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const day = new Date(start); day.setDate(start.getDate() + i);
+    const key = dateKey(day.toISOString());
+    const evs = (byDay.get(key) || []).slice().sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
+    cells += `<div class="cal-cell ${day.getMonth() !== m ? 'other' : ''} ${key === todayKey ? 'today' : ''}">
+      <div class="cal-day">${day.getDate()}</div>
+      ${evs.slice(0, 4).map((i) => `<div class="ev ${esc(i.platform)}" data-piece="${esc(i.id)}" title="${esc(i.title)}">${esc(i.series || platformName(i.platform))} · ${esc(i.title)}</div>`).join('')}
+      ${evs.length > 4 ? `<div class="dim" style="font-size:9px">+${evs.length - 4}</div>` : ''}
+    </div>`;
+  }
+  return `
+    <div class="page-head"><div><h1>Calendario</h1><p>Piezas por día. Verde = programado en cola; los puntos de color indican la plataforma.</p></div></div>
+    <div class="cal-head">
+      <button class="btn" id="calPrev">←</button><span class="cal-title">${esc(d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }))}</span><button class="btn" id="calNext">→</button>
+      <button class="btn ghost" id="calToday">Hoy</button>
+      <span class="dim" style="font-size:11px">Clic en una pieza para abrir el detalle</span>
+    </div>
+    <div class="cal-grid">${dows.map((x) => `<div class="cal-dow">${x}</div>`).join('')}${cells}</div>`;
+}
+
+function viewList() {
+  const items = filteredItems().slice().sort((a, b) => String(b.scheduledAt || b.publishedAt || '').localeCompare(String(a.scheduledAt || a.publishedAt || '')));
+  return `
+    <div class="page-head"><div><h1>Piezas</h1><p>${items.length} piezas con el filtro actual. La DB es de sólo lectura; planner y pendientes son editables.</p></div></div>
+    <table><thead><tr><th></th><th>Fecha</th><th>Plataforma</th><th>Título / serie</th><th>Estado</th><th>Keyword</th><th>Fuente</th></tr></thead>
+    <tbody>${items.map(pieceRow).join('') || '<tr><td colspan="7" class="empty">Sin resultados</td></tr>'}</tbody></table>`;
+}
+
+function viewProduction() {
+  const d = state.data;
+  const cal = d.calendar || [];
+  const q = state.filters.q.toLowerCase();
+  const rows = cal.filter((c) => !q || [c.title, c.seriesNo, c.calendarKey, c.channel, c.keyword, c.mechanic].join(' ').toLowerCase().includes(q));
+  const groups = groupBy(rows, (c) => c.calendarKey);
+  const pubBySeries = new Map();
+  for (const it of d.items) if (it.series) pubBySeries.set(`${it.org}|${it.series}`, it);
+  return `
+    <div class="page-head"><div><h1>Cola y producción</h1><p>Calendario planificado (${cal.length} piezas) contra la cola real de publicación. "Producido" marca el calendario; "en cola" confirma que existe la pieza aprobada en la base.</p></div></div>
+    <div class="grid cols-2 section">${[...groups.entries()].map(([key, list]) => {
+      const produced = list.filter((c) => c.isProduced).length;
+      const pct = Math.round((produced / Math.max(1, list.length)) * 100);
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>${esc(key)}</h3><span class="pill">${produced}/${list.length}</span></div>
+        <div class="muted" style="font-size:11.5px;margin-top:4px">${esc(list[0]?.org || '')} · ${esc(fmtDay(list[0]?.scheduledFor))} → ${esc(fmtDay(list[list.length - 1]?.scheduledFor))}</div>
+        <div class="prod-bar"><i style="width:${pct}%"></i></div>
+      </div>`;
+    }).join('')}</div>
+    <table><thead><tr><th>Fecha</th><th>Calendario</th><th>Serie</th><th>Pieza</th><th>Canal</th><th>Keyword</th><th>Estado</th></tr></thead>
+    <tbody>${rows.map((c) => {
+      const pub = c.seriesNo ? pubBySeries.get(`${c.org}|${c.seriesNo}`) : null;
+      return `<tr data-cal="${esc(c.id)}">
+        <td class="mono">${esc(fmtDay(c.scheduledFor))}</td>
+        <td class="s">${esc(c.calendarKey)}</td>
+        <td>${esc(c.seriesNo || '—')}</td>
+        <td><div class="t">${esc(c.title)}</div><div class="s">${esc(c.format || '')} ${c.durationSeconds ? '· ' + c.durationSeconds + ' s' : ''}</div></td>
+        <td>${esc(c.channel || '—')}</td>
+        <td>${esc(c.keyword || '—')}</td>
+        <td>${c.isProduced ? '<span class="pill st-published">Producido</span>' : '<span class="pill st-draft">Por producir</span>'}${pub ? ` <span class="pill ${pub.status === 'published' ? 'st-published' : pub.hold ? 'st-hold' : 'st-scheduled'}">${pub.hold ? 'hold' : pub.status === 'published' ? 'publicado' : 'en cola'}</span>` : ''}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" class="empty">Sin piezas de calendario</td></tr>'}</tbody></table>`;
+}
+
+function viewKeywords() {
+  const d = state.data;
+  const kws = d.keywords || [];
+  return `
+    <div class="page-head"><div><h1>Keywords y flujos</h1><p>Cada keyword dispara un entregable por DM (D1–D9) y una landing. Aquí se ve qué contenido la usa y cuánto está programado.</p></div></div>
+    <div class="section">${kws.map((k) => `<div class="kw-row">
+      <b>${esc(k.keyword)}</b>
+      <div>${k.deliverable ? `<span class="pill st-scheduled">${esc(k.deliverable)}</span>` : '<span class="pill">sin entregable</span>'}</div>
+      <div>
+        <div style="font-size:12px">${esc(k.title || '—')}</div>
+        <div class="dim" style="font-size:11px">${esc(k.summary || '')}</div>
+        ${k.url ? `<a href="${esc(k.url)}" target="_blank" rel="noreferrer" style="font-size:11px">${esc(k.url)}</a>` : ''}
+      </div>
+      <div class="piece-meta" style="justify-content:flex-end">
+        <span class="tag">${k.total} piezas</span><span class="tag">${k.scheduled} prog.</span><span class="tag">${k.published} pub.</span>${k.hold ? `<span class="pill st-hold">${k.hold} hold</span>` : ''}${k.planned ? `<span class="tag">${k.planned} plan</span>` : ''}
+      </div>
+    </div>`).join('') || '<div class="empty">Sin keywords</div>'}</div>
+    <section class="section">
+      <h2>Entregables</h2>
+      <div class="grid cols-3">${(d.deliverables || []).map((x) => `<div class="card"><div style="display:flex;justify-content:space-between"><h3>${esc(x.code)}</h3><span class="tag">${esc(x.keyword || '—')}</span></div><div style="font-size:12px;margin-top:5px">${esc(x.title || '')}</div><div class="dim" style="font-size:11px;margin-top:3px">${esc(x.summary || '')}</div>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noreferrer" style="font-size:11px">Abrir</a>` : ''}</div>`).join('')}</div>
+    </section>`;
+}
+
+const PENDING_LABEL = { pendiente: 'Pendiente', en_progreso: 'En progreso', bloqueado: 'Bloqueado', listo: 'Listo' };
+function viewPending() {
+  const tasks = state.data.pending || [];
+  return `
+    <div class="page-head"><div><h1>Pendientes operativos</h1><p>Tareas que requieren acción humana. Se guardan en <code>data/pending.json</code> y se actualizan solas.</p></div></div>
+    <div class="grid cols-2">${tasks.map((t) => `<div class="card">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+        <h3>${esc(t.title)}</h3>
+        <select data-pending="${esc(t.id)}">${Object.keys(PENDING_LABEL).map((k) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${PENDING_LABEL[k]}</option>`).join('')}</select>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-top:6px">${esc(t.summary || '')}</div>
+      ${(t.needs || []).length ? `<div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px">Qué se necesita</div><ul style="margin:0;padding-left:16px;font-size:11.5px;color:var(--muted)">${t.needs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      ${(t.steps || []).length ? `<div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px">Pasos</div><ol style="margin:0;padding-left:16px;font-size:11.5px;color:var(--muted)">${t.steps.map((n) => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}
+      <div class="dim" style="font-size:10px;margin-top:8px">${esc(t.owner || '')} · actualizado ${esc(fmtDate(t.updatedAt))}</div>
+    </div>`).join('') || '<div class="empty">Sin pendientes</div>'}</div>`;
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(html, title) {
+  $('dTitle').textContent = title || 'Detalle';
+  $('dBody').innerHTML = html;
+  $('drawer').classList.add('open');
+  $('overlay').classList.add('open');
+  $('dBody').scrollTop = 0;
+}
+function closeDrawer() {
+  $('drawer').classList.remove('open');
+  $('overlay').classList.remove('open');
+}
+
+function mediaGallery(it) {
+  const media = it.media || [];
+  if (!media.length) return '<div class="empty">Sin media asociada</div>';
+  return `<div class="gallery">${media.map((m) => m.type === 'video'
+    ? `<video src="${esc(m.url)}" controls preload="metadata" playsinline ${it.coverUrl ? `poster="${esc(it.coverUrl)}"` : ''}></video>`
+    : `<img src="${esc(m.url)}" alt="${esc(it.title || '')}" loading="lazy" />`).join('')}</div>`;
+}
+
+function metricsBlock(m) {
+  if (!m) return '<div class="empty">Sin métricas capturadas todavía</div>';
+  const fields = [
+    ['Alcance', m.reach], ['Impresiones', m.impressions], ['Vistas', m.views], ['Likes', m.likes],
+    ['Guardados', m.saves], ['Compartidos', m.shares], ['Comentarios', m.comments], ['Retención %', m.retentionPct],
+    ['Visitas perfil', m.profileVisits], ['Follows', m.follows], ['DM iniciados', m.dmStarted], ['Leads', m.leadsCreated],
+    ['Clics', m.clicks], ['Reposts', m.reposts],
+  ].filter(([, v]) => v !== null && v !== undefined && v !== '');
+  return `<div class="metrics">${fields.map(([k, v]) => `<div class="metric"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('') || '<div class="empty">Ventana capturada sin valores</div>'}</div>
+    <div class="dim" style="font-size:10px;margin-top:6px">Ventana ${esc(m.windowHours ?? '—')} h · capturado ${esc(fmtDate(m.capturedAt))}</div>`;
+}
+
+function openPiece(id) {
+  const it = (state.data.items || []).find((x) => x.id === id);
+  if (!it) return;
+  const kw = it.keyword ? (state.data.keywords || []).find((k) => k.keyword === it.keyword) : null;
+  const body = `
+    <div class="field">${mediaGallery(it)}</div>
+    <div class="field"><label>Estado</label><div>${statusPill(it)} ${it.approved ? `<span class="pill st-approved">aprobada${it.approvedBy ? ' · ' + esc(it.approvedBy) : ''}</span>` : '<span class="pill st-hold">sin aprobación</span>'}</div></div>
+    <div class="field"><label>Copy</label><div class="copybox">${esc(it.copy || '—')}</div></div>
+    <div class="field"><label>Ficha</label><dl class="kv">
+      <dt>Campaña</dt><dd>${esc(it.campaign || '—')}</dd>
+      <dt>Serie</dt><dd>${esc(it.series || '—')}</dd>
+      <dt>Etapa</dt><dd>${esc(it.etapa || '—')}</dd>
+      <dt>Camino</dt><dd>${esc(it.caminoLabel || '—')}</dd>
+      <dt>Formato</dt><dd>${esc(it.kind || '—')}</dd>
+      <dt>Plataforma</dt><dd>${esc(platformName(it.platform))} · ${esc(it.account || '')}</dd>
+      <dt>Programada</dt><dd>${esc(fmtDate(it.scheduledAt))}</dd>
+      <dt>Publicada</dt><dd>${esc(fmtDate(it.publishedAt))}</dd>
+      <dt>Keyword</dt><dd>${it.keyword ? esc(it.keyword) : '—'}${it.deliverable ? ` → ${esc(it.deliverable)}` : ''}${kw?.url ? ` · <a href="${esc(kw.url)}" target="_blank" rel="noreferrer">landing</a>` : ''}</dd>
+      <dt>Media</dt><dd>${it.mediaCount || 0} archivo(s)${it.mediaId ? ` · media_id ${esc(it.mediaId)}` : ''}</dd>
+      <dt>Fuente</dt><dd>${esc(it.source || '')}${it.readonly ? ' · sólo lectura' : ' · editable'}</dd>
+      ${it.error ? `<dt>Error</dt><dd style="color:var(--red)">${esc(it.error)}</dd>` : ''}
+      ${it.attempts ? `<dt>Intentos</dt><dd>${esc(it.attempts)}</dd>` : ''}
+    </dl></div>
+    ${it.url ? `<div class="field"><label>Enlace publicado</label><div><a href="${esc(it.url)}" target="_blank" rel="noreferrer">${esc(it.url)}</a></div></div>` : ''}
+    <div class="field"><label>Métricas</label>${metricsBlock(it.metrics)}</div>
+    <div class="field"><label>Notas</label><div class="copybox">${esc(it.notes || '—')}</div></div>
+    ${it.readonly ? '' : `<div class="field"><label>Notas locales</label><textarea id="dNotes" style="width:100%;min-height:80px">${esc(it.notes || '')}</textarea></div>
+      <div class="btnrow"><button class="btn" id="dSave">Guardar notas</button></div>`}
+  `;
+  openDrawer(body, it.title || 'Pieza');
+  const save = $('dSave');
+  if (save) save.addEventListener('click', async () => {
+    const res = await fetch('/api/planner/' + encodeURIComponent(it.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: $('dNotes').value }) });
+    if (res.ok) { toast('Notas guardadas'); closeDrawer(); load(); } else toast('No se pudo guardar');
+  });
+}
+
+function openCal(id) {
+  const c = (state.data.calendar || []).find((x) => x.id === id);
+  if (!c) return;
+  const pub = (state.data.items || []).find((i) => i.org === c.org && i.series && i.series === c.seriesNo);
+  const beats = (c.beats || []).map((b) => {
+    if (typeof b === 'string') return `<div class="beat"><div class="b1">—</div><div>${esc(b)}</div></div>`;
+    const time = b.t ?? b.time ?? b.at ?? b.second ?? '—';
+    const label = b.label ?? b.text ?? b.description ?? b.title ?? JSON.stringify(b);
+    return `<div class="beat"><div class="b1">${esc(time)}</div><div>${esc(label)}</div></div>`;
+  }).join('');
+  const cfg = c.publishConfig || {};
+  const channels = Object.entries(cfg).filter(([, v]) => v && typeof v === 'object').map(([ch, v]) => `<div class="chan"><b>${esc(ch)}</b> ${v.mode ? `<span class="tag">${esc(v.mode)}</span>` : ''}${(v.human_steps || []).length ? `<ul>${v.human_steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+  const body = `
+    <div class="field"><dl class="kv">
+      <dt>Calendario</dt><dd>${esc(c.calendarKey)}</dd>
+      <dt>Fecha</dt><dd>${esc(fmtDay(c.scheduledFor))}${c.style?.plannedTimeCdmx ? ' · ' + esc(c.style.plannedTimeCdmx) : ''}</dd>
+      <dt>Serie / día</dt><dd>${esc(c.seriesNo || '—')} · día ${esc(c.dayIndex ?? '—')}</dd>
+      <dt>Canal / formato</dt><dd>${esc(c.channel || '—')} · ${esc(c.format || '—')}${c.durationSeconds ? ' · ' + c.durationSeconds + ' s' : ''}</dd>
+      <dt>Estilo</dt><dd>${esc([c.style?.track, c.style?.voice, c.style?.palette].filter(Boolean).join(' · ') || '—')}</dd>
+      <dt>Producido</dt><dd>${c.isProduced ? 'Sí' : 'No'}${pub ? ` · en cola como ${esc(pub.status)}` : ''}</dd>
+      <dt>Keyword</dt><dd>${esc(c.keyword || '—')}${c.landing ? ` · <a href="${esc(c.landing)}" target="_blank" rel="noreferrer">landing</a>` : ''}</dd>
+    </dl></div>
+    <div class="field"><label>Hook</label><div class="copybox">${esc(c.hook || '—')}</div></div>
+    <div class="field"><label>Mecánica</label><div class="copybox">${esc(c.mechanic || '—')}</div></div>
+    ${beats ? `<div class="field"><label>Beats</label><div class="beats">${beats}</div></div>` : ''}
+    ${channels ? `<div class="field"><label>Publicación por canal</label>${channels}</div>` : ''}
+    ${pub ? `<div class="field"><label>Pieza en cola</label><div class="card click" data-piece="${esc(pub.id)}"><div class="piece-title">${esc(pub.title)}</div><div class="piece-meta">${statusPill(pub)}<span>${esc(fmtDate(pub.scheduledAt))}</span></div></div></div>` : ''}
+  `;
+  openDrawer(body, c.title || 'Pieza de calendario');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const piece = e.target.closest('[data-piece]');
+  if (piece) { openPiece(piece.dataset.piece); return; }
+  const cal = e.target.closest('[data-cal]');
+  if (cal) { openCal(cal.dataset.cal); return; }
+  const nav = e.target.closest('.nav-btn');
+  if (nav) { state.view = nav.dataset.view; localStorage.setItem('cs-view', state.view); render(); return; }
+  if (e.target.id === 'calPrev' || e.target.closest('#calPrev')) { state.calDate = new Date(state.calDate.getFullYear(), state.calDate.getMonth() - 1, 1); render(); return; }
+  if (e.target.id === 'calNext' || e.target.closest('#calNext')) { state.calDate = new Date(state.calDate.getFullYear(), state.calDate.getMonth() + 1, 1); render(); return; }
+  if (e.target.id === 'calToday' || e.target.closest('#calToday')) { state.calDate = new Date(); render(); return; }
+});
+
+document.addEventListener('change', async (e) => {
+  const sel = e.target.closest('[data-pending]');
+  if (!sel) return;
+  const res = await fetch('/api/pending/' + encodeURIComponent(sel.dataset.pending), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: sel.value }) });
+  toast(res.ok ? 'Pendiente actualizado' : 'No se pudo actualizar');
+  if (res.ok) load();
+});
+
+$('search').addEventListener('input', (e) => { state.filters.q = e.target.value; render(); });
+$('platformFilter').addEventListener('change', (e) => { state.filters.platform = e.target.value; render(); });
+$('campaignFilter').addEventListener('change', (e) => { state.filters.campaign = e.target.value; render(); });
+$('statusFilter').addEventListener('change', (e) => { state.filters.status = e.target.value; render(); });
+$('refreshBtn').addEventListener('click', () => load());
+$('overlay').addEventListener('click', closeDrawer);
+$('dClose').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+setInterval(() => {
+  if (document.hidden) return;
+  const secs = Math.round((Date.now() - state.lastLoad) / 1000);
+  if (secs >= AUTO_REFRESH_MS / 1000) load();
+}, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-document.getElementById('updated').title = 'Auto-refresh cada 15 s';
+
+const urlView = new URLSearchParams(location.search).get('view');
+if (urlView && VIEWS.includes(urlView)) state.view = urlView;
+
+load();
 </script>
 </body>
 </html>

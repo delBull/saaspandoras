@@ -1,32 +1,52 @@
 # Pandora's Content Studio — dashboard local (Mac) y migración a Hermes online
 
-Fecha: 2026-12-18. **Sólo local por ahora.** Sirve para visualizar mapa/carriles, calendario, pipeline y detalle (drawer) de todas las piezas de contenido de Pandora's, S'Narai/tenants y founder.
+Fecha: 2026-12-18 · actualizado 2026-12-19 (v2, estilo Forge). **Sólo local.** Sirve para ver etapas, campañas, series, piezas, calendario, cola, producción, keywords y pendientes de todo el contenido de Pandora's, S'Narai y el camino paralelo dual, con previsualización de video e imagen.
 
 ## 1. Qué es
 - App web local en `http://127.0.0.1:4179` (bind sólo loopback).
 - Servidor Bun en `~/Library/Application Support/PandoraContentStudio/` (fuera de Documents por TCC de macOS).
-- Código fuente versionable en el repo: `scripts/local/content-studio/` (`server.ts`, `public/index.html`, `data/planner.json`).
-- Junta dos fuentes:
-  1. **Planner local** (`data/planner.json`): piezas planeadas de LinkedIn página, X umbrella/tenant, IG/FB (macros/micros), YouTube, WhatsApp/Newsletter y AEO; estados y notas editables desde el drawer.
-  2. **DB en lectura** (`DATABASE_URL`): `launch_events` (LinkedIn manual), `content_publications` (IG Pandora's/S'Narai), `x_posts` (X Pandora's/S'Narai). Sólo lectura; los cambios de esas piezas se hacen en sus paneles/crons.
-- Vistas: **Mapa estratégico** (KPIs + carriles umbrella/tenant/founder por plataforma), **Calendario** (mes, navegación, hoy), **Pipeline** (columnas idea→publicado), **Lista** (tabla con filtros).
-- Filtros: búsqueda libre, plataforma, carril, estado. Drawer: estado (editable en planner), plataforma/cuenta/carril, temporada, pilar, fechas, URL, copy completo, notas y programación.
+- Código fuente versionable en el repo: `scripts/local/content-studio/` (`server.ts`, `public/index.html`, `data/planner.json`, `data/pending.json`).
+- Junta tres fuentes:
+  1. **DB en lectura** (`DATABASE_URL`): `content_publications` (IG Pandora's/S'Narai), `x_posts` (X), `launch_events` (LinkedIn manual), `content_calendar_items` (calendario planificado y `is_produced`), `content_metrics` y `x_metrics` (última ventana por pieza), y `projects.w2e_config->phases` + `extra_config->community` de S'Narai (etapas, keywords y entregables D1–D9).
+  2. **Planner local** (`data/planner.json`): piezas planeadas de LinkedIn página, X umbrella/tenant, IG/FB, YouTube, WhatsApp/Newsletter y AEO; estado, notas y fecha editables desde el drawer.
+  3. **Pendientes** (`data/pending.json`): tareas operativas que requieren acción humana, con estado editable.
+
+### Vistas (modelo tipo Forge)
+| Vista | Qué muestra |
+|---|---|
+| **Resumen** | KPIs, cobertura por canal (rango real de la cola), próximas 12 publicaciones, alertas/holds y etapas activas. |
+| **Mapa de etapas** | Etapas oficiales (`projects.w2e_config->phases`), caminos de producción (verde/Marto, azul/femenina, base) y reparto por etapa. |
+| **Campañas** | Agrupación por campaña con series, fechas, conteos y miniaturas. |
+| **Series** | F01–F05, FS, FX, PA01–PA08, PB01–PB08 y base, con piezas, fechas y estado. |
+| **Pipeline** | Columnas programado → publicado → borrador → aprobado → falló. |
+| **Calendario** | Mes con navegación; cada evento abre el drawer. |
+| **Piezas** | Tabla con miniatura, fecha, plataforma, serie, estado, keyword y fuente. |
+| **Cola y producción** | `content_calendar_items` contra la cola real: producido / por producir / en cola / hold, con barra por calendario. |
+| **Keywords** | Keyword → entregable D1–D9, landing, piezas que la usan y planificadas. |
+| **Pendientes** | Tareas operativas con estado editable. |
+
+- **Drawer de pieza:** video reproducible (`<video controls>`), galería de imágenes, copy completo, ficha (campaña, serie, etapa, camino, formato, plataforma, fechas, keyword, entregable, media, fuente), métricas de la última ventana y notas.
+- **Drawer de calendario:** hook, mecánica, beats y pasos de publicación por canal, más enlace a la pieza en cola cuando existe.
+- **Filtros:** búsqueda libre, plataforma, campaña y estado.
+- **Deep links:** `/?view=series`, `/?piece=pub:<id>`, `/?cal=cal:<id>`.
+- **Auto-actualización:** cada **20 s** (pausada con la pestaña oculta, refresca al volver a foco). La DB se lee en cada request, sin caché.
 
 ## 2. Cómo se abre
-- **App de Mac:** `~/Applications/Pandora's Content Studio.app` (doble clic; llama al CLI y abre en ventana tipo app de Chrome con fallback al navegador).
-- **CLI:** `pandora-content` (alias instalado en `/usr/local/bin/pandora-content`).
+- **App de Mac:** `/Applications/Pandora's Content Studio.app` (bundle propio con icono; arranca el servicio si está caído y abre el dashboard en ventana tipo app de Chrome, con fallback al navegador).
+- **Auto-arranque de la ventana al iniciar sesión:** LaunchAgent `~/Library/LaunchAgents/com.pandoras.content-studio-window.plist` (`RunAtLoad=true`). Para desactivarlo: `launchctl bootout gui/$(id -u)/com.pandoras.content-studio-window`.
+- **CLI:** `pandora-content` (en `/usr/local/bin/pandora-content`).
   - `pandora-content` → asegura servicio y abre dashboard.
   - `pandora-content --status` → health JSON.
   - `pandora-content --url` → imprime URL.
   - `pandora-content --stop` → detiene el agente (se reinicia al login).
-- **Servicio:** LaunchAgent `~/Library/LaunchAgents/com.pandoras.content-studio.plist` (`RunAtLoad=true`, `KeepAlive=true`) → disponible siempre que la Mac esté prendida con sesión iniciada, sin levantar nada a mano.
-- Logs: `~/Library/Logs/PandoraContentStudio.log`.
+- **Servicio:** LaunchAgent `~/Library/LaunchAgents/com.pandoras.content-studio.plist` (`RunAtLoad=true`, `KeepAlive=true`) → disponible siempre que la Mac esté prendida con sesión iniciada.
+- Logs: `~/Library/Logs/PandoraContentStudio.log` y `~/Library/Logs/PandoraContentStudioWindow.log`.
 
 ## 3. Actualizar planner / código
 - Editar `scripts/local/content-studio/data/planner.json` en el repo y copiarlo a `~/Library/Application Support/PandoraContentStudio/data/planner.json`; o usar el drawer (escribe directo en la copia runtime).
-- Cambios de código (`server.ts`, `public/index.html`): editar en repo y copiar al runtime; `launchctl kickstart -k gui/$(id -u)/com.pandoras.content-studio` (o `pandora-content` si estaba caído).
-- El runtime tiene un `.env` local con `DATABASE_URL` (chmod 600) y su propio `node_modules`; nunca se expone el token al navegador.
-- Backup: `data/planner.json` en runtime es la verdad editable local; copiar al repo si se quiere versionar.
+- Cambios de código (`server.ts`, `public/index.html`): editar en repo, copiar al runtime y `launchctl kickstart -k gui/$(id -u)/com.pandoras.content-studio`.
+- El runtime tiene un `.env` local con `DATABASE_URL` (chmod 600); el token nunca se expone al navegador.
+- La DB es **sólo lectura** desde el dashboard: aprobar, reencolar o publicar se hace en el panel/crons de `apps/dashboard`.
 
 ## 4. Migración futura a Hermes online (panel para tenants)
 1. **Modelo de datos:** mover `planner` a tablas Postgres (`content_items` con `canonical_org_id`, `lane`, `platform`, `account`, `season`, `pillar`, `status`, `scheduled_at`, `published_at`, `url`, `copy`, `notes`, `source`) y unificar/relacionar con `content_publications`/`x_posts`/`launch_events` vía adapters; no romper tablas actuales.
@@ -38,11 +58,12 @@ Fecha: 2026-12-18. **Sólo local por ahora.** Sirve para visualizar mapa/carrile
 7. **Empaquetado:** el add-on/plantilla "Content Studio" puede venderse como módulo del portal; documentar feature flag por `projects.tenantRuntimeConfig`. Catálogo y matriz comercial en `docs/PANDORAS-TECNICAS-PROPIETARIAS.md`.
 8. **Checklist de promoción:** migración aditiva → seed desde planner → feature flag por tenant → QA con un tenant de prueba → retirar LaunchAgent local cuando el panel online sea la fuente de verdad.
 
-## 5. Estado
-- `IMPLEMENTED + WIRED` local: servidor, launchd, CLI, app, planner y lectura DB (verificado: `/api/content` 202 items, `dbConnected: true`).
+## 5. Estado (2026-12-19)
+- `IMPLEMENTED + WIRED` local: servidor v2, app de Mac en `/Applications`, LaunchAgent del servicio y de la ventana, planner, pendientes y lectura DB.
+- Verificado: `/api/health` 200 (`version: 2`); `/api/content` 200 con `dbConnected: true`, 224 piezas, 129 piezas de calendario, 12 keywords, 9 entregables; las 10 vistas renderizan; drawer de pieza con video y drawer de calendario con beats.
 - `IMPLEMENTED — NOT WIRED` para tenants: esquema/migración y ruta portal quedan documentados, no construidos.
 
-## 6. Auto-actualización y pendientes (2026-12-18)
-- El dashboard refresca automáticamente cada **15 s** (pausado cuando la pestaña está oculta) y al volver a foco: refleja piezas nuevas de la DB y del planner sin recargar.
-- Nueva pestaña **Pendientes**: lee `data/pending.json` (3 tareas abiertas: Meta Pixel/CAPI, GSC OAuth, Watchlist) y permite cambiar su estado; persiste en el runtime local. Documento espejo: `docs/PENDIENTES-OPERATIVOS-2026-12.md`.
-- El planner local sigue siendo editable desde el drawer; los cambios se guardan en `data/planner.json` del runtime.
+## 6. Límites conocidos
+- El dashboard **no aprueba ni publica**: `content_publications` y `x_posts` se muestran en sólo lectura; aprobar/reencolar se hace en `apps/dashboard`.
+- `content_calendar_items` marca planeación (`DRAFT`/`APPROVED`, `is_produced`); la cola real vive en `content_publications`. El dashboard muestra ambas y no las mezcla.
+- Las métricas son la última ventana capturada por los crons (`content_metrics`, `x_metrics`); si un cron no corrió, la pieza muestra "sin métricas capturadas" (no se inventa `0`).

@@ -1,18 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Pandora's Content Studio — servidor local (127.0.0.1).
+ * Pandora's Content Studio — dashboard local (127.0.0.1:4179).
  *
- * Junta dos fuentes:
- *  1. `data/planner.json`: piezas planeadas de LinkedIn (página), X umbrella y
- *     tenants, IG/FB (macros y micros), YouTube, WhatsApp/Newsletter y AEO.
- *     Es editable desde el dashboard (status, notas) y vive sólo en esta Mac.
- *  2. Base de contenido (`content_publications`, `x_posts`, `launch_events`):
- *     lectura en vivo, sin writes. Si la base no responde, el dashboard sigue
- *     mostrando el planner y lo reporta.
+ * Une en una sola API:
+ *  - DB en vivo: content_publications, x_posts, launch_events, content_calendar_items,
+ *    content_metrics, x_metrics y configuración de etapas/keywords de S'Narai;
+ *  - planner local editable (data/planner.json) y pendientes (data/pending.json).
  *
- * Sin dependencia de Next.js: un solo proceso Bun. Se mantiene vivo con
- * `launchd` (com.pandoras.content-studio). Documentado para migrar después a
- * un panel de Hermes online para tenants.
+ * El dashboard se refresca solo: el frontend vuelve a pedir /api/content cada
+ * pocos segundos y el servidor lee la DB en cada request (sin caché).
+ * La DB es de sólo lectura desde el dashboard; sólo planner/pending son editables.
  */
 import postgres from "postgres";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -26,10 +23,6 @@ const DASH_ENV = "/Users/Marco/Documents/Company/Crypto/Pandoras/DApps/saaspando
 
 function loadDatabaseUrl(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  // El runtime de launchd vive en ~/Library/Application Support (fuera de
-  // Documents, que macOS protege con TCC). Su copia local `.env` trae sólo
-  // DATABASE_URL; si no existe, se intenta el .env.local del repo en sesión
-  // interactiva.
   for (const file of [join(ROOT, ".env"), DASH_ENV]) {
     try {
       const text = readFileSync(file, "utf8");
@@ -113,12 +106,225 @@ function mapPubStatus(status: string, approved: boolean): string {
   return status;
 }
 
-async function loadDbItems() {
+function iso(value: unknown): string | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+type MediaPart = { type: string; url: string };
+
+function normalizeMedia(raw: unknown): MediaPart[] {
+  let value: unknown = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) return [];
+  const parts: MediaPart[] = [];
+  for (const entry of value) {
+    if (!entry) continue;
+    if (typeof entry === "string") {
+      parts.push({ type: guessMediaType(entry), url: entry });
+      continue;
+    }
+    if (typeof entry === "object") {
+      const obj = entry as Record<string, unknown>;
+      const url = typeof obj.url === "string" ? obj.url : typeof obj.src === "string" ? obj.src : "";
+      if (!url) continue;
+      const type = typeof obj.type === "string" ? obj.type : guessMediaType(url);
+      parts.push({ type, url });
+    }
+  }
+  return parts;
+}
+
+function guessMediaType(url: string): string {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
+  if (/\.(mp4|mov|webm|m4v)$/.test(clean)) return "video";
+  if (/\.(png|jpe?g|webp|gif|avif)$/.test(clean)) return "image";
+  return "asset";
+}
+
+type Classification = {
+  campaignKey: string;
+  campaign: string;
+  family: string;
+  camino: string;
+  caminoLabel: string;
+  etapa: string;
+  track: string | null;
+  template: string | null;
+  voice: string | null;
+  pairId: number | null;
+};
+
+function classify(org: string, rawSeries: string | null | undefined, kind: string | null | undefined): Classification {
+  const series = String(rawSeries ?? "");
+  if (org === "pandoras") {
+    return {
+      campaignKey: "pandoras",
+      campaign: "Pandora's",
+      family: "Pandora's",
+      camino: "pandoras",
+      caminoLabel: "Pandora's",
+      etapa: "Pandora's",
+      track: null,
+      template: null,
+      voice: null,
+      pairId: null,
+    };
+  }
+
+  const parallel = series.match(/^P([AB])(\d{2})$/i);
+  if (parallel) {
+    const track = (parallel[1] ?? "A").toUpperCase();
+    const pairId = Number(parallel[2] ?? 0);
+    return {
+      campaignKey: "snarai-paralelo-2027",
+      campaign: "Camino paralelo dual 2027",
+      family: "Paralelo dual",
+      camino: track === "A" ? "verde-marto" : "azul-femenina",
+      caminoLabel: track === "A" ? "Verde noche · Marto" : "Azul noche · voz femenina",
+      etapa: pairId <= 4 ? "Fundadora" : pairId <= 6 ? "Estratégica / Pública" : "Expediente / decisión",
+      track,
+      template: track === "A" ? "verde-marto" : "azul-femenina",
+      voice: track === "A" ? "marto" : "sn_oficial",
+      pairId,
+    };
+  }
+
+  if (/^FS\d+$/i.test(series)) {
+    return {
+      campaignKey: "snarai-fundadora-historias",
+      campaign: "Etapa Fundadora · historias",
+      family: "Historias fundadoras",
+      camino: "verde-marto",
+      caminoLabel: "Verde noche · Marto",
+      etapa: "Fundadora",
+      track: "A",
+      template: "verde-marto",
+      voice: "marto",
+      pairId: null,
+    };
+  }
+
+  if (/^FX\d+$/i.test(series)) {
+    return {
+      campaignKey: "snarai-fundadora-x",
+      campaign: "Etapa Fundadora · X",
+      family: "X fundador",
+      camino: "verde-marto",
+      caminoLabel: "Verde noche · Marto",
+      etapa: "Fundadora",
+      track: "A",
+      template: "verde-marto",
+      voice: "marto",
+      pairId: null,
+    };
+  }
+
+  if (/^F\d+$/i.test(series)) {
+    return {
+      campaignKey: "snarai-fundadora-2027-01",
+      campaign: "Etapa Fundadora 2027",
+      family: "Etapa Fundadora",
+      camino: "verde-marto",
+      caminoLabel: "Verde noche · Marto",
+      etapa: "Fundadora",
+      track: "A",
+      template: "verde-marto",
+      voice: "marto",
+      pairId: null,
+    };
+  }
+
+  if (/^b-s/i.test(series)) {
+    return {
+      campaignKey: "snarai-camino-b",
+      campaign: "Camino B · azul",
+      family: "Camino B azul",
+      camino: "azul-femenina",
+      caminoLabel: "Azul noche · voz femenina",
+      etapa: "Base / Camino B",
+      track: "B",
+      template: "azul-femenina",
+      voice: "sn_oficial",
+      pairId: null,
+    };
+  }
+
+  return {
+    campaignKey: "snarai-base",
+    campaign: kind === "story" ? "S'Narai · historias base" : "S'Narai · base 2026-12",
+    family: kind === "story" ? "Historias base" : "Base S'Narai",
+    camino: "base-snarai",
+    caminoLabel: "Base S'Narai",
+    etapa: "Fundadora",
+    track: "A",
+    template: "verde-marto",
+    voice: "marto",
+    pairId: null,
+  };
+}
+
+function extractKeywordFromText(text: string): string | null {
+  const match = text.match(/(?:comenta|escribe|responde)\s+([A-ZÁÉÍÓÚÑ]{3,})/i);
+  return match?.[1] ? match[1].toUpperCase() : null;
+}
+
+async function loadDbData() {
   const url = loadDatabaseUrl();
-  if (!url) return { items: [] as any[], connected: false, errors: ["DATABASE_URL no disponible"] };
+  if (!url) {
+    return {
+      items: [] as any[],
+      calendar: [] as any[],
+      stages: [] as any[],
+      keywords: [] as any[],
+      deliverables: [] as any[],
+      coverage: {} as Record<string, any>,
+      connected: false,
+      errors: ["DATABASE_URL no disponible"],
+    };
+  }
+
   const sql = postgres(url, { ssl: "require", max: 1, idle_timeout: 15, connect_timeout: 10, onnotice: () => undefined });
   const errors: string[] = [];
   const items: any[] = [];
+  const calendar: any[] = [];
+  let stages: any[] = [];
+  let community: any = {};
+  const pubMetrics = new Map<string, any>();
+  const xMetrics = new Map<string, any>();
+  let calendarKeywords = new Map<string, number>();
+
+  try {
+    const projectRows = await sql<any[]>`
+      select w2e_config->'phases' as phases, extra_config->'community' as community
+      from projects
+      where slug = 'snarai' and is_deleted = false
+      limit 1
+    `;
+    const project = projectRows[0];
+    if (project) {
+      const phases = Array.isArray(project.phases) ? project.phases : [];
+      stages = phases.map((phase: any) => ({
+        id: String(phase.id ?? ""),
+        name: String(phase.name ?? ""),
+        type: phase.type ?? null,
+        isActive: Boolean(phase.isActive),
+        startDate: phase.startDate ?? null,
+        description: phase.description ?? "",
+        lockUntilPrevious: Boolean(phase.lockUntilPrevious),
+      }));
+      community = project.community && typeof project.community === "object" ? project.community : {};
+    }
+  } catch (error) {
+    errors.push(`projects: ${(error as Error).message}`);
+  }
 
   try {
     const launches = await sql<any[]>`
@@ -130,24 +336,36 @@ async function loadDbItems() {
     `;
     for (const row of launches) {
       const payload = row.payload ?? {};
+      const media = normalizeMedia(payload.media_urls ?? payload.media ?? []);
+      const cls = classify("pandoras", "launch", "linkedin");
       items.push({
         id: `launch:${row.id}`,
         platform: "linkedin",
-        account: row.kind.startsWith("linkedin") ? "Marco · founder (S'Narai)" : String(row.kind),
+        account: row.kind?.startsWith("linkedin") ? "Marco · founder (S'Narai)" : String(row.kind ?? "Launch"),
         lane: "founder",
+        org: row.canonical_org_id,
         title: row.title,
         copy: payload.copy ?? "",
         pillar: "Fundador / operación",
         season: "S'Narai · perfil Marco",
-        status: mapLaunchStatus(row.status),
-        scheduledAt: row.scheduled_at ? new Date(row.scheduled_at).toISOString() : null,
+        ...cls,
+        campaign: "Pandora's · founder",
+        family: "Pandora's founder",
+        status: mapLaunchStatus(String(row.status ?? "idea")),
+        rawStatus: row.status ?? null,
+        scheduledAt: iso(row.scheduled_at),
         publishedAt: payload.published_at ?? null,
         url: payload.published_url ?? row.url ?? null,
         notes: row.notes ?? "",
         source: "launch_events",
-        org: row.canonical_org_id,
         readonly: true,
         kind: row.kind,
+        media,
+        coverUrl: media[0]?.url ?? null,
+        keyword: null,
+        deliverable: null,
+        approved: true,
+        approvedBy: null,
       });
     }
   } catch (error) {
@@ -156,33 +374,61 @@ async function loadDbItems() {
 
   try {
     const pubs = await sql<any[]>`
-      select id, canonical_org_id, series, title, kind, scheduled_at, status, approved,
-             caption, permalink, published_at, media_id, cover_url
+      select id, canonical_org_id, series, title, kind, scheduled_at, status, approved, approved_by, approved_at,
+             caption, permalink, published_at, media_id, cover_url, media_urls, promise_keyword, deliverable_code,
+             error, attempts, created_at, updated_at
       from content_publications
       where canonical_org_id in ('pandoras', 'snarai')
       order by scheduled_at desc
-      limit 250
+      limit 500
     `;
     for (const row of pubs) {
-      const org = row.canonical_org_id as string;
+      const org = String(row.canonical_org_id);
+      const cls = classify(org, row.series, row.kind);
+      const media = normalizeMedia(row.media_urls);
+      const coverUrl =
+        row.cover_url ||
+        media.find((part: MediaPart) => part.type === "cover")?.url ||
+        media.find((part: MediaPart) => part.type === "image")?.url ||
+        media.find((part: MediaPart) => part.type === "video")?.url ||
+        null;
+      const approved = Boolean(row.approved);
       items.push({
         id: `pub:${row.id}`,
+        publicationId: row.id,
         platform: "instagram",
         account: org === "snarai" ? "S'Narai" : "Pandora's",
         lane: org === "snarai" ? "tenant" : "umbrella",
+        org,
         title: row.title || row.series,
         copy: row.caption ?? "",
         pillar: row.kind ?? "reel",
-        season: org === "snarai" ? "S'Narai · IG" : "Pandora's · IG",
-        status: mapPubStatus(row.status, Boolean(row.approved)),
-        scheduledAt: row.scheduled_at ? new Date(row.scheduled_at).toISOString() : null,
-        publishedAt: row.published_at ? new Date(row.published_at).toISOString() : null,
+        season: cls.campaign,
+        ...cls,
+        status: mapPubStatus(String(row.status ?? "pending"), approved),
+        rawStatus: row.status ?? null,
+        hold: row.status === "pending" && !approved,
+        scheduledAt: iso(row.scheduled_at),
+        publishedAt: iso(row.published_at),
         url: row.permalink ?? null,
-        notes: `media_id=${row.media_id ?? "—"} · series=${row.series}`,
+        notes: `media_id=${row.media_id ?? "—"} · series=${row.series ?? "—"}`,
         source: "content_publications",
-        org,
         readonly: true,
         kind: row.kind,
+        series: row.series,
+        keyword: row.promise_keyword ?? null,
+        deliverable: row.deliverable_code ?? null,
+        approved,
+        approvedBy: row.approved_by ?? null,
+        approvedAt: iso(row.approved_at),
+        media,
+        coverUrl,
+        mediaCount: media.length,
+        mediaId: row.media_id ?? null,
+        error: row.error ?? null,
+        attempts: row.attempts ?? 0,
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
       });
     }
   } catch (error) {
@@ -191,41 +437,247 @@ async function loadDbItems() {
 
   try {
     const xs = await sql<any[]>`
-      select id, canonical_org_id, series, format, text, scheduled_at, status, approved, tweet_id
+      select id, canonical_org_id, series, format, text, thread, image_url, scheduled_at, status, approved,
+             approved_by, approved_at, tweet_id, error, created_at, updated_at
       from x_posts
       where canonical_org_id in ('pandoras', 'snarai')
       order by scheduled_at desc
-      limit 250
+      limit 500
     `;
     for (const row of xs) {
-      const org = row.canonical_org_id as string;
+      const org = String(row.canonical_org_id);
       const text = String(row.text ?? "");
+      const cls = classify(org, row.series, row.format);
+      const media: MediaPart[] = row.image_url ? [{ type: "image", url: row.image_url }] : [];
+      const keyword = extractKeywordFromText(text);
+      const approved = Boolean(row.approved);
       items.push({
         id: `x:${row.id}`,
+        xPostId: row.id,
         platform: "x",
         account: org === "snarai" ? "S'Narai" : "Pandora's (umbrella)",
         lane: org === "snarai" ? "tenant" : "umbrella",
-        title: text.split("\n")[0]?.slice(0, 110) || row.series,
+        org,
+        title: text.split("\n")[0]?.slice(0, 120) || row.series,
         copy: text,
         pillar: row.format ?? "post",
-        season: org === "snarai" ? "S'Narai · X" : "Pandora's · X",
-        status: mapPubStatus(row.status, Boolean(row.approved)),
-        scheduledAt: row.scheduled_at ? new Date(row.scheduled_at).toISOString() : null,
-        publishedAt: row.status === "published" ? new Date(row.scheduled_at).toISOString() : null,
+        season: cls.campaign,
+        ...cls,
+        status: mapPubStatus(String(row.status ?? "pending"), approved),
+        rawStatus: row.status ?? null,
+        hold: row.status === "pending" && !approved,
+        scheduledAt: iso(row.scheduled_at),
+        publishedAt: row.status === "published" ? iso(row.scheduled_at) : null,
         url: row.tweet_id ? `https://x.com/i/web/status/${row.tweet_id}` : null,
         notes: `series=${row.series}`,
         source: "x_posts",
-        org,
         readonly: true,
         kind: row.format,
+        series: row.series,
+        keyword,
+        deliverable: null,
+        approved,
+        approvedBy: row.approved_by ?? null,
+        approvedAt: iso(row.approved_at),
+        media,
+        coverUrl: row.image_url ?? null,
+        mediaCount: media.length,
+        tweetId: row.tweet_id ?? null,
+        thread: row.thread ?? [],
+        error: row.error ?? null,
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
       });
     }
   } catch (error) {
     errors.push(`x_posts: ${(error as Error).message}`);
   }
 
+  try {
+    const rows = await sql<any[]>`
+      select id, organization_id, calendar_key, day_index,
+             to_char(scheduled_for, 'YYYY-MM-DD') as scheduled_for,
+             channel, format, series_no, title, hook, mechanic, status, duration_seconds,
+             cover_variant, beats, is_produced, publish_config
+      from content_calendar_items
+      where organization_id in ('pandoras', 'snarai')
+      order by scheduled_for asc, calendar_key asc, day_index asc
+      limit 500
+    `;
+    for (const row of rows) {
+      const config = row.publish_config && typeof row.publish_config === "object" ? row.publish_config : {};
+      const attribution = config.attribution && typeof config.attribution === "object" ? config.attribution : {};
+      const style = config.style && typeof config.style === "object" ? config.style : {};
+      const keyword =
+        typeof attribution.keyword === "string"
+          ? attribution.keyword.toUpperCase()
+          : typeof config.keyword === "string"
+            ? config.keyword.toUpperCase()
+            : null;
+      if (row.organization_id === "snarai" && keyword) {
+        calendarKeywords.set(keyword, (calendarKeywords.get(keyword) ?? 0) + 1);
+      }
+      calendar.push({
+        id: `cal:${row.id}`,
+        calendarKey: row.calendar_key,
+        org: row.organization_id,
+        dayIndex: row.day_index,
+        scheduledFor: row.scheduled_for,
+        channel: row.channel,
+        format: row.format,
+        seriesNo: row.series_no ?? "",
+        title: row.title,
+        hook: row.hook ?? "",
+        mechanic: row.mechanic ?? "",
+        status: row.status,
+        isProduced: Boolean(row.is_produced),
+        durationSeconds: row.duration_seconds ?? null,
+        coverVariant: row.cover_variant ?? null,
+        beats: Array.isArray(row.beats) ? row.beats : [],
+        publishConfig: config,
+        style: {
+          track: style.track ?? null,
+          voice: style.voice ?? null,
+          palette: style.palette ?? null,
+          template: style.template ?? null,
+          plannedTimeCdmx: style.planned_time_cdmx ?? style.plannedTimeCdmx ?? null,
+        },
+        keyword,
+        landing: typeof attribution.landing === "string" ? attribution.landing : typeof attribution.link === "string" ? attribution.link : null,
+        utm: attribution.utm ?? null,
+      });
+    }
+  } catch (error) {
+    errors.push(`content_calendar_items: ${(error as Error).message}`);
+  }
+
+  try {
+    const rows = await sql<any[]>`
+      select distinct on (publication_id)
+             publication_id, window_hours, reach, impressions, saves, shares, comments,
+             profile_visits, follows, dm_started, leads_created, retention_pct, views, likes,
+             replies, navigation, avg_watch_time_ms, duration_ms, captured_at
+      from content_metrics
+      order by publication_id, captured_at desc
+    `;
+    for (const row of rows) {
+      pubMetrics.set(String(row.publication_id), {
+        windowHours: row.window_hours,
+        reach: row.reach,
+        impressions: row.impressions,
+        saves: row.saves,
+        shares: row.shares,
+        comments: row.comments,
+        profileVisits: row.profile_visits,
+        follows: row.follows,
+        dmStarted: row.dm_started,
+        leadsCreated: row.leads_created,
+        retentionPct: row.retention_pct !== null && row.retention_pct !== undefined ? Number(row.retention_pct) : null,
+        views: row.views,
+        likes: row.likes,
+        replies: row.replies,
+        navigation: row.navigation,
+        avgWatchTimeMs: row.avg_watch_time_ms,
+        durationMs: row.duration_ms,
+        capturedAt: iso(row.captured_at),
+      });
+    }
+  } catch (error) {
+    errors.push(`content_metrics: ${(error as Error).message}`);
+  }
+
+  try {
+    const rows = await sql<any[]>`
+      select distinct on (x_post_id)
+             x_post_id, window_hours, impressions, likes, replies, reposts, clicks, captured_at
+      from x_metrics
+      order by x_post_id, captured_at desc
+    `;
+    for (const row of rows) {
+      xMetrics.set(String(row.x_post_id), {
+        windowHours: row.window_hours,
+        impressions: row.impressions,
+        likes: row.likes,
+        replies: row.replies,
+        reposts: row.reposts,
+        clicks: row.clicks,
+        capturedAt: iso(row.captured_at),
+      });
+    }
+  } catch (error) {
+    errors.push(`x_metrics: ${(error as Error).message}`);
+  }
+
+  for (const item of items) {
+    if (item.source === "content_publications" && item.publicationId) {
+      item.metrics = pubMetrics.get(String(item.publicationId)) ?? null;
+    } else if (item.source === "x_posts" && item.xPostId) {
+      item.metrics = xMetrics.get(String(item.xPostId)) ?? null;
+    } else {
+      item.metrics = null;
+    }
+  }
+
+  // Keywords: mapa oficial de la comunidad + entregables usados por el contenido.
+  const keywordMap: Record<string, string> =
+    community?.keywords && typeof community.keywords === "object" ? community.keywords : {};
+  const deliverableMap: Record<string, any> =
+    community?.deliverables && typeof community.deliverables === "object" ? community.deliverables : {};
+  const keywordNames = new Set<string>([
+    ...Object.keys(keywordMap),
+    ...items.map((item) => item.keyword).filter((value): value is string => Boolean(value)),
+  ]);
+  const keywords = [...keywordNames]
+    .sort((a, b) => a.localeCompare(b, "es"))
+    .map((keyword) => {
+      const pieces = items.filter((item) => item.keyword === keyword);
+      const deliverable =
+        keywordMap[keyword] ??
+        pieces.find((item) => item.deliverable)?.deliverable ??
+        (deliverableMap && Object.entries(deliverableMap).find(([, d]) => d?.keyword === keyword)?.[0]) ??
+        null;
+      const deliverableInfo = deliverable && deliverableMap[deliverable] ? deliverableMap[deliverable] : null;
+      return {
+        keyword,
+        deliverable,
+        title: deliverableInfo?.title ?? null,
+        url: deliverableInfo?.url ?? null,
+        summary: deliverableInfo?.summary ?? null,
+        slug: deliverableInfo?.slug ?? null,
+        total: pieces.length,
+        scheduled: pieces.filter((item) => item.status === "scheduled").length,
+        published: pieces.filter((item) => item.status === "published").length,
+        hold: pieces.filter((item) => item.hold).length,
+        planned: calendarKeywords.get(keyword) ?? 0,
+      };
+    });
+
+  const deliverables = Object.entries(deliverableMap).map(([code, value]: [string, any]) => ({
+    code,
+    keyword: value?.keyword ?? null,
+    title: value?.title ?? null,
+    slug: value?.slug ?? null,
+    url: value?.url ?? null,
+    summary: value?.summary ?? null,
+  }));
+
+  // Cobertura de cola programada por plataforma/tipo.
+  const coverage: Record<string, any> = {};
+  const addCoverage = (bucket: string, item: any) => {
+    if (!item.scheduledAt) return;
+    const entry = coverage[bucket] ?? (coverage[bucket] = { count: 0, from: null, to: null });
+    entry.count += 1;
+    if (!entry.from || item.scheduledAt < entry.from) entry.from = item.scheduledAt;
+    if (!entry.to || item.scheduledAt > entry.to) entry.to = item.scheduledAt;
+  };
+  for (const item of items) {
+    if (item.status !== "scheduled") continue;
+    if (item.platform === "instagram") addCoverage(`instagram:${item.kind}`, item);
+    else addCoverage(item.platform, item);
+  }
+
   await sql.end({ timeout: 5 }).catch(() => undefined);
-  return { items, connected: errors.length === 0, errors };
+  return { items, calendar, stages, keywords, deliverables, coverage, connected: errors.length === 0, errors };
 }
 
 const server = Bun.serve({
@@ -235,24 +687,66 @@ const server = Bun.serve({
     const url = new URL(req.url);
 
     if (url.pathname === "/api/health") {
-      return Response.json({ ok: true, service: "pandoras-content-studio", port: PORT });
+      return Response.json({ ok: true, service: "pandoras-content-studio", port: PORT, version: 2 });
     }
 
     if (url.pathname === "/api/content" && req.method === "GET") {
       const planner = loadPlanner();
-      const db = await loadDbItems();
-      const items = [...planner.map((i) => ({ ...i, readonly: false, source: i.source ?? "planner" })), ...db.items];
-      items.sort((a, b) => String(b.scheduledAt ?? b.publishedAt ?? "").localeCompare(String(a.scheduledAt ?? a.publishedAt ?? "")));
+      const db = await loadDbData();
+      const items = [
+        ...planner.map((item) => {
+          const cls = classify("pandoras", item.id, item.platform);
+          return {
+            ...item,
+            org: "pandoras",
+            readonly: false,
+            source: item.source ?? "planner",
+            ...cls,
+            campaign: item.season ?? cls.campaign,
+            media: [],
+            coverUrl: null,
+            keyword: null,
+            deliverable: null,
+            approved: item.status !== "idea" && item.status !== "draft",
+            metrics: null,
+          };
+        }),
+        ...db.items,
+      ];
+      items.sort((a, b) =>
+        String(b.scheduledAt ?? b.publishedAt ?? "").localeCompare(String(a.scheduledAt ?? a.publishedAt ?? "")),
+      );
       const counts: Record<string, number> = {};
-      for (const item of items) counts[item.status] = (counts[item.status] ?? 0) + 1;
+      const byPlatform: Record<string, number> = {};
+      const byCampaign: Record<string, number> = {};
+      for (const item of items) {
+        counts[item.status] = (counts[item.status] ?? 0) + 1;
+        byPlatform[item.platform] = (byPlatform[item.platform] ?? 0) + 1;
+        byCampaign[item.campaign] = (byCampaign[item.campaign] ?? 0) + 1;
+      }
+      const plannerFile = existsSync(PLANNER_PATH)
+        ? JSON.parse(readFileSync(PLANNER_PATH, "utf8"))
+        : null;
+      const pendingFile = existsSync(PENDING_PATH)
+        ? JSON.parse(readFileSync(PENDING_PATH, "utf8"))
+        : null;
       return Response.json({
         generatedAt: new Date().toISOString(),
-        plannerUpdatedAt: existsSync(PLANNER_PATH) ? JSON.parse(readFileSync(PLANNER_PATH, "utf8")).updatedAt : null,
+        plannerUpdatedAt: plannerFile?.updatedAt ?? null,
+        pendingUpdatedAt: pendingFile?.updatedAt ?? null,
         dbConnected: db.connected,
         dbErrors: db.errors,
         counts,
+        byPlatform,
+        byCampaign,
         total: items.length,
         items,
+        calendar: db.calendar,
+        stages: db.stages,
+        keywords: db.keywords,
+        deliverables: db.deliverables,
+        coverage: db.coverage,
+        pending: loadPending(),
       });
     }
 
@@ -298,7 +792,7 @@ const server = Bun.serve({
 
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const html = readFileSync(join(ROOT, "public", "index.html"), "utf8");
-      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
 
     return new Response("Not found", { status: 404 });
