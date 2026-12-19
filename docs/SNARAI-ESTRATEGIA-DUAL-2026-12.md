@@ -161,6 +161,7 @@ No hay métricas de esta estrategia hasta que las piezas se publiquen y `content
 - Composiciones: `AltB-S1-01`, `AltB2-S1-02-v4`, `AltB-S1-03`, `AltB2-S1-04`, `AltB2-S2-01..04`, `AltB-S3-01..04`.
 - Voz: `sn_oficial` (Kokoro local), `scripts/alt_b_*` y `scripts/copy_test_v2_voice.py`.
 - Los 11 reels pendientes ya están aprobados en `content_publications`; si falta el archivo local, se re-renderiza o se recupera del archivo externo antes de su fecha.
+- Cola real reconciliada el 19 dic 2026: F01–F03 insertadas con media en Blob; `C4` en hold; X reordenado para liberar FX01–FX03. Detalle en `docs/SNARAI-COLA-RECONCILIACION-2026-12-19.md`.
 
 ---
 
