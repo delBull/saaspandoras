@@ -1,4 +1,4 @@
-export type SmavVertical = "hermes" | "growth" | "rwa" | "unsure";
+export type SmavVertical = "hermes" | "growth" | "rwa" | "nonprofit" | "rescue" | "unsure";
 
 export type SmavStatus =
   | "INTAKE_RECEIVED"

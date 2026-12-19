@@ -247,6 +247,8 @@ export function SmavAdminClient({
             <option value="hermes" className="bg-zinc-950">Hermes</option>
             <option value="growth" className="bg-zinc-950">Growth</option>
             <option value="rwa" className="bg-zinc-950">RWA</option>
+            <option value="nonprofit" className="bg-zinc-950">Nonprofit / Fundación</option>
+            <option value="rescue" className="bg-zinc-950">Red de rescate</option>
           </select>
           <input value={newNote} onChange={(e) => setNewNote(e.target.value)} placeholder="Nota interna inicial (opcional)" className={inputClass} />
           <button

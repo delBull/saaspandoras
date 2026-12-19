@@ -84,7 +84,12 @@ function asStringArray(value: unknown, maxItems = 20, maxLength = 500): string[]
 }
 
 function normalizeVertical(value: unknown): SmavVertical {
-  return value === "hermes" || value === "growth" || value === "rwa" || value === "unsure"
+  return value === "hermes" ||
+    value === "growth" ||
+    value === "rwa" ||
+    value === "nonprofit" ||
+    value === "rescue" ||
+    value === "unsure"
     ? value
     : "unsure";
 }

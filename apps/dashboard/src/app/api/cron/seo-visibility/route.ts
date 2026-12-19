@@ -52,6 +52,30 @@ const DEFAULT_TARGETS: VisibilityTarget[] = [
     ],
     geoUrl: "https://snarai.aztecaz.xyz/",
   },
+  {
+    organizationSlug: "harmony",
+    urls: [
+      "https://harmonyearth.me/es",
+      "https://harmonyearth.me/en",
+      "https://harmonyearth.me/es/adoptar",
+      "https://harmonyearth.me/en/adoptar",
+      "https://harmonyearth.me/es/adopta",
+      "https://harmonyearth.me/en/adopta",
+    ],
+    geoUrl: "https://harmonyearth.me/es",
+  },
+  {
+    organizationSlug: "ark",
+    urls: [
+      "https://api.harmonyearth.me/bienestar",
+      "https://api.harmonyearth.me/updates",
+      "https://api.harmonyearth.me/r",
+      "https://api.harmonyearth.me/r/adopt",
+      "https://api.harmonyearth.me/r/adopta",
+      "https://api.harmonyearth.me/waitlist?lang=en",
+    ],
+    geoUrl: "https://api.harmonyearth.me/bienestar",
+  },
 ];
 
 function resolveTargets(): VisibilityTarget[] {

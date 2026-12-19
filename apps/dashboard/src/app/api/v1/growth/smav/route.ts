@@ -91,7 +91,7 @@ const socialHandlesSchema = z.object({
 });
 
 const intakeSchema = z.object({
-  vertical: z.enum(["hermes", "growth", "rwa", "unsure"]),
+  vertical: z.enum(["hermes", "growth", "rwa", "nonprofit", "rescue", "unsure"]),
   brand: z.string().trim().min(1).max(200),
   website: z.string().max(300).optional().default(""),
   country: z.string().max(120).optional().default(""),

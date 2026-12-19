@@ -145,7 +145,7 @@ const updateInternalSchema = z.object({
 const createInternalSchema = z.object({
   action: z.literal("create_internal"),
   organizationSlug: slugSchema,
-  vertical: z.enum(["hermes", "growth", "rwa", "unsure"]).optional().default("unsure"),
+  vertical: z.enum(["hermes", "growth", "rwa", "nonprofit", "rescue", "unsure"]).optional().default("unsure"),
   note: z.string().max(2000).optional().default(""),
 });
 

@@ -27,6 +27,8 @@ const VERTICAL_OPTIONS: Array<{ value: SmavVertical; label: string; hint: string
   { value: "hermes", label: "Hermes", hint: "Agentes de IA y atención" },
   { value: "growth", label: "Growth", hint: "CRM, contenido y crecimiento" },
   { value: "rwa", label: "RWA", hint: "Activos reales y estructura digital" },
+  { value: "nonprofit", label: "Nonprofit / Fundación", hint: "Adopción, donativos y voluntariado" },
+  { value: "rescue", label: "Red de rescate", hint: "Casos, clínicas, refugios y comunidad" },
   { value: "unsure", label: "Aún no lo sé", hint: "Quiero ordenar mi operación primero" },
 ];
 
