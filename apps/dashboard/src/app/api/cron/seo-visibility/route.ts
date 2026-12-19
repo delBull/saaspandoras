@@ -16,14 +16,15 @@ export const maxDuration = 60;
  *  - Sin LLM: motores deterministas de `@saasfly/hermes-core` sobre HTML ya
  *    descargado (una sola petición por página).
  *  - Lista blanca de URLs configurable por `SEO_VISIBILITY_TARGETS` (JSON).
- *    Default: páginas públicas núcleo de Pandora's y S'Narai (máx. 10 páginas).
+ *    Default: páginas públicas núcleo de Pandora's, S'Narai, Harmony Ark y Ark
+ *    (máx. 24 páginas).
  *  - Timeouts de 8s y errores aislados por página: una caída no tumba la corrida.
   *  - Guarda snapshot semanal por organización en `seo_visibility_snapshots`
  *    (uso interno; nunca se expone al tenant).
  */
 
 const FETCH_TIMEOUT_MS = 8000;
-const MAX_PAGES = 10;
+const MAX_PAGES = 24;
 
 interface VisibilityTarget {
   organizationSlug: string;
@@ -290,11 +291,13 @@ export async function GET(request: Request) {
       const urls = target.urls.slice(0, budget);
       budget -= urls.length;
 
-      const pages: PageAudit[] = [];
-      for (const url of urls) {
-        pages.push(await auditPage(url));
-      }
-      const geo = await auditGeo({ ...target, urls });
+      // Las páginas y el bloque GEO de cada organización se auditan en
+      // paralelo: una sola corrida semanal cubre las 4 organizaciones sin
+      // acercarse al límite de 60 s.
+      const [pages, geo] = await Promise.all([
+        Promise.all(urls.map((url) => auditPage(url))),
+        auditGeo({ ...target, urls }),
+      ]);
       const summary = summarize(pages, geo);
       const results = { runKey, generatedAt: new Date().toISOString(), pages, geo };
 
