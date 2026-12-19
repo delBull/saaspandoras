@@ -59,13 +59,36 @@ La urgencia es estructural, no artificial:
 
 ## 3. Landings
 
-| Ruta | Tema | CTA |
-|---|---|---|
-| `/{locale}/fundador` (`/es` sin prefijo; `/en/fundador`) | Etapa fundadora: dónde estamos, por qué, qué se gana, por qué ahora, qué revisar, límites y FAQs | WhatsApp `SNARAI FUNDADOR`, captura de correo, botón a expediente |
-| `/{locale}/fundador/expediente` | Antes de la obra, esto ya existe: expediente, gobernanza, riesgos y estado | WhatsApp `SNARAI EXPEDIENTE`, captura de correo |
+**Arquitectura:** 1 landing principal de campaña + 1 landing de apoyo/prueba.
+No son varias landings compitiendo: ambas alimentan el mismo embudo y el resto
+de la arquitectura son las páginas canónicas existentes (`/`, `/white-paper`,
+`/institutional`, `/portal`).
+
+| Ruta | Rol | Tema | CTA |
+|---|---|---|---|
+| `/{locale}/fundador` (`/es` sin prefijo; `/en/fundador`) | **Principal** | Etapa fundadora: dónde estamos, por qué, qué se gana, por qué ahora, qué revisar, límites y FAQs | WhatsApp `SNARAI FUNDADOR`, captura de correo, botón a expediente, **checkout de etapa fundadora**, **ya invertí → portal** |
+| `/{locale}/fundador/expediente` | **Apoyo / prueba** | Antes de la obra, esto ya existe: expediente, gobernanza, riesgos y estado | WhatsApp `SNARAI EXPEDIENTE`, captura de correo, volver a fundador, **checkout de etapa fundadora**, **ya invertí → portal** |
 
 Ambas incluyen `FAQPage` JSON-LD, canonical y hreflang. Enlaces añadidos en
 home, sitemap, `llms.txt` y `llms-full.txt`.
+
+### Checkout y portal de inversionista
+
+- El CTA de checkout usa el mecanismo existente `useCheckout('Fundador')`, que
+  abre `https://dash.pandoras.finance/pay/snarai/fundador` con:
+  - `origin=<origen de la landing>`, para regresar al portal de S'Narai;
+  - `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` y
+    `ref` cuando existen (desde `snarai_attribution` o la URL actual).
+- Al confirmar la participación, `CheckoutClient` construye
+  `${origin}/portal?membership=active&wallet=<wallet>` y ofrece «Ir a mi portal».
+- Si el checkout se abre sin `origin`, el fallback para S'Narai usa
+  `projects.website` (`https://snarai.aztecaz.xyz`) para no perder el acceso al
+  portal.
+- El acceso al portal (`/portal`) es visible siempre en Navbar, menú móvil,
+  Footer y landings de campaña; ya no depende de `isMember || hasWallet` en
+  localStorage.
+- El portal de inversionista es `/portal` del sitio S'Narai (`PortalView`), no
+  `/portal/[organizationSlug]` del dashboard (ese es el portal de organización).
 
 ---
 

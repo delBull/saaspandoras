@@ -35,10 +35,13 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
     const referralCode = searchParams.get('ref');
 
     // Determine the base portal URL. If origin is present, use it.
+    // Fallback: S'Narai's own site portal when the checkout is opened without origin.
+    const fallbackPortalOrigin = project?.slug === 'snarai' ? project?.website : null;
     const portalUrl = useMemo(() => {
-        if (externalOrigin) {
+        const candidate = externalOrigin || fallbackPortalOrigin;
+        if (candidate) {
             try {
-                const url = new URL(externalOrigin);
+                const url = new URL(candidate);
                 const walletParam = account?.address ? `&wallet=${account.address}` : '';
                 return `${url.origin}/portal?membership=active${walletParam}`;
             } catch (e) {
@@ -46,7 +49,7 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
             }
         }
         return null;
-    }, [externalOrigin, account?.address]);
+    }, [externalOrigin, fallbackPortalOrigin, account?.address]);
     const isMountedRef = useRef(true);
     const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const handshakeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -736,7 +739,7 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
                                         <AlertTriangle className="w-3.5 h-3.5" /> Aviso Legal
                                     </h4>
                                     <p className="text-[10px] text-red-400/80 font-medium leading-relaxed">
-                                        Los Títulos de Propiedad son instrumentos contractuales de participación. NO representan propiedad inmobiliaria directa, acciones societarias ni rendimientos garantizados.
+                                        Los Títulos de Propiedad son instrumentos contractuales de participación. NO representan propiedad inmobiliaria directa, acciones societarias ni retornos garantizados.
                                     </p>
                                 </div>
                             )}

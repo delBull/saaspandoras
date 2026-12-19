@@ -27,13 +27,17 @@ no inicia; lo que depende de la obra va en condicional.
 - **Límites:** La obra no ha iniciado; no hay resultados fijos ni garantizados;
   la liquidez depende del contrato y del mercado.
 - **CTA:** «Hablar con el equipo por WhatsApp» (`SNARAI FUNDADOR`), «Dejar mi
-  correo» y «Ver qué puedes revisar hoy».
+  correo», «Ver qué puedes revisar hoy», «Continuar al checkout de etapa
+  fundadora» y «Ya invertí · Entrar a mi portal».
+- **Nota de checkout:** «El checkout se abre en el portal de Pandora's con las
+  condiciones vigentes de la etapa fundadora.»
 
 ## 2. Landing `/fundador/expediente` (resumen)
 
 - **H1:** Antes de la obra, esto ya existe.
 - **Bloques:** Expediente / Gobernanza / Riesgos / Estado.
-- **CTA:** WhatsApp `SNARAI EXPEDIENTE`, captura de correo, volver a `/fundador`.
+- **CTA:** WhatsApp `SNARAI EXPEDIENTE`, captura de correo, volver a `/fundador`,
+  «Continuar al checkout de etapa fundadora» y «Ya invertí · Entrar a mi portal».
 
 ---
 

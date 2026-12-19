@@ -131,7 +131,8 @@ contenido publicado y medido.
 | Estrategia | `docs/SNARAI-ETAPA-FUNDADORA-ESTRATEGIA.md` | Lista |
 | Banco de copy | `docs/SNARAI-ETAPA-FUNDADORA-CONTENIDO.md` | Listo |
 | Landing principal | `apps/web/src/app/[locale]/fundador/page.tsx` (S'Narai) | Local, pendiente deploy |
-| Landing expediente | `apps/web/src/app/[locale]/fundador/expediente/page.tsx` (S'Narai) | Local, pendiente deploy |
+| Landing de apoyo/prueba | `apps/web/src/app/[locale]/fundador/expediente/page.tsx` (S'Narai) | Local, pendiente deploy |
+| Checkout y portal | CTA checkout vía `useCheckout('Fundador')` (`origin` + UTMs + `ref`) y enlace permanente a `/portal` en Navbar, Footer y landings | Auditado en local; `CheckoutClient` usa fallback a `projects.website` de S'Narai |
 | Calendario fundador | `apps/dashboard/src/lib/content/snarai-founder-calendar.ts` (14 piezas, `snarai-fundadora-2027-01`) | Fuente lista, no sembrado |
 | Keywords/material | DB `projects.extra_config.community`: `D9` + keywords `FUNDADOR`, `ETAPA`, `PARTIDA` → `https://snarai.aztecaz.xyz/fundador`; plantillas DM configuradas | Aplicado en DB (backup en `scratch/backups/snarai-extra-config-before-founder-keywords-2026-12-19.json`) |
 | Decisión | Reemplazar piezas de `snarai-2026-12` o correr en paralelo | Pendiente de decisión |
