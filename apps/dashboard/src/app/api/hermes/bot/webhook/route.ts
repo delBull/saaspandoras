@@ -122,9 +122,12 @@ export async function POST(req: NextRequest) {
     let tenantSlug = (urlParamTenant || matchedCandidate?.tenantHint || '').toLowerCase();
     const isSnaraiOrigin = urlParamTenant === 'snarai' || matchedCandidate?.tenantHint === 'snarai';
 
-    // Parse /start command parameter: /start <tenantSlug> (e.g. /start snarai)
+    // Parse /start command parameter: /start <tenantSlug> (e.g. /start snarai).
+    // En un bot dedicado con ?tenant=<slug>, el parámetro de /start es un
+    // origen/atribución del usuario (p. ej. /start reel_07), no un cambio de
+    // tenant: no debe disparar el gate de membresía ni devolver 403.
     const startMatch = rawText.match(/^\/start\s+([a-zA-Z0-9_-]+)/i);
-    if (startMatch && startMatch[1]) {
+    if (startMatch && startMatch[1] && !urlParamTenant) {
       const requestedSlug = startMatch[1].toLowerCase();
       // Tenant Membership Gate: Validate actor has rights to switch into requestedSlug unless it's default 'pandoras' or public tenant
       if (requestedSlug !== 'pandoras' && !interlocutor.isBoss) {
@@ -426,6 +429,7 @@ export async function POST(req: NextRequest) {
               });
             }
             const remainder = rawText
+              .replace(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+\S+)?/i, ' ')
               .replace(sharedEmail, '')
               .replace(/[^\p{L}\p{N}]+/gu, ' ')
               .trim();
