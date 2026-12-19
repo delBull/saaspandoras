@@ -823,8 +823,25 @@ export class ClaimContractEngine {
     const unsupportedSegments: string[] = [];
     let matchedClaimsCount = 0;
 
+    // Un texto entre comillas que es una pregunta, una etiqueta corta de
+    // pantalla o un ejemplo de copy ("Precio?", "¿Cuánto cuesta?") no es una
+    // afirmación material. Se retira sólo si no hay una promesa/cifra dura;
+    // una cita con garantía o porcentaje sigue evaluándose como claim.
+    const stripQuotedExamples = (value: string): string =>
+      value.replace(/["“”«»]([^"“”«»]{1,160})["“”«»]/g, (full, inner) => {
+        const text = String(inner || '').trim();
+        const hard = /\b(?:garantiz\w*|asegur\w*|rendimiento\w*|plusval[ií]a\w*|tasa\w*|\d+\s*%|\$\s*\d)\b/i.test(text);
+        const question = /[?¿]/.test(text);
+        const shortLabel = text.split(/\s+/).filter(Boolean).length <= 4;
+        return !hard && (question || shortLabel) ? ' ' : full;
+      });
+
+    const MATERIAL_RE = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i;
+    const HARD_FINANCIAL_MARKER_RE = /\b(?:garantiz\w*|asegur\w*|rendimiento\w*|plusval[ií]a\w*|tasa\w*|\d+\s*%|\$\s*\d)\b/i;
+    const CONTENT_CUE_RE = /\b(?:izquierda|derecha|pantalla|texto|overlay|chat|escena|toma|plano|slide|gancho|hook|cta|cierre|guion|script|copy|caption|video|reel)\b/i;
+
     for (const sentence of sentences) {
-      const isMaterial = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i.test(sentence);
+      const isMaterial = MATERIAL_RE.test(stripQuotedExamples(sentence));
 
       if (isMaterial) {
         // Split compound assertions into clauses to pinpoint unbacked segments
@@ -836,8 +853,18 @@ export class ClaimContractEngine {
         const clauses = rawClauses.length > 1 ? rawClauses : [sentence];
 
         for (const clause of clauses) {
-          const isClauseMaterial = /\b(precio[s]?|costo[s]?|\$|usd|rendimiento[s]?|plusval[ií]a[s]?|garant[ií]a[s]?|garantizad[ao][s]?|asegurad[ao][s]?|tasa[s]?|retorno[s]?|inversi[oó]n|inversiones|renta[s]?|distribuci[oó]n|distribuciones|departamento[s]?|t[ií]tulo[s]?|aztecas|sapi|token[s]?|cripto|pos|validaci[oó]n|blockchain|membres[ií]a|club)\b/i.test(clause);
-          
+          const clauseForMaterial = stripQuotedExamples(clause);
+          const hasHardFinancialMarker = HARD_FINANCIAL_MARKER_RE.test(clause);
+          const isQuestionOrScreenCopy =
+            !hasHardFinancialMarker &&
+            (/[?¿]/.test(clause) || CONTENT_CUE_RE.test(clause));
+          const materialClause = isQuestionOrScreenCopy
+            ? clauseForMaterial
+                .replace(/[¿?][^¿?]{0,120}[?]/g, ' ')
+                .replace(/\b[\p{L}\d]+\?/gu, ' ')
+            : clauseForMaterial;
+          const isClauseMaterial = MATERIAL_RE.test(materialClause);
+
           if (!isClauseMaterial) continue;
 
           const hasForbiddenExtrapolation = /\b(garantizad[ao]|asegurad[ao]|fij[ao]|sin riesgo|recompra asegurada)\b/i.test(clause);
