@@ -16,9 +16,10 @@ import { HumanHandoffProtocol } from '@saasfly/hermes-core';
 import { InteractionRouter } from '@saasfly/hermes-core';
 import { sendWhatsAppMessage, whatsappInboundRateLimiter } from '@saasfly/shared';
 import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskPhoneNumber } from '@saasfly/shared';
-import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore } from '@saasfly/hermes-core';
+import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore, FounderNotesService, FounderActionsService, parseContactSpec, parseMexicoDateTime } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
+import { LeadContextResolver, buildLeadContextBlock, extractEmailFromMessage } from './lead-context';
 import { transcribeWhatsAppAudio } from './audio-transcription';
 import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
@@ -637,6 +638,22 @@ export class WhatsAppDispatcher {
       const podContact = await findPodContactByPhone(cleanPhone, 'pandoras');
       if (podContact) resolvedName = podContact.name;
 
+      // Contexto del lead del CRM (landing, trial o aplicación RWA). Es
+      // enriquecimiento de solo lectura: si no hay lead, Hermes responde igual.
+      const leadEmail = extractEmailFromMessage(messageText);
+      // Boss y colaboradores ya tienen contexto autorizado; no gastamos una
+      // consulta adicional al CRM por cada mensaje suyo.
+      const leadContext =
+        !isBoss && !isCollaborator
+          ? await LeadContextResolver.resolve({
+              phone: cleanPhone,
+              email: leadEmail,
+            })
+          : null;
+      if (leadContext?.name && (!contactName || resolvedName === 'User')) {
+        resolvedName = leadContext.name;
+      }
+
       if (!isBoss && podContact && shouldWelcome(podContact)) {
         const welcome = buildPodWelcome(podContact);
         await sendWhatsAppMessage(phone, formatWhatsAppText(welcome), messageId);
@@ -651,6 +668,259 @@ export class WhatsAppDispatcher {
       }
 
       console.log(`🌐 [WhatsAppDispatcher] Routing to Hermes Cognitive Runtime for ${resolvedName} (Boss: ${isBoss}, Collaborator: ${isCollaborator}, Role: ${resolvedRole})`);
+
+      // ── 2.2 Notas/directivas persistentes del Fundador (solo Boss, número maestro) ──
+      // El LLM no puede ejecutar tools por sí solo en este canal; estos comandos
+      // deterministas sí persisten en DB (`hermes_knowledge` → founder_notes) y
+      // quedan disponibles en turnos futuros como conocimiento del tenant.
+      if (isBoss) {
+        const bossCommand = messageText
+          .trim()
+          .replace(/^hermes[,\s]+/i, '')
+          .replace(/^[¿?¡!\s]+/, '')
+          .trim();
+
+        const listNotesCommand =
+          /^(?:mis\s+notas|(?:qué|que)\s+notas\s+tengo|últimas\s+notas|dame\s+mis\s+notas|muéstrame\s+mis\s+notas|notas\s+guardadas)\b/i;
+        if (listNotesCommand.test(bossCommand)) {
+          let reply = 'No tengo notas del Fundador guardadas todavía. Para guardar una, escríbeme: "Hermes, anota: ...".';
+          try {
+            const notes = await FounderNotesService.listNotes(10);
+            reply = FounderNotesService.formatNotesForWhatsApp(notes);
+          } catch (notesErr) {
+            console.error('[WhatsAppDispatcher] Error listing founder notes:', notesErr);
+            reply = 'No pude leer tus notas guardadas en este momento. El error quedó registrado para revisión.';
+          }
+          await sendWhatsAppMessage(phone, formatWhatsAppText(reply), messageId);
+          return {
+            status: 'success',
+            handled: true,
+            target: 'boss_executive_runtime',
+            response: reply,
+          };
+        }
+
+        const saveNoteMatch = bossCommand.match(
+          /^(?:anota(?:me)?(?:\s+esto)?|guarda(?:me)?(?:\s+esto)?|recuerda(?:me)?(?:\s+que)?|directiva(?:\s+fundacional)?|nota)\b[:,\-\s]+([\s\S]+)$/i,
+        );
+        if (saveNoteMatch?.[1]) {
+          const noteText = saveNoteMatch[1]
+            .replace(/^para\s+pandora'?s\s*[:\-]?\s*/i, '')
+            .replace(/^[:\-\s]+/, '')
+            .trim()
+            .slice(0, 4000);
+          if (noteText.length >= 3) {
+            try {
+              const note = await FounderNotesService.addNote({
+                text: noteText,
+                source: 'WHATSAPP_BOSS',
+                actorId: resolvedActorId,
+                channel: 'whatsapp',
+              });
+              const reply = `Anotado, Jefe. Guardé la nota (${note.id}) en founder_notes; queda disponible para retomarla en próximas conversaciones.`;
+              await sendWhatsAppMessage(phone, formatWhatsAppText(reply), messageId);
+              return {
+                status: 'success',
+                handled: true,
+                target: 'boss_executive_runtime',
+                response: reply,
+              };
+            } catch (noteErr) {
+              console.error('[WhatsAppDispatcher] Error persisting founder note:', noteErr);
+              const reply = 'No pude guardar la nota en la base de datos. No la marqué como registrada; inténtalo de nuevo o revísalo en logs.';
+              await sendWhatsAppMessage(phone, formatWhatsAppText(reply), messageId);
+              return {
+                status: 'error_note_persist',
+                handled: true,
+                target: 'boss_executive_runtime',
+                response: reply,
+              };
+            }
+          }
+        }
+
+        const sendBossReply = async (text: string, status = 'success') => {
+          await sendWhatsAppMessage(phone, formatWhatsAppText(text), messageId);
+          return { status, handled: true, target: 'boss_executive_runtime' as const, response: text };
+        };
+
+        // ── Registro real de contacto ──────────────────────────────────────
+        const registerContactMatch = bossCommand.match(
+          /^(?:registra(?:r)?|da\s+de\s+alta)\s+(?:un\s+)?contacto\b[\s:\-]+([\s\S]+)$/i,
+        );
+        if (registerContactMatch?.[1]) {
+          const contact = parseContactSpec(registerContactMatch[1]);
+          if (!contact || (!contact.phone && !contact.email)) {
+            return sendBossReply(
+              'Formato: "Hermes, registra contacto: Nombre | teléfono | email | nota". Necesito al menos nombre y teléfono o correo.',
+              'error_contact_format',
+            );
+          }
+          try {
+            const result = await FounderActionsService.registerContact(contact);
+            return sendBossReply(
+              `Contacto registrado, Jefe. ID: ${result.contactId}. ${result.message}`,
+            );
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error registering contact:', err);
+            return sendBossReply(
+              'No pude registrar el contacto en la base de datos. El error quedó en logs; no se marcó como registrado.',
+              'error_contact_persist',
+            );
+          }
+        }
+
+        // ── Promoción real de rol ─────────────────────────────────────────
+        const promoteMatch = bossCommand.match(
+          /^(?:promueve|promover|convierte|convertir)\s+(?:a\s+)?(.+?)\s+(?:a|como|en)\s+(?:el\s+)?(?:rol\s+)?([A-Za-z_][A-Za-z_ ]{2,30})(?:\s*[:\-]\s*([\s\S]+))?$/i,
+        );
+        if (promoteMatch?.[1] && promoteMatch?.[2]) {
+          try {
+            const result = await FounderActionsService.promoteContact({
+              targetIdentifier: promoteMatch[1].trim(),
+              targetRole: promoteMatch[2].trim(),
+              notes: promoteMatch[3]?.trim(),
+            });
+            return sendBossReply(
+              `${result.message} (${result.contactName} → ${result.assignedRole}).`,
+            );
+          } catch (err: any) {
+            console.error('[WhatsAppDispatcher] Error promoting contact:', err);
+            return sendBossReply(
+              `No pude promover el contacto: ${err?.message || 'error desconocido'}. No se confirmó ningún cambio.`,
+              'error_promote_contact',
+            );
+          }
+        }
+
+        // ── Reuniones reales en agenda ────────────────────────────────────
+        const scheduleMatch = bossCommand.match(
+          /^(?:agenda(?:r)?|programa(?:r)?|crea(?:r)?\s+reuni[oó]n)\s*(?::|-)\s*([\s\S]+)$/i,
+        );
+        if (scheduleMatch?.[1]) {
+          const parts = scheduleMatch[1].split('|').map((p) => p.trim());
+          const [title, dateRaw, durationRaw, inviteesRaw] = parts;
+          const when = dateRaw ? parseMexicoDateTime(dateRaw) : null;
+          if (!title || !when) {
+            return sendBossReply(
+              'Formato: "Hermes, agenda: Título | 2026-12-20 15:00 | 30 | correo@ejemplo.com". La hora sin zona se interpreta como CDMX.',
+              'error_schedule_format',
+            );
+          }
+          try {
+            const emails = (inviteesRaw || '')
+              .split(/[,\s]+/)
+              .map((e) => e.trim().toLowerCase())
+              .filter((e) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e));
+            const meeting = await FounderActionsService.scheduleMeeting({
+              title,
+              scheduledFor: when,
+              durationMinutes: Number(durationRaw) || 30,
+              participantEmails: emails,
+            });
+            return sendBossReply(
+              `Reunión agendada, Jefe. ID: ${meeting.id}. Inicio: ${meeting.startsAt}${meeting.endsAt ? ` · Fin: ${meeting.endsAt}` : ''}. Sala: ${meeting.joinRoomId}.`,
+            );
+          } catch (err: any) {
+            console.error('[WhatsAppDispatcher] Error scheduling meeting:', err);
+            return sendBossReply(
+              `No pude agendar la reunión: ${err?.message || 'error desconocido'}. No se creó nada.`,
+              'error_schedule_meeting',
+            );
+          }
+        }
+
+        if (/^(?:mis\s+reuniones|reuniones\s+pr[oó]ximas|agenda\s+de\s+hoy|qu[eé]\s+reuniones\s+tengo)\b/i.test(bossCommand)) {
+          try {
+            const meetingsList = await FounderActionsService.listUpcomingMeetings(10);
+            if (!meetingsList.length) return sendBossReply('No tienes reuniones próximas registradas en pandoras.');
+            const lines = meetingsList.map(
+              (m, i) => `${i + 1}. ${m.title} — ${m.startsAt} · ${m.status} · ${m.jitsiRoomId || 'sin sala'}`,
+            );
+            return sendBossReply(`Próximas reuniones:\n\n${lines.join('\n')}`);
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error listing meetings:', err);
+            return sendBossReply('No pude leer la agenda en este momento. El error quedó en logs.', 'error_list_meetings');
+          }
+        }
+
+        // ── Pods: pulso, contacto, estado y nota ──────────────────────────
+        if (/^(?:pulso\s+de\s+pods|mis\s+pods|lista\s+de\s+pods|pods)\b/i.test(bossCommand)) {
+          try {
+            const pods = await FounderActionsService.listPods(15);
+            if (!pods.length) return sendBossReply('No hay Deal Pods activos en pandoras.');
+            const lines = pods.map(
+              (p) =>
+                `• ${p.code} · ${p.displayName} · ${p.status} · ${p.contacts} contacto(s)${p.lastNote ? ` · nota: ${p.lastNote}` : ''}`,
+            );
+            return sendBossReply(`Pulso de pods:\n\n${lines.join('\n')}`);
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error listing pods:', err);
+            return sendBossReply('No pude leer los pods en este momento. El error quedó en logs.', 'error_list_pods');
+          }
+        }
+
+        const addPodContactMatch = bossCommand.match(
+          /^(?:agrega(?:r)?\s+contacto\s+al?\s+pod|contacto\s+en\s+el\s+pod)\s+([A-Za-z0-9_-]+)\s*(?::|-)\s*([\s\S]+)$/i,
+        );
+        if (addPodContactMatch?.[1] && addPodContactMatch?.[2]) {
+          const contact = parseContactSpec(addPodContactMatch[2]);
+          if (!contact || (!contact.phone && !contact.email)) {
+            return sendBossReply(
+              'Formato: "Hermes, agrega contacto al pod CODE: Nombre | teléfono | email | nota".',
+              'error_pod_contact_format',
+            );
+          }
+          try {
+            const result = await FounderActionsService.addPodContact({
+              podCode: addPodContactMatch[1],
+              contact,
+            });
+            return sendBossReply(
+              `Contacto ${result.created ? 'agregado' : 'actualizado'} en el pod ${result.podCode}. ID: ${result.contactId}.`,
+            );
+          } catch (err: any) {
+            console.error('[WhatsAppDispatcher] Error adding pod contact:', err);
+            return sendBossReply(
+              `No pude agregar el contacto al pod: ${err?.message || 'error desconocido'}.`,
+              'error_pod_contact',
+            );
+          }
+        }
+
+        const podStatusMatch = bossCommand.match(
+          /^(pausa(?:r)?|activa(?:r)?)\s+(?:el\s+)?pod\s+([A-Za-z0-9_-]+)\b/i,
+        );
+        if (podStatusMatch?.[1] && podStatusMatch?.[2]) {
+          const status = podStatusMatch[1].toLowerCase().startsWith('pausa') ? 'PAUSED' : 'ACTIVE';
+          try {
+            const result = await FounderActionsService.setPodStatus({
+              podCode: podStatusMatch[2],
+              status,
+            });
+            return sendBossReply(`Pod ${result.podCode} actualizado a ${result.status}.`);
+          } catch (err: any) {
+            console.error('[WhatsAppDispatcher] Error updating pod status:', err);
+            return sendBossReply(`No pude actualizar el pod: ${err?.message || 'error desconocido'}.`, 'error_pod_status');
+          }
+        }
+
+        const podNoteMatch = bossCommand.match(
+          /^(?:actualiza(?:r)?|nota\s+(?:del|para\s+el)?)\s+pod\s+([A-Za-z0-9_-]+)\s*(?::|-)\s*([\s\S]+)$/i,
+        );
+        if (podNoteMatch?.[1] && podNoteMatch?.[2]) {
+          try {
+            const result = await FounderActionsService.updatePodNote({
+              podCode: podNoteMatch[1],
+              note: podNoteMatch[2],
+            });
+            return sendBossReply(`Nota guardada en el pod ${result.podCode}.`);
+          } catch (err: any) {
+            console.error('[WhatsAppDispatcher] Error updating pod note:', err);
+            return sendBossReply(`No pude guardar la nota del pod: ${err?.message || 'error desconocido'}.`, 'error_pod_note');
+          }
+        }
+      }
 
       const clearanceLevel2 = isBoss
         ? 'CONFIDENTIAL'
@@ -677,6 +947,7 @@ export class WhatsAppDispatcher {
       //  · contacto de pod → su propia ficha
       const directorio = isBoss ? await buildPodContactsDirectory('pandoras') : '';
       const ficha = podContact ? buildContactContextBlock(podContact) : '';
+      const leadBlock = leadContext ? buildLeadContextBlock(leadContext) : '';
       const dossierPlatform = resolvedInterlocutor?.collaboratorId
         ? await buildCollaboratorDossier({
             collaboratorId: resolvedInterlocutor.collaboratorId,
@@ -688,6 +959,7 @@ export class WhatsAppDispatcher {
       const messageForRuntime = [
         directorio,
         ficha,
+        leadBlock,
         dossierPlatform?.text ? `[CONTEXTO DEL OPERADOR — Nexus]\n${dossierPlatform.text}` : '',
         messageText,
       ].filter(Boolean).join('\n\n');

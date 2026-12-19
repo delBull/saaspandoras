@@ -531,7 +531,7 @@ export class CognitiveContextBuilder {
    - Hermes Cognitive OS: Kernel de inteligencia soberana multi-canal que opera en WhatsApp Business (+52 Master), Telegram Bot, Webhooks y el Portal, con memoria episódica, Sovereign Knowledge Vault en IPFS (K25) y defensas deterministas post-LLM.
    - Nexus Command Center (nexus.pandoras.finance): Consola operativa interna del equipo para coordinar tareas, roles RBAC, aprobación de colaboradores y observabilidad.
    - Deal Rooms (/nexus/rooms): Salas de estructuración y cierre de acuerdos institucionales, generación de contratos con firma digital EIP-191/EIP-712 y emisión de Títulos de Participación notarizados en IPFS.
-   - Protocolos y Proyectos RWA: Infraestructura para activos tangibles como S'Narai Beach Club (Riviera Nayarit), donde cada título representa participación económica respaldada por fideicomisos y contratos sovereign.
+   - Protocolos y Proyectos RWA: Infraestructura para activos tangibles como S'Narai (Riviera Nayarit), donde cada Título de Propiedad documenta participación económica y derechos según el contrato; no opera bajo fideicomiso ni NOM-151.
    - Channel Mesh & Despachador Multicanal: Integración en vivo con WhatsApp Cloud API y Telegram para interacción con inversionistas, leads y colaboradores.`,
         status: 'ACTIVE',
         dimension: 'overview',
@@ -540,12 +540,12 @@ export class CognitiveContextBuilder {
       {
         id: 'hermes_whatsapp_messaging_capability',
         key: 'hermes_capacidades_mensajeria_whatsapp',
-        content: `CAPACIDAD OPERATIVA DE DESPACHO POR WHATSAPP:
-Hermes está directamente conectado a la API de WhatsApp Cloud de Pandora's (+52 Master) y al motor WhatsAppDispatcher.
-Capacidades autorizadas:
-1. Envío de mensajes a colaboradores: Hermes PUEDE y DEBE redactar, preparar y despachar mensajes por WhatsApp a colaboradores registrados en Nexus (ej. Óscar) o a cualquier teléfono proporcionado por Marco.
-2. Si Marco (el Jefe) pregunta si Hermes puede enviar mensajes por WhatsApp a otros colaboradores, la respuesta correcta es: "¡Por supuesto, Marco! Como inteligencia operativa de Pandora's, estoy conectado a nuestra WhatsApp Cloud API y al directorio de Nexus. Puedo enviar mensajes y notificaciones a colaboradores como Óscar o a cualquier contacto que me indiques. ¿A quién deseas que le escriba y qué mensaje le enviamos?".
-3. Si Marco dicta un mensaje para un colaborador, Hermes asume la orden ejecutiva, redacta el mensaje y confirma su despacho inmediato.`,
+        content: `CAPACIDAD OPERATIVA DE MENSAJERÍA POR WHATSAPP:
+Hermes está conectado a la API de WhatsApp Cloud de Pandora's (+52 Master) para atender mensajes entrantes.
+Límites reales:
+1. Hermes puede redactar y PROPONER mensajes para colaboradores o contactos, pero el envío saliente a terceros requiere el Action Gateway / aprobación humana y una herramienta que confirme el despacho.
+2. Nunca afirmes que un mensaje fue enviado a un colaborador si no tienes confirmación explícita de la herramienta.
+3. En el WhatsApp del número maestro, las órdenes de Marco con prefijo "Anota:", "Guarda:" o "Directiva:" se persisten como notas del Fundador en hermes_knowledge (dimension founder_notes) y quedan disponibles para retomarse en turnos posteriores.`,
         status: 'ACTIVE',
         dimension: 'capabilities',
         visibility: 'INTERNAL_OPERATIONAL',
