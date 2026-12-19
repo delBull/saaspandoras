@@ -160,7 +160,7 @@ Decisión: **no extender el camino en el tiempo**. Las 16 piezas ya producidas s
 - Backup previo: `scratch/backups/content_publications-paralelo-before-reschedule-2026-12-19.json`.
 - Verificado: 0 colisiones nuevas de día+hora; 30 de 31 días con contenido del 20 dic al 19 ene (único hueco: 6 ene).
 
-### 7.2 Fase 2 — 10 pares nuevos (opción C), a producir
+### 7.2 Fase 2 — 10 pares nuevos (opción C), producidos y en hold
 
 Del 25 ene al 4 mar 2027, una pieza cada dos días, pares A/B separados por 2 días. Continúa la rotación de horas por bloque de 4 pares.
 
@@ -170,7 +170,7 @@ Del 25 ene al 4 mar 2027, una pieza cada dos días, pares A/B separados por 2 d�
 | 10 | Quién decide qué en el proyecto | vie 29 ene · 11:00 | dom 31 ene · 16:00 | `PREGUNTA` |
 | 11 | El entorno también se documenta | mar 2 feb · 11:00 | jue 4 feb · 16:00 | `PLANO` |
 | 12 | Cómo se reporta el avance | sáb 6 feb · 11:00 | lun 8 feb · 16:00 | `OPERA` |
-| 13 | Los cuatro niveles, por nombre | mié 10 feb · 16:00 | vie 12 feb · 11:00 | `NIVEL` |
+| 13 | Los niveles, por nombre | mié 10 feb · 16:00 | vie 12 feb · 11:00 | `NIVEL` |
 | 14 | Cómo se entra: el proceso completo | dom 14 feb · 16:00 | mar 16 feb · 11:00 | `PARTIDA` |
 | 15 | Qué cambia cuando la etapa avanza | jue 18 feb · 16:00 | sáb 20 feb · 11:00 | `ETAPA` |
 | 16 | La decisión se toma por escrito | lun 22 feb · 16:00 | mié 24 feb · 11:00 | `PARTIDA` |
@@ -179,19 +179,28 @@ Del 25 ene al 4 mar 2027, una pieza cada dos días, pares A/B separados por 2 d�
 
 - Ningún par repite tema dentro de la fase; el cierre de la etapa fundadora queda al final del bloque.
 - Restricciones de S'Narai vigentes: sin precios, montos, fases numéricas, número de títulos, rendimientos, fideicomiso, NOM-151, «hotel», «noches», CP ni fraccionada; obra aún no inicia; condiciones en sesión; niveles sólo por nombre.
-- Estado: `SPECIFICATION ONLY` hasta producir. Se encolarán como `pending` + `approved=false` (hold) para revisión en el Content Studio antes de publicar.
+- Estado: **IMPLEMENTED + WIRED en hold** (2026-12-19). 20 reels renderizados, mezclados y subidos a Blob; alta en `content_publications` con `approved=false` y `status=pending` (no los toca el publisher). Revisión y aprobación en el Content Studio antes de publicar.
 
-### 7.3 Cobertura resultante
+### 7.3 Cobertura resultante (medida en `content_publications`, 2026-12-19)
 
 | Tramo | Días | Con contenido | Vacíos |
 |---|---|---|---|
-| 20 dic – 19 ene (fase 1 + base) | 31 | 30 | 1 (6 ene) |
+| 20 dic – 19 ene (fase 1 + base) | 31 | 29 | 2 (6 y 18 ene) |
 | 20 – 24 ene (sólo base) | 5 | 5 | 0 |
-| 25 ene – 4 mar (fase 2 + base) | 39 | 26 | 13, ninguno consecutivo |
-| **Total 20 dic – 4 mar** | **75** | **61 (81%)** | **14** |
+| 25 ene – 4 mar (fase 2 + base) | 39 | 25 | 14, ninguno consecutivo |
+| **Total 20 dic – 4 mar** | **75** | **59 (79%)** | **16** |
+
+Antes de la fase 2 la ventana tenía 44 días con contenido y 31 vacíos; la fase 2 añade 15 días nuevos. Los otros 5 slots (27 ene, 6, 8, 10 y 12 feb) caen en días que ya tienen pieza base a las 20:00: suman presencia a otra hora, no cobertura de día. Ningún par A/B comparte día y no hay colisión de día+hora.
 
 La cola base se agota el 17 feb; desde el 18 feb la presencia IG la sostiene la fase 2, un día sí y un día no, hasta el 4 mar.
 
-### 7.4 Producción pendiente
+### 7.4 Producción y alta (2026-12-19)
 
-20 reels nuevos (10 pares × A/B) con voz Marto (A) y `sn_oficial` (B), cover propio, 24 s, más copy y captions con la keyword de cada par. Requiere GO de producción; nada se publica sin aprobación humana.
+- 20 reels de 24.0 s, 1080×1920, 30 fps, 720 frames, AAC estéreo. Verificado con `ffprobe` pieza por pieza.
+- Voz A: ElevenLabs/Marto (`voice_paralelo_green.py`); voz B: Kokoro `sn_oficial` (`voice_paralelo_blue.py`). Timings en `src/paralelo/timings-green.json` y `timings-blue.json`; las 20 piezas caben en 24 s (máximo PB12 con 661 frames).
+- Loudness integrado −20.0 a −19.9 LUFS, igual que la fase 1 (−20.3), para no romper el nivel del feed.
+- Upload a Vercel Blob bajo `snarai/paralelo-f2/` (40 URLs, todas responden 200).
+- SQL aplicado: `scripts/content/queue-snarai-paralelo-f2-2026-12-19.sql` → `INSERT 0 1` × 40 (20 publicaciones + 20 filas de calendario), exit 0.
+- Integridad: 20 filas `pending` con `approved=false`; las 88 aprobadas previas siguen aprobadas; 0 piezas fase 2 sin video o cover; 0 colisiones nuevas de día+hora; calendario espejo con `is_produced=true` y `style.phase=2`.
+- UTM: `utm_campaign=snarai-paralelo-2027` (misma del experimento), `utm_content=pa09…pb18`, `utm_term=<keyword>`.
+- Nada se publica sin aprobación humana: el publisher exige `approved=true`.

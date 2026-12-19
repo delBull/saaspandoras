@@ -1,7 +1,7 @@
 # S'Narai — Camino paralelo dual, fase 2 (pares 9–18)
 
 **Fecha:** 2026-12-19
-**Estado:** `SPECIFICATION ONLY` — copy listo para revisión; 0 piezas producidas, 0 filas en `content_publications`.
+**Estado:** **IMPLEMENTED + WIRED en hold** (2026-12-19) — 20 reels producidos y encolados como `pending` + `approved=false`; pendientes de aprobación humana en el Content Studio.
 **Ventana:** 25 ene – 4 mar 2027, una pieza cada dos días, pares A/B separados por 2 días.
 **Relación:** continúa `docs/SNARAI-PARALELO-DUAL-2027.md` (fase 1, 8 pares, ya producidos y reubicados del 20 dic al 19 ene).
 
@@ -98,5 +98,5 @@ Landings: `/fundador/expediente` para 9 y 17; `/fundador` para el resto.
 - 20 reels de 24 s, 1080×1920, 30 fps: A con plantilla verde y voz Marto; B con plantilla azul y voz `sn_oficial` (Kokoro `ef_dora .85 + af_bella .15`, speed .94).
 - Cover propio por pieza (1080×1920) y caption con la keyword del par.
 - Upload a Vercel Blob bajo `snarai/paralelo-f2/`.
-- Alta en `content_publications` con `approved=false` (hold) y UTM `utm_campaign=snarai-paralelo-fase2`, `utm_content=pa09…pb18`, `utm_term=<keyword>`.
+- Alta en `content_publications` con `approved=false` (hold) y UTM `utm_campaign=snarai-paralelo-2027` (la misma del experimento, para no romper la comparación A/B), `utm_content=pa09…pb18` y `utm_term=<keyword>`; la fase se marca en `publish_config.style.phase=2`.
 - Alta espejo en `content_calendar_items` (`calendar_key='snarai-paralelo-2027'`, `status='DRAFT'`) para que el Content Studio muestre el plan completo.
