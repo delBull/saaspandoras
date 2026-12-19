@@ -127,3 +127,79 @@ Todas las fechas son días libres en `content_publications`; no chocan con la co
 - El calendario `snarai-paralelo-2027` en `content_calendar_items` permanece como planificación `DRAFT`; la cola real vive en `content_publications`.
 - Evidencia y manifiesto: `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md` y `snarai-studio/out/MANIFEST-LOTE2.md`.
 - Las otras dos etapas tienen estrategia y copy en `docs/SNARAI-ETAPAS-ESTRATEGICA-Y-PUBLICA.md`.
+
+---
+
+## 7. Re-planificación de días y horas (2026-12-19, decisión pendiente)
+
+Objetivo: **no extender el camino en el tiempo**. Mantener la ventana 11 ene – 4 mar 2027 y repartir las piezas dentro de los días y horas que ya existen, cubriendo los días que hoy quedan sin publicar.
+
+### 7.1 Mapa real de la ventana (consulta a `content_publications`, `pending` + `approved=true`)
+
+| Métrica | Valor |
+|---|---|
+| Días en la ventana (11 ene – 4 mar) | **53** |
+| Días con cola base (20:00) | **17** — último: **17 feb** |
+| Días con camino paralelo (11:00/16:00) | **16** |
+| Días sin ninguna publicación IG | **20** |
+
+Vacíos por semana (día del mes):
+
+| Semana | Días | Vacíos |
+|---|---|---|
+| W02 (11–17 ene) | 7 | 0 |
+| W03 (18–24 ene) | 7 | 0 |
+| W04 (25–31 ene) | 7 | 30, 31 |
+| W05 (1–7 feb) | 7 | 2, 5, 7 |
+| W06 (8–14 feb) | 7 | 9, 10, 12, 13, 14 |
+| W07 (15–21 feb) | 7 | 19, 20, 21 |
+| W08 (22–28 feb) | 7 | 23, 24, 26, 27, 28 |
+| W09 (1–4 mar) | 4 | 2, 3 |
+
+### 7.2 Diagnóstico
+
+1. **Las 16 piezas paralelas ya caen en días sin cola base.** Reacomodarlas no cubre ningún día nuevo: los 20 vacíos son días *distintos* de los 16 que ya ocupa el camino.
+2. **La cola base se agota el 17 feb.** Del 18 feb al 4 mar hay 15 días y sólo 5 tienen pieza paralela: el camino deja de ser "paralelo" y se queda solo.
+3. **Cubrir los 20 vacíos requiere 20 piezas más** (10 pares A/B) o aceptar cobertura parcial.
+4. **Las horas ya están separadas:** base 20:00; paralelo 11:00 (A) y 16:00 (B), con rotación por bloque de 4 pares (1–4 A 11:00/B 16:00; 5–8 A 16:00/B 11:00). No hay colisión de hora; el problema es de días, no de horas.
+
+### 7.3 Opciones
+
+**Opción A — sólo re-horario, sin producción nueva.** 16 piezas, mismas fechas, horas rotadas. Cobertura 33/53 días (62%), quedan 20 vacíos. No resuelve el hueco de febrero.
+
+**Opción B — 5 pares nuevos (10 reels), tramo 19 feb – 3 mar.** Llena los 10 vacíos del tramo donde la cola base ya no existe. Cobertura 43/53 (81%); quedan 10 vacíos, todos entre el 30 ene y el 14 feb.
+
+| Par | Tema | A · verde/Marto | B · azul/femenina | Keyword |
+|---|---|---|---|---|
+| 9 | Lo que se revisa antes de firmar | vie 19 feb · 11:00 | dom 21 feb · 16:00 | `EXPEDIENTE` |
+| 10 | Quién decide qué en el proyecto | sáb 20 feb · 11:00 | mar 23 feb · 16:00 | `PREGUNTA` |
+| 11 | El entorno también se documenta | mié 24 feb · 11:00 | vie 26 feb · 16:00 | `PLANO` |
+| 12 | Cómo se reporta el avance | sáb 27 feb · 11:00 | mar 2 mar · 16:00 | `OPERA` |
+| 13 | El cierre de la etapa fundadora | dom 28 feb · 16:00 | mié 3 mar · 11:00 | `FUNDADOR` |
+
+**Opción C — 10 pares nuevos (20 reels), toda la ventana.** Cubre los 20 vacíos: 53/53 días con al menos una publicación. Requiere producir 20 reels + voces + covers (el lote 2 fueron 16).
+
+| Par | Tema | A · verde/Marto | B · azul/femenina | Keyword |
+|---|---|---|---|---|
+| 9 | Lo que se revisa antes de firmar | sáb 30 ene · 11:00 | mar 2 feb · 16:00 | `EXPEDIENTE` |
+| 10 | Quién decide qué en el proyecto | dom 31 ene · 11:00 | vie 5 feb · 16:00 | `PREGUNTA` |
+| 11 | El entorno también se documenta | dom 7 feb · 11:00 | mié 10 feb · 16:00 | `PLANO` |
+| 12 | Cómo se reporta el avance | mar 9 feb · 11:00 | vie 12 feb · 16:00 | `OPERA` |
+| 13 | Los cuatro niveles, por nombre | sáb 13 feb · 16:00 | vie 19 feb · 11:00 | `NIVEL` |
+| 14 | Cómo se entra: el proceso completo | dom 14 feb · 16:00 | sáb 20 feb · 11:00 | `PARTIDA` |
+| 15 | Qué cambia cuando la etapa avanza | dom 21 feb · 16:00 | mié 24 feb · 11:00 | `ETAPA` |
+| 16 | La decisión se toma por escrito | mar 23 feb · 16:00 | vie 26 feb · 11:00 | `PARTIDA` |
+| 17 | El expediente se lee completo | sáb 27 feb · 11:00 | mar 2 mar · 16:00 | `EXPEDIENTE` |
+| 18 | El cierre de la etapa fundadora | dom 28 feb · 11:00 | mié 3 mar · 16:00 | `FUNDADOR` |
+
+### 7.4 Reglas de asignación
+
+- Una pieza IG por día como máximo; el par A/B nunca el mismo día.
+- Separación del par: 1–5 días (lo más común 2–3).
+- Horas: base 20:00; paralelo 11:00/16:00 con rotación por bloque de 4 pares (9–12 y 17–20: A 11:00 / B 16:00; 13–16: A 16:00 / B 11:00).
+- Temas nuevos respetan las restricciones de S'Narai: sin precios, montos, fases numéricas, número de títulos, rendimientos, fideicomiso, NOM-151, «hotel», «noches», CP ni fraccionada; obra aún no inicia; condiciones en sesión. Niveles sólo por nombre.
+- Nada se reubica en la DB hasta que la opción esté aprobada; la cola actual no se toca.
+
+### 7.5 Riesgo a decidir aparte
+
+La cola base termina el **17 feb**. Si se elige B o C, del 18 feb al 4 mar el camino paralelo será la única presencia IG: deja de haber comparación "en paralelo" y el experimento A/B queda como única señal. Si se quiere mantener el paralelismo real, hace falta producción base para marzo (fuera del alcance de este camino).
