@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T12:30:00-06:00",
+  "updatedAt": "2026-12-19T18:10:00-06:00",
   "tasks": [
     {
       "id": "meta-pixel-capi",
@@ -25,20 +25,21 @@
     },
     {
       "id": "gsc-oauth",
-      "title": "Google Search Console — OAuth y validación de indexación",
+      "title": "Google Search Console — indexación de landings S'Narai",
       "status": "en_progreso",
       "owner": "Marco + agente",
-      "summary": "El JSON de OAuth Desktop client ya está en /Users/Marco/Downloads/client_secret_994932815633-5ueggpl7l6rh5rphblr1plg1durh0pul.apps.googleusercontent.com.json. Autorizar en navegador y validar sites/sitemaps/inspección de URLs AEO.",
+      "summary": "OAuth readonly funcionando (sc-domain:snarai.aztecaz.xyz, snarai.aztecaz.xyz). Sitemap reenviado 2026-12-19T20:57Z (isPending, 0 errores). Home indexada (last crawl 2026-12-10). Las 5 landings /fundador* siguen NEUTRAL: Google no reconoce la URL. El token es readonly: no puede reenviar sitemap ni solicitar indexación.",
       "needs": [
-        "Completar autorización OAuth en el navegador (cuenta dueña de las propiedades verificadas)",
-        "Token guardado en ~/Library/Application Support/PandoraGSC/token.json (permisos 600)"
+        "Solicitar indexación manual de las 5 landings en Search Console (UI, cuenta dueña)",
+        "Re-consultar en 48-72 h con --inspect y --sitemaps"
       ],
       "steps": [
-        "Correr bun scripts/local/gsc-oauth.mjs --client <json> y autorizar en el navegador.",
-        "Verificar sites con --sites; consultar sitemaps con --sitemaps https://pandoras.finance/",
-        "Revisar cobertura/inspección de las 4 URLs AEO y sitemap."
+        "Hecho: bun scripts/local/gsc-oauth.mjs --sites / --sitemaps sc-domain:snarai.aztecaz.xyz / --inspect <url>.",
+        "Confirmar en UI el reenvío del sitemap (ya figura lastSubmitted 2026-12-19T20:57Z).",
+        "Inspección de URLs -> Solicitar indexación en /fundador, /fundador/expediente, /fundador/descubre, /en/fundador, /en/fundador/descubre.",
+        "Revisar en 48-72 h verdict/coverageState de las 5 URLs."
       ],
-      "updatedAt": "2026-12-18T12:30:00-06:00"
+      "updatedAt": "2026-12-19T18:10:00-06:00"
     },
     {
       "id": "watchlist-captura",

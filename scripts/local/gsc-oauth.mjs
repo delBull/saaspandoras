@@ -177,6 +177,21 @@ async function api(path, options = {}) {
   console.log(res.status, body.slice(0, 4000));
 }
 
+// URL Inspection API (scope readonly): estado real de una URL sin pedir indexación.
+async function inspect(inspectionUrl, siteUrl) {
+  const access = await getAccessToken();
+  const res = await fetch("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ inspectionUrl, siteUrl, languageCode: "es-MX" }),
+  });
+  const text = await res.text();
+  let body = text;
+  try { body = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+  console.log(`\n=== ${inspectionUrl} ===`);
+  console.log(res.status, body.slice(0, 4000));
+}
+
 const clientPath = arg("client");
 if (clientPath) {
   await login(clientPath);
@@ -185,9 +200,13 @@ if (clientPath) {
 } else if (arg("sitemaps")) {
   const site = arg("sitemaps");
   await api(`/sites/${encodeURIComponent(site)}/sitemaps`);
+} else if (arg("inspect")) {
+  const site = arg("site") ?? "sc-domain:snarai.aztecaz.xyz";
+  await inspect(arg("inspect"), site);
 } else {
   console.log(`Uso:
   bun scripts/local/gsc-oauth.mjs --client /ruta/client_secret.json
   bun scripts/local/gsc-oauth.mjs --sites
-  bun scripts/local/gsc-oauth.mjs --sitemaps https://pandoras.finance/`);
+  bun scripts/local/gsc-oauth.mjs --sitemaps https://pandoras.finance/
+  bun scripts/local/gsc-oauth.mjs --inspect https://snarai.aztecaz.xyz/fundador [--site sc-domain:snarai.aztecaz.xyz]`);
 }
