@@ -125,19 +125,39 @@ export const PANDORAS_ECOSYSTEM_CLAIMS: EcosystemDoctrineClaim[] = [
   },
   {
     claimId: 'claim_app_pandoras_retail_portal',
-    category: 'FACT',
+    category: 'PRODUCT_BOUNDARY',
     disclosureClearance: 'PUBLIC',
     targetSurface: 'APP_PANDORAS',
-    subArea: 'Retail Investment & Exploration',
-    canonicalAssertion: "app.pandoras.finance es el portal retail B2C donde los usuarios e inversores exploran proyectos tokenizados, adquieren fracciones de activos inmobiliarios o productivos, gestionan su portafolio patrimonial y monitorean sus rendimientos en USDC.",
+    subArea: 'Estado del portal de acceso',
+    canonicalAssertion: "app.pandoras.finance está reservado para el futuro portal/marketplace de acceso y sigue en preparación: no debe presentarse como activo ni prometer compras, portafolio o rendimientos. La landing activa de Pandora's es https://pandoras.finance/v3 y la captación vigente está en https://pandoras.finance/es/redes, con pre-acceso en https://pandoras.finance/es/pre.",
     permittedPhrasings: [
-      'portal de inversión retail de Pandora (app.pandoras.finance)',
-      'explorador de proyectos tokenizados y rendimientos',
-      'portal de usuario para comprar fracciones y ver portafolio',
+      'app.pandoras.finance está en preparación',
+      'pre-acceso en pandoras.finance/es/pre',
+      'landing activa pandoras.finance/v3',
+      'captación en pandoras.finance/es/redes',
     ],
     provenance: computeProvenance(
       'app-pandoras-portal',
-      "app.pandoras.finance es el portal retail B2C donde los usuarios e inversores exploran proyectos tokenizados, adquieren fracciones de activos inmobiliarios o productivos, gestionan su portafolio patrimonial y monitorean sus rendimientos en USDC."
+      "app.pandoras.finance está reservado para el futuro portal/marketplace de acceso y sigue en preparación: no debe presentarse como activo ni prometer compras, portafolio o rendimientos. La landing activa de Pandora's es https://pandoras.finance/v3 y la captación vigente está en https://pandoras.finance/es/redes, con pre-acceso en https://pandoras.finance/es/pre."
+    ),
+  },
+  {
+    claimId: 'claim_pandoras_landings_and_funnels',
+    category: 'FACT',
+    disclosureClearance: 'PUBLIC',
+    targetSurface: 'GLOBAL',
+    subArea: 'Landings, captación y flujos',
+    canonicalAssertion: "Las landings vigentes de Pandora's son https://pandoras.finance/v3 y https://pandoras.finance/es/redes (con /es/redes/proyectos para proyectos, pymes y empresas, y /es/redes/invertir para inversionistas y participantes). Ambas capturan con consentimiento y registran el lead en el CRM del tenant pandoras; el seguimiento por correo usa pandoras_saas (Hermes/Growth), pandoras_rwa (RWA) y pandoras_invest (invertir/participar). El pre-acceso a la app está en https://pandoras.finance/es/pre. Las landings antiguas (/start, /founders, /utility-protocol, /protocol, /protocol-story, /apply, /whitepaper/apply, /growth-os, /revenue-closer) están retiradas y redirigen.",
+    permittedPhrasings: [
+      'landing activa pandoras.finance/v3',
+      'captación en /es/redes/proyectos y /es/redes/invertir',
+      'pre-acceso en /es/pre',
+      'seguimiento por correo con pandoras_saas, pandoras_rwa y pandoras_invest',
+      'landings antiguas retiradas',
+    ],
+    provenance: computeProvenance(
+      'pandoras-landings-funnels',
+      "Las landings vigentes de Pandora's son https://pandoras.finance/v3 y https://pandoras.finance/es/redes (con /es/redes/proyectos para proyectos, pymes y empresas, y /es/redes/invertir para inversionistas y participantes). Ambas capturan con consentimiento y registran el lead en el CRM del tenant pandoras; el seguimiento por correo usa pandoras_saas (Hermes/Growth), pandoras_rwa (RWA) y pandoras_invest (invertir/participar). El pre-acceso a la app está en https://pandoras.finance/es/pre. Las landings antiguas (/start, /founders, /utility-protocol, /protocol, /protocol-story, /apply, /whitepaper/apply, /growth-os, /revenue-closer) están retiradas y redirigen."
     ),
   },
 

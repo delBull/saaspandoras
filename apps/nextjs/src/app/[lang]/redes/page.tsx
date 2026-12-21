@@ -103,7 +103,27 @@ export default async function RedesHubPage({
           })}
         </div>
 
-        <p className="mt-12 text-[11px] leading-relaxed text-zinc-600">
+        <p className="mt-10 text-xs text-zinc-500">
+          {locale === "es" ? (
+            <>
+              ¿Buscas acceso anticipado a la app?{" "}
+              <Link href={`/${locale}/pre`} className="underline decoration-zinc-700 underline-offset-4 transition hover:text-white">
+                Solicítalo aquí
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              Looking for early access to the app?{" "}
+              <Link href={`/${locale}/pre`} className="underline decoration-zinc-700 underline-offset-4 transition hover:text-white">
+                Request it here
+              </Link>
+              .
+            </>
+          )}
+        </p>
+
+        <p className="mt-8 text-[11px] leading-relaxed text-zinc-600">
           {locale === "es"
             ? "Pandora's Finance · Contenido informativo. No constituye asesoramiento financiero, legal o de inversión."
             : "Pandora's Finance · Informational content. Not financial, legal or investment advice."}
