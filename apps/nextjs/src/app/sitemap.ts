@@ -56,6 +56,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   });
 
+  // Landings de captación para redes sociales (hub + dos motivos).
+  for (const route of ["/redes", "/redes/proyectos", "/redes/invertir"]) {
+    for (const locale of ["es", "en"]) {
+      entries.push({
+        url: `${siteConfig.url}/${locale}${route}`,
+        lastModified,
+        changeFrequency: "weekly",
+        priority: route === "/redes" ? 0.7 : 0.8,
+      });
+    }
+  }
+
   // Artículos AEO/GEO con contenido propio es/en.
   for (const slug of AEO_SLUGS) {
     for (const locale of ["es", "en"]) {
