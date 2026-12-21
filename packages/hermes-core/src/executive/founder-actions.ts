@@ -598,7 +598,10 @@ export class FounderActionsService {
       source: prev.source ?? 'whatsapp_boss',
       updatedByBossAt: new Date().toISOString(),
     };
-    const welcomeEnabled = Boolean(spec.customWelcome) || (existing?.welcomeEnabled ?? false);
+    // Un contacto nuevo de pod recibe bienvenida determinista aunque el Jefe no
+    // dicte un texto propio: buildPodWelcome usa el saludo genérico con su nombre
+    // y contexto. Si existía una ficha con la bienvenida apagada, se respeta.
+    const welcomeEnabled = Boolean(spec.customWelcome) || (existing ? existing.welcomeEnabled : true);
     const role = spec.role || existing?.role || 'CLIENT';
 
     if (existing) {
@@ -707,6 +710,7 @@ export class FounderActionsService {
         email: contact.email ?? null,
         role: 'CLIENT',
         relationship: 'prospecto',
+        welcomeEnabled: true,
         context: {
           source: 'whatsapp_boss',
           notes: contact.notes ?? null,
