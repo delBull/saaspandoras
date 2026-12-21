@@ -228,3 +228,36 @@ Notas de ejecución: en la org gestionada por Vercel, `DELETE /projects` de la
 API de Neon responde 404 `organization is managed by Vercel`; la salida es la
 integración de Vercel / Neon Console, no un borrado directo por API. No se
 ejecutó ningún comando destructivo.
+
+---
+
+## 7 · Ejecución del 21 de diciembre (tarde)
+
+Autorizado por el dueño en la misma sesión. Resumen de lo que **sí** se hizo:
+
+- Se actualizaron los entornos de Vercel que todavía tomaban variables de la
+  integración vieja (`harmonyark`, `narai-web`, `paz-donation`, `altaria`,
+  `aztecaz`, `agod-minter`, `autofintech-frontend`, `part-vault`, `nutri-os`)
+  a variables manuales apuntando a las copias nuevas. También se corrigieron
+  los previews de `pandoras-dashboard` y `saaspandoras`, `pandoras-academy`
+  (a la base pagada `spring-scene-32778740`) y `aztecaz-dash` (a la copia free).
+- Se eliminaron los 21 recursos de la integración Neon en Vercel y se
+  desinstaló la integración `neon` del equipo. La org antigua
+  `org-jolly-band-13504881` ya no aparece en `neonctl orgs list` y tiene 0
+  proyectos.
+- Respaldos adicionales de los proyectos viejos que no tenían dump reciente en
+  `/Users/Marco/Documents/Company/Crypto/Pandoras/Infra/neon-backups-2026-12-21/`.
+- Se transfirieron a la org pagada `org-fancy-snow-94745580` (Launch) los
+  proyectos de producción que estaban en la org free: `neon-harmony-web`
+  (Harmony/Ark), `ark-platform` (Ark) y `pandoras-staging` (staging de
+  Pandora's). La org pagada queda con 4 proyectos:
+  `neon-pandoras-main`, `neon-harmony-web`, `ark-platform` y
+  `pandoras-staging`.
+- Endpoints ajustados: `neon-pandoras-main` de 1 CU fijo a 0.25–1 CU;
+  `neon-harmony-web` y `pandoras-staging` a 0.25–1 CU; `ark-platform` a
+  0.25 CU fijo; todos con `suspend_timeout_seconds = 300`.
+- La org free `org-misty-haze-81873488` conserva las 18 bases de proyectos no
+  productivos (paz-donation, aztecaz, altaria, autofintech, part-vault,
+  nutri-os, narai, etc.); ninguna de sus variables viene ya de la integración.
+- Sigue sin tocarse `api_pandoras_miniapp` (Postgres de Railway) ni las bases
+  de Rabbitty (org Neon propia, Launch pagado) ni Forge (Postgres de Railway).
