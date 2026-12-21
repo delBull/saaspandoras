@@ -216,8 +216,13 @@ function readCommunityConfig(row: ProjectRow | undefined): CommunityDmConfig {
   }
 
   return {
-    // Mismo fallback que `parseDmKeyword`: sin configuración explícita, `SNARAI`.
-    keyword: String(community.keyword || process.env.COMMUNITY_DM_KEYWORD || 'SNARAI').trim(),
+    // `SNARAI` es el fallback histórico de ese tenant; otro tenant sin keyword
+    // configurada no debe heredar la palabra de S'Narai.
+    keyword: String(
+      community.keyword ||
+        process.env.COMMUNITY_DM_KEYWORD ||
+        (row?.slug === 'snarai' ? 'SNARAI' : ''),
+    ).trim(),
     keywords,
     deliverables,
     mediaTemplates: asTemplateRecord(community.dmTemplates),
@@ -293,6 +298,21 @@ export async function resolveDmTemplate(
   return resolveDmTemplateFromConfig(config, mediaId, options);
 }
 
+/** Configuración comunitaria resuelta de un tenant para los canales sociales (IG/FB). */
+export async function resolveCommunityConfigForTenant(tenantSlug: string): Promise<{
+  config: CommunityDmConfig;
+  projectTitle: string;
+  row: ProjectRow | undefined;
+}> {
+  const rows = await loadProjects();
+  const row = rows.find((item) => item.slug === String(tenantSlug || '').toLowerCase());
+  return {
+    config: readCommunityConfig(row),
+    projectTitle: String(row?.title || tenantSlug || 'Pandora\'s'),
+    row,
+  };
+}
+
 /**
  * Resuelve el entregable de un post de Camino A (keyword `SNARAI`) usando
  * `content_publications.media_id` como puente. Si la tabla/columnas aún no
@@ -326,7 +346,7 @@ async function resolvePublicationPromise(mediaId: string | null | undefined): Pr
   }
 }
 
-function matchCommunityKeyword(text: string, config: CommunityDmConfig): {
+export function matchCommunityKeyword(text: string, config: CommunityDmConfig): {
   matched: boolean;
   keyword: string;
   code: string | null;
@@ -495,7 +515,12 @@ export function verifyInstagramChallenge(token: string | null): boolean {
   if (!candidate) return false;
 
   const accepted = new Set<string>();
-  const global = (process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN || process.env.META_WEBHOOK_VERIFY_TOKEN || '').trim();
+  const global = (
+    process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN ||
+    process.env.META_WEBHOOK_VERIFY_TOKEN ||
+    process.env.FACEBOOK_WEBHOOK_VERIFY_TOKEN ||
+    ''
+  ).trim();
   if (global) accepted.add(global);
 
   for (const [key, value] of Object.entries(process.env)) {
@@ -667,7 +692,9 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
    */
   const secretCandidates = isPlatform
     ? ['META_APP_SECRET', 'WHATSAPP_APP_SECRET']
-    : [`META_IG_APP_SECRET_${envSuffix(tenantSlug)}`, `META_APP_SECRET_${envSuffix(tenantSlug)}`];
+    : tenantSlug === 'pandoras'
+      ? ['META_IG_APP_SECRET_PANDORAS', 'PANDORAS_META_APP_SECRET', 'META_APP_SECRET_PANDORAS']
+      : [`META_IG_APP_SECRET_${envSuffix(tenantSlug)}`, `META_APP_SECRET_${envSuffix(tenantSlug)}`];
 
   let secretEnvName: string = secretCandidates[0] ?? '';
   let appSecret = '';
@@ -777,9 +804,25 @@ export async function resolveInstagramCredentials(
       : process.env[`META_IG_ACCESS_TOKEN_${envSuffix(tenantSlug)}`] || '',
   ).trim();
 
-  if (!token) return null;
+  if (token) return { igUserId, accessToken: token, apiBase: identity.apiBase };
 
-  return { igUserId, accessToken: token, apiBase: identity.apiBase };
+  // Pandora's usa la Página de Facebook y el token de sistema; el mismo
+  // resolvedor canónico del publicador deriva el page token y la cuenta IG.
+  try {
+    const { resolveInstagramPublisherCredentials } = await import('@/lib/content/instagram-credentials');
+    const derived = await resolveInstagramPublisherCredentials(tenantSlug);
+    if (derived) {
+      return {
+        igUserId: derived.igUserId || igUserId,
+        accessToken: derived.token,
+        apiBase: (derived.apiBase || identity.apiBase || GRAPH).replace(/\/$/, ''),
+      };
+    }
+  } catch (err: any) {
+    console.warn('[InstagramWebhook] No se pudieron derivar credenciales:', err?.message || err);
+  }
+
+  return null;
 }
 
 // ─── Idempotencia ───────────────────────────────────────────────────────────
