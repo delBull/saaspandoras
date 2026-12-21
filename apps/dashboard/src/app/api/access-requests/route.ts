@@ -137,6 +137,10 @@ export async function POST(request: Request) {
     // ── NEW GROWTH OS INTEGRATION ───────────────────────────────────────────
     // Sin `catch` silencioso: si el lead no se puede guardar, la petición falla
     // con un código explícito en vez de responder `success: true`.
+    // El evento de Growth es un efecto posterior: si falla, el lead y la
+    // solicitud ya persistieron, se reporta `growthSync: FAILED` y se alerta;
+    // no se invalida el intake (evita 502 con escritura ya hecha y reintentos).
+    let growthSync: "OK" | "FAILED" = "OK";
     try {
         console.log(`🚀 [access-requests] Syncing to Growth OS for ${cleanEmail} (project=${platformProject.slug})`);
 
@@ -210,18 +214,32 @@ export async function POST(request: Request) {
         }
 
         // 3. Fire WAITLIST_JOIN Event (This triggers the New Email Sequence)
-        await processGrowthEvent('WAITLIST_JOIN', {
-            id: lead.id,
-            email: cleanEmail,
-            projectId: platformProjectId,
-            intent: intent || lead.intent,
-            metadata: {
-                ...metadata,
-                timestamp: Date.now()
-            }
-        });
-
-        console.log(`✅ [access-requests] Growth OS Event Processed for ${cleanEmail}`);
+        try {
+            await processGrowthEvent('WAITLIST_JOIN', {
+                id: lead.id,
+                email: cleanEmail,
+                projectId: platformProjectId,
+                intent: intent || lead.intent,
+                metadata: {
+                    ...metadata,
+                    timestamp: Date.now()
+                }
+            });
+            console.log(`✅ [access-requests] Growth OS Event Processed for ${cleanEmail}`);
+        } catch (growthEventErr) {
+            growthSync = "FAILED";
+            console.error(
+                `❌ [/api/access-requests] GROWTH_EVENT_FAILED (lead persistido) para ${cleanEmail} (project=${platformProject.slug}):`,
+                growthEventErr,
+            );
+            void import("@/lib/nexus/telegram-notify")
+                .then(({ notifyTeamTelegram }) =>
+                    notifyTeamTelegram(
+                        `<b>Growth event fallido en access-requests</b>\nLead persistido: ${cleanEmail}\nProyecto: ${platformProject.slug}\nEl intake continúa; revisar ejecución de Growth.`,
+                    ),
+                )
+                .catch(() => undefined);
+        }
     } catch (growthErr) {
         console.error(
             `❌ [/api/access-requests] GROWTH_SYNC_FAILED para ${cleanEmail} (project=${platformProject.slug}):`,
@@ -233,7 +251,7 @@ export async function POST(request: Request) {
         );
     }
 
-    return NextResponse.json({ success: true, score: 50 }); // Generic success
+    return NextResponse.json({ success: true, score: 50, growthSync });
   } catch (err) {
     console.error("[/api/access-requests]", err);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });

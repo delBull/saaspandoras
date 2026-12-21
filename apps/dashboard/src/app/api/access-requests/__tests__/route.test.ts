@@ -122,13 +122,14 @@ describe('/api/access-requests — proyecto de plataforma', () => {
     expect(body.error).toBe('PLATFORM_PROJECT_UNAVAILABLE');
   });
 
-  it('un fallo del lead devuelve error: no hay éxito falso', async () => {
+  it('un fallo del evento de Growth no invalida el lead ya guardado (reporta growthSync FAILED)', async () => {
     state.growthThrows = true;
 
     const res = await POST(request({ email: 'founder@example.com' }));
     const body = await res.json();
 
-    expect(res.status).toBe(500);
-    expect(body).toMatchObject({ success: false, error: 'GROWTH_SYNC_FAILED' });
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ success: true, growthSync: 'FAILED' });
+    expect(insertedLeads).toHaveLength(1);
   });
 });
