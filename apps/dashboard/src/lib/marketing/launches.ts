@@ -61,6 +61,16 @@ export type ReminderKey = `${(typeof REMINDER_HOURS)[number]}h`;
  */
 export type NoticeKey = ReminderKey | "overdue";
 
+/** Media de una pieza manual: URL pública si existe o ruta local/relativa. */
+export type LaunchMedia = {
+  /** Etiqueta legible (p. ej. «Tarjeta 1080×1350»). */
+  label?: string;
+  /** URL pública. Sólo se acepta http(s); no se inventa. */
+  url?: string;
+  /** Ruta cuando todavía no hay URL pública. */
+  path?: string;
+};
+
 export type LaunchPayload = {
   /** Pasos concretos a repasar antes de publicar. Se imprimen en el aviso. */
   checklist?: string[];
@@ -70,6 +80,12 @@ export type LaunchPayload = {
   action?: string;
   /** A quién o en qué publicación. Criterio de selección, no una URL inventada. */
   target?: string;
+  /** Explicación breve de la pieza para quien publica (el aviso la incluye). */
+  description?: string;
+  /** Media de la pieza: enlaces públicos o rutas locales, nunca inventadas. */
+  media?: LaunchMedia | string | Array<LaunchMedia | string>;
+  /** Atajo para una sola URL/ruta de media. */
+  media_url?: string;
   /**
    * Ruta del portal donde vive el copy completo, para cuando el aviso se queda
    * en resumen. Se escribe sólo si la ruta existe; el aviso no inventa enlaces.
@@ -493,6 +509,58 @@ function formatWhen(iso: string): string {
   })} (CDMX)`;
 }
 
+function isHttpUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
+function normalizeLaunchMedia(value: unknown): LaunchMedia | null {
+  if (typeof value === "string") {
+    const raw = value.trim();
+    if (!raw) return null;
+    return isHttpUrl(raw) ? { url: raw } : { path: raw };
+  }
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const label = typeof record.label === "string" ? record.label.trim() : "";
+  const url = typeof record.url === "string" && isHttpUrl(record.url.trim()) ? record.url.trim() : "";
+  const path = typeof record.path === "string" ? record.path.trim() : "";
+  if (!url && !path) return null;
+  return {
+    ...(label ? { label } : {}),
+    ...(url ? { url } : {}),
+    ...(path ? { path } : {}),
+  };
+}
+
+/**
+ * Normaliza `payload.media` / `payload.media_url` a una lista estable.
+ * Acepta strings (URL o ruta) y objetos `{ label, url, path }`. Una URL sólo
+ * se considera enlace si es http(s); lo demás se muestra como ruta, no como
+ * link inventado.
+ */
+export function launchMedia(payload: LaunchPayload | null | undefined): LaunchMedia[] {
+  const items: LaunchMedia[] = [];
+  const raw = payload?.media;
+  if (Array.isArray(raw)) {
+    for (const entry of raw) {
+      const item = normalizeLaunchMedia(entry);
+      if (item) items.push(item);
+    }
+  } else {
+    const item = normalizeLaunchMedia(raw);
+    if (item) items.push(item);
+  }
+  const single = normalizeLaunchMedia(payload?.media_url);
+  if (single) {
+    const duplicate = items.some(
+      (item) =>
+        (single.url && item.url === single.url) || (single.path && item.path === single.path),
+    );
+    if (!duplicate) items.push(single);
+  }
+  return items;
+}
+
 /**
  * Texto del aviso. Telegram con `parse_mode: HTML`: todo lo dinámico se escapa.
  * Sin enlaces inventados: si el evento no trae `url`, no hay botón al canal.
@@ -511,6 +579,9 @@ export function buildLaunchNotice(
   const action = typeof event.payload?.action === "string" ? event.payload.action.trim() : "";
   const target = typeof event.payload?.target === "string" ? event.payload.target.trim() : "";
   const copy = typeof event.payload?.copy === "string" ? event.payload.copy.trim() : "";
+  const description =
+    typeof event.payload?.description === "string" ? event.payload.description.trim() : "";
+  const media = launchMedia(event.payload);
   const portalPath =
     typeof event.payload?.portal_path === "string" ? event.payload.portal_path.trim() : "";
 
@@ -533,9 +604,24 @@ export function buildLaunchNotice(
       formatWhen(event.scheduled_at),
     );
     if (event.channel) lines.push(`Canal: ${escapeHtml(event.channel)}`);
+    if (description) lines.push("", "<b>Descripción</b>", escapeHtml(description));
 
     if (action) lines.push("", "<b>Acción</b>", escapeHtml(action));
     if (target) lines.push(`<b>Para</b> ${escapeHtml(target)}`);
+
+    if (media.length) {
+      lines.push("", "<b>Media</b>");
+      for (const item of media.slice(0, 8)) {
+        const label = item.label ? `${escapeHtml(item.label)}: ` : "";
+        if (item.url) {
+          lines.push(
+            `• ${label}<a href="${escapeHtml(item.url)}">${escapeHtml(item.label || item.url)}</a>`,
+          );
+        } else if (item.path) {
+          lines.push(`• ${label}<code>${escapeHtml(item.path)}</code>`);
+        }
+      }
+    }
 
     if (copy) {
       if (includeCopy) {
@@ -586,7 +672,7 @@ export type LaunchReminderRun = {
   orgId: string;
   evaluated: number;
   notices: Array<{ id: string; notice: NoticeKey; title: string; text: string; summarized: boolean }>;
-  /** Avisos entregados a Telegram. */
+  /** Avisos entregados al canal configurado (Discord o Telegram). */
   sent: number;
   /** Avisos que salieron como resumen porque el copy no cabía en un mensaje. */
   summarized: number;
@@ -710,14 +796,33 @@ export async function notifyTenant(orgId: string, text: string): Promise<number>
 
   if (webhook) {
     try {
-      const res = await fetch(webhook, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // Discord muestra el texto tal cual: el HTML del aviso se convierte.
-        body: JSON.stringify({ content: toDiscordText(text).slice(0, 1990) }),
-      });
-      if (res.ok) return 1;
-      console.warn("[launches] Discord respondió", res.status, "· se intenta Telegram");
+      // Discord muestra el texto tal cual: el HTML del aviso se convierte y
+      // se parte en mensajes ≤ 1990 caracteres para no cortar descripción,
+      // media, copy o checklist a mitad de línea.
+      const chunks = splitDiscordText(toDiscordText(text));
+      let delivered = 0;
+      for (const chunk of chunks) {
+        const res = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: chunk }),
+        });
+        if (!res.ok) {
+          console.warn("[launches] Discord respondió", res.status, "· se intenta Telegram");
+          break;
+        }
+        delivered += 1;
+      }
+      if (delivered === chunks.length) return 1;
+      if (delivered > 0) {
+        console.warn(
+          "[launches] Discord entregó",
+          delivered,
+          "de",
+          chunks.length,
+          "partes · se completa por Telegram",
+        );
+      }
     } catch (error) {
       console.warn("[launches] Discord falló:", (error as Error)?.message ?? error);
     }
@@ -725,6 +830,31 @@ export async function notifyTenant(orgId: string, text: string): Promise<number>
 
   const { notifyTenantTelegram } = await import("@/lib/nexus/telegram-notify");
   return notifyTenantTelegram(orgId, text);
+}
+
+/** Límite de Discord para `content`: 2000. Se deja margen para no cortar. */
+export const DISCORD_MESSAGE_BUDGET = 1990;
+
+/**
+ * Parte el texto ya convertido a markdown de Discord en mensajes que quepan
+ * en el límite del webhook. Prefiere cortar en salto de línea y, si no hay,
+ * en espacio; nunca devuelve un chunk mayor que `limit`.
+ */
+export function splitDiscordText(text: string, limit = DISCORD_MESSAGE_BUDGET): string[] {
+  const max = Math.max(1, Math.floor(limit));
+  if (text.length <= max) return text ? [text] : [];
+  const chunks: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut < Math.floor(max / 2)) cut = rest.lastIndexOf(" ", max);
+    if (cut < Math.floor(max / 2)) cut = max;
+    const head = rest.slice(0, cut).trimEnd();
+    if (head) chunks.push(head);
+    rest = rest.slice(cut).trimStart();
+  }
+  if (rest) chunks.push(rest);
+  return chunks;
 }
 
 /**

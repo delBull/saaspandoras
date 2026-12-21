@@ -1,8 +1,9 @@
 # LinkedIn: estrategia manual y asistida
 
-10 dic 2026. Cubre `launch_events`, `lib/marketing/launches.ts`,
+Actualizado 21 dic 2026. Cubre `launch_events`, `lib/marketing/launches.ts`,
 `lib/marketing/linkedin-calendar.ts`, `scripts/launch-events.ts` y la agenda del
-portal. **Sin commit, sin push, sin deploy.**
+portal. **Deploy del dashboard:** `dpl_FzMWmKrYX3qT7L1v771EP2SsNs9F` (prebuilt,
+21 dic 2026).
 
 ---
 
@@ -14,6 +15,8 @@ portal. **Sin commit, sin push, sin deploy.**
 | 8 eventos dic 2026 – ene 2027 con `copy`, `action`, `target`, `checklist` | **IMPLEMENTED** | `select … from launch_events where kind like 'linkedin%'` (8 filas) |
 | Aviso del cron con la **acción y el copy**, no sólo el título | **IMPLEMENTED** | `bun scripts/launch-events.ts dry 2026-12-15T14:30:00Z` |
 | Resumen automático si el copy no cabe en Telegram | **IMPLEMENTED** | `fitLaunchNotice` → 347 caracteres, `summarized: true` |
+| Aviso con `description` y `media` (enlace http(s) o ruta local) | **IMPLEMENTED** | `buildLaunchNotice` / `launchMedia`; `vitest` LN-01..LN-07 |
+| Discord en partes ≤ 1990 con fallback a Telegram | **IMPLEMENTED** | `splitDiscordText` + `notifyTenant`; `vitest` LN-05..LN-07 |
 | Agenda de sólo lectura en el portal con botón «copiar» | **IMPLEMENTED — NOT VERIFIED IN BROWSER** | `tsc` 0 errores; no se abrió una sesión de portal |
 | Publicar en LinkedIn automáticamente | **NO EXISTE, POR DISEÑO** | §1 |
 
@@ -208,8 +211,11 @@ a una organización; dos tenants no publican desde la misma cuenta.
 ### 6.1 Lo que ya es multi-tenant
 
 - `launch_events.canonical_org_id`: cada evento pertenece a una organización.
-- El cron avisa con `notifyTenantTelegram(orgId, texto)`, que filtra por
-  organización. Un evento de Pandora's no aparece en el Telegram de un tenant.
+- El cron avisa con `notifyTenant(orgId, texto)`: para `pandoras` usa el webhook
+  `DISCORD_WEBHOOK_PANDORAS_ALERTS` (o `DISCORD_WEBHOOK_URL` si falta) y cae a
+  Telegram si Discord falla; para otros tenants usa `DISCORD_WEBHOOK_URL` y el
+  mismo fallback. Filtra por organización: un evento de Pandora's no aparece en
+  el canal de otro tenant.
 - `markPublished` devuelve `null` si el evento no es de esa organización.
 - La agenda del portal resuelve el tenant con `tryResolvePortalContext` y usa el
   `slug` del **contexto resuelto**, no el de la URL.
@@ -238,7 +244,8 @@ persona de esta organización» existe sólo en la cabeza del dueño.
 ### 6.3 Lo que no se hereda
 
 - El **perfil del dueño**: un tenant no publica desde la cuenta de Pandora's. El
-  tenant conecta su propia persona; el sistema entrega el copy a su Telegram.
+  tenant conecta su propia persona; el sistema entrega el copy a su canal
+  configurado (Discord o Telegram).
 - El **copy**: cada tenant escribe el suyo. El copy de este repositorio habla de
   builds y de este stack; para otro tenant no significa nada.
 - Las **métricas**: no hay lectura de LinkedIn por tenant. Cada dueño lee las
@@ -321,6 +328,7 @@ Corrida del 10 dic 2026.
 | Si el copy no cabe, el aviso se degrada a resumen con la ruta del portal | `fitLaunchNotice` con copy de 5 000 caracteres → 347 caracteres, `summarized: true`, conserva acción y `/portal/pandoras/calendar` | [NUEVO] | IMPLEMENTED |
 | `dry` no envía ni marca | la corrida devuelve `0 enviados · 0 marcados`; `payload.notified_at` sin escribir | [NUEVO] | IMPLEMENTED |
 | Agenda de sólo lectura en el portal | `LaunchAgenda` + `CopyButton`, `tsc -p apps/dashboard` sin errores en los archivos del cambio | [NUEVO] | IMPLEMENTED — NOT VERIFIED IN BROWSER (no se abrió sesión de portal) |
-| Envío real por Telegram del aviso de LinkedIn | — | — | ❌ NOT VERIFIED (no se envió; `dry` sólo redacta) |
+| Envío real por Discord/Telegram del aviso de LinkedIn | — | — | ❌ NOT VERIFIED (no se envió; `dry` sólo redacta) |
+| Aviso con descripción y media; Discord parte el texto sin truncar | `bunx vitest run src/lib/marketing/__tests__/launches-notice.test.ts src/lib/marketing/__tests__/launches-window.test.ts` → 13 tests | [NUEVO] | IMPLEMENTED |
 | Herencia por tenant (config, cadencia, perfil verificado, permisos) | §6.2–6.4 | [INSPECCIÓN] | SPECIFICATION ONLY |
 | Publicación en LinkedIn automatizada | no existe, por diseño | — | ❌ NO EXISTE |

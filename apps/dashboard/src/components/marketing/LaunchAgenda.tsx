@@ -3,6 +3,7 @@ import { normalizeOrgSlug } from '@/lib/governance/autonomy';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import {
   LAUNCH_KIND_LABELS,
+  launchMedia,
   listUpcoming,
   type LaunchEvent,
 } from '@/lib/marketing/launches';
@@ -56,6 +57,8 @@ function AgendaItem({ event }: { event: LaunchEvent }) {
   const copy = text(event.payload?.copy);
   const action = text(event.payload?.action);
   const target = text(event.payload?.target);
+  const description = text(event.payload?.description);
+  const media = launchMedia(event.payload);
   const checklist = Array.isArray(event.payload?.checklist) ? event.payload.checklist : [];
 
   return (
@@ -75,6 +78,15 @@ function AgendaItem({ event }: { event: LaunchEvent }) {
 
       <h3 className="text-sm font-semibold text-white">{event.title}</h3>
 
+      {description && (
+        <div>
+          <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">
+            Descripción
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-300">{description}</p>
+        </div>
+      )}
+
       {action && (
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">Acción</p>
@@ -86,6 +98,34 @@ function AgendaItem({ event }: { event: LaunchEvent }) {
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">Para</p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-400">{target}</p>
+        </div>
+      )}
+
+      {media.length > 0 && (
+        <div>
+          <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500">Media</p>
+          <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-zinc-300">
+            {media.map((item, index) => (
+              <li key={`${event.id}-media-${index}`} className="flex gap-2">
+                <span className="text-zinc-600">•</span>
+                <span className="min-w-0 break-words">
+                  {item.label ? <span className="text-zinc-400">{item.label}: </span> : null}
+                  {item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-300 underline decoration-emerald-300/40 underline-offset-2"
+                    >
+                      {item.url}
+                    </a>
+                  ) : (
+                    <code className="font-mono text-zinc-400">{item.path}</code>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

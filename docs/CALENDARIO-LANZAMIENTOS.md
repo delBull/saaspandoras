@@ -1,7 +1,8 @@
 # Calendario de lanzamientos y publicaciones externas
 
-Actualizado el 10 dic 2026. Cubre `launch_events`, `lib/marketing/launches.ts` y
-el cron `/api/cron/launches`. **Sin deploy.**
+Actualizado el 21 dic 2026. Cubre `launch_events`, `lib/marketing/launches.ts` y
+el cron `/api/cron/launches`. **Deploy del dashboard:** `dpl_FzMWmKrYX3qT7L1v771EP2SsNs9F`
+(prebuilt, 21 dic 2026).
 
 ---
 
@@ -74,7 +75,7 @@ drizzle, igual que `x_posts`):
 | `status` | text | `planned`, `ready`, `published`, `skipped`, `failed` |
 | `owner_collaborator_id` | int | referencia blanda a `nexus_collaborators(id)`, sin FK: el calendario debe poder cargarse antes que los colaboradores |
 | `notes` | text | contexto para quien publica |
-| `payload` | jsonb | `checklist[]`, `copy`, `action`, `target`, `portal_path`, `notified_at{}`, `published_at`, `published_url`, `source_doc` |
+| `payload` | jsonb | `checklist[]`, `copy`, `action`, `target`, `description`, `media[]` / `media_url`, `portal_path`, `notified_at{}`, `published_at`, `published_url`, `source_doc` |
 | `created_at` / `updated_at` | timestamptz | |
 
 `unique (canonical_org_id, kind, title)`: la clave natural es el título exacto,
@@ -103,26 +104,32 @@ cada hora
   └── pasado   scheduled_at < ahora, sin marcar, ventana de 7 días
                → «¿Se publicó?» (re-pregunta como máximo 1 vez al día)
                     ↓
-          Telegram del equipo de esa organización
+          Discord (webhook) · fallback Telegram del equipo de esa organización
                     ↓
           marcar payload.notified_at[clave] = ISO   (solo si salió)
 ```
 
 Detalles que importan:
 
+- **Canal**: para `pandoras` se usa `DISCORD_WEBHOOK_PANDORAS_ALERTS` y, si no
+  está, `DISCORD_WEBHOOK_URL`; para otros tenants, `DISCORD_WEBHOOK_URL`. Si
+  Discord falla o no está configurado, cae a Telegram. El aviso incluye
+  `description` y `media` (enlace si es URL http(s); ruta si sólo hay archivo
+  local) además de acción, «para», copy, checklist y URL del canal.
+- **Límite de Discord**: el texto se convierte a markdown y se parte en
+  mensajes de ≤ 1990 caracteres (`splitDiscordText`) para no cortar secciones.
+  Telegram usa `fitLaunchNotice` (presupuesto 3900) y degrada el copy a resumen
+  si no cabe.
 - **Ventana del aviso**: `(hoursBefore / 2, hoursBefore]`. Con un cron horario
   el aviso sale exactamente una vez, y un evento cargado con 6 horas de
   antelación no dispara de golpe el aviso de 24 h.
 - **Deduplicación**: `payload.notified_at` es un mapa
   `{ "24h": "...", "1h": "...", "overdue": "..." }`. Un aviso ya escrito no se
-  repite aunque el cron corra las veces que haga falta.
-- **Se marca después de enviar**, nunca antes. Si Telegram falla o no hay
-  colaborador con Telegram vinculado, la marca queda vacía y el siguiente tick
-  reintenta. La consecuencia es deliberada: **entrega at-least-once** — una
-  caída entre el envío y la marca puede duplicar un aviso; perder el aviso del
-  día es peor.
-- **El destinatario se filtra por organización** (`notifyTenantTelegram`), así
-  que un evento de Pandora's no aparece en el Telegram de un tenant.
+  repite aunque el cron corra las veces que haga falta. La marca se reclama de
+  forma atómica **antes** de enviar (`claimNotice`); si ningún canal entrega, se
+  libera (`releaseNotice`) para que el siguiente tick reintente.
+- **El destinatario se filtra por organización** (`notifyTenant`), así que un
+  evento de Pandora's no aparece en el canal de otro tenant.
 - **Un aviso no cambia el estado.** Avisar no es publicar: `status` sigue en
   `planned` hasta que una persona lo marca.
 - Si el evento ya pasó y no se marcó en 7 días, deja de preguntar. Queda en la
@@ -195,8 +202,8 @@ Carga: `bun scripts/launch-events.ts seed-hn` (idempotente por título).
 ## 6. Herencia a tenants
 
 **Estado hoy: el evento vive en la organización `pandoras`, y el mecanismo ya es
-multi-tenant en la lectura** —`canonical_org_id` en la tabla y
-`notifyTenantTelegram` filtrando por organización—. Falta lo que hace falta para
+multi-tenant en la lectura** —`canonical_org_id` en la tabla y `notifyTenant`
+filtrando por organización—. Falta lo que hace falta para
 que un tenant lo use sin que escribamos código por él. **Nada de esto está
 implementado.**
 

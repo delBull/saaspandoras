@@ -1,0 +1,119 @@
+import { describe, it, expect } from "vitest";
+import {
+  DISCORD_MESSAGE_BUDGET,
+  buildLaunchNotice,
+  fitLaunchNotice,
+  launchMedia,
+  splitDiscordText,
+  toDiscordText,
+  type LaunchEvent,
+} from "../launches";
+
+function event(overrides: Partial<LaunchEvent> = {}): LaunchEvent {
+  return {
+    id: "00000000-0000-0000-0000-000000000001",
+    canonical_org_id: "pandoras",
+    kind: "linkedin_post",
+    title: "Pieza de prueba",
+    channel: "LinkedIn · página",
+    url: "https://www.linkedin.com/feed/",
+    scheduled_at: "2026-12-29T15:00:00.000Z",
+    status: "planned",
+    owner_collaborator_id: null,
+    notes: null,
+    payload: {},
+    ...overrides,
+  };
+}
+
+describe("🖼️ Media y descripción en avisos de lanzamiento", () => {
+  it("LN-01: normaliza media como string, arreglo y media_url sin duplicar", () => {
+    expect(launchMedia({ media: "https://cdn.example/a.png" })).toEqual([
+      { url: "https://cdn.example/a.png" },
+    ]);
+    expect(
+      launchMedia({
+        media: [
+          { label: "Tarjeta", url: "https://cdn.example/a.png" },
+          "content/linkedin/media/b.png",
+        ],
+        media_url: "https://cdn.example/a.png",
+      }),
+    ).toEqual([
+      { label: "Tarjeta", url: "https://cdn.example/a.png" },
+      { path: "content/linkedin/media/b.png" },
+    ]);
+  });
+
+  it("LN-02: una URL que no es http(s) se conserva como ruta, no como enlace", () => {
+    expect(launchMedia({ media: [{ label: "Local", url: "javascript:alert(1)" }] })).toEqual([]);
+    expect(launchMedia({ media_url: "file:///tmp/a.png" })).toEqual([
+      { path: "file:///tmp/a.png" },
+    ]);
+  });
+
+  it("LN-03: el aviso incluye descripción, enlace de media y ruta local escapada", () => {
+    const text = buildLaunchNotice(
+      event({
+        payload: {
+          description: "Carrusel de identidad <v2> & sistema",
+          media: [
+            { label: "PDF", url: "https://cdn.example/p14.pdf?x=1&y=2" },
+            { label: "Portada", path: "content/linkedin/pandoras-page/media/p14/slide_01.png" },
+          ],
+          action: "Publicar desde la página de empresa",
+        },
+      }),
+      "24h",
+    );
+    expect(text).toContain("<b>Descripción</b>");
+    expect(text).toContain("Carrusel de identidad &lt;v2&gt; &amp; sistema");
+    expect(text).toContain("<b>Media</b>");
+    expect(text).toContain(
+      '<a href="https://cdn.example/p14.pdf?x=1&amp;y=2">PDF</a>',
+    );
+    expect(text).toContain("<code>content/linkedin/pandoras-page/media/p14/slide_01.png</code>");
+  });
+
+  it("LN-04: el resumen por presupuesto conserva descripción y media", () => {
+    const fitted = fitLaunchNotice(
+      event({
+        payload: {
+          description: "Descripción que debe sobrevivir al resumen",
+          media: [{ label: "Tarjeta", url: "https://cdn.example/card.png" }],
+          copy: "x".repeat(5000),
+        },
+      }),
+      "24h",
+    );
+    expect(fitted.summarized).toBe(true);
+    expect(fitted.text).toContain("Descripción que debe sobrevivir al resumen");
+    expect(fitted.text).toContain("Tarjeta");
+    expect(fitted.text).toContain("https://cdn.example/card.png");
+  });
+
+  it("LN-05: Discord convierte el enlace HTML a texto con URL visible", () => {
+    const text = buildLaunchNotice(
+      event({ payload: { media: [{ label: "PDF", url: "https://cdn.example/p14.pdf" }] } }),
+      "1h",
+    );
+    const discord = toDiscordText(text);
+    expect(discord).toContain("PDF → https://cdn.example/p14.pdf");
+    expect(discord).not.toContain("<a href");
+  });
+
+  it("LN-06: splitDiscordText respeta el límite y no pierde contenido", () => {
+    const line = "línea de aviso con contenido suficiente";
+    const text = Array.from({ length: 120 }, (_, i) => `${i}: ${line}`).join("\n");
+    const chunks = splitDiscordText(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every((chunk) => chunk.length <= DISCORD_MESSAGE_BUDGET)).toBe(true);
+    expect(chunks.join("\n")).toBe(text);
+  });
+
+  it("LN-07: splitDiscordText parte una línea larga sin espacios en trozos válidos", () => {
+    const chunks = splitDiscordText("a".repeat(4500));
+    expect(chunks.every((chunk) => chunk.length <= DISCORD_MESSAGE_BUDGET)).toBe(true);
+    expect(chunks.join("")).toBe("a".repeat(4500));
+  });
+});
