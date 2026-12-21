@@ -1,204 +1,124 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { InterlocutorResolver } from '@saasfly/hermes-core';
-import { getDefaultRuntime } from '@saasfly/hermes-core';
-import { TenantAuthorityService } from '@saasfly/hermes-core';
-import { sendWhatsAppMessageWithCredentials } from '@saasfly/shared';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import crypto from 'crypto';
+import { WhatsAppDispatcher } from '@/lib/whatsapp/dispatcher';
+import { verifyMetaSignature } from '@/lib/whatsapp/security';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
 
 /**
- * 📲 WhatsApp Channel Mesh Webhook (Meta Cloud API)
- * Endpoint: /api/webhooks/whatsapp/route.ts
+ * Webhook legado de WhatsApp (`/api/webhooks/whatsapp`).
  *
- * Receives messages from WhatsApp Business API.
- * Authenticates the sender via phone number, applies the WHATSAPP clearance ceiling,
- * and passes it through the governed HermesRuntime.
+ * Antes respondía directo con `HermesRuntime.respond` sin pasar por
+ * `WhatsAppDispatcher`: no enviaba la bienvenida determinista de contactos de
+ * pod, no inyectaba la ficha/contexto del contacto y no persistía los mensajes
+ * en `whatsapp_messages`. Meta podía estar apuntando aquí y por eso un contacto
+ * registrado recibía una respuesta genérica.
+ *
+ * Ahora usa exactamente el mismo camino verificado que `/api/whatsapp/simple`:
+ * identidad por `phone_number_id`, firma HMAC de la app dueña del número y
+ * `WhatsAppDispatcher.dispatch`.
  */
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.json().catch(() => null);
+    const rawBody = await request.text();
 
-    if (!body || !body.entry || !body.entry[0].changes[0].value.messages) {
-      return NextResponse.json({ ok: true, note: 'Non-actionable or status update acknowledged' });
-    }
-
-    const changeValue = body.entry[0].changes[0].value;
-    const message = changeValue.messages[0];
-    const contact = changeValue.contacts?.[0];
-
-    // Meta WhatsApp Cloud API format
-    const waPhoneId = changeValue.metadata.phone_number_id; // Your tenant's phone number ID
-    const fromPhone = message.from; // Sender's phone number
-    const contactName = contact?.profile?.name || 'Usuario WhatsApp';
-    const rawText = message.text?.body?.trim();
-    const messageId = message.id;
-
-    if (!rawText) {
-      return NextResponse.json({ ok: true, note: 'Unsupported message type ignored' });
-    }
-
-    console.log(`[Hermes WhatsApp Webhook] 🟢 Message received from ${contactName} (${fromPhone}) → número ${waPhoneId}`);
-
-    // 1. Resolve Interlocutor using the phone number
-    const interlocutor = await InterlocutorResolver.resolve({
-      channel: 'whatsapp',
-      telegramId: fromPhone, // Fallback binding mechanism (treat phone as external ID)
-      phone: fromPhone,
-      nameHint: contactName,
-    });
-
-    // 2. Resolve Tenant Scope.
-    //    Autoridad: el NÚMERO que recibió el mensaje (phone_number_id), no el remitente.
-    //    Antes se resolvía sólo por el interlocutor y caía a 'pandoras', así que un
-    //    prospecto escribiendo al número de S'Narai podía acabar en el Hermes equivocado.
-    const { resolveTenantByPhoneNumberId, DatabaseSecretResolver, parseDmKeyword } = await import('@saasfly/hermes-core');
-    const tenantByPhone = await resolveTenantByPhoneNumberId(waPhoneId).catch(() => null);
-    let tenantSlug = tenantByPhone || interlocutor.tenantSlug || 'pandoras';
-    console.log(`[Hermes WhatsApp Webhook] tenant=${tenantSlug} (por número: ${tenantByPhone ?? 'sin coincidencia'})`);
-
-    const canonical = await TenantAuthorityService.resolveCanonicalTenant(tenantSlug);
-    if (canonical) {
-      tenantSlug = canonical.projectSlug;
-    } else {
-      tenantSlug = 'pandoras';
-    }
-
-    // 2.5 Palabra clave de campaña (ADR-020): el post pide escribir `SNARAI`
-    //     (opcionalmente con el código del post). El DM queda atribuido al post.
-    const keywordMatch = parseDmKeyword(rawText);
-    if (keywordMatch.matched) {
-      try {
-        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance';
-        const res = await fetch(`${baseUrl}/api/v1/marketing/leads/register`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Origin: baseUrl,
-            'User-Agent': 'hermes-whatsapp-dm',
-          },
-          body: JSON.stringify({
-            projectId: tenantSlug,
-            name: contactName,
-            phoneNumber: fromPhone,
-            consent: false, // escribió él; no es opt-in de marketing
-            source: 'whatsapp_dm',
-            utm_source: keywordMatch.code ?? undefined,
-            utm_medium: 'direct_message',
-            metadata: {
-              dmKeyword: keywordMatch.keyword,
-              consentSource: 'inbound_whatsapp',
-              attributionCode: keywordMatch.code ?? null,
-            },
-          }),
-        });
-        if (!res.ok) {
-          console.warn('[Hermes WhatsApp Webhook] No se pudo registrar el lead del DM:', res.status);
-        }
-      } catch (err: any) {
-        console.warn('[Hermes WhatsApp Webhook] Error registrando lead del DM:', err?.message || err);
-      }
-    }
-
-    // 3. Dispatch to HermesRuntime with WHATSAPP Channel Context
-    const { ActorIdentityBindingService } = await import('@saasfly/hermes-core');
-    const clearanceLevel = interlocutor.isBoss
-      ? 'CONFIDENTIAL'
-      : (interlocutor.isCollaborator ? 'TENANT_RESTRICTED' : 'PUBLIC');
-    const boundActorSession = ActorIdentityBindingService.createBoundSession(
-      {
-        actorId: interlocutor.actorId,
-        tenantId: tenantSlug,
-        authProvider: 'PORTAL_INTERNAL',
-        proofSignature: `wa_sig_${Date.now()}_${fromPhone}`,
-        issuedAt: Date.now(),
-        nonce: `wa_nonce_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-      },
-      clearanceLevel,
-      3600
-    );
-
-    const runtime = getDefaultRuntime();
-    const runtimeResponse = await runtime.respond({
-      organizationId: tenantSlug,
-      conversationId: `conv_wa_${fromPhone}_${tenantSlug}`,
-      message: {
-        id: `wa_msg_${messageId || Date.now()}`,
-        role: 'USER',
-        content: rawText,
-        createdAt: new Date(),
-      },
-      controlPlaneContext: {
-        channel: 'WHATSAPP', // 🛑 ADVERSARIAL GATE: Enforces WHATSAPP Clearance Ceiling
-        actorId: interlocutor.actorId,
-        organizationId: tenantSlug,
-        role: interlocutor.isBoss ? 'OWNER' : (interlocutor.isCollaborator ? 'OPERATOR' : 'VIEWER'),
-        permissions: interlocutor.isBoss
-          ? ['governance.admin', 'knowledge.read', 'runtime.respond', 'platform.decrees']
-          : ['runtime.respond'],
-        sessionId: `wa_sess_${fromPhone}`,
-        interlocutor,
-        canonicalIdentity: interlocutor.canonicalIdentity,
-        tenantContext: interlocutor.tenantContext,
-        boundActorSession,
-      } as any,
-    });
-
-    const replyContent = runtimeResponse.content || 'Entendido, procesando tu solicitud...';
-
-    // 4. Responder DESDE el número del tenant, con su token.
-    //    Antes se llamaba `sendWhatsAppMessage(from, text, waPhoneId)`: el tercer
-    //    argumento es `replyToMessageId`, así que se enviaba con el número maestro y
-    //    un contexto inválido -> Meta devolvía 400 y el usuario no recibía nada.
+    let payload: any;
     try {
-      const resolved = await new DatabaseSecretResolver().resolve(`vault:channel:${tenantSlug}`);
-      const [tenantToken, tenantPhoneId] = String(resolved || '').split('|');
-
-      const sent = await sendWhatsAppMessageWithCredentials({
-        to: fromPhone,
-        text: replyContent,
-        phoneNumberId: tenantPhoneId || waPhoneId,
-        accessToken: tenantToken || '',
-        replyToMessageId: messageId,
-      });
-
-      if (!sent.success) {
-        console.error('[Hermes WhatsApp Webhook] Meta rechazó la respuesta:', sent.error);
-      }
-    } catch (sendErr: any) {
-      console.error('[Hermes WhatsApp Webhook] Failed to send reply to WhatsApp:', sendErr?.message || sendErr);
+      payload = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ status: 'bad_request', error: 'Invalid JSON payload' }, { status: 400 });
     }
 
-    return NextResponse.json({ ok: true, processed: true });
+    const { resolveInboundIdentity, MissingTenantSecretError } = await import('@/lib/whatsapp/inbound-identity');
 
-  } catch (error: any) {
-    console.error('[Hermes WhatsApp Webhook] Unhandled error:', error);
-    return NextResponse.json({ ok: false, error: error?.message || 'Internal error' });
+    let identity;
+    try {
+      identity = await resolveInboundIdentity(payload);
+    } catch (err: any) {
+      if (err instanceof MissingTenantSecretError) {
+        console.error(`[WhatsApp Webhook] ${err.message}. Fail-closed.`);
+        return NextResponse.json(
+          { status: 'error', error: 'Server configuration error: missing tenant secret' },
+          { status: 500 },
+        );
+      }
+      throw err;
+    }
+
+    if (!identity.appSecret) {
+      if (process.env.NODE_ENV === 'production') {
+        console.error('[WhatsApp Webhook] Sin app secret configurado (fail-closed).');
+        return NextResponse.json(
+          { status: 'error', error: 'Server configuration error: missing secret' },
+          { status: 500 },
+        );
+      }
+      console.warn('[WhatsApp Webhook] Non-production environment missing app secret.');
+    } else {
+      const signature = request.headers.get('x-hub-signature-256');
+      if (!signature) {
+        console.warn(
+          `[WhatsApp Webhook] Cabecera X-Hub-Signature-256 ausente (tenant=${identity.tenantSlug ?? 'n/a'}, phoneId=${identity.phoneNumberId || 'n/a'}).`,
+        );
+        return NextResponse.json({ status: 'unauthorized', error: 'Missing x-hub-signature-256 header' }, { status: 401 });
+      }
+      if (!verifyMetaSignature(rawBody, signature, identity.appSecret)) {
+        console.warn(
+          `[WhatsApp Webhook] Firma inválida (secreto ${identity.secretSource}, tenant=${identity.tenantSlug ?? 'n/a'}).`,
+        );
+        return NextResponse.json({ status: 'unauthorized', error: 'Invalid HMAC signature' }, { status: 401 });
+      }
+    }
+
+    const changeValue = payload.entry?.[0]?.changes?.[0]?.value;
+    if (!changeValue) return NextResponse.json({ status: 'ignored' });
+
+    if (!changeValue.messages || changeValue.messages.length === 0) {
+      if (changeValue.statuses && changeValue.statuses.length > 0) {
+        return NextResponse.json({ status: 'status_ack', handled: true });
+      }
+      return NextResponse.json({ status: 'no_messages', handled: false });
+    }
+
+    const result = await WhatsAppDispatcher.dispatch(payload, {
+      rawBody,
+      hubSignature: request.headers.get('x-hub-signature-256') || undefined,
+      appSecret: identity.appSecret || undefined,
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error('[WhatsApp Webhook] Error crítico:', error);
+    return NextResponse.json(
+      {
+        status: 'error',
+        error: error instanceof Error ? error.message : 'Error desconocido',
+        timestamp: new Date().toISOString(),
+      },
+      { status: 500 },
+    );
   }
 }
 
-/**
- * Handle WhatsApp Webhook Verification (Meta requires GET challenge)
- */
-export async function GET(req: NextRequest) {
-  const url = new URL(req.url);
+export function GET(request: NextRequest) {
+  const url = new URL(request.url);
   const mode = url.searchParams.get('hub.mode');
   const token = url.searchParams.get('hub.verify_token');
   const challenge = url.searchParams.get('hub.challenge');
 
-  // Meta se configura con UN token; en el proyecto conviven dos nombres. Antes
-  // sólo se comparaba con `WHATSAPP_WEBHOOK_VERIFY_TOKEN` (no configurado), así
-  // que la verificación devolvía 403 y el webhook nunca quedaba suscrito: los
-  // mensajes entrantes no llegaban.
-  const EXPECTED_TOKEN =
+  const expected =
     process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN ||
     process.env.WHATSAPP_VERIFY_TOKEN ||
+    process.env.META_WEBHOOK_VERIFY_TOKEN ||
+    process.env.META_VERIFY_TOKEN ||
     '';
 
-  if (mode === 'subscribe' && EXPECTED_TOKEN && token === EXPECTED_TOKEN) {
-    console.log('[Hermes WhatsApp Webhook] Verification successful.');
-    return new NextResponse(challenge, { status: 200 });
+  if (mode === 'subscribe' && expected && token === expected) {
+    return new NextResponse(challenge || '', { status: 200 });
   }
-
+  if (mode === 'subscribe') {
+    console.warn('[WhatsApp Webhook] Verificación rechazada: token inválido o sin configurar.');
+  }
   return NextResponse.json({ error: 'Invalid verification token' }, { status: 403 });
 }

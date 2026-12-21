@@ -27,7 +27,11 @@ export async function GET(request: Request) {
   if (mode === 'subscribe' && verifyInstagramChallenge(token)) {
     return new NextResponse(challenge || '', { status: 200 });
   }
-  console.warn('[Facebook Webhook] Verificación rechazada (mode=%s)', mode);
+  // Un GET sin parámetros (health check, navegador) no es un intento de
+  // verificación: se rechaza en silencio para no llenar logs de amarillos.
+  if (mode || token) {
+    console.warn('[Facebook Webhook] Verificación rechazada (mode=%s)', mode);
+  }
   return new NextResponse('Forbidden', { status: 403 });
 }
 

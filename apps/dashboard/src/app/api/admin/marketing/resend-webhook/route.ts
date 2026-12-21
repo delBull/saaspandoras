@@ -46,11 +46,8 @@ export async function POST(request: NextRequest) {
     // 1. Verify webhook signature using Resend HMAC SHA256 format
     // Based on: https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests
 
-    // Log all headers to debug what Resend is sending
-    console.log('📧 [WEBHOOK-HEADERS] All incoming headers:');
-    for (const [key, value] of request.headers.entries()) {
-      console.log(`  ${key}: ${value}`);
-    }
+    // No se registran cabeceras crudas: incluyen tokens OIDC/firmas de Vercel y
+    // credenciales que no deben quedar en logs.
 
     // Check for both Svix (current Resend standard) and legacy Resend header formats
     if (WEBHOOK_SECRET) {

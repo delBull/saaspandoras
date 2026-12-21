@@ -67,10 +67,51 @@ export async function notifyTeamTelegram(
     for (const recipient of recipients) {
       if (await sendTelegramTeamMessage(recipient.chatId, text)) sent++;
     }
+    if (sent === 0) {
+      // El bot de equipo puede estar revocado (401) o sin destinatarios
+      // vinculados. Las alertas operativas no se pierden: caen al webhook de
+      // Discord de Pandora's si está configurado. Se devuelve 1 solo con 2xx.
+      const fallback = await sendDiscordTeamFallback(text);
+      if (fallback) return 1;
+    }
     return sent;
   } catch (error) {
     console.warn('[telegram-notify] notifyTeam falló:', (error as Error)?.message ?? error);
     return 0;
+  }
+}
+
+/** Fallback de alertas de equipo a Discord cuando Telegram no entrega. */
+async function sendDiscordTeamFallback(text: string): Promise<boolean> {
+  const webhook =
+    (process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL || '').trim();
+  if (!webhook) return false;
+  const content = String(text || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim()
+    .slice(0, 1900);
+  if (!content) return false;
+  try {
+    const res = await fetch(webhook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      console.warn('[telegram-notify] Discord fallback respondió', res.status);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn('[telegram-notify] Discord fallback falló:', (error as Error)?.message ?? error);
+    return false;
   }
 }
 

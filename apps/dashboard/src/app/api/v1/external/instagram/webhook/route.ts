@@ -34,7 +34,9 @@ export async function GET(request: Request) {
     return new NextResponse(challenge || '', { status: 200 });
   }
 
-  console.warn('[Instagram Webhook] Verificación rechazada (mode=%s)', mode);
+  if (mode || token) {
+    console.warn('[Instagram Webhook] Verificación rechazada (mode=%s)', mode);
+  }
   return new NextResponse('Forbidden', { status: 403 });
 }
 

@@ -29,7 +29,13 @@ export const maxDuration = 60;
 function sql() {
   const url = process.env.CONTENT_DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL;
   if (!url) throw new Error("NOT_CONFIGURED: falta DATABASE_URL");
-  return postgres(url, { ssl: "require", max: 1, idle_timeout: 15 });
+  return postgres(url, {
+    ssl: "require",
+    max: 1,
+    idle_timeout: 15,
+    // `create table if not exists` emite NOTICE 42P07 en cada arranque; no es un error.
+    onnotice: () => undefined,
+  });
 }
 
 async function ensureStateTable(db: ReturnType<typeof sql>) {
