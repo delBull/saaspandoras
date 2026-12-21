@@ -7,12 +7,13 @@
 - **Publicación:** LinkedIn y HN son **manuales por diseño**. El aviso entrega copy, acción y checklist; Marco publica y luego marca `publish "<título>" <url>`.
 - **Nuevos eventos insertados:** 26 (13 página P01–P13 + 5 página P14–P18 + 7 founder F00–F06 + 1 HN). Los 10 eventos históricos/planificados previos de `launch_events` se conservan.
 - **Aprobación:** las piezas nuevas de archivo están `draft` y P04–P13 están `DRAFT` en `content_calendar_items`; sus avisos incluyen “Aprobar copy antes de publicar”. No se marcó ninguna como publicada.
+- **Cambio 21 dic (tarde):** P01 y HN movidos a martes 22 dic; post 01 EN completado con copy en inglés, acción y checklist. Resto de fechas sin cambio.
 
 ## Calendario (hora CDMX, America/Mexico_City)
 
 | Fecha | Hora | Cuenta / canal | Pieza | Media |
 |---|---|---|---|---|
-| lun 21 dic 2026 | 09:00 | Página Pandora's | `P01` Hermes propone, una persona autoriza | `content/linkedin/pandoras-page/media/2026-12-21_p01.png` |
+| mar 22 dic 2026 | 09:00 | Página Pandora's | `P01` Hermes propone, una persona autoriza (movido de lun 21) | `content/linkedin/pandoras-page/media/2026-12-21_p01.png` |
 | mar 22 dic 2026 | 09:30 | Marco founder | `launch_events` post 01 EN · 79 CPU-hours | — (existente) |
 | mar 22 dic 2026 | 10:00 | Marco founder | `launch_events` invitación 01 · family office | — (existente) |
 | mié 23 dic 2026 | 09:00 | Página Pandora's | `P02` Un lead sin origen no es medible | `.../2026-12-23_p02/` (PDF + 6 slides) |
@@ -24,7 +25,7 @@
 | vie 1 ene 2027 | 09:00 | Página Pandora's | `P06` Deal Room: el expediente antes del pitch | `.../2027-01-01_p06/` (PDF + 6 slides) |
 | lun 4 ene 2027 | 09:00 | Página Pandora's | `P07` Canales separados, identidad compartida | `.../2027-01-04_p07.png` |
 | mar 5 ene 2027 | 09:00 | Marco founder | `F00` Declaración de posicionamiento | `content/linkedin/marco-founder/media/2027-01-05_positioning-declaration.png` |
-| **mié 6 ene 2027** | **07:00** | **Hacker News** | **What a one-field lead form taught us about attribution** | — (text post) |
+| **mar 22 dic 2026** | **07:00** | **Hacker News** | **What a one-field lead form taught us about attribution** (movido de 6 ene) | — (text post) |
 | mié 6 ene 2027 | 09:00 | Marco founder | `F01` No construyo productos aislados, construyo sistemas | `.../2027-01-06_no-construyo-productos-aislados.png` |
 | mié 6 ene 2027 | 09:00 | Página Pandora's | `P08` Medir el costo por lead calificado | `.../2027-01-06_p08/` (PDF + 6 slides) |
 | jue 7 ene 2027 | 09:00 | Marco founder | `F02` El problema de las empresas no es la falta de IA | `.../2027-01-07_el-problema-no-es-la-falta-de-ia.png` |
