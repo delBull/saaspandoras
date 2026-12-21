@@ -4,8 +4,8 @@ Fecha: 2026-12-21. **INTERNO — NO ENVIAR NI COMPARTIR CON CELESTE.**
 Fuente de verdad: Deal Room `PDR-63C2E9` (estado `DRAFT`), propuesta v3.0 (diciembre 2026), `packages/hermes-core/src/packs/celeste/deal-brief.md`, `contact-context.json`, `persuasion-and-guardrails.md` y guía del asesor (21 dic).
 Correo de Annie (confirmado): **`admin1@celesteresidences.com`**.
 
-> **Estado:** `SPECIFICATION ONLY`. No se envió ningún correo. La pieza visual sí está creada y lista para adjuntar/integrar.
-> **Pieza:** `content/celeste/2026-12-21_opportunity-snapshot.png` (1080×1350) y `content/celeste/2026-12-21_opportunity-snapshot.pdf` (1 página). Fuente editable: `2026-12-21_opportunity-snapshot.svg`.
+> **Estado:** **ENVIADO Y ENTREGADO** el 21 dic 2026 21:41 UTC, después del deploy de `saaspandoras` y `pandoras-dashboard`. Resend ID `01a29a8d-b1f9-7195-b118-ff29e6a7e6db`; `last_event: delivered`; remitente `Hermes · Pandora's <noreply@pandoras.finance>`; BCC a Marco (`marco.munoz9@gmail.com`).
+> **Pieza:** `content/celeste/2026-12-21_opportunity-snapshot.png` (1080×1350), `content/celeste/2026-12-21_opportunity-snapshot.pdf` (1 página) y HTML `content/celeste/2026-12-21_hermes-email-annie.html`. Fuente editable: `2026-12-21_opportunity-snapshot.svg`.
 
 ## 1. Enfoque acordado (guía del asesor)
 
@@ -110,6 +110,6 @@ No interpretar el silencio como rechazo ni mandar recordatorios vacíos. Orden a
 | Pieza | Evidencia | Sello | Estado |
 |---|---|---|---|
 | Opportunity Snapshot PNG 1080×1350 + PDF 1 página + SVG | `content/celeste/2026-12-21_opportunity-snapshot.*`; `magick identify` → 1080×1350 | [NUEVO] | `IMPLEMENTED — NOT WIRED` (archivo listo; no enviado) |
-| Email de segundo seguimiento (voz Hermes) | §3 de este documento | [NUEVO] | `IMPLEMENTED + WIRED` (HTML/adjuntos listos); envío **después del deploy** y verificación con Resend |
-| Correo de Annie | `admin1@celesteresidences.com` (confirmado por Marco) | [NUEVO] | Dato confirmado; envío condicionado a deploy |
+| Email de segundo seguimiento (voz Hermes) | §3 de este documento + `content/celeste/2026-12-21_hermes-email-annie.html` | [NUEVO] | `IMPLEMENTED + WIRED`; Resend ID `01a29a8d-b1f9-7195-b118-ff29e6a7e6db`, `delivered` |
+| Correo de Annie | `admin1@celesteresidences.com` (confirmado por Marco) | [NUEVO] | **ENVIADO** 21 dic 21:41 UTC; BCC a Marco |
 | Secuencia posterior (observación → 15 min → cierre) | §4 de este documento | [NUEVO] | `SPECIFICATION ONLY` |

@@ -34,7 +34,7 @@ Fecha: 2026-12-21 (actualizado). **INTERNO.** Documento de análisis, decisión 
 - `noindex, follow` y fuera del sitemap hasta la activación (evita competir con `/v3`).
 - Enlace discreto desde `/es/redes` (“¿Buscas acceso anticipado a la app?”).
 - Validación local: `/es/pre` 200, `/en/pre` 200, `/pre` → 307 `/es/pre`; pruebas de payload con honeypot devolvieron `{ok:true}` sin escribir leads.
-- **Pendiente de deploy** (autorización explícita requerida).
+- **Desplegado el 21 dic 2026** desde `main` (`saaspandoras` `dpl_GQZjYseemEVU63KX4y7YqHRZPigu`; dashboard final `dpl_EowzAA3hEBJLBjJkmoHNiiDA5skw`); producción verificada: `/es/pre` 200, `/en/pre` 200, `noindex, follow`, Hermes health 200.
 
 ## 4. Playbook de activación (cuando Marco lo autorice, después del contenido)
 
