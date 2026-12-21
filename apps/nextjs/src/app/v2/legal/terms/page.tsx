@@ -70,9 +70,12 @@ export default function TermsPage() {
           </section>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-zinc-900">
+        <div className="mt-16 pt-8 border-t border-zinc-900 flex flex-wrap gap-x-8 gap-y-2">
           <Link href="/v2/legal/privacy" className="text-[8px] tracking-[0.4em] text-zinc-600 hover:text-zinc-400 uppercase transition-colors">
-            Política de Privacidad →
+            ← Política de Privacidad
+          </Link>
+          <Link href="/v2/legal/data-deletion" className="text-[8px] tracking-[0.4em] text-zinc-600 hover:text-zinc-400 uppercase transition-colors">
+            Eliminación de Datos
           </Link>
         </div>
       </div>

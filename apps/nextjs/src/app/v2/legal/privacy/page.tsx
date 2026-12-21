@@ -60,7 +60,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-white text-base font-light tracking-[0.2em] uppercase mb-4">7. Retención de Datos</h2>
-            <p>Conservamos sus datos durante el tiempo necesario para cumplir con los fines descritos y las obligaciones legales. Puede solicitar la eliminación de sus datos en cualquier momento, salvo que existan obligaciones legales que impidan dicha eliminación.</p>
+            <p>Conservamos sus datos durante el tiempo necesario para cumplir con los fines descritos y las obligaciones legales. Puede solicitar la eliminación de sus datos en cualquier momento, salvo que existan obligaciones legales que impidan dicha eliminación. Las instrucciones para solicitar la eliminación de datos recibidos a través de Meta, Instagram, Facebook o WhatsApp están en <Link href="/v2/legal/data-deletion" className="text-zinc-300 hover:text-white transition-colors underline">Eliminación de Datos</Link>.</p>
           </section>
 
           <section>

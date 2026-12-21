@@ -18,7 +18,15 @@ const VERTICALS = [
  * footer). Vive fuera del layout `(marketing)` viejo para no arrastrar su
  * header/footer histórico ni el logo roto.
  */
-export function LegalPage({ lang, dict }: { lang: string; dict: Dictionary }) {
+export function LegalPage({
+  lang,
+  dict,
+  defaultTab = "terms",
+}: {
+  lang: string;
+  dict: Dictionary;
+  defaultTab?: "terms" | "privacy";
+}) {
   const base = `/${lang || "es"}`;
 
   return (
@@ -71,7 +79,7 @@ export function LegalPage({ lang, dict }: { lang: string; dict: Dictionary }) {
           <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.24em] text-violet-300">
             Pandora&apos;s · Legal
           </p>
-          <TermsContent dict={dict} />
+          <TermsContent dict={dict} defaultTab={defaultTab} />
         </div>
       </main>
 
@@ -94,8 +102,11 @@ export function LegalPage({ lang, dict }: { lang: string; dict: Dictionary }) {
               <a href={`${base}/terms`} className="transition hover:text-white">
                 Términos
               </a>
-              <a href="https://pandoras.finance/v2/legal/privacy" className="transition hover:text-white">
+              <a href={`${base}/privacy`} className="transition hover:text-white">
                 Privacidad
+              </a>
+              <a href="https://pandoras.finance/v2/legal/data-deletion" className="transition hover:text-white">
+                Eliminación de datos
               </a>
               <a href={`${DASHBOARD_URL}/portal/login`} className="transition hover:text-white">
                 Portal

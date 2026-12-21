@@ -9,7 +9,13 @@ import {
 } from "@radix-ui/react-tabs";
 import type { Dictionary, Section } from "~/types";
 
-export function TermsContent({ dict }: { dict: Dictionary }) {
+export function TermsContent({
+  dict,
+  defaultTab = "terms",
+}: {
+  dict: Dictionary;
+  defaultTab?: "terms" | "privacy";
+}) {
   const renderSectionItems = (items: string[]) => (
     <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-zinc-600">
       {items.map((item: string, i: number) => (
@@ -77,7 +83,7 @@ export function TermsContent({ dict }: { dict: Dictionary }) {
       </h1>
 
       <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6 md:p-10">
-        <TabsRoot defaultValue="terms" className="w-full">
+        <TabsRoot defaultValue={defaultTab} className="w-full">
           <TabsListRoot className="mb-8 grid w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
             <TabsTriggerRoot
               value="terms"
