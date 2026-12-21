@@ -56,10 +56,10 @@ export default function NewsletterSubTab() {
   }, [timeRange]);
 
   const TypeLabels = {
-    creator_welcome: '📧 Creator Welcome',
-    founders: '🎯 Founders Program',
-    utility: '🔧 Utility Protocol',
-    other: '📝 Other'
+    creator_welcome: '📧 Bienvenida',
+    founders: '🧭 Redes · Proyectos',
+    utility: '📐 Redes · Participar',
+    other: '📝 Otros'
   };
 
   return (

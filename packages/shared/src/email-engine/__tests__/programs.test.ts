@@ -12,6 +12,7 @@ import {
 import { SECUENCIA_BASE, SECUENCIA_PENDIENTE_RECURSOS } from '../templates/narai/program';
 import { SECUENCIA_SAAS } from '../templates/pandoras/program';
 import { SECUENCIA_RWA } from '../templates/pandoras/rwa-program';
+import { SECUENCIA_INVEST } from '../templates/pandoras/invest-program';
 
 const PROHIBIDO = [
   'precio',
@@ -52,9 +53,10 @@ describe('selectEmailProgram', () => {
     }
   });
 
-  it('el registro contiene los tres programas con ids estables', () => {
+  it('el registro contiene los programas con ids estables', () => {
     expect(Object.keys(PROGRAMAS_EMAIL).sort()).toEqual([
       'narai_base',
+      'pandoras_invest',
       'pandoras_rwa',
       'pandoras_saas',
     ]);

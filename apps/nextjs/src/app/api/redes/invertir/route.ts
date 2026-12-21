@@ -131,7 +131,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "LEAD_REGISTER_FAILED" }, { status: 502 });
     }
 
-    return NextResponse.json({ ok: true });
+    // La solicitud ya quedó registrada. Ahora alimentamos la secuencia de
+    // seguimiento con consentimiento explícito (`landing_invest` → pandoras_invest).
+    // Si falla, el lead queda guardado y se reporta; no se oculta el fallo.
+    let emailConsent = false;
+    const consentBody = JSON.stringify({
+      org: "pandoras",
+      email: input.email.toLowerCase(),
+      source: "landing_invest",
+      keyword: input.keyword || undefined,
+      ...attribution,
+    });
+    for (let attempt = 1; attempt <= 3 && !emailConsent; attempt += 1) {
+      try {
+        const consentRes = await fetch(`${dashboardBaseUrl(request)}/api/v1/public/email-consent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: consentBody,
+          cache: "no-store",
+        });
+        if (consentRes.ok) {
+          const data = (await consentRes.json().catch(() => null)) as { ok?: boolean } | null;
+          emailConsent = Boolean(data?.ok);
+        }
+        if (!emailConsent) {
+          console.error(`[redes/invertir] email-consent failed attempt=${attempt}`);
+        }
+      } catch (consentErr) {
+        console.error(`[redes/invertir] email-consent network error attempt=${attempt}:`, consentErr);
+      }
+    }
+
+    return NextResponse.json({ ok: true, emailConsent, emailSequencePending: !emailConsent });
   } catch (error) {
     console.error("[redes/invertir] access-requests network error:", error);
     return NextResponse.json({ ok: false, error: "LEAD_REGISTER_UNAVAILABLE" }, { status: 502 });

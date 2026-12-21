@@ -110,14 +110,13 @@ const SECTIONS: NexusSection[] = [
     cap: "ecosystem",
     links: [
       { label: "Developer Hub & SDK", note: "API keys, webhooks y herramientas para desarrolladores del ecosistema.", href: "/nexus/developers", cap: "nexus.manage" },
-      { label: "Protocol Overview", note: "Visión del protocolo y sus capas.", href: "/protocol" },
-      { label: "Utility Protocol", note: "Capa utilitaria del ecosistema.", href: "/utility-protocol" },
-      { label: "Protocol Story", note: "Historia y evolución del protocolo.", href: "/protocol-story" },
+      { label: "Pandora's · Inicio", note: "Landing activa de Pandora's.", href: "https://pandoras.finance/v3", external: true },
+      { label: "Redes · Proyectos", note: "Captación para proyectos, pymes y negocios.", href: "https://pandoras.finance/es/redes/proyectos", external: true },
+      { label: "Redes · Participar", note: "Solicitud de acceso para inversionistas y socios.", href: "https://pandoras.finance/es/redes/invertir", external: true },
       { label: "Asset Capitalization", note: "Capitalización de activos.", href: "/asset-capitalization" },
       { label: "Bitcoin Initiative", note: "Capa BTC del ecosistema.", href: "/bitcoin-initiative" },
       { label: "Events", note: "Eventos y activaciones.", href: "/events" },
       { label: "Ambassadors", note: "Programa de embajadores.", href: "/ambassadors" },
-      { label: "Founders", note: "Programa de founders.", href: "/founders" },
       { label: "Litepaper", note: "Resumen ejecutivo e institucional.", href: "/litepaper" },
       { label: "Whitepaper", note: "Documento técnico completo.", href: "/whitepaper" },
     ]

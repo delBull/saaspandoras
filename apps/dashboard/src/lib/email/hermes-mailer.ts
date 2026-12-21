@@ -18,7 +18,7 @@ export async function sendSubscriptionExpiringSoon(email: string, name: string) 
                 recipientName: name,
                 message: "Your Hermes subscription is set to expire soon. Please renew your subscription to continue using Hermes Operating System uninterrupted.",
                 ctaText: "Renew Subscription",
-                ctaUrl: "https://dash.pandoras.finance/hermes/billing",
+                ctaUrl: "https://dash.pandoras.finance/portal/login",
                 badge: "Billing Notice",
                 type: "warning"
             }
@@ -52,7 +52,7 @@ export async function sendGracePeriodStarted(email: string, name: string) {
                 recipientName: name,
                 message: "Your Hermes subscription has entered the grace period. Please update your payment method to avoid suspension of automated agents.",
                 ctaText: "Update Payment Method",
-                ctaUrl: "https://dash.pandoras.finance/hermes/billing",
+                ctaUrl: "https://dash.pandoras.finance/portal/login",
                 badge: "Grace Period",
                 type: "warning"
             }
@@ -86,7 +86,7 @@ export async function sendSubscriptionSuspended(email: string, name: string) {
                 recipientName: name,
                 message: "Your Hermes subscription has been suspended due to expired access. You can reactivate it at any time directly from your dashboard.",
                 ctaText: "Reactivate Access",
-                ctaUrl: "https://dash.pandoras.finance/hermes/billing",
+                ctaUrl: "https://dash.pandoras.finance/portal/login",
                 badge: "Suspended",
                 type: "danger"
             }
@@ -120,7 +120,7 @@ export async function sendReferralPaid(email: string, referralName: string, free
                 recipientName: "Hermes Partner",
                 message: `Your referral ${referralName} has made a purchase! You have been credited with ${freeDays} free days and ${repPoints} Reputation Points.`,
                 ctaText: "View Rewards",
-                ctaUrl: "https://dash.pandoras.finance/hermes/rewards",
+                ctaUrl: "https://dash.pandoras.finance/portal/login",
                 badge: "Reward",
                 type: "success"
             }

@@ -36,13 +36,16 @@ const DEFAULT_TARGETS: VisibilityTarget[] = [
   {
     organizationSlug: "pandoras",
     urls: [
-      "https://pandoras.finance/es",
+      "https://pandoras.finance/v3",
+      "https://pandoras.finance/es/redes",
+      "https://pandoras.finance/es/redes/proyectos",
+      "https://pandoras.finance/es/redes/invertir",
       "https://pandoras.finance/es/hermes",
       "https://pandoras.finance/es/growth",
       "https://pandoras.finance/es/rwa",
       "https://dash.pandoras.finance/pricing",
     ],
-    geoUrl: "https://pandoras.finance/es",
+    geoUrl: "https://pandoras.finance/v3",
   },
   {
     organizationSlug: "snarai",

@@ -27,7 +27,7 @@ export const B2BCallReminderEmail = ({
     meetingDate = "pronto",
     meetingTime = "en el horario agendado",
     type = 'D-1',
-    agendaUrl = "https://dash.pandoras.finance/admin/dashboard"
+    agendaUrl = "https://dash.pandoras.finance/schedule/pandoras"
 }: B2BCallReminderEmailProps) => {
 
     const getContent = () => {
@@ -35,7 +35,7 @@ export const B2BCallReminderEmail = ({
             case 'D-3':
                 return {
                     title: "Preparando nuestra sesión",
-                    message: `Hola ${name}, nos vemos en 3 días para revisar el roadmap de tu protocolo. Solo quería asegurarme de que tienes el espacio reservado.`,
+                    message: `Hola ${name}, nos vemos en 3 días para revisar el roadmap de tu operación. Solo quería asegurarme de que tienes el espacio reservado.`,
                     cta: "Ver Detalles de la Reunión"
                 };
             case 'D-1':

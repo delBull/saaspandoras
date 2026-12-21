@@ -16,7 +16,7 @@ export const ProtocolApplicationTemplate = ({
 }: ProtocolApplicationTemplateProps) => {
   return (
     <EmailLayoutShell
-      previewText="Gracias por aplicar a Pandora’s W2E — paso siguiente"
+      previewText="Recibimos tu solicitud — siguientes pasos"
       branding={branding}
       footerProfile="platform"
     >

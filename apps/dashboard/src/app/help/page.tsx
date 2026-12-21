@@ -115,11 +115,11 @@ function Hero({ onOpenLeadModal }: { onOpenLeadModal: () => void }) {
             </Button>
           </a>
 
-          <Link href="/start" onClick={() => trackEvent('help_cta', 'click', 'start')} className="w-full sm:w-auto">
+          <Link href="https://pandoras.finance/es/redes" onClick={() => trackEvent('help_cta', 'click', 'start')} className="w-full sm:w-auto">
             <Button size="lg" className="bg-gradient-to-r from-green-500 to-emerald-500">
               <span className="flex items-center gap-3">
                 <Rocket className="w-5 h-5" />
-                Comenzar Mi Protocolo
+                Conocer Pandora&apos;s
               </span>
             </Button>
           </Link>
@@ -361,10 +361,10 @@ function HelpPageContent() {
         />
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="text-center mt-12">
-          <Link href="/start" onClick={() => trackEvent('help_bottom', 'click', 'start')} className="inline-block">
+          <Link href="https://pandoras.finance/es/redes" onClick={() => trackEvent('help_bottom', 'click', 'start')} className="inline-block">
             <Button size="lg" className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400">
               <span className="flex items-center gap-2">
-                ¿Listo para empezar? Crear mi protocolo
+                ¿Listo para empezar? Cuéntanos tu proyecto
                 <ArrowRight className="w-5 h-5" />
               </span>
             </Button>

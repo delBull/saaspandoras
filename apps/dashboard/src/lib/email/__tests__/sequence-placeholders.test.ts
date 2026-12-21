@@ -374,13 +374,16 @@ describe("programas de Pandora's", () => {
     rwaUrl: "https://pandoras.finance/es/rwa",
     rwaEstructuraUrl: "https://pandoras.finance/es/rwa#capabilities",
     rwaAuditoriaUrl: "https://pandoras.finance/es/rwa#como-opera",
+    investUrl: "https://pandoras.finance/v3",
+    investTermsUrl: "https://pandoras.finance/es/terms",
+    investSolicitudUrl: "https://pandoras.finance/es/redes/invertir",
   };
   const values = buildEmailVariables(PANDORAS_COMMUNITY).values;
 
-  for (const programId of ["pandoras_saas", "pandoras_rwa"] as const) {
+  for (const programId of ["pandoras_saas", "pandoras_rwa", "pandoras_invest"] as const) {
     it(`${programId}: todos los pasos resuelven marcadores y pasan el humanizador`, () => {
       const program = PROGRAMAS_EMAIL[programId]!;
-      expect(program.steps.length).toBe(5);
+      expect(program.steps.length).toBe(programId === "pandoras_invest" ? 4 : 5);
       for (const step of program.steps) {
         const resolution = resolveStepPlaceholders(step, values);
         expect(resolution.ok, `paso ${step.id} sin resolver`).toBe(true);

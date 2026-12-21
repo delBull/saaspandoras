@@ -66,6 +66,7 @@ const CONSENT_SOURCE_VALUES = new Set([
   "landing_hermes",
   "landing_growth",
   "landing_rwa",
+  "landing_invest",
 ]);
 
 /**

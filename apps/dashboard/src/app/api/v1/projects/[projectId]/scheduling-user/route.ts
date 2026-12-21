@@ -22,7 +22,7 @@ export async function GET(
     .where(eq(users.walletAddress, project.applicantWalletAddress.toLowerCase()));
 
   if (!user) {
-    return NextResponse.json({ userId: 'founders', name: 'Equipo' });
+    return NextResponse.json({ userId: 'pandoras', name: 'Equipo' });
   }
 
   return NextResponse.json({ userId: user.id, name: user.name || 'Fundador' });

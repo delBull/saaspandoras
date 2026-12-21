@@ -10,6 +10,7 @@
 import { SECUENCIA_BASE, type ProgramaEmail } from './narai/program';
 import { SECUENCIA_SAAS } from './pandoras/program';
 import { SECUENCIA_RWA } from './pandoras/rwa-program';
+import { SECUENCIA_INVEST } from './pandoras/invest-program';
 
 export interface ProgramaEmailSecuencia {
   /** Id canónico: es también la columna `sequence` de `email_sends`. */
@@ -34,6 +35,11 @@ export const PROGRAMAS_EMAIL: Record<string, ProgramaEmailSecuencia> = {
     id: 'pandoras_rwa',
     label: "Pandora's RWA · diagnóstico de activo",
     steps: SECUENCIA_RWA,
+  },
+  pandoras_invest: {
+    id: 'pandoras_invest',
+    label: "Pandora's · solicitud de acceso / participar",
+    steps: SECUENCIA_INVEST,
   },
 };
 

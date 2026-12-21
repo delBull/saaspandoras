@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
         await sendEmail({
           from: FROM_EMAIL,
           to: [contactEmail],
-          subject: '¡Bienvenido a Pandora\'s - La Evolución del Creador!',
+          subject: 'Gracias por registrarte en Pandora\'s',
           html: rendered.html,
           text: rendered.text,
         });

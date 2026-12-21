@@ -41,7 +41,7 @@ export const B2BBookingConfirmedEmail = ({
           Hola {name}, es un gusto saludarte.
         </Text>
         <Text style={text}>
-          Tu sesión estratégica ha sido confirmada correctamente. Estamos listos para ayudarte a orquestar tu infraestructura de crecimiento.
+          Tu sesión estratégica ha sido confirmada correctamente. Estamos listos para revisar tu contexto y el alcance de la infraestructura.
         </Text>
         <Section style={detailsSection}>
           <Text style={detailsTitle}>Detalles de la Cita:</Text>
@@ -56,12 +56,12 @@ export const B2BBookingConfirmedEmail = ({
         </Text>
         <ul style={list}>
           <li>Tener claros tus objetivos de negocio para este trimestre.</li>
-          <li>Revisar nuestro <Link href="https://dash.pandoras.finance/litepaper" style={link}>Litepaper Técnico</Link>.</li>
-          <li>Anotar cualquier duda específica sobre protocolos de utilidad.</li>
+          <li>Revisar cómo funciona <Link href="https://pandoras.finance/v3" style={link}>Pandora&apos;s</Link>.</li>
+          <li>Anotar cualquier duda específica sobre tu operación.</li>
         </ul>
         <Section style={buttonContainer}>
-          <Link href="https://dash.pandoras.finance/education" style={button}>
-            Ver Casos de Éxito
+          <Link href="https://pandoras.finance/v3" style={button}>
+            Conocer Pandora&apos;s
           </Link>
         </Section>
         <Text style={footer}>

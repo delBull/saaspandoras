@@ -23,14 +23,14 @@ interface ProjectEducationalEmailProps {
 
 export const ProjectEducationalEmail = ({
     name = "Explorador",
-    projectName = "nuestro protocolo",
-    courseUrl = "https://dash.pandoras.finance/en/education"
+    projectName = "Pandora's",
+    courseUrl = "https://pandoras.finance/v3"
 }: ProjectEducationalEmailProps) => {
     
     return (
         <Html>
             <Head />
-            <Preview>Tu Masterclass Privada de {projectName} está lista</Preview>
+            <Preview>Siguientes pasos de {projectName}</Preview>
             <Tailwind>
                 <Body style={{ ...main, backgroundColor: "#ffffff" }} className="bg-white font-sans px-2">
                     <Container style={container} className="mx-auto py-10 max-w-[580px]">
@@ -41,7 +41,7 @@ export const ProjectEducationalEmail = ({
                         </Section>
 
                         <Heading className="text-black text-2xl font-bold text-left mb-6">
-                            Paso siguiente: Tu Masterclass de {projectName}
+                            Siguientes pasos de {projectName}
                         </Heading>
 
                         <Text className="text-zinc-700 text-base leading-relaxed mb-6">
@@ -49,23 +49,23 @@ export const ProjectEducationalEmail = ({
                         </Text>
 
                         <Text className="text-zinc-700 text-base leading-relaxed mb-6">
-                            He estado siguiendo tu interés en <strong>{projectName}</strong>. 
-                            En Pandora's creemos que la mejor inversión es la educación, por lo que hemos generado una **Masterclass Privada** exclusiva para ti.
+                            He estado siguiendo tu interés en <strong>{projectName}</strong>.
+                            Antes de decidir conviene entender el mecanismo completo: qué se conecta, quién autoriza y qué evidencia queda.
                         </Text>
 
                         <Section className="p-8 bg-zinc-50 border border-zinc-200 rounded-[2rem] my-8 shadow-sm">
                             <Heading as="h3" className="text-black text-lg font-bold mb-4 text-center">
-                                🎓 Masterclass: El Futuro de {projectName}
+                                Conoce {projectName}
                             </Heading>
                             <Text className="text-zinc-600 text-sm leading-relaxed mb-6 text-center">
-                                Esta sesión de 15 minutos está diseñada para que entiendas la utilidad real del protocolo, la economía del token y cómo puedes participar en el crecimiento del ecosistema.
+                                Revisa cómo operan las capacidades de Pandora's y qué tipo de proyectos, operaciones y activos reales se pueden ordenar.
                             </Text>
-                            
-                            <Button 
+
+                            <Button
                                 className="bg-black text-white text-sm font-bold no-underline text-center px-10 py-5 rounded-2xl w-full"
                                 href={courseUrl}
                             >
-                                Acceder a mi Masterclass →
+                                Ver el enfoque completo →
                             </Button>
                         </Section>
 
@@ -73,7 +73,7 @@ export const ProjectEducationalEmail = ({
 
                         <Text className="text-zinc-700 text-sm leading-relaxed mb-6">
                             <strong>¿Por qué recibiste esto?</strong><br />
-                            Tu actividad reciente en el ecosistema nos indica que estás listo para profundizar en la infraestructura técnica y económica detrás de {projectName}.
+                            Te registraste con interés en {projectName} y aceptaste recibir información por correo. Puedes pedir la baja en cualquier momento.
                         </Text>
 
                         <Text className="text-black text-base font-bold mt-8">

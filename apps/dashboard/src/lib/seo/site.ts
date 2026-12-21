@@ -77,7 +77,6 @@ export const PUBLIC_STATIC_ROUTES: readonly PublicRoute[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.9 },
   { path: "/litepaper", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/protocol-story", changeFrequency: "monthly", priority: 0.6 },
   { path: "/developers", changeFrequency: "monthly", priority: 0.6 },
   { path: "/developers/docs", changeFrequency: "monthly", priority: 0.6 },
   { path: "/bitcoin-initiative", changeFrequency: "monthly", priority: 0.6 },

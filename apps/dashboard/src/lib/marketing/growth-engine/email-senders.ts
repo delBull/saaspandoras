@@ -473,14 +473,14 @@ export async function sendB2BWelcomeEmail(context: {
 
   // Personalization Logic
   let ctaText = "Agendar Llamada Estratégica";
-  let ctaUrl = "https://dash.pandoras.finance/schedule/protocol?type=strategy";
+  let ctaUrl = "https://dash.pandoras.finance/schedule/pandoras?type=strategy";
 
   if (context.source === 'growth-os-landing') {
     ctaText = "Agendar Auditoría de Infraestructura";
-    ctaUrl = "https://dash.pandoras.finance/schedule/protocol?type=strategy";
+    ctaUrl = "https://dash.pandoras.finance/schedule/pandoras?type=strategy";
   } else if (context.subType === 'protocol_application_form') {
     ctaText = "Agendar Sesión de Despliegue";
-    ctaUrl = "https://dash.pandoras.finance/schedule/protocol?type=architecture";
+    ctaUrl = "https://dash.pandoras.finance/schedule/pandoras?type=architecture";
   }
 
   try {
@@ -712,7 +712,7 @@ export async function sendBookingConfirmedEmail(context: {
     const data = await sendEmail({
       from: `Pandora <${FROM_EMAIL}>`,
       to: [context.to],
-      subject: "Sesión confirmada: Preparemos tu protocolo",
+      subject: "Sesión confirmada: Preparemos tu sesión",
       tags: [{ name: 'audience', value: 'b2b_booking_confirmed' }],
       react: B2BBookingConfirmedEmail({ 
         name: context.name,
@@ -727,7 +727,7 @@ export async function sendBookingConfirmedEmail(context: {
       await trackEmailMetadata({
         emailId: String(resendId),
         recipient: context.to,
-        subject: "Sesión confirmada: Preparemos tu protocolo",
+        subject: "Sesión confirmada: Preparemos tu sesión",
         type: 'b2b_booking_confirmed'
       });
     }
@@ -763,7 +763,7 @@ export async function sendNoShowRecoveryEmail(context: {
       tags: [{ name: 'audience', value: 'b2b_no_show' }],
       react: B2BNoShowRecoveryEmail({ 
         name: context.name,
-        rescheduleUrl: "https://dash.pandoras.finance/schedule/founders"
+        rescheduleUrl: "https://dash.pandoras.finance/schedule/pandoras"
       }) as React.ReactElement,
     });
 

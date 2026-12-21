@@ -4,16 +4,16 @@ import { emailTheme } from "./theme";
 
 export const PANDORAS_DEFAULT_BRANDING: CanonicalEmailBranding = {
   name: "Pandora's Growth OS",
-  logoUrl: "https://dash.pandoras.finance/images/pandoras-logo.png",
+  logoUrl: "https://www.pandoras.finance/logo.png",
   accentColor: emailTheme.colors.accentDefault,
   supportEmail: "soporte@pandoras.finance",
   isPandorasPlatform: true,
   legalUrls: {
-    terms: "https://pandoras.finance/terms",
-    privacy: "https://pandoras.finance/privacy",
-    agreement: "https://dash.pandoras.finance/legal/terms",
-    riskDisclosure: "https://dash.pandoras.finance/legal/risk-disclosure",
-    phaseDynamics: "https://dash.pandoras.finance/legal/phase-dynamics",
+    terms: "https://pandoras.finance/es/terms",
+    privacy: "https://pandoras.finance/es/privacy",
+    agreement: "https://dash.pandoras.finance/legal/agreement/pandoras",
+    riskDisclosure: "https://dash.pandoras.finance/legal/risk-disclosure/pandoras",
+    phaseDynamics: "https://dash.pandoras.finance/legal/phase-dynamics/pandoras",
   }
 };
 
@@ -74,8 +74,8 @@ export async function resolveEmailBranding(options?: {
       supportEmail: brandConfig.supportEmail || PANDORAS_DEFAULT_BRANDING.supportEmail,
       isPandorasPlatform: project.slug === 'pandoras',
       legalUrls: {
-        terms: brandConfig.termsUrl || `https://dash.pandoras.finance/legal/terms/${project.slug}`,
-        privacy: brandConfig.privacyUrl || `https://dash.pandoras.finance/legal/privacy/${project.slug}`,
+        terms: brandConfig.termsUrl || "https://pandoras.finance/es/terms",
+        privacy: brandConfig.privacyUrl || "https://pandoras.finance/es/privacy",
         agreement: brandConfig.agreementUrl || `https://dash.pandoras.finance/legal/agreement/${project.slug}`,
         riskDisclosure: brandConfig.riskUrl || `https://dash.pandoras.finance/legal/risk-disclosure/${project.slug}`,
         phaseDynamics: brandConfig.phaseDynamicsUrl || `https://dash.pandoras.finance/legal/phase-dynamics/${project.slug}`,

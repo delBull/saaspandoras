@@ -202,8 +202,8 @@ export function CalendarManager({ userId }: { userId: string }) {
                                 <Label className="text-xs text-red-400 font-bold mb-2 block">🔴 Strategy / Close</Label>
                                 <p className="text-[10px] text-zinc-500 mb-2">Para: Protocol / Founders (Capital Confirmado)</p>
                                 <div className="flex gap-2">
-                                    <Input value={`${appUrl}/schedule/protocol?type=strategy`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
-                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/protocol?type=strategy`); toast.success("Link Estrategia copiado"); }}>
+                                    <Input value={`${appUrl}/schedule/pandoras?type=strategy`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
+                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/pandoras?type=strategy`); toast.success("Link Estrategia copiado"); }}>
                                         <Copy className="w-3 h-3" />
                                     </Button>
                                 </div>
@@ -214,8 +214,8 @@ export function CalendarManager({ userId }: { userId: string }) {
                                 <Label className="text-xs text-blue-400 font-bold mb-2 block">🔵 Architecture Review</Label>
                                 <p className="text-[10px] text-zinc-500 mb-2">Para: Utility Leads (Técnicos/Claridad)</p>
                                 <div className="flex gap-2">
-                                    <Input value={`${appUrl}/schedule/protocol?type=architecture`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
-                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/protocol?type=architecture`); toast.success("Link Arquitectura copiado"); }}>
+                                    <Input value={`${appUrl}/schedule/pandoras?type=architecture`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
+                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/pandoras?type=architecture`); toast.success("Link Arquitectura copiado"); }}>
                                         <Copy className="w-3 h-3" />
                                     </Button>
                                 </div>
@@ -227,8 +227,8 @@ export function CalendarManager({ userId }: { userId: string }) {
                                 <Label className="text-xs text-yellow-400 font-bold mb-2 block">🟡 Founder Capital</Label>
                                 <p className="text-[10px] text-zinc-500 mb-2">Para: Founders Tier 3 (Capital + Timeline)</p>
                                 <div className="flex gap-2">
-                                    <Input value={`${appUrl}/schedule/protocol?type=capital`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
-                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/protocol?type=capital`); toast.success("Link Capital copiado"); }}>
+                                    <Input value={`${appUrl}/schedule/pandoras?type=capital`} readOnly className="h-7 text-[10px] font-mono bg-zinc-900" />
+                                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => { navigator.clipboard.writeText(`${appUrl}/schedule/pandoras?type=capital`); toast.success("Link Capital copiado"); }}>
                                         <Copy className="w-3 h-3" />
                                     </Button>
                                 </div>

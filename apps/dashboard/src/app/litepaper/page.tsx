@@ -415,7 +415,7 @@ export default function LitepaperPage() {
                             </p>
                             <div className="flex flex-col sm:flex-row gap-4 justify-center">
                                 <Link
-                                    href="/protocol/apply"
+                                    href="https://pandoras.finance/es/redes"
                                     className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground px-8 py-4 font-bold text-lg hover:bg-primary/90 transition-all shadow-lg hover:shadow-primary/25"
                                 >
                                     🚀 Solicitar Evaluación

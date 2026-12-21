@@ -28,7 +28,7 @@ export const B2BWelcomeEmail = ({
     name = "Founder",
     projectName = "tu proyecto",
     ctaText = "Agendar Llamada Estratégica",
-    ctaUrl = "https://dash.pandoras.finance/schedule/protocol?type=strategy",
+    ctaUrl = "https://dash.pandoras.finance/schedule/pandoras?type=strategy",
     whatsappUrl = "https://wa.me/5213221374392",
     source = "growth-os"
 }: B2BWelcomeEmailProps) => {
@@ -49,11 +49,11 @@ export const B2BWelcomeEmail = ({
         ? "Nuestro equipo técnico está analizando tu ecosistema para identificar cuellos de botella en tu monetización y retención."
         : isHermes
         ? "Estamos provisionando el entorno y evaluando la viabilidad operativa de Hermes para tu modelo de negocio."
-        : "Estamos revisando tu modelo de negocio para asegurar que el motor de Pandora's pueda escalar tu visión con la velocidad necesaria.";
+        : "Estamos revisando tu contexto para asegurar que la infraestructura de Pandora's pueda ordenar tu operación con la claridad necesaria.";
 
     const bottomLinkUrl = isHermes ? "https://pandoras.finance/es/hermes" : "https://pandoras.finance/es/growth";
     const bottomLinkText = isHermes ? "Ver Hermes" : "Ver Growth";
-    const masterPlanText = isHermes ? "las capacidades de cierre automatizado" : "nuestro Master Monetization Plan";
+    const masterPlanText = isHermes ? "las capacidades de Hermes" : "cómo funciona Growth";
 
     return (
         <Html>
@@ -78,7 +78,7 @@ export const B2BWelcomeEmail = ({
 
                         <Text className="text-zinc-700 text-base leading-relaxed mb-6">
                             <strong>Recibimos tu solicitud para {projectName} correctamente.</strong><br />
-                            En Pandora's no solo construimos código; desplegamos infraestructuras operativas que generan flujo de caja real. 
+                            En Pandora's no solo construimos código; desplegamos infraestructura operativa para conectar, estructurar y operar negocios y activos reales. 
                         </Text>
 
                         <Section className="p-6 bg-zinc-50 border border-zinc-200 rounded-lg my-8">
@@ -91,7 +91,7 @@ export const B2BWelcomeEmail = ({
                             {!isHermes && (
                                 <>
                                     <Text className="text-zinc-600 text-sm leading-relaxed mb-6 font-bold">
-                                        El siguiente paso es una sesión 1-a-1 para presentarte el roadmap de ejecución:
+                                        El siguiente paso es una sesión 1-a-1 para revisar tu contexto y el alcance:
                                     </Text>
                                     
                                     <Button 

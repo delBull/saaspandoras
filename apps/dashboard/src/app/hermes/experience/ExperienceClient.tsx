@@ -280,7 +280,7 @@ export function ExperienceClient() {
                   Acepto recibir seguimiento por correo sobre mi prueba y la plataforma. Puedo darme de baja
                   cuando quiera. He leído el{' '}
                   <a
-                    href="https://dash.pandoras.finance/legal/privacy"
+                    href="https://pandoras.finance/es/privacy"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-purple-300 underline underline-offset-2 hover:text-purple-200"

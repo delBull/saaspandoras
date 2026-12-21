@@ -20,7 +20,7 @@ interface B2BNoShowRecoveryEmailProps {
 
 export const B2BNoShowRecoveryEmail = ({
   name = 'Founder',
-  rescheduleUrl = 'https://dash.pandoras.finance/schedule/founders',
+  rescheduleUrl = 'https://dash.pandoras.finance/schedule/pandoras',
 }: B2BNoShowRecoveryEmailProps) => (
   <Html>
     <Head />

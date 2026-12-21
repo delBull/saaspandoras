@@ -48,7 +48,7 @@ export const B2BFollowupEmail = ({
                         </Text>
 
                         <Text className="text-zinc-700 text-base leading-relaxed mb-6">
-                            En Pandora's trabajamos con un número limitado de protocolos simultáneamente para garantizar que la infraestructura sea sólida y la monetización real.
+                            En Pandora's trabajamos con un número limitado de proyectos simultáneamente para garantizar que la infraestructura sea sólida y la operación real.
                         </Text>
 
                         <Section className="p-6 bg-zinc-50 border border-zinc-200 rounded-lg my-8">
@@ -67,7 +67,7 @@ export const B2BFollowupEmail = ({
                         <Hr className="border-zinc-200 my-8" />
 
                         <Text className="text-zinc-700 text-sm leading-relaxed mb-6 italic">
-                            "La infraestructura no es un gasto, es el motor que permite que tu utilidad sea real."
+                            "La infraestructura no es un gasto, es el motor que permite que tu operación sea real."
                         </Text>
 
                         <Text className="text-black text-base font-bold mt-8">

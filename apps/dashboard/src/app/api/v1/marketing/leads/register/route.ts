@@ -252,7 +252,7 @@ export async function POST(req: NextRequest) {
 
     // --- DUAL ENGINE AUTO-ROUTING ---
     // Detect Scope & Owner Context based on Origin or Explicit Body
-    const B2B_PATHWAYS = ['/founders', '/protocol', '/protocol-story', '/start', '/utility', '/help', '/growth-os'];
+    const B2B_PATHWAYS = ['/es/redes', '/es/hermes', '/es/growth', '/es/rwa', '/help', '/growth-os'];
     const isB2BOrigin = origin && B2B_PATHWAYS.some(path => origin.includes(path));
     
     // Rule: If it's B2B origin OR explicitly b2b in body -> scope: b2b
