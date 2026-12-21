@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="765" y1="794" x2="833" y2="906" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="833" y1="906" x2="702" y2="817" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="702" y1="817" x2="798" y2="824" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="833" y1="906" x2="800" y2="901" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="800" y1="901" x2="835" y2="844" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="835" y1="844" x2="767" y2="858" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="798" y1="824" x2="661" y2="860" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="661" y1="860" x2="850" y2="819" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="800" y1="901" x2="850" y2="819" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="765" y1="794" x2="850" y2="819" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="765" cy="794" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="833" cy="906" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="702" cy="817" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="798" cy="824" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="800" cy="901" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="835" cy="844" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="767" cy="858" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="661" cy="860" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="850" cy="819" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">PANDORA'S</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">P08 · 03/06</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">MEDIR EL COSTO POR LEAD CALIFICADO</text>
+  <text x="84" y="360" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">Origen, etapa y</text><text x="84" y="472" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">responsable a la</text><text x="84" y="584" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">vista</text>
+  <rect x="84" y="620" width="92" height="6" fill="#10b981"/>
+  
+  <text x="996" y="1136" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="3" fill="#10b981">DESLIZA →</text>
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="864" y1="862" x2="703" y2="928" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="703" y1="928" x2="814" y2="857" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="814" y1="857" x2="648" y2="820" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="703" y1="928" x2="643" y2="803" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="643" y1="803" x2="810" y2="997" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="810" y1="997" x2="628" y2="838" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="648" y1="820" x2="749" y2="843" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="749" y1="843" x2="620" y2="876" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="643" y1="803" x2="620" y2="876" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="864" y1="862" x2="620" y2="876" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="864" cy="862" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="703" cy="928" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="814" cy="857" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="648" cy="820" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="643" cy="803" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="810" cy="997" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="628" cy="838" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="749" cy="843" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="620" cy="876" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">PANDORA'S</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">P14 · 06/07</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">LA IDEA CENTRAL</text>
+  <text x="84" y="330" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">Convertir operaciones</text><text x="84" y="404" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">complejas en sistemas</text><text x="84" y="478" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">conectados, verificables</text><text x="84" y="552" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">y gobernables.</text>
+  <rect x="84" y="588" width="92" height="6" fill="#10b981"/>
+  <text x="84" y="644" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">La tecnología debe ampliar las capacidades de</text><text x="84" y="696" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">las personas, no eliminar la responsabilidad</text><text x="84" y="748" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">sobre las decisiones.</text>
+  <text x="996" y="1136" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="3" fill="#10b981">DESLIZA →</text>
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+</svg>

@@ -11,7 +11,7 @@
 - La obra aún no inicia; lo que existe hoy es el expediente y el estado del proyecto.
 - Las condiciones se revisan en sesión.
 - Los niveles se nombran, no se cuentan: Explorador, Residente, Embajador, Riviera Owner.
-- Mismo guion para A y B; sólo cambian plantilla, paleta y voz (A verde/Marto, B azul/`sn_oficial`).
+- Mismo guion para A y B; sólo cambian plantilla, paleta y voz (A verde/Marto, B azul con Gemini `es-419-podcaster-2`).
 - Nada se publica sin aprobación humana: se encola como `pending` + `approved=false`.
 
 ## 2. Calendario
@@ -95,7 +95,7 @@ Landings: `/fundador/expediente` para 9 y 17; `/fundador` para el resto.
 
 ## 4. Producción (pendiente de GO)
 
-- 20 reels de 24 s, 1080×1920, 30 fps: A con plantilla verde y voz Marto; B con plantilla azul y voz `sn_oficial` (Kokoro `ef_dora .85 + af_bella .15`, speed .94).
+- 20 reels de 24 s, 1080×1920, 30 fps: A con plantilla verde y voz Marto; B con plantilla azul y voz Gemini `es-419-podcaster-2` (`gemini-3.8-flash-tts`).
 - Cover propio por pieza (1080×1920) y caption con la keyword del par.
 - Upload a Vercel Blob bajo `snarai/paralelo-f2/`.
 - Alta en `content_publications` con `approved=false` (hold) y UTM `utm_campaign=snarai-paralelo-2027` (la misma del experimento, para no romper la comparación A/B), `utm_content=pa09…pb18` y `utm_term=<keyword>`; la fase se marca en `publish_config.style.phase=2`.

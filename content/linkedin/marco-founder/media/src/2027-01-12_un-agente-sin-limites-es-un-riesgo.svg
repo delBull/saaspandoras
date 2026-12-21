@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="729" y1="800" x2="865" y2="806" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="865" y1="806" x2="836" y2="984" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="836" y1="984" x2="783" y2="833" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="865" y1="806" x2="787" y2="993" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="787" y1="993" x2="658" y2="1005" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="658" y1="1005" x2="611" y2="877" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="783" y1="833" x2="816" y2="870" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="816" y1="870" x2="718" y2="774" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="787" y1="993" x2="718" y2="774" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="729" y1="800" x2="718" y2="774" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="729" cy="800" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="865" cy="806" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="836" cy="984" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="783" cy="833" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="787" cy="993" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="658" cy="1005" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="611" cy="877" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="816" cy="870" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="718" cy="774" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">MARCO DEL TORO</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">F03 · LINKEDIN</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">CONSTRUCCIÓN TECNOLÓGICA</text>
+  <text x="84" y="360" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="#ffffff">Un agente inteligente</text><text x="84" y="432" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="#ffffff">sin límites es un riesgo,</text><text x="84" y="503" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="#ffffff">no una ventaja.</text>
+  <rect x="84" y="539" width="92" height="6" fill="#10b981"/>
+  <text x="84" y="595" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">Autonomía no es lo mismo que autoridad.</text>
+  
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">MARCO DEL TORO · THE SYSTEMS BUILDER</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.</text>
+</svg>

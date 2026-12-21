@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="792" y1="894" x2="653" y2="1002" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="653" y1="1002" x2="787" y2="834" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="787" y1="834" x2="771" y2="984" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="653" y1="1002" x2="764" y2="816" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="764" y1="816" x2="823" y2="996" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="823" y1="996" x2="656" y2="963" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="771" y1="984" x2="703" y2="1012" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="703" y1="1012" x2="826" y2="846" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="764" y1="816" x2="826" y2="846" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="792" y1="894" x2="826" y2="846" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="792" cy="894" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="653" cy="1002" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="787" cy="834" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="771" cy="984" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="764" cy="816" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="823" cy="996" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="656" cy="963" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="703" cy="1012" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="826" cy="846" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">PANDORA'S</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">P05 · LINKEDIN</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">NOTAS DE INFRAESTRUCTURA</text>
+  <text x="84" y="360" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="94" font-weight="700" fill="#ffffff">Consentimiento y</text><text x="84" y="465" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="94" font-weight="700" fill="#ffffff">atribución no son</text><text x="84" y="571" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="94" font-weight="700" fill="#ffffff">lo mismo</text>
+  <rect x="84" y="607" width="92" height="6" fill="#10b981"/>
+  <text x="84" y="663" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">Un correo con permiso no dice de dónde vino. Un</text><text x="84" y="715" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">UTM sin permiso no se puede usar.</text>
+  
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+</svg>

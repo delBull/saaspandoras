@@ -25,6 +25,11 @@
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #d4a86a, #8a5a2b); display: grid; place-items: center; font-weight: 800; color: #10131a; font-size: 15px; }
   .brand-txt b { display: block; font-size: 13px; letter-spacing: .02em; }
   .brand-txt span { font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+  .proj-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 4px; }
+  .proj-btn { padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .proj-btn:hover { color: var(--text); }
+  .proj-btn.active { background: var(--panel2); color: var(--text); border-color: rgba(212,168,106,.55); box-shadow: inset 0 -2px 0 var(--gold); }
+  .proj-note { font-size: 10px; color: var(--dim); padding: 0 8px; line-height: 1.4; }
   .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); padding: 6px 10px 4px; }
   .nav-btn { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: 10px; background: transparent; border: 1px solid transparent; color: var(--muted); cursor: pointer; text-align: left; font-size: 12.5px; }
   .nav-btn:hover { background: var(--panel); color: var(--text); }
@@ -187,9 +192,14 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark">P</div>
-      <div class="brand-txt"><b>Content Studio</b><span>Pandora's · S'Narai</span></div>
+      <div class="brand-mark" id="brandMark">P</div>
+      <div class="brand-txt"><b>Content Studio</b><span id="brandSub">Proyecto</span></div>
     </div>
+    <div class="proj-switch" id="projectSwitch" role="tablist" aria-label="Proyecto">
+      <button class="proj-btn" data-project="pandoras" role="tab">Pandora's</button>
+      <button class="proj-btn" data-project="snarai" role="tab">S'Narai</button>
+    </div>
+    <div class="proj-note" id="projNote">Dos proyectos separados: cada uno ve sólo su contenido y su configuración.</div>
     <div>
       <div class="nav-label">Contenido</div>
       <button class="nav-btn" data-view="overview">Resumen<span class="n" id="n-overview"></span></button>
@@ -247,13 +257,19 @@ const STATUS_ORDER = ['scheduled', 'published', 'draft', 'approved', 'failed'];
 const VIEWS = ['overview', 'map', 'campaigns', 'series', 'board', 'calendar', 'list', 'production', 'keywords', 'pending'];
 const AUTO_REFRESH_MS = 20000;
 
+const _initialParams = new URLSearchParams(location.search);
+const _initialProject = _initialParams.get('project');
 const state = {
   data: null,
+  project: _initialProject === 'pandoras' || _initialProject === 'snarai'
+    ? _initialProject
+    : (localStorage.getItem('cs-project') === 'snarai' ? 'snarai' : 'pandoras'),
   view: localStorage.getItem('cs-view') || 'overview',
   calDate: new Date(),
   filters: { q: '', platform: '', campaign: '', status: '' },
   lastLoad: 0,
   loading: false,
+  reloadQueued: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -285,28 +301,48 @@ function toast(msg) {
 
 /* ---------- data ---------- */
 async function load() {
-  if (state.loading) return;
+  if (state.loading) { state.reloadQueued = true; return; }
   state.loading = true;
+  const project = state.project;
   try {
-    const res = await fetch('/api/content', { cache: 'no-store' });
-    state.data = await res.json();
+    const res = await fetch('/api/content?project=' + encodeURIComponent(project), { cache: 'no-store' });
+    const data = await res.json();
+    if (project !== state.project) { state.reloadQueued = true; return; }
+    state.data = data;
     state.lastLoad = Date.now();
     syncFilterOptions();
     render();
     if (!state.deepLinked) {
       state.deepLinked = true;
-      const params = new URLSearchParams(location.search);
-      const piece = params.get('piece');
-      const cal = params.get('cal');
+      const piece = _initialParams.get('piece');
+      const cal = _initialParams.get('cal');
       if (piece) openPiece(piece);
       else if (cal) openCal(cal);
     }
   } catch (error) {
-    $('dbStatus').textContent = 'Sin conexión con el servicio local';
-    $('dbDot').className = 'dot off';
+    if (project === state.project) {
+      $('dbStatus').textContent = 'Sin conexión con el servicio local';
+      $('dbDot').className = 'dot off';
+    }
   } finally {
     state.loading = false;
+    if (state.reloadQueued) { state.reloadQueued = false; load(); }
   }
+}
+
+function switchProject(project) {
+  if (!project || project === state.project) return;
+  if (project !== 'pandoras' && project !== 'snarai') return;
+  state.project = project;
+  localStorage.setItem('cs-project', project);
+  state.filters = { q: '', platform: '', campaign: '', status: '' };
+  $('search').value = '';
+  $('platformFilter').value = '';
+  $('campaignFilter').value = '';
+  $('statusFilter').value = '';
+  state.data = null;
+  closeDrawer();
+  load();
 }
 
 function syncFilterOptions() {
@@ -324,8 +360,25 @@ function syncFilterOptions() {
   $('dbStatus').title = (d.dbErrors || []).join('\n');
   $('updated').textContent = 'Actualizado ' + new Date(d.generatedAt).toLocaleTimeString('es-MX');
 
+  const label = d.projectLabel || d.project || 'Proyecto';
+  $('brandSub').textContent = label;
+  $('brandMark').textContent = d.project === 'snarai' ? 'S' : 'P';
+  $('projNote').textContent = d.project === 'snarai'
+    ? 'Sólo S\'Narai: base, camino paralelo, etapas y perfil founder Marco.'
+    : 'Sólo Pandora\'s: planner, calendario, cola y configuración propios.';
+  document.title = label + ' · Content Studio';
+  document.querySelectorAll('.proj-btn').forEach((b) => b.classList.toggle('active', b.dataset.project === d.project));
+
+  const showMap = d.project === 'snarai' || (d.stages || []).length > 0;
+  const mapBtn = document.querySelector('[data-view="map"]');
+  if (mapBtn) mapBtn.style.display = showMap ? '' : 'none';
+  if (!showMap && state.view === 'map') {
+    state.view = 'overview';
+    localStorage.setItem('cs-view', state.view);
+  }
+
   const c = d.counts || {};
-  $('topCounts').innerHTML = `<span><b>${d.total}</b> piezas</span><span><b>${c.scheduled || 0}</b> programadas</span><span><b>${c.published || 0}</b> publicadas</span>`;
+  $('topCounts').innerHTML = `<span class="tag">${esc(label)}</span><span><b>${d.total}</b> piezas</span><span><b>${c.scheduled || 0}</b> programadas</span><span><b>${c.published || 0}</b> publicadas</span>`;
   $('n-overview').textContent = d.total;
   $('n-map').textContent = (d.stages || []).length;
   $('n-campaigns').textContent = Object.keys(d.byCampaign || {}).length;
@@ -419,7 +472,7 @@ function viewOverview() {
     ...noMedia.slice(0, 8).map((i) => ({ cls: 'warn', ico: '▢', text: `Programada sin media: ${i.title} (${i.series || i.kind}) · ${fmtDay(i.scheduledAt)}` })),
   ];
   return `
-    <div class="page-head"><div><h1>Resumen</h1><p>Estado vivo de todo el contenido de Pandora's y S'Narai: campañas, series, cola y producción. Se actualiza solo cada 20 s desde la base de datos.</p></div></div>
+    <div class="page-head"><div><h1>Resumen</h1><p>Estado vivo del contenido de ${esc(d.projectLabel || 'este proyecto')}: campañas, series, cola y producción. Se actualiza solo cada 20 s desde la base de datos.</p></div></div>
     <div class="grid cols-4 section">
       <div class="kpi"><b>${items.length}</b><small>Piezas con el filtro actual</small></div>
       <div class="kpi ok"><b>${scheduled.length}</b><small>Programadas / en cola</small></div>
@@ -480,7 +533,7 @@ function viewMap() {
   const caminos = groupBy(items, (i) => i.caminoLabel || 'Sin camino');
   const etapas = groupBy(items, (i) => i.etapa || 'Sin etapa');
   return `
-    <div class="page-head"><div><h1>Mapa de etapas</h1><p>Etapas oficiales de S'Narai, caminos de producción y cómo se reparte el contenido. La etapa fundadora es el punto de partida, no un estado permanente.</p></div></div>
+    <div class="page-head"><div><h1>Mapa de etapas</h1><p>Etapas oficiales de ${esc(d.projectLabel || 'el proyecto')}, caminos de producción y cómo se reparte el contenido. La etapa fundadora es el punto de partida, no un estado permanente.</p></div></div>
     <section class="section">
       <h2>Etapas del proyecto</h2>
       <div class="grid cols-3">${stages.map((s) => {
@@ -652,8 +705,14 @@ function viewProduction() {
 function viewKeywords() {
   const d = state.data;
   const kws = d.keywords || [];
+  const label = esc(d.projectLabel || 'el proyecto');
+  const intro = d.project === 'snarai'
+    ? 'Cada keyword dispara un entregable por DM (D1–D9) y una landing. Aquí se ve qué contenido la usa y cuánto está programado.'
+    : (kws.length
+      ? `Keywords y entregables configurados en ${label}: landing, piezas que las usan y cuánto está programado.`
+      : `${label} todavía no tiene keywords ni entregables configurados en el proyecto. Cuando se definan, aquí se verá su landing, flujo y piezas.`);
   return `
-    <div class="page-head"><div><h1>Keywords y flujos</h1><p>Cada keyword dispara un entregable por DM (D1–D9) y una landing. Aquí se ve qué contenido la usa y cuánto está programado.</p></div></div>
+    <div class="page-head"><div><h1>Keywords y flujos</h1><p>${esc(intro)}</p></div></div>
     <div class="section">${kws.map((k) => `<div class="kw-row">
       <b>${esc(k.keyword)}</b>
       <div>${k.deliverable ? `<span class="pill st-scheduled">${esc(k.deliverable)}</span>` : '<span class="pill">sin entregable</span>'}</div>
@@ -796,6 +855,8 @@ document.addEventListener('click', (e) => {
   if (piece) { openPiece(piece.dataset.piece); return; }
   const cal = e.target.closest('[data-cal]');
   if (cal) { openCal(cal.dataset.cal); return; }
+  const proj = e.target.closest('.proj-btn');
+  if (proj) { switchProject(proj.dataset.project); return; }
   const nav = e.target.closest('.nav-btn');
   if (nav) { state.view = nav.dataset.view; localStorage.setItem('cs-view', state.view); render(); return; }
   if (e.target.id === 'calPrev' || e.target.closest('#calPrev')) { state.calDate = new Date(state.calDate.getFullYear(), state.calDate.getMonth() - 1, 1); render(); return; }

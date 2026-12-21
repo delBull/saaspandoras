@@ -1,6 +1,6 @@
 # Pandora's Content Studio — dashboard local (Mac) y migración a Hermes online
 
-Fecha: 2026-12-18 · actualizado 2026-12-19 (v2, estilo Forge). **Sólo local.** Sirve para ver etapas, campañas, series, piezas, calendario, cola, producción, keywords y pendientes de todo el contenido de Pandora's, S'Narai y el camino paralelo dual, con previsualización de video e imagen.
+Fecha: 2026-12-18 · actualizado 2026-12-19 (v3: separado en 2 proyectos, Pandora's y S'Narai). **Sólo local.** Sirve para ver etapas, campañas, series, piezas, calendario, cola, producción, keywords y pendientes **por proyecto**, con previsualización de video e imagen.
 
 ## 1. Qué es
 - App web local en `http://127.0.0.1:4179` (bind sólo loopback).
@@ -28,7 +28,9 @@ Fecha: 2026-12-18 · actualizado 2026-12-19 (v2, estilo Forge). **Sólo local.**
 - **Drawer de pieza:** video reproducible (`<video controls>`), galería de imágenes, copy completo, ficha (campaña, serie, etapa, camino, formato, plataforma, fechas, keyword, entregable, media, fuente), métricas de la última ventana y notas.
 - **Drawer de calendario:** hook, mecánica, beats y pasos de publicación por canal, más enlace a la pieza en cola cuando existe.
 - **Filtros:** búsqueda libre, plataforma, campaña y estado.
-- **Deep links:** `/?view=series`, `/?piece=pub:<id>`, `/?cal=cal:<id>`.
+- **Selector de proyecto (v3):** botones `Pandora's` / `S'Narai` en la barra lateral; la selección se guarda en `localStorage` (`cs-project`) y se puede forzar con `/?project=pandoras` o `/?project=snarai`. Cada proyecto llama a `GET /api/content?project=<id>` y ve sólo su lado.
+- **Separación por proyecto (v3):** cada proyecto consulta su propio `slug` en `projects` (etapas `w2e_config.phases` y `extra_config.community`), sus filas por `canonical_org_id` / `organization_id` y sus pendientes (`data/pending.json` con campo `project`). `launch_events` (perfil Marco/founder) y el ítem del planner con `lane: "tenant"` (`plan-x-tenant-01`) van al lado S'Narai; el resto del planner y los pendientes `meta-pixel-capi` / `watchlist-captura` van al lado Pandora's. El carril `map` (Mapa de etapas) sólo se muestra cuando el proyecto tiene etapas propias (S'Narai hoy). `launch_events` conserva su `canonical_org_id` original en `sourceOrg`.
+- **Deep links:** `/?view=series`, `/?piece=pub:<id>`, `/?cal=cal:<id>`, `/?project=snarai&view=keywords`.
 - **Auto-actualización:** cada **20 s** (pausada con la pestaña oculta, refresca al volver a foco). La DB se lee en cada request, sin caché.
 
 ## 2. Cómo se abre
@@ -59,8 +61,17 @@ Fecha: 2026-12-18 · actualizado 2026-12-19 (v2, estilo Forge). **Sólo local.**
 8. **Checklist de promoción:** migración aditiva → seed desde planner → feature flag por tenant → QA con un tenant de prueba → retirar LaunchAgent local cuando el panel online sea la fuente de verdad.
 
 ## 5. Estado (2026-12-19)
-- `IMPLEMENTED + WIRED` local: servidor v2, app de Mac en `/Applications`, LaunchAgent del servicio y de la ventana, planner, pendientes y lectura DB.
-- Verificado: `/api/health` 200 (`version: 2`); `/api/content` 200 con `dbConnected: true`, 224 piezas, 129 piezas de calendario, 12 keywords, 9 entregables; las 10 vistas renderizan; drawer de pieza con video y drawer de calendario con beats.
+- `IMPLEMENTED + WIRED` local: servidor v3 con separación por proyecto, selector en la UI de dos proyectos, app de Mac en `/Applications`, LaunchAgent del servicio y de la ventana, planner, pendientes y lectura DB.
+- Verificación v3 (servidor real en `http://127.0.0.1:4179`, copia runtime sincronizada con el repo):
+  - `GET /api/health` → 200, `version: 3`, `projects: ["pandoras","snarai"]`.
+  - `GET /api/content?project=pandoras` → `dbConnected: true`, **20 piezas** (todas planner), **60 filas** de calendario (`pandoras-2026-12`), **0 etapas**, **0 keywords**, **0 entregables**, pendientes `meta-pixel-capi` y `watchlist-captura`; `orgs` de las piezas = `{pandoras}`. No aparecen filas de S'Narai ni sus keywords/etapas.
+  - `GET /api/content?project=snarai` → `dbConnected: true`, **224 piezas** (públicaciones, X, launch_events, planner tenant), **89 filas** de calendario (3 calendarios S'Narai), **3 etapas**, **12 keywords**, **9 entregables**, pendientes `gsc-oauth`; `orgs` = `{snarai}`.
+  - `GET /api/content?project=bogus` → 400 `UNKNOWN_PROJECT`.
+  - `GET /api/pending?project=pandoras|snarai` filtra por proyecto.
+  - HTML servido (200) incluye selector `data-project="pandoras"` / `data-project="snarai"`; script inline validado con `node --check`.
+  - `GET /` 200; el script inline pasa `node --check`.
+- `IMPLEMENTED + WIRED` en el repo y copia runtime (`~/Library/Application Support/PandoraContentStudio/`), servicio reiniciado con `launchctl kickstart -k gui/$(id -u)/com.pandoras.content-studio`. Respaldo previo en `$TMPDIR/cs-app-backup/`.
+- **Dato pendiente de configurar (no inventado):** Pandora's todavía no tiene `keywords` ni `deliverables` en `projects.extra_config.community` (sólo URLs), por lo que su vista Keywords muestra el estado vacío honesto. S'Narai conserva sus 10 keywords de comunidad + 2 detectadas en piezas y sus 9 entregables D1–D9.
 - `IMPLEMENTED — NOT WIRED` para tenants: esquema/migración y ruta portal quedan documentados, no construidos.
 
 ## 6. Límites conocidos

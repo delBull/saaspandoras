@@ -12,7 +12,7 @@
 
 - **16 reels · 8 pares A/B · 24.0 s exactos cada uno · 1080×1920 · 30 fps.**
 - **A · Verde/Marto:** plantilla verde noche, voz Marto (ElevenLabs), cierre `CommentField` con la keyword del par.
-- **B · Azul/voz femenina:** plantilla azul noche de `alt-b` en modo corto 24 s (fondo + grano + una línea de oro), voz `sn_oficial` = `ef_dora 0.85 + af_bella 0.15` en Kokoro local, speed 0.94.
+- **B · Azul/voz femenina:** plantilla azul noche de `alt-b` en modo corto 24 s (fondo + grano + una línea de oro), voz Gemini TTS `es-419-podcaster-2` (`gemini-3.8-flash-tts`). Re-voz aplicada el 2026-12-19: antes Kokoro `sn_oficial` (`ef_dora 0.85 + af_bella 0.15`, speed 0.94); los mp4/portadas vigentes y las URLs de este documento para `PB*` son los de Gemini (ver `docs/SNARAI-PARALELO-DUAL-2027.md` §7.5).
 - **Mismo guion y misma duración** en A y B; sólo cambian plantilla/paleta/voz. Cover propio por pieza (still de la composición).
 - **Voz local:** modelo Kokoro en `~/.cache/kokoro/kokoro-v1.0.onnx` (symlink en el estudio) y catálogo propio `voices-custom.bin` generado con `scripts/voices_blend.py`; entorno `.venv-kokoro` con Python 3.12.
 - **Audio:** mezcla de voz + cama/cues/impacto con `scripts/mix_paralelo.py`; todas las piezas quedaron con media −24.2 a −25.4 dB y pico −2.3 a −5.7 dB.

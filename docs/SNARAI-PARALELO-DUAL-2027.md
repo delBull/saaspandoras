@@ -12,7 +12,7 @@
 Cada par tiene:
 - mismo tema, hook, beats, duración (~24 s), keyword, landing y CTA;
 - **A · Verde/Marto:** plantilla `founder-kit`, paleta verde noche/oro, voz Marto (ElevenLabs);
-- **B · Azul/femenina:** lenguaje visual `alt-b`/`alt-b2` (`#0A151F`, `#C9A227`, `#EDE5D8`, Didot/Georgia + Instrument Sans), voz `sn_oficial` (Kokoro), configuración corta ~24 s reutilizando el template azul.
+- **B · Azul/femenina:** lenguaje visual `alt-b`/`alt-b2` (`#0A151F`, `#C9A227`, `#EDE5D8`, Didot/Georgia + Instrument Sans), voz Gemini TTS `es-419-podcaster-2` (`gemini-3.8-flash-tts`), configuración corta ~24 s reutilizando el template azul.
 
 **Regla de aislamiento:** A y B no cambian el guion; sólo cambian plantilla, paleta y voz.
 **Regla de horario:** la cola actual sigue a las 20:00 CDMX; este camino usa 11:00 y 16:00 CDMX. Las horas se rotan a la mitad del bloque (pares 1–4: A 11:00 / B 16:00; pares 5–8: A 16:00 / B 11:00) para separar estilo de horario.
@@ -104,7 +104,7 @@ Reubicadas el 2026-12-19 para que el camino corra en paralelo a la cola actual d
 ### B · Azul/voz femenina
 - Plantilla: `src/alt-b/` / `src/alt-b2/` (misma identidad `#0A151F` / `#C9A227` / `#EDE5D8`, Didot/Georgia + Instrument Sans).
 - Requiere **modo corto ~24 s** reutilizando el kit azul (beats, tipografía y una sola línea de oro); no usar la duración larga de 90–120 s para este test.
-- Voz: `sn_oficial` (Kokoro local: `ef_dora .85 + af_bella .15`, speed .94).
+- Voz: Gemini TTS `gemini-3.8-flash-tts`, voz `es-419-podcaster-2` (la misma voz femenina que la pista azul de la cola base).
 - Cierre: misma keyword/CTA que A.
 - Cover: portada azul noche con la misma serie/tema.
 
@@ -123,7 +123,7 @@ Reubicadas el 2026-12-19 para que el camino corra en paralelo a la cola actual d
 
 ## 6. Estado
 
-- **Producido y encolado el 2026-12-19** (GO de producción): 16 reels de 24.0 s exactos, 8 A verde/Marto + 8 B azul/`sn_oficial`, con cover propio; `PA01–PA08` y `PB01–PB08` están en `content_publications` como `pending` + `approved=true`.
+- **Producido y encolado el 2026-12-19** (GO de producción): 16 reels de 24.0 s exactos, 8 A verde/Marto + 8 B azul con Gemini `es-419-podcaster-2` (re-voz posterior el mismo día; antes Kokoro `sn_oficial`), con cover propio; `PA01–PA08` y `PB01–PB08` están en `content_publications` como `pending` + `approved=true`.
 - El calendario `snarai-paralelo-2027` en `content_calendar_items` permanece como planificación `DRAFT`; la cola real vive en `content_publications`.
 - Evidencia y manifiesto: `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md` y `snarai-studio/out/MANIFEST-LOTE2.md`.
 - Las otras dos etapas tienen estrategia y copy en `docs/SNARAI-ETAPAS-ESTRATEGICA-Y-PUBLICA.md`.
@@ -197,10 +197,20 @@ La cola base se agota el 17 feb; desde el 18 feb la presencia IG la sostiene la 
 ### 7.4 Producción y alta (2026-12-19)
 
 - 20 reels de 24.0 s, 1080×1920, 30 fps, 720 frames, AAC estéreo. Verificado con `ffprobe` pieza por pieza.
-- Voz A: ElevenLabs/Marto (`voice_paralelo_green.py`); voz B: Kokoro `sn_oficial` (`voice_paralelo_blue.py`). Timings en `src/paralelo/timings-green.json` y `timings-blue.json`; las 20 piezas caben en 24 s (máximo PB12 con 661 frames).
+- Voz A: ElevenLabs/Marto (`voice_paralelo_green.py`); voz B originalmente Kokoro `sn_oficial` (`voice_paralelo_blue.py`), re-voz Gemini el mismo 2026-12-19 (ver §7.5). Timings en `src/paralelo/timings-green.json` y `timings-blue.json`; las 20 piezas caben en 24 s (máximo PB10/PB13 con 704/703 frames en la versión Gemini).
 - Loudness integrado −20.0 a −19.9 LUFS, igual que la fase 1 (−20.3), para no romper el nivel del feed.
 - Upload a Vercel Blob bajo `snarai/paralelo-f2/` (40 URLs, todas responden 200).
 - SQL aplicado: `scripts/content/queue-snarai-paralelo-f2-2026-12-19.sql` → `INSERT 0 1` × 40 (20 publicaciones + 20 filas de calendario), exit 0.
 - Integridad: 20 filas `pending` con `approved=false`; las 88 aprobadas previas siguen aprobadas; 0 piezas fase 2 sin video o cover; 0 colisiones nuevas de día+hora; calendario espejo con `is_produced=true` y `style.phase=2`.
 - UTM: `utm_campaign=snarai-paralelo-2027` (misma del experimento), `utm_content=pa09…pb18`, `utm_term=<keyword>`.
 - Nada se publica sin aprobación humana: el publisher exige `approved=true`.
+
+### 7.5 Re-voz Gemini de la pista azul PB01–PB18 (2026-12-19)
+
+- Decisión aprobada: las 18 piezas azules del camino paralelo pasan de Kokoro `sn_oficial` a Gemini TTS `gemini-3.8-flash-tts` / `es-419-podcaster-2`, la misma voz femenina de la cola base. La cola base y la pista A verde/Marto no se tocan.
+- Generación (`scripts/voice_paralelo_blue_gemini.py`): 6 lotes de 3 pares, separación `<long pause>`, corte por beat anclado con ASR local (mlx-whisper) y WAV 24 kHz PCM_16 normalizados a pico 0.9. WER ASR 2.67–4.88 %; 111 beats en `public/audio/paralelo/pPBxx_n.wav`.
+- Timings: `src/paralelo/timings-blue.json` actualizado desde `tmp/paralelo-gemini/timings-blue-gemini.json`; los 18 pares caben en 720 frames (PB10 704, PB13 703). F0 172–295 Hz (Kokoro previo 141.6–163.3 Hz).
+- Render/mezcla: 18 mp4 re-renderizados con `render_paralelo.py --force` + covers + `mix_paralelo.py`. Verificado con `ffprobe`/`ebur128`: 1080×1920, 30 fps, 720 frames, 24.0 s, AAC, −20.8 a −19.6 LUFS.
+- Upload a Vercel Blob bajo `snarai/paralelo-gemini/` (36 URLs, 36/36 HTTP 200 y bytes = locales); manifest propio `out/paralelo/.upload-manifest-blue-gemini.json`. El manifiesto y la carpeta de respaldo Kokoro quedan en `out/_backup-kokoro-f2/` para rollback.
+- SQL aplicado y verificado: `scripts/content/voice-snarai-paralelo-blue-gemini-2026-12-19.sql` → PB01–PB18 con URLs nuevas, `style.voice='gemini-es-419-podcaster-2'`, `status='pending'`; `approved` intacto (PB01–08 `t`, PB09–18 `f`); 0 filas PA* con URL de `paralelo-gemini`.
+- Nada se publica sin aprobación humana; el publisher sigue exigiendo `approved=true`.

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="653" y1="969" x2="768" y2="769" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="768" y1="769" x2="865" y2="841" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="865" y1="841" x2="865" y2="838" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="768" y1="769" x2="706" y2="811" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="706" y1="811" x2="759" y2="954" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="759" y1="954" x2="769" y2="812" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="865" y1="838" x2="658" y2="956" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="658" y1="956" x2="729" y2="1007" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="706" y1="811" x2="729" y2="1007" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="653" y1="969" x2="729" y2="1007" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="653" cy="969" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="768" cy="769" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="865" cy="841" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="865" cy="838" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="706" cy="811" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="759" cy="954" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="769" cy="812" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="658" cy="956" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="729" cy="1007" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">PANDORA'S</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">P04 · 04/06</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">QUÉ DELEGAR A UN AGENTE Y QUÉ NO</text>
+  <text x="84" y="380" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">No — conceder permisos o</text><text x="84" y="454" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" fill="#ffffff">mover dinero por sí solo</text>
+  <rect x="84" y="490" width="92" height="6" fill="#10b981"/>
+  
+  <text x="996" y="1136" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="3" fill="#10b981">DESLIZA →</text>
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+</svg>

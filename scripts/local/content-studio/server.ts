@@ -2,10 +2,16 @@
 /**
  * Pandora's Content Studio — dashboard local (127.0.0.1:4179).
  *
- * Une en una sola API:
+ * Une en una sola API, separada por proyecto (`?project=pandoras|snarai`):
  *  - DB en vivo: content_publications, x_posts, launch_events, content_calendar_items,
- *    content_metrics, x_metrics y configuración de etapas/keywords de S'Narai;
+ *    content_metrics, x_metrics y configuración (etapas/keywords) del proyecto;
  *  - planner local editable (data/planner.json) y pendientes (data/pending.json).
+ *
+ * Cada proyecto ve sólo su organización y su propia configuración
+ * (`projects.extra_config.community`, `w2e_config.phases`): S'Narai no aparece
+ * en Pandora's ni al revés. Los `launch_events` (perfil Marco/founder) y las
+ * piezas del planner con `lane: "tenant"` pertenecen al lado S'Narai; el resto
+ * del planner es Pandora's.
  *
  * El dashboard se refresca solo: el frontend vuelve a pedir /api/content cada
  * pocos segundos y el servidor lee la DB en cada request (sin caché).
@@ -70,6 +76,25 @@ function savePlanner(items: PlannerItem[]) {
   writeFileSync(PLANNER_PATH, JSON.stringify({ updatedAt: new Date().toISOString(), items }, null, 2));
 }
 
+type ProjectId = "pandoras" | "snarai";
+
+const PROJECTS: Record<ProjectId, { label: string }> = {
+  pandoras: { label: "Pandora's" },
+  snarai: { label: "S'Narai" },
+};
+
+/** Proyecto pedido en la URL; por defecto Pandora's (umbrella). `null` = inválido. */
+function parseProject(url: URL): ProjectId | null {
+  const raw = (url.searchParams.get("project") ?? "pandoras").trim().toLowerCase();
+  return raw === "pandoras" || raw === "snarai" ? raw : null;
+}
+
+/** El planner local no tiene columna de proyecto: el carril tenant es S'Narai. */
+function plannerItemProject(item: PlannerItem): ProjectId {
+  if (item.lane === "tenant" || /S'Narai/i.test(item.account ?? "")) return "snarai";
+  return "pandoras";
+}
+
 type PendingTask = {
   id: string;
   title: string;
@@ -78,8 +103,13 @@ type PendingTask = {
   summary: string;
   steps?: string[];
   needs?: string[];
+  project?: string;
   updatedAt?: string;
 };
+
+function pendingTaskProject(task: PendingTask): ProjectId {
+  return task.project === "snarai" ? "snarai" : "pandoras";
+}
 
 function loadPending(): PendingTask[] {
   if (!existsSync(PENDING_PATH)) return [];
@@ -276,7 +306,7 @@ function extractKeywordFromText(text: string): string | null {
   return match?.[1] ? match[1].toUpperCase() : null;
 }
 
-async function loadDbData() {
+async function loadDbData(project: ProjectId) {
   const url = loadDatabaseUrl();
   if (!url) {
     return {
@@ -305,12 +335,12 @@ async function loadDbData() {
     const projectRows = await sql<any[]>`
       select w2e_config->'phases' as phases, extra_config->'community' as community
       from projects
-      where slug = 'snarai' and is_deleted = false
+      where slug = ${project} and is_deleted = false
       limit 1
     `;
-    const project = projectRows[0];
-    if (project) {
-      const phases = Array.isArray(project.phases) ? project.phases : [];
+    const projectRow = projectRows[0];
+    if (projectRow) {
+      const phases = Array.isArray(projectRow.phases) ? projectRow.phases : [];
       stages = phases.map((phase: any) => ({
         id: String(phase.id ?? ""),
         name: String(phase.name ?? ""),
@@ -320,13 +350,14 @@ async function loadDbData() {
         description: phase.description ?? "",
         lockUntilPrevious: Boolean(phase.lockUntilPrevious),
       }));
-      community = project.community && typeof project.community === "object" ? project.community : {};
+      community = projectRow.community && typeof projectRow.community === "object" ? projectRow.community : {};
     }
   } catch (error) {
     errors.push(`projects: ${(error as Error).message}`);
   }
 
-  try {
+  // Los launch_events son del perfil Marco/founder (S'Narai): sólo en el lado S'Narai.
+  if (project === "snarai") try {
     const launches = await sql<any[]>`
       select id, canonical_org_id, kind, title, channel, url, scheduled_at, status, notes, payload
       from launch_events
@@ -337,20 +368,21 @@ async function loadDbData() {
     for (const row of launches) {
       const payload = row.payload ?? {};
       const media = normalizeMedia(payload.media_urls ?? payload.media ?? []);
-      const cls = classify("pandoras", "launch", "linkedin");
+      const cls = classify("snarai", "launch", "linkedin");
       items.push({
         id: `launch:${row.id}`,
         platform: "linkedin",
         account: row.kind?.startsWith("linkedin") ? "Marco · founder (S'Narai)" : String(row.kind ?? "Launch"),
         lane: "founder",
-        org: row.canonical_org_id,
+        org: "snarai",
+        sourceOrg: row.canonical_org_id,
         title: row.title,
         copy: payload.copy ?? "",
         pillar: "Fundador / operación",
         season: "S'Narai · perfil Marco",
         ...cls,
-        campaign: "Pandora's · founder",
-        family: "Pandora's founder",
+        campaign: "S'Narai · founder",
+        family: "S'Narai founder",
         status: mapLaunchStatus(String(row.status ?? "idea")),
         rawStatus: row.status ?? null,
         scheduledAt: iso(row.scheduled_at),
@@ -378,7 +410,7 @@ async function loadDbData() {
              caption, permalink, published_at, media_id, cover_url, media_urls, promise_keyword, deliverable_code,
              error, attempts, created_at, updated_at
       from content_publications
-      where canonical_org_id in ('pandoras', 'snarai')
+      where canonical_org_id = ${project}
       order by scheduled_at desc
       limit 500
     `;
@@ -440,7 +472,7 @@ async function loadDbData() {
       select id, canonical_org_id, series, format, text, thread, image_url, scheduled_at, status, approved,
              approved_by, approved_at, tweet_id, error, created_at, updated_at
       from x_posts
-      where canonical_org_id in ('pandoras', 'snarai')
+      where canonical_org_id = ${project}
       order by scheduled_at desc
       limit 500
     `;
@@ -500,7 +532,7 @@ async function loadDbData() {
              channel, format, series_no, title, hook, mechanic, status, duration_seconds,
              cover_variant, beats, is_produced, publish_config
       from content_calendar_items
-      where organization_id in ('pandoras', 'snarai')
+      where organization_id = ${project}
       order by scheduled_for asc, calendar_key asc, day_index asc
       limit 500
     `;
@@ -514,7 +546,7 @@ async function loadDbData() {
           : typeof config.keyword === "string"
             ? config.keyword.toUpperCase()
             : null;
-      if (row.organization_id === "snarai" && keyword) {
+      if (keyword) {
         calendarKeywords.set(keyword, (calendarKeywords.get(keyword) ?? 0) + 1);
       }
       calendar.push({
@@ -687,18 +719,28 @@ const server = Bun.serve({
     const url = new URL(req.url);
 
     if (url.pathname === "/api/health") {
-      return Response.json({ ok: true, service: "pandoras-content-studio", port: PORT, version: 2 });
+      return Response.json({
+        ok: true,
+        service: "pandoras-content-studio",
+        port: PORT,
+        version: 3,
+        projects: Object.keys(PROJECTS),
+      });
     }
 
     if (url.pathname === "/api/content" && req.method === "GET") {
-      const planner = loadPlanner();
-      const db = await loadDbData();
+      const project = parseProject(url);
+      if (!project) {
+        return Response.json({ ok: false, error: "UNKNOWN_PROJECT" }, { status: 400 });
+      }
+      const planner = loadPlanner().filter((item) => plannerItemProject(item) === project);
+      const db = await loadDbData(project);
       const items = [
         ...planner.map((item) => {
-          const cls = classify("pandoras", item.id, item.platform);
+          const cls = classify(project, item.id, item.platform);
           return {
             ...item,
-            org: "pandoras",
+            org: project,
             readonly: false,
             source: item.source ?? "planner",
             ...cls,
@@ -732,6 +774,8 @@ const server = Bun.serve({
         : null;
       return Response.json({
         generatedAt: new Date().toISOString(),
+        project,
+        projectLabel: PROJECTS[project].label,
         plannerUpdatedAt: plannerFile?.updatedAt ?? null,
         pendingUpdatedAt: pendingFile?.updatedAt ?? null,
         dbConnected: db.connected,
@@ -746,12 +790,20 @@ const server = Bun.serve({
         keywords: db.keywords,
         deliverables: db.deliverables,
         coverage: db.coverage,
-        pending: loadPending(),
+        pending: loadPending().filter((task) => pendingTaskProject(task) === project),
       });
     }
 
     if (url.pathname === "/api/pending" && req.method === "GET") {
-      return Response.json({ updatedAt: new Date().toISOString(), tasks: loadPending() });
+      const project = parseProject(url);
+      if (!project) {
+        return Response.json({ ok: false, error: "UNKNOWN_PROJECT" }, { status: 400 });
+      }
+      return Response.json({
+        project,
+        updatedAt: new Date().toISOString(),
+        tasks: loadPending().filter((task) => pendingTaskProject(task) === project),
+      });
     }
 
     if (url.pathname.startsWith("/api/pending/") && req.method === "PATCH") {

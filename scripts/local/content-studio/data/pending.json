@@ -1,8 +1,9 @@
 {
-  "updatedAt": "2026-12-19T18:10:00-06:00",
+  "updatedAt": "2026-12-21T11:30:00-06:00",
   "tasks": [
     {
       "id": "meta-pixel-capi",
+      "project": "pandoras",
       "title": "Meta Pixel + Conversions API (Pandora's)",
       "status": "bloqueado",
       "owner": "Marco + agente",
@@ -12,7 +13,8 @@
         "META_CAPI_ACCESS_TOKEN (Conversions API → Generate access token)",
         "META_TEST_EVENT_CODE (Test Events)",
         "Decisión: abrir Facebook Page + Business portfolio de S'Narai o sólo conectar la página existente de Pandora's",
-        "Decisión: Business Asset/Dataset de Pandora's creado y página FB conectada"
+        "Decisión: Business Asset/Dataset de Pandora's creado y página FB conectada",
+        "Nota 21 dic: página FB de Pandora's verificada (1423913487481809, sólo lectura); URLs legales live 200 (deploy dpl_BbQzGQL1LA2HL6vhnEU2oCpxgNj2); cola FB decidida como tabla nueva facebook_posts análoga a x_posts"
       ],
       "steps": [
         "Conectar página de Facebook de Pandora's al Business portfolio y crear/seleccionar Dataset (Pixel ID).",
@@ -25,24 +27,29 @@
     },
     {
       "id": "gsc-oauth",
+      "project": "snarai",
       "title": "Google Search Console — indexación de landings S'Narai",
       "status": "en_progreso",
       "owner": "Marco + agente",
-      "summary": "OAuth readonly funcionando (sc-domain:snarai.aztecaz.xyz, snarai.aztecaz.xyz). Sitemap reenviado 2026-12-19T20:57Z (isPending, 0 errores). Home indexada (last crawl 2026-12-10). Las 5 landings /fundador* siguen NEUTRAL: Google no reconoce la URL. El token es readonly: no puede reenviar sitemap ni solicitar indexación.",
+      "summary": "OAuth readonly funcionando (sc-domain:snarai.aztecaz.xyz, snarai.aztecaz.xyz). Sitemap reenviado 2026-12-19T20:57Z (isPending:true, sin lastDownloaded, 0 errores). Inspección masiva 2026-12-21: 37 URLs ES → 2 PASS (/, /white-paper, crawl 2026-12-10), 1 rastreada sin indexar (/dao-rules, crawl 2026-08-05), 34 desconocidas; 37 EN → 0 PASS, 1 rastreada sin indexar, 36 desconocidas. 37/37 responden 200, index/follow, canonical propio. Pandora's: 35 URLs → 2 PASS, 2 canónicas alternativas, 1 rastreada sin indexar, 13 descubiertas sin indexar, 17 desconocidas; 13 URLs del sitemap canonizan a la home. El token es readonly: no puede reenviar sitemap ni solicitar indexación.",
       "needs": [
+        "Reenviar el sitemap en Search Console UI si sigue isPending en 48-72 h",
         "Solicitar indexación manual de las 5 landings en Search Console (UI, cuenta dueña)",
-        "Re-consultar en 48-72 h con --inspect y --sitemaps"
+        "Re-consultar en 48-72 h con --inspect y --sitemaps",
+        "Decidir cambios de canonical/sitemap de Pandora's (13 URLs canonizan a home; / vs /v3 inconsistente)"
       ],
       "steps": [
         "Hecho: bun scripts/local/gsc-oauth.mjs --sites / --sitemaps sc-domain:snarai.aztecaz.xyz / --inspect <url>.",
+        "Hecho 21 dic: inspección masiva de 37 URLs ES + 37 EN de S'Narai y 35 de Pandora's (docs/GSC-INDEXACION-2026-12-21.md).",
         "Confirmar en UI el reenvío del sitemap (ya figura lastSubmitted 2026-12-19T20:57Z).",
         "Inspección de URLs -> Solicitar indexación en /fundador, /fundador/expediente, /fundador/descubre, /en/fundador, /en/fundador/descubre.",
         "Revisar en 48-72 h verdict/coverageState de las 5 URLs."
       ],
-      "updatedAt": "2026-12-19T18:10:00-06:00"
+      "updatedAt": "2026-12-21T11:30:00-06:00"
     },
     {
       "id": "watchlist-captura",
+      "project": "pandoras",
       "title": "Watchlist de 12 cuentas — captura manual de métricas",
       "status": "bloqueado",
       "owner": "Marco",

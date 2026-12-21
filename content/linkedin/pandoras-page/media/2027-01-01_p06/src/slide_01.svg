@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="859" y1="992" x2="863" y2="971" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="863" y1="971" x2="748" y2="766" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="748" y1="766" x2="771" y2="877" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="863" y1="971" x2="630" y2="776" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="630" y1="776" x2="775" y2="907" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="775" y1="907" x2="862" y2="963" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="771" y1="877" x2="851" y2="877" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="851" y1="877" x2="728" y2="957" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="630" y1="776" x2="728" y2="957" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="859" y1="992" x2="728" y2="957" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="859" cy="992" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="863" cy="971" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="748" cy="766" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="771" cy="877" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="630" cy="776" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="775" cy="907" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="862" cy="963" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="851" cy="877" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="728" cy="957" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">PANDORA'S</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">P06 · 01/06</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">NOTAS DE INFRAESTRUCTURA</text>
+  <text x="84" y="360" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">Deal Room: el</text><text x="84" y="472" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">expediente antes</text><text x="84" y="584" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="100" font-weight="700" fill="#ffffff">del pitch</text>
+  <rect x="84" y="620" width="92" height="6" fill="#10b981"/>
+  <text x="84" y="676" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">Sin documentos verificables, una oportunidad es</text><text x="84" y="728" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">sólo una historia.</text>
+  <text x="996" y="1136" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="3" fill="#10b981">DESLIZA →</text>
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+</svg>

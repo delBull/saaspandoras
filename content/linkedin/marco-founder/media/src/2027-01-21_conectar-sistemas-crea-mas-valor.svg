@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="90" height="90" patternUnits="userSpaceOnUse">
+      <path d="M 90 0 L 0 0 0 90" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1350" fill="#09090b"/>
+  <rect width="1080" height="1350" fill="url(#grid)"/>
+  <rect width="1080" height="1350" fill="url(#glow)"/>
+  <g opacity="0.9">
+<line x1="778" y1="988" x2="849" y2="804" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="849" y1="804" x2="665" y2="921" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="665" y1="921" x2="687" y2="854" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="849" y1="804" x2="714" y2="951" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="714" y1="951" x2="657" y2="918" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="657" y1="918" x2="773" y2="998" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="687" y1="854" x2="695" y2="780" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="695" y1="780" x2="695" y2="822" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="714" y1="951" x2="695" y2="822" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<line x1="778" y1="988" x2="695" y2="822" stroke="#10b981" stroke-width="1.6" opacity="0.22"/>
+<circle cx="778" cy="988" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="849" cy="804" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="665" cy="921" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="687" cy="854" r="7" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="714" cy="951" r="5" fill="#10b981" opacity="0.42"/>
+<circle cx="657" cy="918" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="773" cy="998" r="7" fill="#10b981" opacity="0.42"/>
+<circle cx="695" cy="780" r="5" fill="#e4e4e7" opacity="0.42"/>
+<circle cx="695" cy="822" r="5" fill="#10b981" opacity="0.42"/>
+</g>
+  <rect x="84" y="82" width="14" height="14" fill="#10b981"/>
+  <text x="114" y="97" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="700"
+        letter-spacing="4.2" fill="#ffffff">MARCO DEL TORO</text>
+  <text x="996" y="97" text-anchor="end" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="19"
+        font-weight="500" letter-spacing="2.6" fill="#71717a">F05 · LINKEDIN</text>
+  <line x1="84" y1="140" x2="996" y2="140" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="246" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="22" font-weight="700"
+        letter-spacing="4.4" fill="#10b981">NEGOCIOS Y OPORTUNIDADES</text>
+  <text x="84" y="360" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="70" font-weight="700" fill="#ffffff">Conectar sistemas puede</text><text x="84" y="438" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="70" font-weight="700" fill="#ffffff">crear más valor que</text><text x="84" y="517" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="70" font-weight="700" fill="#ffffff">crear otra herramienta.</text>
+  <rect x="84" y="553" width="92" height="6" fill="#10b981"/>
+  <text x="84" y="609" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">El valor aparece en las conexiones que nadie</text><text x="84" y="661" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="37" font-weight="400" fill="#a1a1aa">había trazado.</text>
+  
+  <line x1="84" y1="1178" x2="996" y2="1178" stroke="#27272a" stroke-width="1"/>
+  <text x="84" y="1232" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="2.4" fill="#71717a">MARCO DEL TORO · THE SYSTEMS BUILDER</text><text x="84" y="1268" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="17" font-weight="500" letter-spacing="2.0" fill="#52525b">BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.</text>
+</svg>
