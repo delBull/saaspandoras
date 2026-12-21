@@ -145,3 +145,86 @@ solos, así que al revivirlos arrancarán de un estado roto.
 ```
 
 La depuración del estudio se aplazó a propósito: no conviene mover dos cosas a la vez.
+
+---
+
+## 6 · Corte del 21 de diciembre (sólo lectura)
+
+No se desvinculó nada, no se borró nada y no se cambió ningún plan. Esta
+sección deja el estado verificado y el orden seguro para cuando se autorice.
+
+### Los tres proyectos del pendiente
+
+`panel`, `arkapp` y `subscribe-arkapp` **no tienen ninguna variable de base de
+datos** en Vercel (revisadas las claves de entorno con la API: 0 variables
+`DATABASE_URL` / `POSTGRES_*` / `NEON_*`). No consumen Neon; el pendiente del
+punto 1 queda resuelto.
+
+### Dónde está corriendo el dashboard
+
+`.env.production` del dashboard apunta a
+`ep-floral-tooth-av6lvxq-pooler.c-11.us-east-1.aws.neon.tech`, que es
+`spring-scene-32778740` (`neon-pandoras-main`, `org-fancy-snow-94745580`, plan
+`launch`). La producción del dashboard ya usa la org pagada propia.
+
+### La org vieja sigue con actividad
+
+`org-jolly-band-13504881` ("Vercel: deltoro's projects", plan `launch`) no está
+inactiva. Última actividad por proyecto (compute):
+
+| Proyecto | Id | Última actividad | Compute acumulado |
+|---|---|---|---|
+| `pandoras-staging` | `cool-brook-81022227` | 2026-12-21T16:23:14Z | 95.18 CU-h |
+| `neon-pandoras-main` | `billowing-dream-79963307` | 2026-12-18T21:12:31Z | 93.56 CU-h |
+| `neon-harmony-web` | `delicate-rain-88847190` | 2026-12-15T21:36:31Z | 37.77 CU-h |
+
+Total del periodo: 231.98 CU-h · **$24.80** acumulados (consumo de la
+integración Neon en Vercel). Los tres proyectos de arriba concentran ~97.6%
+del cómputo.
+
+### Sospechosos de mantener vivo el consumo (inferencia, no verificado)
+
+Los valores `sensitive` no se pueden leer desde CLI/API, así que no se pudo
+probar qué variable apunta a qué host. Lo que sí se verificó es que quedaron
+variables de DB sin rotar desde antes del 15 dic:
+
+- `pandoras-dashboard`: `DATABASE_URL` de **preview** (creada 2026-03-22) y de
+  **preview+development** (creada 2025-11-17). La de producción se rotó el
+  2026-12-15.
+- `saaspandoras`: `DATABASE_URL` de **preview** (creada 2026-07-24). La de
+  producción se rotó el 2026-12-18.
+- Otros proyectos con variables de DB anteriores al 15 dic sin rotar:
+  `pandoras-academy`, `aztecaz-dash`, `pandoras-minter`, `rabbitty`,
+  `telegram-miniapp`, `booker_os`, `agod-ai`, `agodhome`. Host real:
+  **UNKNOWN** (puede no ser Neon).
+
+### Recursos de la integración
+
+21 recursos Neon en la integración de Vercel; 11 vinculados a proyectos
+(`part-vault`, `harmonyark`, `nutri-os`, `narai-web`, `aztecaz`, `altaria`,
+`autofintech-frontend`, `paz-donation`, `agod-minter`) y 10 sin proyecto
+vinculado (`dash-pandoras`, `neon-pandoras-main`, `neon-polybot`,
+`neon-staging-pandoras`, `neon-shoppinglist`, `pandoras-staging`,
+`PandorasApplicants`, `saas-pandoras`, `agod-anarquia`, `anarquia-base`).
+
+`org-misty-haze-81873488` ("deltoro", plan `free`) tiene 21 proyectos
+duplicados creados el 15 dic; algunos siguen activos (`bold-grass-04719628`
+ark-platform, `orange-violet-94265695` pandoras-staging,
+`lingering-sound-67849445` neon-harmony-web).
+
+### Orden seguro propuesto (NO ejecutado)
+
+```
+1. Rotar/limpiar las variables preview/development de pandoras-dashboard y saaspandoras
+   hacia las bases nuevas; revisar los demás proyectos con envs viejas.
+2. Confirmar en Neon que desaparece la actividad de la org vieja durante 48-72 h.
+3. Desvincular los recursos de la integración que apunten a la org vieja
+   (`vercel integration-resource disconnect ...`) y bajar el plan de la integración.
+4. Mantener org-jolly-band como rollback; borrarla sólo después de la ventana
+   de observación y con autorización explícita.
+```
+
+Notas de ejecución: en la org gestionada por Vercel, `DELETE /projects` de la
+API de Neon responde 404 `organization is managed by Vercel`; la salida es la
+integración de Vercel / Neon Console, no un borrado directo por API. No se
+ejecutó ningún comando destructivo.
