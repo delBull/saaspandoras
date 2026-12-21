@@ -35,7 +35,8 @@
 
 - Marco actualizó los 24 presets y re-renderizó los MP4 (16:20–16:27). Auditoría de copy: sin cifras, `$`, `%`, `ROI`, `CPL`, `Notarizado`, `IPFS`, `Qm…`, `Fase Fundadora`, `24/7` ni CTA `Comenta`.
 - CTAs de los videos apuntan a landings verificadas 200: `/es/hermes`, `/es/growth`, `/es/rwa/aplicar`; formularios de captura ya probados E2E (`/api/verticals/lead`).
-- 4 slots R01–R04 subidos a Blob y encolados en `content_publications` (`approved=true`) con caption, keyword y landing:
+- **Pausa por audio (revisión posterior):** las locuciones de los 24 MP3 conservan claims/CTA anteriores (p. ej. “notarizan con respaldo criptográfico”, “Comenta la palabra sistema…”). R01–R04 quedaron subidos a Blob pero **`approved=false`** con `error=AUDIO_STALE`; no se publican hasta regenerar audio y re-renderizar. Ver `docs/REELS-AUDIO-REVISION-2026-12-21.md`.
+- 4 slots R01–R04 subidos a Blob y encolados en `content_publications` con caption, keyword y landing:
   - R01 27 dic 19:00 CDMX · `SISTEMA` · `pandoras-drawer-v3.mp4` → `https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/reels/2026-12/r01-sistema-EJ5iRgnfjOUzjTRlyTj2knRij0DPp7.mp4`
   - R02 3 ene 19:00 CDMX · `GROWTH` · `pandoras-growth-v4.mp4` → `.../r02-growth-AfePm9jFL061WsRg2XD2qa7TQP0XyR.mp4`
   - R03 10 ene 19:00 CDMX · `RWA` · `pandoras-rwa-v3.mp4` → `.../r03-rwa-LZtk6glhKum44Wtdrw2gaPHpePEmzc.mp4`
