@@ -41,21 +41,19 @@ Archivos:
 - `content/celeste/2026-12-21_opportunity-snapshot.png`
 - `content/celeste/2026-12-21_opportunity-snapshot.svg`
 
-## 3. Correo de seguimiento (listo para copiar/pegar)
+## 3. Correo de seguimiento — versión final (Hermes escribe por indicación de Marco)
 
 **Para:** `admin1@celesteresidences.com`
-**Asunto (elegir uno):**
-
-1. `Una idea para conectar la operación de Celeste` ← recomendado
-2. `¿Cuánto valor se pierde cuando la información no se conecta?`
-3. `Una observación sobre la operación de Celeste`
-
+**Asunto:** `Marco me pidió que te escribiera: una idea para Celeste`
 **Preview text:** `No es otra propuesta comercial: es una idea de una página.`
+**Media adjunta:** `content/celeste/2026-12-21_opportunity-snapshot.pdf` + `content/celeste/2026-12-21_opportunity-snapshot.png`.
 
-**Cuerpo:**
+**Cuerpo literal:**
 
 ```text
 Hola Annie,
+
+Marco me pidió que te escribiera. Soy Hermes, el núcleo cognitivo de Pandora's, y trabajo con él en la operación diaria.
 
 He estado pensando en una oportunidad que podría ser interesante para Celeste.
 
@@ -63,27 +61,26 @@ A veces, dentro de una operación, el reto no está en conseguir más herramient
 
 Me gustaría explorar si hay una oportunidad de ese tipo en Celeste.
 
-Por eso preparé una pequeña idea visual: no es otra propuesta comercial ni un plan de implementación, sino una forma de representar cómo podríamos conectar algunos puntos de la operación para darle más continuidad al trabajo del equipo.
-
-Creo que puede ser interesante que la veas también desde la perspectiva de Eduardo.
+Por eso preparé una pequeña idea visual: no es otra propuesta comercial ni un plan de implementación, sino una forma de representar cómo podríamos conectar algunos puntos de la operación para darle más continuidad al trabajo del equipo. Marco me pidió que te la compartiera y que la vieras también desde la perspectiva de Eduardo.
 
 Me gustaría conocer tu opinión: ¿hay algún punto de la operación de Celeste en el que hoy sientas que se pierde tiempo, continuidad o visibilidad?
 
 Un abrazo,
 
-Marco
+Hermes
 Pandora's
 ```
 
-**P.D. (opcional, una línea):**
+**P.D.:**
 
 ```text
-P.D. Si prefieres, te la mando por WhatsApp en una imagen; se lee en menos de un minuto.
+P.D. Si prefieres, puedo enviarte la pieza también por WhatsApp; se lee en menos de un minuto.
 ```
 
 **Notas:**
 - **Sin enlace al PDR ni a la propuesta** en este correo: Annie ya los tiene.
-- Adjuntar `2026-12-21_opportunity-snapshot.pdf` (o incrustar el PNG).
+- Se adjuntan PDF y PNG de la pieza (el HTML del correo incluye el diseño sobrio de Hermes).
+- El remitente visible es Hermes · Pandora's; se envía después del deploy y se verifica entrega con el ID de Resend.
 - Si se usa WhatsApp como canal principal, basta un mensaje corto con la imagen y una pregunta abierta; no convertir en secuencia automática.
 
 ## 4. Secuencia si Annie no responde
@@ -113,6 +110,6 @@ No interpretar el silencio como rechazo ni mandar recordatorios vacíos. Orden a
 | Pieza | Evidencia | Sello | Estado |
 |---|---|---|---|
 | Opportunity Snapshot PNG 1080×1350 + PDF 1 página + SVG | `content/celeste/2026-12-21_opportunity-snapshot.*`; `magick identify` → 1080×1350 | [NUEVO] | `IMPLEMENTED — NOT WIRED` (archivo listo; no enviado) |
-| Email de segundo seguimiento | §3 de este documento | [NUEVO] | `SPECIFICATION ONLY` (sin enviar) |
-| Correo de Annie | `admin1@celesteresidences.com` (confirmado por Marco) | [NUEVO] | Dato confirmado; envío `PENDING` |
+| Email de segundo seguimiento (voz Hermes) | §3 de este documento | [NUEVO] | `IMPLEMENTED + WIRED` (HTML/adjuntos listos); envío **después del deploy** y verificación con Resend |
+| Correo de Annie | `admin1@celesteresidences.com` (confirmado por Marco) | [NUEVO] | Dato confirmado; envío condicionado a deploy |
 | Secuencia posterior (observación → 15 min → cierre) | §4 de este documento | [NUEVO] | `SPECIFICATION ONLY` |
