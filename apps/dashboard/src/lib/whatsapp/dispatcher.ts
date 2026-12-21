@@ -16,7 +16,7 @@ import { HumanHandoffProtocol } from '@saasfly/hermes-core';
 import { InteractionRouter } from '@saasfly/hermes-core';
 import { sendWhatsAppMessage, whatsappInboundRateLimiter } from '@saasfly/shared';
 import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskPhoneNumber } from '@saasfly/shared';
-import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore, FounderNotesService, FounderActionsService, parseContactSpec, parseMexicoDateTime } from '@saasfly/hermes-core';
+import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore, FounderNotesService, FounderActionsService, parseContactSpec, parsePodContactCardSpec, parseMexicoDateTime } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
 import { LeadContextResolver, buildLeadContextBlock, extractEmailFromMessage } from './lead-context';
@@ -774,9 +774,36 @@ export class WhatsAppDispatcher {
           return { status, handled: true, target: 'boss_executive_runtime' as const, response: text };
         };
 
+        // ── Ficha completa de contacto de pod (sólo Jefe) ─────────────────
+        // Formato estricto por líneas `campo: valor`; ver parsePodContactCardSpec.
+        const podCardMatch = bossCommand.match(
+          /^(?:registra(?:r)?|da\s+de\s+alta)\s+(?:ficha(?:\s+de\s+contacto)?|contacto\s+pod)\b[\s:\-]*([\s\S]+)$/i,
+        );
+        if (podCardMatch?.[1]) {
+          const parsedCard = parsePodContactCardSpec(podCardMatch[1]);
+          if (!parsedCard.ok) {
+            return sendBossReply(
+              `No registré la ficha: ${parsedCard.error}\n\nFormato: "Hermes, registra ficha:" y una línea por campo: pod, nombre, telefono, email, rol, relacion, empresa, contexto, bienvenida, siguiente, escalar.`,
+              'error_pod_card_format',
+            );
+          }
+          try {
+            const result = await FounderActionsService.upsertPodContactCard(parsedCard.value);
+            return sendBossReply(
+              `Ficha ${result.created ? 'registrada' : 'actualizada'}, Jefe. Pod: ${result.podCode}. Contacto: ${result.name}. ID: ${result.contactId}. Bienvenida: ${result.welcomeEnabled ? 'activa' : 'inactiva'}.`,
+            );
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error upserting pod contact card:', err);
+            return sendBossReply(
+              'No pude guardar la ficha en la base de datos. No se confirmó ningún cambio.',
+              'error_pod_card_persist',
+            );
+          }
+        }
+
         // ── Registro real de contacto ──────────────────────────────────────
         const registerContactMatch = bossCommand.match(
-          /^(?:registra(?:r)?|da\s+de\s+alta)\s+(?:un\s+)?contacto\b[\s:\-]+([\s\S]+)$/i,
+          /^(?:registra(?:r)?|da\s+de\s+alta)\s+(?:un\s+)?contacto\b(?!\s+pod\b)[\s:\-]+([\s\S]+)$/i,
         );
         if (registerContactMatch?.[1]) {
           const contact = parseContactSpec(registerContactMatch[1]);

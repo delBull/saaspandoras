@@ -2,7 +2,7 @@ import { db } from '@saasfly/db-core';
 import { meetings, nexusDealPods, nexusPodContacts } from '@saasfly/db-core/schema';
 import { and, desc, eq, gte, isNull, or, sql } from '@saasfly/db-core';
 import { AgendaCore } from '@saasfly/agenda-sdk';
-import { InterlocutorResolver } from '../identity/interlocutor-resolver';
+import { InterlocutorResolver, phonesShareIdentity } from '../identity/interlocutor-resolver';
 
 /**
  * Acciones ejecutivas reales del Fundador desde el WhatsApp del número maestro.
@@ -77,6 +77,148 @@ export function parseContactSpec(raw: string): ParsedContactSpec | null {
     phone,
     email,
     notes: extras.length ? extras.join(' · ') : undefined,
+  };
+}
+
+export interface PodContactCardInput {
+  podCode: string;
+  name: string;
+  phone: string;
+  email?: string;
+  role?: string;
+  relationship?: string;
+  company?: string;
+  summary?: string;
+  customWelcome?: string;
+  nextStep?: string;
+  escalation?: string;
+}
+
+type PodCardParseResult =
+  | { ok: true; value: PodContactCardInput }
+  | { ok: false; error: string };
+
+const POD_CARD_KEYS: Record<string, keyof PodContactCardInput> = {
+  pod: 'podCode',
+  podcode: 'podCode',
+  nombre: 'name',
+  name: 'name',
+  telefono: 'phone',
+  phone: 'phone',
+  email: 'email',
+  correo: 'email',
+  rol: 'role',
+  role: 'role',
+  relacion: 'relationship',
+  relationship: 'relationship',
+  empresa: 'company',
+  company: 'company',
+  contexto: 'summary',
+  resumen: 'summary',
+  summary: 'summary',
+  bienvenida: 'customWelcome',
+  welcome: 'customWelcome',
+  customwelcome: 'customWelcome',
+  siguiente: 'nextStep',
+  nextstep: 'nextStep',
+  escalar: 'escalation',
+  escalation: 'escalation',
+};
+
+function cleanCardValue(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function canonicalPhoneDigits(raw: string): string | null {
+  const compact = raw.trim();
+  if (!/^\+?[\d\s\-().]{10,24}$/.test(compact)) return null;
+  let digits = compact.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) return null;
+  // México: +52 1 XX XXXX XXXX → 52 + 10 dígitos (misma forma que el resto de fichas).
+  if (digits.length === 13 && digits.startsWith('521')) digits = `52${digits.slice(3)}`;
+  else if (digits.length === 10 && !digits.startsWith('52')) digits = `52${digits}`;
+  return digits;
+}
+
+/**
+ * Parser estricto de la ficha de contacto de pod dictada por el Fundador.
+ *
+ * Sólo se aceptan campos de la lista blanca, en líneas `clave: valor`.
+ * Cualquier campo desconocido, teléfono inválido o texto excesivo se rechaza
+ * completo: no se escribe nada a medias ni se evalúa texto libre.
+ */
+export function parsePodContactCardSpec(raw: string): PodCardParseResult {
+  const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!lines.length) return { ok: false, error: 'La ficha está vacía.' };
+
+  const values: Partial<Record<keyof PodContactCardInput, string>> = {};
+  for (const line of lines) {
+    const match = line.match(/^([A-Za-zÁÉÍÓÚáéíóúÑñ_ ]{2,24})\s*:\s*(.+)$/);
+    if (!match?.[1] || !match[2]) {
+      return { ok: false, error: `Línea inválida: "${line.slice(0, 60)}". Usa "campo: valor".` };
+    }
+    const normalizedKey = match[1]
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[\s_]/g, '');
+    const field = POD_CARD_KEYS[normalizedKey];
+    if (!field) return { ok: false, error: `Campo no permitido: "${match[1].trim()}".` };
+    if (field === 'podCode') {
+      const pod = cleanCardValue(match[2]).toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(pod)) {
+        return { ok: false, error: 'Código de pod inválido (usa minúsculas, números y guiones).' };
+      }
+      values.podCode = pod;
+      continue;
+    }
+    const value = cleanCardValue(match[2]);
+    if (!value) continue;
+    const limits: Partial<Record<keyof PodContactCardInput, number>> = {
+      name: 120,
+      email: 200,
+      role: 30,
+      relationship: 240,
+      company: 120,
+      summary: 1500,
+      customWelcome: 1500,
+      nextStep: 400,
+      escalation: 400,
+    };
+    const max = limits[field] ?? 400;
+    if (value.length > max) return { ok: false, error: `El campo "${match[1].trim()}" excede ${max} caracteres.` };
+    values[field] = value;
+  }
+
+  if (!values.podCode) return { ok: false, error: 'Falta "pod: <código>".' };
+  if (!values.name) return { ok: false, error: 'Falta "nombre: <nombre>".' };
+  if (!values.phone) return { ok: false, error: 'Falta "telefono: <número>".' };
+  const phone = canonicalPhoneDigits(values.phone);
+  if (!phone) return { ok: false, error: 'Teléfono inválido (10 a 15 dígitos).' };
+  if (values.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(values.email)) {
+    return { ok: false, error: 'Correo inválido.' };
+  }
+  let role: string | undefined;
+  if (values.role) {
+    role = values.role.toUpperCase().replace(/\s+/g, '_');
+    if (!/^[A-Z][A-Z_]{1,29}$/.test(role)) return { ok: false, error: 'Rol inválido (usa letras mayúsculas y guion bajo).' };
+  }
+
+  return {
+    ok: true,
+    value: {
+      podCode: values.podCode,
+      name: values.name,
+      phone,
+      email: values.email?.toLowerCase(),
+      role,
+      relationship: values.relationship,
+      company: values.company,
+      summary: values.summary,
+      customWelcome: values.customWelcome,
+      nextStep: values.nextStep,
+      escalation: values.escalation,
+    },
   };
 }
 
@@ -247,6 +389,114 @@ export class FounderActionsService {
       .where(and(eq(nexusDealPods.code, code), eq(nexusDealPods.canonicalOrgId, PLATFORM_ORG), isNull(nexusDealPods.archivedAt)))
       .limit(1);
     return pod ?? null;
+  }
+
+  /**
+   * Alta/actualización segura de una ficha de contacto de pod desde el canal
+   * del Fundador. El llamador (WhatsAppDispatcher) sólo lo invoca dentro del
+   * bloque `isBoss`; aquí se repiten validaciones mínimas y se mezcla el
+   * contexto existente sin borrar FAQs/puntos ya aprobados.
+   */
+  static async upsertPodContactCard(spec: PodContactCardInput): Promise<{
+    contactId: string;
+    podCode: string;
+    name: string;
+    created: boolean;
+    welcomeEnabled: boolean;
+  }> {
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(spec.podCode)) throw new Error('Código de pod inválido.');
+    if (!spec.name?.trim()) throw new Error('Falta el nombre del contacto.');
+    const phone = canonicalPhoneDigits(spec.phone);
+    if (!phone) throw new Error('Teléfono inválido.');
+
+    let [pod] = await db
+      .select()
+      .from(nexusDealPods)
+      .where(and(
+        eq(nexusDealPods.code, spec.podCode),
+        eq(nexusDealPods.canonicalOrgId, PLATFORM_ORG),
+        isNull(nexusDealPods.archivedAt),
+      ))
+      .limit(1);
+
+    if (!pod) {
+      const [createdPod] = await db
+        .insert(nexusDealPods)
+        .values({
+          code: spec.podCode,
+          displayName: spec.company ? `${spec.company} · ${spec.podCode}` : spec.podCode,
+          status: 'ACTIVE',
+          confidentiality: 'CONFIDENTIAL',
+          currency: 'USD',
+          canonicalOrgId: PLATFORM_ORG,
+          createdBy: 'marco_founder',
+          config: { kind: 'PARTNER', source: 'whatsapp_boss' },
+        })
+        .returning();
+      pod = createdPod;
+    }
+    if (!pod) throw new Error('No se pudo crear/leer el pod.');
+
+    const candidates = await db
+      .select()
+      .from(nexusPodContacts)
+      .where(and(eq(nexusPodContacts.podId, pod.id), eq(nexusPodContacts.canonicalOrgId, PLATFORM_ORG)))
+      .limit(100);
+    const existing = candidates.find((row) => row.phone && phonesShareIdentity(row.phone, phone));
+
+    const prev = existing?.context && typeof existing.context === 'object' && !Array.isArray(existing.context)
+      ? (existing.context as Record<string, unknown>)
+      : {};
+    const context: Record<string, unknown> = {
+      ...prev,
+      ...(spec.company ? { company: spec.company } : {}),
+      ...(spec.summary ? { projectSummary: spec.summary } : {}),
+      ...(spec.relationship || spec.company
+        ? { roleBrief: spec.relationship || prev.roleBrief }
+        : {}),
+      ...(spec.customWelcome ? { customWelcome: spec.customWelcome } : {}),
+      ...(spec.nextStep ? { nextStep: spec.nextStep } : {}),
+      ...(spec.escalation ? { escalation: spec.escalation } : {}),
+      source: prev.source ?? 'whatsapp_boss',
+      updatedByBossAt: new Date().toISOString(),
+    };
+    const welcomeEnabled = Boolean(spec.customWelcome) || (existing?.welcomeEnabled ?? false);
+    const role = spec.role || existing?.role || 'CLIENT';
+
+    if (existing) {
+      await db
+        .update(nexusPodContacts)
+        .set({
+          name: spec.name.trim(),
+          phone: existing.phone ?? phone,
+          email: spec.email ?? existing.email ?? null,
+          role,
+          relationship: spec.relationship ?? existing.relationship ?? null,
+          context,
+          welcomeEnabled,
+          updatedAt: new Date(),
+        })
+        .where(eq(nexusPodContacts.id, existing.id));
+      return { contactId: existing.id, podCode: pod.code, name: spec.name.trim(), created: false, welcomeEnabled };
+    }
+
+    const [inserted] = await db
+      .insert(nexusPodContacts)
+      .values({
+        podId: pod.id,
+        canonicalOrgId: PLATFORM_ORG,
+        name: spec.name.trim(),
+        phone,
+        email: spec.email ?? null,
+        role,
+        relationship: spec.relationship ?? null,
+        context,
+        welcomeEnabled,
+        welcomeCooldownHours: 168,
+      })
+      .returning({ id: nexusPodContacts.id });
+    if (!inserted) throw new Error('No se pudo insertar la ficha del contacto.');
+    return { contactId: inserted.id, podCode: pod.code, name: spec.name.trim(), created: true, welcomeEnabled };
   }
 
   static async addPodContact(params: {

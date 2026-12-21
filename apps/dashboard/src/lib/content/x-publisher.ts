@@ -150,6 +150,16 @@ export async function publishXDue(orgId: string | null = null, dryRun = false, l
                    updated_at = now()
                where id = ${row.id}`;
       results.push({ series: row.series, ok: false, error: message.slice(0, 160) });
+      // Un fallo de publicación en X no puede quedar mudo en la consola.
+      void import("@/lib/nexus/telegram-notify")
+        .then(({ notifyTeamTelegram }) =>
+          notifyTeamTelegram(
+            noCredits
+              ? `<b>X sin créditos: cola en espera</b>\nPieza: ${row.series}\nNo se publicó y volvió a pending.`
+              : `<b>Pieza fallida en X</b>\nPieza: ${row.series}\nError: ${message.slice(0, 200)}`,
+          ),
+        )
+        .catch(() => undefined);
       if (noCredits) break;
     }
   }

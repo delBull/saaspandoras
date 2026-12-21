@@ -453,6 +453,17 @@ const NOT_CONFIGURED_PREFIX = "NOT_CONFIGURED";
  */
 const LEGACY_TAG_ERROR_PREFIX = "Tags should only contain ASCII letters";
 
+/** Aviso operativo cuando un paso de la secuencia queda FAILED (no bloquea el envío). */
+function alertEmailFailure(org: string, stepId: string, error: string): void {
+  void import("@/lib/nexus/telegram-notify")
+    .then(({ notifyTeamTelegram }) =>
+      notifyTeamTelegram(
+        `<b>Email fallido en secuencia</b>\nOrg: ${org}\nPaso: ${stepId}\nMotivo: ${error.slice(0, 240)}`,
+      ),
+    )
+    .catch(() => undefined);
+}
+
 /** Ventana mínima entre reintentos de un `NOT_CONFIGURED` (no un bucle por tick). */
 const NOT_CONFIGURED_RETRY_MS = 6 * 60 * 60 * 1000;
 
@@ -817,6 +828,7 @@ export async function runEmailSequence(input: {
         `;
         claimedId = null;
         summary.failed++;
+        alertEmailFailure(org, step.id, error);
         if (!summary.errors.includes(error)) summary.errors.push(error);
         continue;
       }
@@ -834,6 +846,7 @@ export async function runEmailSequence(input: {
         `;
         claimedId = null;
         summary.failed++;
+        alertEmailFailure(org, step.id, error);
         if (!summary.errors.includes(error)) summary.errors.push(error);
         continue;
       }
@@ -894,13 +907,15 @@ export async function runEmailSequence(input: {
         claimedId = null;
         summary.sent++;
       } else {
+        const failure = (result.error ?? "sendEmail falló").slice(0, 300);
         await db`
           update email_sends
-             set status = 'FAILED', error = ${(result.error ?? "sendEmail falló").slice(0, 300)}
+             set status = 'FAILED', error = ${failure}
            where id = ${claimedId}::bigint
         `;
         claimedId = null;
         summary.failed++;
+        alertEmailFailure(org, step.id, failure);
         summary.errors.push(result.error ?? "sendEmail falló");
       }
     } catch (error) {
