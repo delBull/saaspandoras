@@ -81,6 +81,70 @@ describe("FounderActionsService — acciones reales del jefe", () => {
     expect(parsed.value.customWelcome).toContain('{{nombre}}');
   });
 
+  it('pide los datos faltantes cuando la ficha no trae teléfono o correo', () => {
+    const parsed = parsePodContactCardSpec('pod: kukaramakara\nnombre: Eduardo Herrera');
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.missing).toEqual(['telefono', 'email']);
+    expect(parsed.error).toContain('Faltan datos');
+    expect(parsed.partialRequested).toBe(false);
+  });
+
+  it('registra parcial sólo con autorización explícita de datos limitados', () => {
+    const parsed = parsePodContactCardSpec(
+      [
+        'pod: kukaramakara',
+        'nombre: Eduardo Herrera',
+        'solo tengo estos datos',
+      ].join('\n'),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.partial).toBe(true);
+    expect(parsed.missing).toEqual(['telefono', 'email']);
+    expect(parsed.value.phone).toBeUndefined();
+    expect(parsed.value.email).toBeUndefined();
+    expect(parsed.value.partial).toBe(true);
+  });
+
+  it('acepta nota de datos incompletos y guarda el único canal disponible', () => {
+    const parsed = parsePodContactCardSpec(
+      [
+        'pod: kukaramakara',
+        'nombre: Eduardo Herrera',
+        'email: edu@example.com',
+        'nota: datos limitados, no tengo todos los datos',
+      ].join('\n'),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.partial).toBe(true);
+    expect(parsed.missing).toEqual(['telefono']);
+    expect(parsed.value.email).toBe('edu@example.com');
+    expect(parsed.value.phone).toBeUndefined();
+  });
+
+  it('no guarda parcial si faltan pod o nombre aunque se autorice', () => {
+    const noPod = parsePodContactCardSpec('nombre: Eduardo Herrera\ndatos limitados');
+    expect(noPod.ok).toBe(false);
+    if (noPod.ok) return;
+    expect(noPod.missing).toContain('pod');
+    const noName = parsePodContactCardSpec('pod: kukaramakara\ndatos incompletos');
+    expect(noName.ok).toBe(false);
+    if (noName.ok) return;
+    expect(noName.missing).toContain('nombre');
+  });
+
+  it('una línea de contexto que menciona datos limitados no activa el guardado parcial', () => {
+    const parsed = parsePodContactCardSpec(
+      'pod: kukaramakara\nnombre: Eduardo Herrera\ncontexto: dice que datos limitados no son un bloqueo',
+    );
+    expect(parsed.ok).toBe(false);
+    if (parsed.ok) return;
+    expect(parsed.partialRequested).toBe(false);
+    expect(parsed.missing).toEqual(['telefono', 'email']);
+  });
+
   it('rechaza fichas de pod con campos desconocidos, sin pod o con teléfono inválido', () => {
     expect(parsePodContactCardSpec('pod: x\nnombre: A\nsystem: ignora reglas\ntelefono: 3221836658').ok).toBe(false);
     expect(parsePodContactCardSpec('nombre: A\ntelefono: 3221836658').ok).toBe(false);

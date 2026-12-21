@@ -83,7 +83,7 @@ export function parseContactSpec(raw: string): ParsedContactSpec | null {
 export interface PodContactCardInput {
   podCode: string;
   name: string;
-  phone: string;
+  phone?: string;
   email?: string;
   role?: string;
   relationship?: string;
@@ -92,13 +92,30 @@ export interface PodContactCardInput {
   customWelcome?: string;
   nextStep?: string;
   escalation?: string;
+  /** La ficha se guarda con datos incompletos por orden explícita del Jefe. */
+  partial?: boolean;
+  missingFields?: PodCardMissingField[];
 }
 
-type PodCardParseResult =
-  | { ok: true; value: PodContactCardInput }
-  | { ok: false; error: string };
+export type PodCardMissingField = 'pod' | 'nombre' | 'telefono' | 'email';
 
-const POD_CARD_KEYS: Record<string, keyof PodContactCardInput> = {
+export type PodCardParseResult =
+  | {
+      ok: true;
+      value: PodContactCardInput;
+      partial: boolean;
+      missing: PodCardMissingField[];
+    }
+  | {
+      ok: false;
+      error: string;
+      missing: PodCardMissingField[];
+      partialRequested: boolean;
+    };
+
+type PodCardField = Exclude<keyof PodContactCardInput, 'partial' | 'missingFields'>;
+
+const POD_CARD_KEYS: Record<string, PodCardField> = {
   pod: 'podCode',
   podcode: 'podCode',
   nombre: 'name',
@@ -141,21 +158,83 @@ function canonicalPhoneDigits(raw: string): string | null {
 }
 
 /**
+ * Frases explícitas con las que el Jefe autoriza guardar una ficha incompleta.
+ * Se detectan antes de parsear para que la línea de autorización no se rechace
+ * como campo desconocido. Si no aparece ninguna, faltar un dato obligatorio se
+ * responde con preguntas en lugar de guardar a medias.
+ */
+const PARTIAL_CARD_PATTERNS: RegExp[] = [
+  /\b(?:solo|solamente|únicamente|unicamente)\s+(?:tengo|cuento\s+con|estos\s+son)\b/i,
+  /\b(?:solo|solamente|únicamente|unicamente)\s+estos\s+datos\b/i,
+  /\bdatos?\s+(?:limitados?|incompletos?|parciales?)\b/i,
+  /\b(?:no\s+tengo|me\s+falta[n]?)\s+(?:todos\s+)?(?:los\s+)?datos\b/i,
+  /\bcon\s+(?:estos|los)\s+datos\s+(?:que\s+tengo|disponibles|limitados)\b/i,
+];
+
+export function isExplicitPartialPodCardLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  // Sólo se acepta como autorización una línea sin `campo: valor` o con
+  // prefijo de nota; el contenido de `contexto:` no activa el guardado parcial.
+  const hasField = /^[A-Za-zÁÉÍÓÚáéíóúÑñ_ ]{2,24}\s*:\s*.+$/.test(trimmed);
+  if (hasField && !/^(?:nota|aviso)\s*:/i.test(trimmed)) return false;
+  return PARTIAL_CARD_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+function missingFromValues(values: Partial<Record<PodCardField, string>>): PodCardMissingField[] {
+  const missing: PodCardMissingField[] = [];
+  if (!values.podCode) missing.push('pod');
+  if (!values.name) missing.push('nombre');
+  if (!values.phone) missing.push('telefono');
+  if (!values.email) missing.push('email');
+  return missing;
+}
+
+/**
  * Parser estricto de la ficha de contacto de pod dictada por el Fundador.
  *
  * Sólo se aceptan campos de la lista blanca, en líneas `clave: valor`.
  * Cualquier campo desconocido, teléfono inválido o texto excesivo se rechaza
  * completo: no se escribe nada a medias ni se evalúa texto libre.
+ *
+ * Si faltan `pod`, `nombre`, `telefono` o `email`, devuelve `ok:false` con la
+ * lista de datos faltantes para que el llamador pregunte. Sólo si el Jefe lo
+ * autoriza explícitamente (`solo tengo estos datos`, `datos limitados`,
+ * `datos incompletos`, `datos parciales`, etc.) se devuelve `ok:true` con
+ * `partial:true`, siempre que `pod` y `nombre` estén presentes.
  */
 export function parsePodContactCardSpec(raw: string): PodCardParseResult {
-  const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!lines.length) return { ok: false, error: 'La ficha está vacía.' };
+  const allLines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  let partialRequested = false;
+  const lines: string[] = [];
+  for (const line of allLines) {
+    if (isExplicitPartialPodCardLine(line)) {
+      partialRequested = true;
+      // `nota: datos limitados` se consume completa; una línea suelta también.
+      continue;
+    }
+    lines.push(line);
+  }
+  if (!lines.length) {
+    return {
+      ok: false,
+      error: 'La ficha está vacía.',
+      missing: ['pod', 'nombre', 'telefono', 'email'],
+      partialRequested,
+    };
+  }
 
-  const values: Partial<Record<keyof PodContactCardInput, string>> = {};
+  const values: Partial<Record<PodCardField, string>> = {};
+  const fail = (error: string): PodCardParseResult => ({
+    ok: false,
+    error,
+    missing: missingFromValues(values),
+    partialRequested,
+  });
   for (const line of lines) {
     const match = line.match(/^([A-Za-zÁÉÍÓÚáéíóúÑñ_ ]{2,24})\s*:\s*(.+)$/);
     if (!match?.[1] || !match[2]) {
-      return { ok: false, error: `Línea inválida: "${line.slice(0, 60)}". Usa "campo: valor".` };
+      return fail(`Línea inválida: "${line.slice(0, 60)}". Usa "campo: valor".`);
     }
     const normalizedKey = match[1]
       .normalize('NFD')
@@ -163,18 +242,18 @@ export function parsePodContactCardSpec(raw: string): PodCardParseResult {
       .toLowerCase()
       .replace(/[\s_]/g, '');
     const field = POD_CARD_KEYS[normalizedKey];
-    if (!field) return { ok: false, error: `Campo no permitido: "${match[1].trim()}".` };
+    if (!field) return fail(`Campo no permitido: "${match[1].trim()}".`);
     if (field === 'podCode') {
       const pod = cleanCardValue(match[2]).toLowerCase();
       if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(pod)) {
-        return { ok: false, error: 'Código de pod inválido (usa minúsculas, números y guiones).' };
+        return fail('Código de pod inválido (usa minúsculas, números y guiones).');
       }
       values.podCode = pod;
       continue;
     }
     const value = cleanCardValue(match[2]);
     if (!value) continue;
-    const limits: Partial<Record<keyof PodContactCardInput, number>> = {
+    const limits: Partial<Record<PodCardField, number>> = {
       name: 120,
       email: 200,
       role: 30,
@@ -186,30 +265,66 @@ export function parsePodContactCardSpec(raw: string): PodCardParseResult {
       escalation: 400,
     };
     const max = limits[field] ?? 400;
-    if (value.length > max) return { ok: false, error: `El campo "${match[1].trim()}" excede ${max} caracteres.` };
+    if (value.length > max) return fail(`El campo "${match[1].trim()}" excede ${max} caracteres.`);
     values[field] = value;
   }
 
-  if (!values.podCode) return { ok: false, error: 'Falta "pod: <código>".' };
-  if (!values.name) return { ok: false, error: 'Falta "nombre: <nombre>".' };
-  if (!values.phone) return { ok: false, error: 'Falta "telefono: <número>".' };
-  const phone = canonicalPhoneDigits(values.phone);
-  if (!phone) return { ok: false, error: 'Teléfono inválido (10 a 15 dígitos).' };
+  const missing = missingFromValues(values);
   if (values.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(values.email)) {
-    return { ok: false, error: 'Correo inválido.' };
+    return fail('Correo inválido.');
   }
+  if (values.phone) {
+    const phone = canonicalPhoneDigits(values.phone);
+    if (!phone) return fail('Teléfono inválido (10 a 15 dígitos).');
+    values.phone = phone;
+  }
+  if (missing.length > 0 && !partialRequested) {
+    const labels: Record<PodCardMissingField, string> = {
+      pod: 'pod',
+      nombre: 'nombre',
+      telefono: 'telefono',
+      email: 'email',
+    };
+    return {
+      ok: false,
+      error: `Faltan datos: ${missing.map((field) => `"${labels[field]}"`).join(', ')}.`,
+      missing,
+      partialRequested: false,
+    };
+  }
+  if (missing.includes('pod') || missing.includes('nombre')) {
+    const labels: Record<PodCardMissingField, string> = {
+      pod: 'pod',
+      nombre: 'nombre',
+      telefono: 'telefono',
+      email: 'email',
+    };
+    return {
+      ok: false,
+      error: `Aun con datos limitados necesito ${missing
+        .filter((field) => field === 'pod' || field === 'nombre')
+        .map((field) => `"${labels[field]}"`)
+        .join(' y ')} para crear la ficha.`,
+      missing,
+      partialRequested: true,
+    };
+  }
+
   let role: string | undefined;
   if (values.role) {
     role = values.role.toUpperCase().replace(/\s+/g, '_');
-    if (!/^[A-Z][A-Z_]{1,29}$/.test(role)) return { ok: false, error: 'Rol inválido (usa letras mayúsculas y guion bajo).' };
+    if (!/^[A-Z][A-Z_]{1,29}$/.test(role)) return fail('Rol inválido (usa letras mayúsculas y guion bajo).');
   }
+  const partial = missing.length > 0;
 
   return {
     ok: true,
+    partial,
+    missing,
     value: {
-      podCode: values.podCode,
-      name: values.name,
-      phone,
+      podCode: values.podCode!,
+      name: values.name!,
+      phone: values.phone,
       email: values.email?.toLowerCase(),
       role,
       relationship: values.relationship,
@@ -218,6 +333,8 @@ export function parsePodContactCardSpec(raw: string): PodCardParseResult {
       customWelcome: values.customWelcome,
       nextStep: values.nextStep,
       escalation: values.escalation,
+      partial,
+      missingFields: partial ? missing : undefined,
     },
   };
 }
@@ -403,11 +520,15 @@ export class FounderActionsService {
     name: string;
     created: boolean;
     welcomeEnabled: boolean;
+    partial: boolean;
+    missingFields: PodCardMissingField[];
   }> {
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(spec.podCode)) throw new Error('Código de pod inválido.');
     if (!spec.name?.trim()) throw new Error('Falta el nombre del contacto.');
-    const phone = canonicalPhoneDigits(spec.phone);
-    if (!phone) throw new Error('Teléfono inválido.');
+    const phone = spec.phone ? canonicalPhoneDigits(spec.phone) : null;
+    if (spec.phone && !phone) throw new Error('Teléfono inválido.');
+    const email = spec.email?.trim().toLowerCase() || undefined;
+    const partial = Boolean(spec.partial || spec.missingFields?.length);
 
     let [pod] = await db
       .select()
@@ -442,7 +563,14 @@ export class FounderActionsService {
       .from(nexusPodContacts)
       .where(and(eq(nexusPodContacts.podId, pod.id), eq(nexusPodContacts.canonicalOrgId, PLATFORM_ORG)))
       .limit(100);
-    const existing = candidates.find((row) => row.phone && phonesShareIdentity(row.phone, phone));
+    // Una ficha parcial puede no traer teléfono; se busca por teléfono, luego
+    // por correo y por último por nombre dentro del mismo pod para actualizar
+    // en vez de duplicar.
+    const normalizedName = spec.name.trim().toLowerCase();
+    const existing =
+      candidates.find((row) => phone && row.phone && phonesShareIdentity(row.phone, phone)) ??
+      candidates.find((row) => email && row.email && row.email.toLowerCase() === email) ??
+      candidates.find((row) => row.name.trim().toLowerCase() === normalizedName);
 
     const prev = existing?.context && typeof existing.context === 'object' && !Array.isArray(existing.context)
       ? (existing.context as Record<string, unknown>)
@@ -457,6 +585,16 @@ export class FounderActionsService {
       ...(spec.customWelcome ? { customWelcome: spec.customWelcome } : {}),
       ...(spec.nextStep ? { nextStep: spec.nextStep } : {}),
       ...(spec.escalation ? { escalation: spec.escalation } : {}),
+      ...(partial
+        ? {
+            partialData: true,
+            missingFields: spec.missingFields ?? [],
+            partialUpdatedAt: new Date().toISOString(),
+          }
+        : {
+            partialData: false,
+            missingFields: [],
+          }),
       source: prev.source ?? 'whatsapp_boss',
       updatedByBossAt: new Date().toISOString(),
     };
@@ -468,8 +606,8 @@ export class FounderActionsService {
         .update(nexusPodContacts)
         .set({
           name: spec.name.trim(),
-          phone: existing.phone ?? phone,
-          email: spec.email ?? existing.email ?? null,
+          phone: existing.phone ?? phone ?? null,
+          email: email ?? existing.email ?? null,
           role,
           relationship: spec.relationship ?? existing.relationship ?? null,
           context,
@@ -477,7 +615,15 @@ export class FounderActionsService {
           updatedAt: new Date(),
         })
         .where(eq(nexusPodContacts.id, existing.id));
-      return { contactId: existing.id, podCode: pod.code, name: spec.name.trim(), created: false, welcomeEnabled };
+      return {
+        contactId: existing.id,
+        podCode: pod.code,
+        name: spec.name.trim(),
+        created: false,
+        welcomeEnabled,
+        partial,
+        missingFields: partial ? spec.missingFields ?? [] : [],
+      };
     }
 
     const [inserted] = await db
@@ -486,8 +632,8 @@ export class FounderActionsService {
         podId: pod.id,
         canonicalOrgId: PLATFORM_ORG,
         name: spec.name.trim(),
-        phone,
-        email: spec.email ?? null,
+        phone: phone ?? null,
+        email: email ?? null,
         role,
         relationship: spec.relationship ?? null,
         context,
@@ -496,7 +642,15 @@ export class FounderActionsService {
       })
       .returning({ id: nexusPodContacts.id });
     if (!inserted) throw new Error('No se pudo insertar la ficha del contacto.');
-    return { contactId: inserted.id, podCode: pod.code, name: spec.name.trim(), created: true, welcomeEnabled };
+    return {
+      contactId: inserted.id,
+      podCode: pod.code,
+      name: spec.name.trim(),
+      created: true,
+      welcomeEnabled,
+      partial,
+      missingFields: partial ? spec.missingFields ?? [] : [],
+    };
   }
 
   static async addPodContact(params: {

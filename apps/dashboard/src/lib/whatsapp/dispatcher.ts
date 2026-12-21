@@ -782,16 +782,38 @@ export class WhatsAppDispatcher {
         if (podCardMatch?.[1]) {
           const parsedCard = parsePodContactCardSpec(podCardMatch[1]);
           if (!parsedCard.ok) {
-            return sendBossReply(
-              `No registré la ficha: ${parsedCard.error}\n\nFormato: "Hermes, registra ficha:" y una línea por campo: pod, nombre, telefono, email, rol, relacion, empresa, contexto, bienvenida, siguiente, escalar.`,
-              'error_pod_card_format',
-            );
+            const labels: Record<string, string> = {
+              pod: '¿A qué pod pertenece? (pod: <código>)',
+              nombre: '¿Cómo se llama el contacto? (nombre: <nombre>)',
+              telefono: '¿Cuál es su teléfono? (telefono: <número>)',
+              email: '¿Cuál es su correo? (email: <correo>)',
+            };
+            const missingQuestions = parsedCard.missing
+              .map((field, index) => `${index + 1}) ${labels[field] ?? field}`)
+              .join('\n');
+            const partialHint = parsedCard.partialRequested
+              ? 'Con datos limitados necesito al menos pod y nombre para crear la ficha.'
+              : 'Si ya no tienes esos datos y son limitados, dímelo explícitamente ("solo tengo estos datos" o "datos limitados") y registro lo que tengo (necesito al menos pod y nombre).';
+            const reply = missingQuestions
+              ? `No registré la ficha todavía: ${parsedCard.error}\n\nMe falta que me confirmes:\n${missingQuestions}\n\n${partialHint}\n\nFormato: "Hermes, registra ficha:" y una línea por campo: pod, nombre, telefono, email, rol, relacion, empresa, contexto, bienvenida, siguiente, escalar.`
+              : `No registré la ficha: ${parsedCard.error}\n\nFormato: "Hermes, registra ficha:" y una línea por campo: pod, nombre, telefono, email, rol, relacion, empresa, contexto, bienvenida, siguiente, escalar.`;
+            return sendBossReply(reply, 'error_pod_card_format');
           }
           try {
             const result = await FounderActionsService.upsertPodContactCard(parsedCard.value);
-            return sendBossReply(
-              `Ficha ${result.created ? 'registrada' : 'actualizada'}, Jefe. Pod: ${result.podCode}. Contacto: ${result.name}. ID: ${result.contactId}. Bienvenida: ${result.welcomeEnabled ? 'activa' : 'inactiva'}.`,
-            );
+            const missingLabels: Record<string, string> = {
+              pod: 'pod',
+              nombre: 'nombre',
+              telefono: 'telefono',
+              email: 'email',
+            };
+            const missingText = result.missingFields
+              .map((field) => missingLabels[field] ?? field)
+              .join(', ');
+            const reply = result.partial
+              ? `Ficha registrada parcialmente, Jefe. Pod: ${result.podCode}. Contacto: ${result.name}. ID: ${result.contactId}. Bienvenida: ${result.welcomeEnabled ? 'activa' : 'inactiva'}. Datos faltantes: ${missingText || 'no especificados'}. Puedes completarla después con otra ficha.`
+              : `Ficha ${result.created ? 'registrada' : 'actualizada'}, Jefe. Pod: ${result.podCode}. Contacto: ${result.name}. ID: ${result.contactId}. Bienvenida: ${result.welcomeEnabled ? 'activa' : 'inactiva'}.`;
+            return sendBossReply(reply);
           } catch (err) {
             console.error('[WhatsAppDispatcher] Error upserting pod contact card:', err);
             return sendBossReply(

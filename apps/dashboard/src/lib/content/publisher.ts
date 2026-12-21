@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { announceDiscord } from "./announce";
-import { instagramMissingCredentialNames, instagramPublisherCredentials } from "./instagram-credentials";
+import { instagramMissingCredentialNames, resolveInstagramPublisherCredentials } from "./instagram-credentials";
 
 /**
  * Publicador de contenido en la nube.
@@ -14,7 +14,7 @@ import { instagramMissingCredentialNames, instagramPublisherCredentials } from "
  * fila con `for update skip locked` para que dos corridas no se pisen.
  */
 
-const GRAPH = "https://graph.instagram.com/v21.0";
+const DEFAULT_GRAPH = "https://graph.instagram.com/v21.0";
 
 type MediaPart = { type: "video" | "cover" | "image"; url: string };
 
@@ -40,18 +40,22 @@ function sql() {
   return client;
 }
 
-function credentials(orgSlug: string) {
-  const resolved = instagramPublisherCredentials(orgSlug);
+async function credentials(orgSlug: string) {
+  const resolved = await resolveInstagramPublisherCredentials(orgSlug);
   if (!resolved) {
     throw new Error(
-      `NOT_CONFIGURED: faltan credenciales de Instagram para ${orgSlug}: ${instagramMissingCredentialNames(orgSlug).join(", ")}`,
+      `NOT_CONFIGURED: faltan credenciales de Instagram para ${orgSlug}: ${instagramMissingCredentialNames(orgSlug).join(", ")} (o PANDORAS_META_SYSTEM_ACCESS_TOKEN + PANDORAS_META_PAGE_ID)`,
     );
   }
-  return { token: resolved.token, ig: resolved.igUserId };
+  return {
+    token: resolved.token,
+    ig: resolved.igUserId,
+    graph: (resolved.apiBase || DEFAULT_GRAPH).replace(/\/$/, ""),
+  };
 }
 
-async function graphPost(path: string, params: Record<string, string>) {
-  const response = await fetch(`${GRAPH}/${path}`, {
+async function graphPost(graph: string, path: string, params: Record<string, string>) {
+  const response = await fetch(`${graph}/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params),
@@ -61,10 +65,10 @@ async function graphPost(path: string, params: Record<string, string>) {
   return payload;
 }
 
-async function waitReady(container: string, token: string) {
+async function waitReady(graph: string, container: string, token: string) {
   for (let i = 0; i < 60; i += 1) {
     await new Promise((resolve) => setTimeout(resolve, 5000));
-    const response = await fetch(`${GRAPH}/${container}?fields=status_code&access_token=${token}`);
+    const response = await fetch(`${graph}/${container}?fields=status_code&access_token=${token}`);
     const payload = (await response.json()) as { status_code?: string };
     if (payload.status_code === "FINISHED") return true;
     if (payload.status_code === "ERROR") throw new Error("IG marcó el contenedor como ERROR");
@@ -73,21 +77,21 @@ async function waitReady(container: string, token: string) {
 }
 
 export async function publishNow(row: Publication): Promise<string> {
-  const { token, ig } = credentials(row.canonical_org_id || "pandoras");
+  const { token, ig, graph } = await credentials(row.canonical_org_id || "pandoras");
   const media = row.media_urls ?? [];
   let container: string;
 
   if (row.kind === "carousel") {
     const children: string[] = [];
     for (const part of media) {
-      const child = await graphPost(`${ig}/media`, {
+      const child = await graphPost(graph, `${ig}/media`, {
         image_url: part.url,
         is_carousel_item: "true",
         access_token: token,
       });
       children.push(String(child.id));
     }
-    const parent = await graphPost(`${ig}/media`, {
+    const parent = await graphPost(graph, `${ig}/media`, {
       media_type: "CAROUSEL",
       children: children.join(","),
       caption: row.caption ?? "",
@@ -99,7 +103,7 @@ export async function publishNow(row: Publication): Promise<string> {
     if (!part) throw new Error("historia sin media");
     const payload: Record<string, string> = { media_type: "STORIES", access_token: token };
     payload[part.type === "video" ? "video_url" : "image_url"] = part.url;
-    const created = await graphPost(`${ig}/media`, payload);
+    const created = await graphPost(graph, `${ig}/media`, payload);
     container = String(created.id);
   } else {
     const video = media.find((part) => part.type === "video");
@@ -113,12 +117,12 @@ export async function publishNow(row: Publication): Promise<string> {
     };
     const cover = media.find((part) => part.type === "cover");
     if (cover) payload.cover_url = cover.url;
-    const created = await graphPost(`${ig}/media`, payload);
+    const created = await graphPost(graph, `${ig}/media`, payload);
     container = String(created.id);
   }
 
-  await waitReady(container, token);
-  const published = await graphPost(`${ig}/media_publish`, {
+  await waitReady(graph, container, token);
+  const published = await graphPost(graph, `${ig}/media_publish`, {
     creation_id: container,
     access_token: token,
   });
@@ -160,8 +164,10 @@ export async function runDue(limit = 3) {
       await db`update content_publications
                set status = 'published', media_id = ${mediaId}, published_at = now(), error = null, locked_until = null
                where id = ${row.id}`;
-      const credentialsForLink = credentials(row.canonical_org_id || "pandoras");
-      const link = await fetch(`${GRAPH}/${mediaId}?fields=permalink&access_token=${credentialsForLink.token}`)
+      const credentialsForLink = await credentials(row.canonical_org_id || "pandoras");
+      const link = await fetch(
+        `${credentialsForLink.graph}/${mediaId}?fields=permalink&access_token=${credentialsForLink.token}`,
+      )
         .then((response) => (response.ok ? (response.json() as Promise<{ permalink?: string }>) : null))
         .catch(() => null);
       await announceDiscord({ platform: "instagram", title: row.title, url: (await link)?.permalink ?? null, org: row.canonical_org_id });
