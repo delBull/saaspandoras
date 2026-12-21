@@ -8,18 +8,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const { locales } = i18n;
   const lastModified = new Date().toISOString();
 
-  const baseRoutes = ["", "/invest"];
   const verticalRoutes = ["/hermes", "/growth", "/rwa"];
-  const localizedContentRoutes = ["/blog", "/terms"];
+  const localizedContentRoutes = ["/blog", "/terms", "/privacy"];
 
   const entries: MetadataRoute.Sitemap = [];
-
-  for (const route of baseRoutes) {
-    entries.push({ url: `${siteConfig.url}${route}`, lastModified });
-    for (const locale of locales) {
-      entries.push({ url: `${siteConfig.url}/${locale}${route}`, lastModified });
-    }
-  }
 
   // Home principal actual (identidad enigmática): / redirige a /v3.
   entries.push({

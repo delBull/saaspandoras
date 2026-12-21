@@ -6,7 +6,7 @@
  *    captación o atención. Su formulario entra al pipeline de verticales
  *    (`/api/verticals/lead` → `/api/v1/marketing/leads/register`).
  *  - invertir: personas que quieren invertir o participar. Su formulario entra
- *    al flujo de acceso existente (`/api/waitlist` → `/api/access-requests`).
+ *    al flujo de acceso existente (`/api/redes/invertir` → `/api/access-requests`).
  *
  * Las variantes por palabra clave se resuelven por ruta (`/redes/proyectos`,
  * `/redes/pymes`, `/redes/invertir`, `/redes/participar`, …) o por UTM/kw, sin

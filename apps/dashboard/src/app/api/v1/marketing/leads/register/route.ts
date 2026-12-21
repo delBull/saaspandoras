@@ -579,12 +579,6 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // --- MARKET ATTACK TRIGGER ---
-      if (isVipIntent) {
-        console.error(`[Growth OS] 🛡️ High-Intent VIP detected (${result.email}). Launching Market Attack sequence...`);
-        const { MarketingEngine } = await import('@/lib/marketing/engine');
-        await MarketingEngine.startCampaign("Market Attack", { leadId: result.id });
-      }
     }
     } catch (growthEngineErr: any) {
       // Non-blocking: lead ingestion must NEVER fail because the Growth Engine

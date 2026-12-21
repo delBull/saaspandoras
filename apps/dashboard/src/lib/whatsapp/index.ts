@@ -1,9 +1,6 @@
 // WhatsApp Module - Main exports
-// Core functionality
-export * from './core';
-
-// Configuration
-export * from './config';
+// El router de flujos antiguos y su configuración de landings fueron retirados.
+// El canal vigente vive en dispatcher.ts, contact-welcome.ts y lead-context.ts.
 
 // Utilities
 export * from './utils';

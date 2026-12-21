@@ -43,7 +43,7 @@ export function MainNav({ items, children, params: { lang } }: MainNavProps) {
     <div className="flex gap-0 md:gap-10">
       <div className="flex items-center">
         <Link
-          href={`/${lang}`}
+          href="/v3"
           className="hidden items-center space-x-2 md:flex"
         >
           <Image

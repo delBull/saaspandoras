@@ -1,8 +1,29 @@
 import { sql } from '@saasfly/db-core';
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { getSimpleFlowStats } from '@/lib/whatsapp/core/simpleRouter';
 import { getAuth, isAdmin } from '@saasfly/auth-sdk';
+
+/**
+ * Estadísticas de las sesiones históricas de WhatsApp (solo lectura).
+ * El router de flujos antiguos fue retirado; esto conserva la vista de
+ * administración sobre sesiones ya existentes en `whatsapp_sessions`.
+ */
+async function getSimpleFlowStats(): Promise<any[]> {
+  try {
+    return (await sql`
+      SELECT
+        flow_type,
+        COUNT(*) as total_sessions,
+        COUNT(CASE WHEN is_active = true THEN 1 END) as active_sessions
+      FROM whatsapp_sessions
+      GROUP BY flow_type
+      ORDER BY total_sessions DESC
+    `) as unknown as any[];
+  } catch (error) {
+    console.error('Error obteniendo estadísticas simples:', error);
+    return [];
+  }
+}
 
 // PATCH endpoint para actualizar status de leads
 export async function PATCH(request: Request) {

@@ -7,9 +7,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Pandora's Protocol — Acceso Privado",
-  description:
-    "No es una plataforma. Es un sistema donde el acceso define quién entra primero y quién captura el retorno.",
+  title: "Pandora's — Legal",
+  description: "Documentos legales de Pandora's.",
   robots: "noindex, nofollow",
 };
 

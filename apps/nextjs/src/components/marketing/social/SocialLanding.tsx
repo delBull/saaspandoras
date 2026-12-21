@@ -705,7 +705,7 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
             <Link href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
               {locale === "es" ? "Términos" : "Terms"}
             </Link>
-            <Link href="/v2/legal/privacy" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
+            <Link href={`/${locale}/privacy`} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
               {locale === "es" ? "Privacidad" : "Privacy"}
             </Link>
             <Link href="/v3" className="transition hover:text-white">

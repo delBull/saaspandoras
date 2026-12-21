@@ -180,13 +180,13 @@ function Footer() {
             X
           </a>
           <Link
-            href="/v2/legal/terms"
+            href="/es/terms"
             className="text-[9px] text-zinc-600 hover:text-zinc-300 transition-colors uppercase tracking-widest"
           >
             Términos
           </Link>
           <Link
-            href="/v2/legal/privacy"
+            href="/es/privacy"
             className="text-[9px] text-zinc-600 hover:text-zinc-300 transition-colors uppercase tracking-widest"
           >
             Privacidad

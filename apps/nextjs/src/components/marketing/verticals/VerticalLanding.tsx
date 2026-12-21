@@ -651,7 +651,7 @@ export function VerticalLanding({
               <a href={`${base}/terms`} className="transition hover:text-[var(--pl-fg)]">
                 {t.terms}
               </a>
-              <a href="https://pandoras.finance/v2/legal/privacy" className="transition hover:text-[var(--pl-fg)]">
+              <a href={`${base}/privacy`} className="transition hover:text-[var(--pl-fg)]">
                 {t.privacy}
               </a>
               <a href={`${DASHBOARD_URL}/portal/login`} className="transition hover:text-[var(--pl-fg)]">

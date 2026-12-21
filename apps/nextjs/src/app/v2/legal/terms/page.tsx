@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: "Términos y Condiciones — Pandora's Protocol",
+  title: "Términos y Condiciones — Pandora's",
 };
 
 export default function TermsPage() {

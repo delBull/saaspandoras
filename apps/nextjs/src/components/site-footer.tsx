@@ -63,7 +63,7 @@ export const SiteFooter: React.FC<{ dict: Dictionary, params: { lang: Locale }, 
                             <div className="flex flex-col sm:flex-row justify-between text-xs text-gray-500">
                                 <p className="font-mono mb-2 sm:mb-0">{dict.footer.copyright}</p>
                                 <div className="flex space-x-4">
-                                    <Link href="/v2/legal/privacy" className="hover:text-white transition-colors">Privacidad</Link>
+                                    <Link href={`/${lang}/privacy`} className="hover:text-white transition-colors">Privacidad</Link>
                                     <Link href={`/${lang}/terms`} className="hover:text-white transition-colors">{dict.footer.terms_privacy}</Link>
                                 </div>
                             </div>

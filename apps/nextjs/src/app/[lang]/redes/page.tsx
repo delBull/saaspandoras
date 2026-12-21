@@ -60,7 +60,7 @@ export default async function RedesHubPage({
     <main className="min-h-screen bg-[#080808] px-5 py-14 text-white md:px-8 md:py-20">
       <div className="mx-auto max-w-4xl">
         <Link
-          href={`/${locale}`}
+          href="/v3"
           className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-white"
         >
           Pandora&apos;s <span className="text-zinc-600">Finance</span>

@@ -42,6 +42,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
 
+  // 0.0.1 `/login` es residual del starter: el acceso real de plataforma es `/portal/login`.
+  if (pathname === "/login" || pathname === "/login/") {
+    return NextResponse.redirect(new URL("/portal/login", request.url), 308);
+  }
+
   // 0. Global OPTIONS Handling (CORS Preflight)
   if (request.method === "OPTIONS") {
     const origin = request.headers.get("origin") || "*";
