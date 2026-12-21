@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="624" viewBox="0 0 1640 624">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="82" height="82" patternUnits="userSpaceOnUse">
+      <path d="M 82 0 L 0 0 0 82" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1640" height="624" fill="#09090b"/>
+  <rect width="1640" height="624" fill="url(#grid)"/>
+  <rect width="1640" height="624" fill="url(#glow)"/>
+
+  <!-- Motivo de red fuera de la zona segura móvil (centro 1280 px) -->
+  <g opacity="0.9">
+    <line x1="90" y1="150" x2="220" y2="105" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="220" y1="105" x2="285" y2="215" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="90" y1="150" x2="170" y2="265" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="170" y1="265" x2="285" y2="215" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <circle cx="90" cy="150" r="5" fill="#10b981" opacity="0.4"/>
+    <circle cx="220" cy="105" r="6" fill="#e4e4e7" opacity="0.4"/>
+    <circle cx="285" cy="215" r="5" fill="#10b981" opacity="0.4"/>
+    <circle cx="170" cy="265" r="5" fill="#e4e4e7" opacity="0.4"/>
+
+    <line x1="1355" y1="400" x2="1480" y2="350" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="1480" y1="350" x2="1545" y2="470" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="1355" y1="400" x2="1435" y2="520" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <line x1="1435" y1="520" x2="1545" y2="470" stroke="#10b981" stroke-width="1.6" opacity="0.2"/>
+    <circle cx="1355" cy="400" r="5" fill="#10b981" opacity="0.4"/>
+    <circle cx="1480" cy="350" r="6" fill="#e4e4e7" opacity="0.4"/>
+    <circle cx="1545" cy="470" r="5" fill="#10b981" opacity="0.4"/>
+    <circle cx="1435" cy="520" r="5" fill="#e4e4e7" opacity="0.4"/>
+  </g>
+
+  <!-- Contenido dentro de la zona segura central (1280 px) -->
+  <rect x="796" y="86" width="48" height="4" fill="#10b981"/>
+  <text x="820" y="138" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="6" fill="#ffffff">PANDORA'S</text>
+
+  <text x="820" y="282" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="86" font-weight="700" fill="#ffffff">Infraestructura</text>
+  <text x="820" y="372" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="86" font-weight="700" fill="#ffffff">para lo que viene.</text>
+
+  <rect x="774" y="410" width="92" height="6" fill="#10b981"/>
+
+  <text x="820" y="472" text-anchor="middle" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="26" font-weight="500" letter-spacing="2.4" fill="#a1a1aa">AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS</text>
+  <text x="820" y="538" text-anchor="middle" font-family="Helvetica Neue, Avenir Next, Helvetica, Arial, sans-serif" font-size="21" font-weight="600" letter-spacing="3.2" fill="#10b981">pandoras.finance</text>
+</svg>
