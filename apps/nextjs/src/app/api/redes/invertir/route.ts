@@ -114,6 +114,8 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: input.email.toLowerCase(),
+        name: input.name,
+        phoneNumber: input.phone || undefined,
         intent: "invest",
         source: "redes_invertir",
         metadata,

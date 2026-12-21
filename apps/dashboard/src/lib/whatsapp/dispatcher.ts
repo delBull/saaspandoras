@@ -536,13 +536,43 @@ export class WhatsAppDispatcher {
             })
           : null;
 
+        // Contexto del lead del CRM del tenant (landing, formulario social, etc.).
+        // Enriquecimiento de sólo lectura: si no hay lead, el agente responde igual.
+        // Así un usuario que dejó sus datos en una landing llega a WhatsApp con
+        // su ficha real (nombre, interés, origen) y Hermes puede darle seguimiento.
+        let tenantLeadContext = null;
+        if (!resolvedInterlocutor?.isBoss && !resolvedInterlocutor?.isCollaborator) {
+          try {
+            tenantLeadContext = await LeadContextResolver.resolve({
+              phone: cleanPhone,
+              email: extractEmailFromMessage(messageText),
+              projectSlug: tenant.slug,
+            });
+            if (
+              tenantLeadContext?.name &&
+              (!resolvedName || resolvedName === 'User' || resolvedName.startsWith('Contacto '))
+            ) {
+              resolvedName = tenantLeadContext.name;
+            }
+          } catch (leadCtxErr) {
+            console.warn('[WhatsAppDispatcher] Non-blocking warning resolving tenant lead context:', leadCtxErr);
+          }
+        }
+        const tenantLeadBlock = tenantLeadContext ? buildLeadContextBlock(tenantLeadContext) : '';
+        const baseTenantMessage = dossierTenant
+          ? withDossier(messageText, dossierTenant)
+          : messageText;
+        const enrichedTenantMessage = tenantLeadBlock
+          ? `${tenantLeadBlock}\n\n${baseTenantMessage}`
+          : baseTenantMessage;
+
         const runtimeResponse = await runtime.respond({
           organizationId: tenant.slug,
           conversationId,
           message: {
             id: messageId,
             role: 'USER',
-            content: dossierTenant ? withDossier(messageText, dossierTenant) : messageText,
+            content: enrichedTenantMessage,
             createdAt: new Date(),
           },
           controlPlaneContext: {

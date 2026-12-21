@@ -153,17 +153,21 @@ export const CANONICAL_CID_REGEX = /^bafkrei[a-z2-7]{52,60}$/;
 export const CANONICAL_HASH_REGEX = /^[a-f0-9]{64}$/i;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. CANONICAL S'NARAI CLAIM CONTRACT (SEED CON PROVENANCE REAL IPFS)
+// 1. CANONICAL S'NARAI CLAIM CONTRACT (ALINEADO A REGLAS PÚBLICAS 2026-12)
 // ─────────────────────────────────────────────────────────────────────────────
+//
+// Hechos públicos permitidos. Deliberadamente NO incluye precios/montos,
+// rendimientos, plusvalía, fraccionamiento, fideicomiso, NOM-151, hotel ni
+// noches; las condiciones comerciales se revisan en sesión con el equipo.
 
 export const SNARAI_CANONICAL_CLAIM_CONTRACT: TenantClaimContract = {
   tenantId: 'snarai',
-  version: 1,
+  version: 5,
   governanceStatus: 'ACTIVE',
-  contractHash: 'c7a8b9f1d2e3456789abcdef0123456789abcdef0123456789abcdef01234567',
-  ipfsCid: 'bafkreicnahivpdzug3rrsmb2uactdr6vss67m5c4aehs5p7jszans7xsbm',
-  ipfsUri: 'ipfs://bafkreicnahivpdzug3rrsmb2uactdr6vss67m5c4aehs5p7jszans7xsbm',
-  updatedAt: new Date().toISOString(),
+  contractHash: '49f1f4b6f0b3d3b6a6d79e21ed6dd4fa0a8f118e82a51962b962460fc0ec6bc1',
+  ipfsCid: 'bafkreigtvbscma24yhwttfa6relbiirjbv6luxhhn6gzpoxe56ef7sak2i',
+  ipfsUri: 'ipfs://bafkreigtvbscma24yhwttfa6relbiirjbv6luxhhn6gzpoxe56ef7sak2i',
+  updatedAt: '2026-12-21T00:00:00.000Z',
   claims: [
     {
       claimId: 'claim_corporate_entity',
@@ -175,81 +179,105 @@ export const SNARAI_CANONICAL_CLAIM_CONTRACT: TenantClaimContract = {
       ],
       provenance: {
         artifactId: 'snarai-identity',
-        contentHash: '73c0f9538006d5c32c0d8324f923b7ff82c502fb420caea9aa0f38b4887376c6',
-        ipfsCid: 'bafkreietmplfmv4piaqhbejt2jtdzpdr5olkxxpqnto2fg34hzwyvaj2iq',
-        version: 1,
-      },
-    },
-    {
-      claimId: 'claim_fractional_units',
-      category: 'FACT',
-      canonicalAssertion: "Inversión fraccionada en el desarrollo mediante Títulos de Participación desde $50 USD.",
-      permittedPhrasings: [
-        'Títulos de Participación desde $50 USD',
-        'inversión fraccionada accesible desde $50 USD',
-        'adquisición de participaciones/títulos',
-        'adquisición de participaciones',
-        'adquisición de títulos',
-        'adquisición directa de participaciones/títulos del desarrollo',
-        'títulos notarizados',
-        'títulos de participación notarizados',
-      ],
-      provenance: {
-        artifactId: 'snarai-projects',
-        contentHash: 'fd48777be76500db628178d8a7c29e62e105e1a3bc891bc0dc0a6a57bfd21da7',
-        ipfsCid: 'bafkreieo5sqbcjjj53lhx3p25z4mt3qujbzskwdbet4hqfsex3kmhohrq4',
-        version: 1,
-      },
-    },
-    {
-      claimId: 'claim_historical_plusvalia',
-      category: 'HISTORICAL_DATA',
-      canonicalAssertion: "Plusvalía histórica en la zona de Riviera Nayarit del 12% al 15% anual basada en datos de mercado pasados.",
-      permittedPhrasings: [
-        'plusvalía histórica del 12% al 15% anual en la zona',
-        'comportamiento histórico de plusvalía del 12-15%',
-      ],
-      mandatoryDisclosures: [
-        'Los rendimientos y plusvalías pasadas no garantizan rendimientos futuros.',
-      ],
-      forbiddenMutations: [
-        /\b(?:obtendr[aá]s|recibir[aá]s|garantizamos|rendimiento seguro|tasa garantizada|retorno garantizado|ganancia asegurada)(?:[^.!?\n]{0,40})?(?:12|15|12-15)%/i,
-      ],
-      provenance: {
-        artifactId: 'snarai-market',
-        contentHash: '307dffc1434c279dcf7d7c67926b64d1f2bcf943c2c1ef4be0a33c1f1ecfcaae',
-        ipfsCid: 'bafkreie6p2ob3kgjjeszitsfozhow2ygbcmjtxeyoez5skz7kvqpcxvdgy',
-        version: 1,
-      },
-    },
-    {
-      claimId: 'claim_vacation_rental_prorata',
-      category: 'FACT',
-      canonicalAssertion: "Participación en el rendimiento operativo pro-rata generado por rentas vacacionales del complejo.",
-      permittedPhrasings: [
-        'rendimiento operativo pro-rata de rentas vacacionales',
-        'distribución proporcional de ingresos por rentas vacacionales',
-      ],
-      provenance: {
-        artifactId: 'snarai-business',
-        contentHash: '8e64fd8546fe7fb1b702ecff993bc715ca2f65a190ea4d0263f35fe3d56f4d22',
-        ipfsCid: 'bafkreifes5m64ak6xqem3xegvu26v6h57escwrvfno6ftl2mwhr65lydni',
-        version: 1,
+        contentHash: 'd390743284e1723a767cf8df4a1827025b1472b1e33152afcec1cd81b9da6dd2',
+        ipfsCid: 'bafkreia7ykmnqiwmuykxydyxvrbxgaindqftsbyge7ajvgcpgmpvd653we',
+        version: 5,
       },
     },
     {
       claimId: 'claim_residential_boutique',
       category: 'PRODUCT_BOUNDARY',
-      canonicalAssertion: "S'Narai es un desarrollo residencial boutique en Bucerías, Riviera Nayarit (no es un condo-hotel ni tiempo compartido).",
+      canonicalAssertion: "S'Narai es un desarrollo residencial boutique en Bucerías, Riviera Nayarit.",
       permittedPhrasings: [
         'complejo residencial boutique en Bucerías',
-        'desarrollo residencial en Bucerías, Riviera Nayarit',
+        'desarrollo residencial boutique en Bucerías',
+        'desarrollo residencial boutique en Bucerías, Riviera Nayarit',
       ],
       provenance: {
         artifactId: 'snarai-products',
-        contentHash: '66b874509e241d9990fe8bf213e8e19c351f7bb9e776961be4fb0818d6a7d5cb',
-        ipfsCid: 'bafkreiesqxgybagp5oc57pd7aioszt5h6iyvwc2wt7ydqgcxa7lww76aiu',
-        version: 1,
+        contentHash: '5781d9e2d41c5f10b62bdb2a85d47d3d50044d194c9d16cc0d3dc4003f5f99b2',
+        ipfsCid: 'bafkreic7ndzzgrocpblvg5zv5xjekmx3sa3akwcd4f6sgc6dg3z7ocpwte',
+        version: 5,
+      },
+    },
+    {
+      claimId: 'claim_official_levels',
+      category: 'PRODUCT_BOUNDARY',
+      canonicalAssertion: "Los niveles oficiales de S'Narai son Explorador, Residente, Embajador y Riviera Owner.",
+      permittedPhrasings: [
+        'Explorador, Residente, Embajador y Riviera Owner',
+        'niveles oficiales: Explorador, Residente, Embajador y Riviera Owner',
+        'niveles: Explorador, Residente, Embajador y Riviera Owner',
+      ],
+      provenance: {
+        artifactId: 'snarai-projects',
+        contentHash: 'db261a5d319be41399295ecb9737c130b378814898ee4720994ae8f452242020',
+        ipfsCid: 'bafkreiaj74omtk7wuoxqmgelf65ay7hcjt7smfix62vynpqqtutoc5x24i',
+        version: 5,
+      },
+    },
+    {
+      claimId: 'claim_no_public_pricing',
+      category: 'PRODUCT_BOUNDARY',
+      canonicalAssertion: "Los precios, montos y condiciones de cada nivel no son datos públicos: se revisan en sesión con el equipo.",
+      permittedPhrasings: [
+        'los precios, montos y condiciones de cada nivel no son datos públicos',
+        'precios, montos y condiciones se revisan en sesión con el equipo',
+        'las condiciones se revisan en sesión con el equipo',
+      ],
+      provenance: {
+        artifactId: 'snarai_launch_plan',
+        contentHash: 'fb2fefd137ee6e463ae5fefa8fed5d2eb134f9494558efc8bf47f185ce448809',
+        ipfsCid: 'bafkreihueyaybswlglrzofgbzyxkiyeo76kffxjhey2iwbgd5iirca25pi',
+        version: 5,
+      },
+    },
+    {
+      claimId: 'claim_project_status',
+      category: 'FACT',
+      canonicalAssertion: "La obra de S'Narai aún no inicia; lo que existe hoy es el expediente y el estado del proyecto por escrito.",
+      permittedPhrasings: [
+        'la obra aún no inicia',
+        'la obra todavía no inicia',
+        'el expediente y el estado del proyecto por escrito',
+      ],
+      provenance: {
+        artifactId: 'snarai-projects',
+        contentHash: 'db261a5d319be41399295ecb9737c130b378814898ee4720994ae8f452242020',
+        ipfsCid: 'bafkreiaj74omtk7wuoxqmgelf65ay7hcjt7smfix62vynpqqtutoc5x24i',
+        version: 5,
+      },
+    },
+    {
+      claimId: 'claim_participation_instrument',
+      category: 'PRODUCT_BOUNDARY',
+      canonicalAssertion: "El instrumento de participación de S'Narai es un Título de Propiedad.",
+      permittedPhrasings: [
+        'Título de Propiedad',
+        'Títulos de Propiedad',
+        'contrato de participación digital',
+      ],
+      provenance: {
+        artifactId: 'snarai-products',
+        contentHash: '5781d9e2d41c5f10b62bdb2a85d47d3d50044d194c9d16cc0d3dc4003f5f99b2',
+        ipfsCid: 'bafkreic7ndzzgrocpblvg5zv5xjekmx3sa3akwcd4f6sgc6dg3z7ocpwte',
+        version: 5,
+      },
+    },
+    {
+      claimId: 'claim_access_phases',
+      category: 'PRODUCT_BOUNDARY',
+      canonicalAssertion: "El acceso a S'Narai se abre por fases y con reglas publicadas; la participación conlleva riesgos y no garantiza resultados.",
+      permittedPhrasings: [
+        'el acceso se abre por fases y con reglas publicadas',
+        'la participación conlleva riesgos y no garantiza resultados',
+        'las condiciones se revisan en sesión con el equipo',
+      ],
+      provenance: {
+        artifactId: 'snarai-governance',
+        contentHash: '58774fa6ba2d0ab21b877d09020459f2c2a30c5e12375309e77897601fdc609b',
+        ipfsCid: 'bafkreigcyyhdlu4dfifbqya3cri7duo44ikbrrgcs72oieun7aaw2as62m',
+        version: 5,
       },
     },
   ],

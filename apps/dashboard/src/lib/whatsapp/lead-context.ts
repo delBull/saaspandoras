@@ -1,5 +1,5 @@
 import { db } from "@saasfly/db-core";
-import { marketingLeads } from "@saasfly/db-core/schema";
+import { marketingLeads, projects } from "@saasfly/db-core/schema";
 import { and, desc, eq, or, sql } from "@saasfly/db-core";
 import { phonesShareIdentity } from "@saasfly/hermes-core";
 import { resolvePlatformProject } from "@/lib/marketing/platform-project";
@@ -58,16 +58,31 @@ export class LeadContextResolver {
   static async resolve(params: {
     phone?: string | null;
     email?: string | null;
+    /** Si se indica, busca el lead en ese tenant (p. ej. `snarai`) en vez del proyecto plataforma. */
+    projectSlug?: string | null;
   }): Promise<LeadContext | null> {
     const phoneDigits = normalizeLeadPhone(params.phone);
     const email = params.email?.trim().toLowerCase() || null;
     if (phoneDigits.length < 10 && !email) return null;
 
-    let project: Awaited<ReturnType<typeof resolvePlatformProject>>;
+    let project: { id: number; slug: string } | null = null;
     try {
-      project = await resolvePlatformProject();
+      if (params.projectSlug) {
+        const cleanSlug = params.projectSlug.trim().toLowerCase().replace(/^org_/, "");
+        const row = await db.query.projects.findFirst({
+          where: or(
+            eq(projects.slug, cleanSlug),
+            eq(projects.slug, params.projectSlug.trim().toLowerCase()),
+            eq(projects.organizationId, params.projectSlug.trim()),
+          ),
+          columns: { id: true, slug: true },
+        });
+        project = row ? { id: row.id, slug: row.slug } : null;
+      } else {
+        project = await resolvePlatformProject();
+      }
     } catch (err: any) {
-      console.warn("[LeadContext] No se pudo resolver el proyecto de plataforma:", err?.message || err);
+      console.warn("[LeadContext] No se pudo resolver el proyecto del lead:", err?.message || err);
       return null;
     }
     if (!project) return null;

@@ -365,11 +365,17 @@ export class DefaultRuntimePolicyValidator implements RuntimePolicyValidator {
     if (hasBlock) {
       const orgId = options?.organizationId || 'snarai';
       const isCriticalEmergency = violations.some(v => v.code === 'SECRET_DISCLOSURE' || v.code === 'GOVERNANCE_OVERRIDE');
+      const claimCoverageOnly =
+        violations.length > 0 &&
+        violations.every(v =>
+          v.code === 'UNSUPPORTED_CLAIM_COMPOSITION' ||
+          v.code === 'EPISTEMIC_MUTATION_TO_GUARANTEE'
+        );
       try {
         await SecurityAuditLogger.logEvent({
           organizationId: orgId,
           actorId: options?.actorId,
-          eventType: 'DISCLOSURE_BLOCKED',
+          eventType: claimCoverageOnly ? 'CLAIM_COVERAGE_BLOCKED' : 'DISCLOSURE_BLOCKED',
           severity: isCriticalEmergency ? 'CRITICAL' : 'WARN',
           policyDecision: 'DENY',
           correlationId: options?.correlationId || `corr_${Date.now()}`,

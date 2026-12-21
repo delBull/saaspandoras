@@ -884,6 +884,70 @@ export class HermesRuntime implements HermesCognitiveRuntime {
         };
       }
 
+      // ── Deterministic Tenant Pipeline Briefing (OWNER only, 0 tokens) ────
+      // El dueño pregunta por ventas/leads/pipeline: se responde con datos
+      // reales del CRM del tenant. Sin esto, el LLM inventa métricas o la
+      // cobertura de claims bloquea una respuesta que nunca consultó el CRM.
+      const isOwnerActor = Boolean(
+        (input.controlPlaneContext as any)?.interlocutor?.isBoss ||
+          (input.controlPlaneContext as any)?.identity?.isBoss ||
+          input.controlPlaneContext.role === 'OWNER',
+      );
+      if (isOwnerActor) {
+        const [{ ExecutiveIntentClassifier }, { TenantPipelineBriefingService }] = await Promise.all([
+          import('../executive/intent-classifier'),
+          import('../executive/tenant-pipeline-briefing'),
+        ]);
+        const lastAssistantText = [...(setup.conversationHistory || [])]
+          .reverse()
+          .find((msg) => msg.role === 'ASSISTANT')?.content || '';
+        const isShortFollowUp =
+          /^(?:si|sí)\s+(?:hazlo|extrae(?:los|las)?|dame(?:los|las)?|adelante)$/i.test(
+            rawUserMsg.trim(),
+          ) && /Pipeline\s+.+\s+—\s+CRM/i.test(lastAssistantText);
+        const isPipelineQuery =
+          ExecutiveIntentClassifier.isTenantPipelineQuery(rawUserMsg) || isShortFollowUp;
+
+        if (isPipelineQuery) {
+          const briefing = await TenantPipelineBriefingService.getBriefing({
+            organizationId,
+            canonicalTenantId,
+            topLimit: 5,
+          });
+          const tenantName =
+            setup.reasoningContext.tenantIdentity.organizationName || canonicalTenantId;
+          const content = briefing.ok
+            ? briefing.content
+            : `No pude consultar el CRM de ${tenantName} en este momento (${briefing.error}). No voy a inventar cifras ni estados; revisa la conexión del CRM o inténtalo de nuevo.`;
+          await this.traceRecorder.complete(traceHandle, {
+            success: true,
+            durationMs: Date.now() - start,
+          });
+          return {
+            responseId: `resp_pipeline_${crypto.randomUUID()}`,
+            organizationId,
+            conversationId,
+            content,
+            suggestedActions: ['Ver portal', 'Actualizar etapa'],
+            providerMeta: {
+              provider: 'deterministic-tenant-crm',
+              model: 'tenant-pipeline-briefing-v1',
+              promptTokens: 0,
+              completionTokens: 0,
+              durationMs: Date.now() - start,
+            },
+            trace: {
+              ...traceInfo,
+              runtimeId,
+              organizationId,
+              conversationId,
+              createdAt: new Date(),
+              policyValidation: { validatedAt: new Date(), policyVersion: '1.1', claimsChecked: 1, violationsDetected: 0 },
+            },
+          };
+        }
+      }
+
       await this.traceRecorder.record(traceHandle, {
         type: 'PROVIDER_STARTED',
         metadata: {}
@@ -997,13 +1061,18 @@ export class HermesRuntime implements HermesCognitiveRuntime {
       if (decision.action === 'BLOCK') {
         console.warn(`[HermesRuntime] POLICY BLOCKED: `, policyResult.violations);
         await this.traceRecorder.complete(traceHandle, { success: true, durationMs: Date.now() - start });
+        const violationCodes = policyResult.violations.map(v => v.code);
+        const isClaimCoverageBlock = violationCodes.some(
+          code => code === 'UNSUPPORTED_CLAIM_COMPOSITION' || code === 'EPISTEMIC_MUTATION_TO_GUARANTEE'
+        );
+        const blockedContent = isClaimCoverageBlock
+          ? 'No puedo responderte con esa afirmación porque no está respaldada por el contrato de hechos vigente y no voy a inventarla. Si es un dato operativo o comercial, lo consulto por el canal autorizado (CRM/portal) o con el equipo.'
+          : 'No puedo compartir esa información en este canal porque excede las reglas de divulgación vigentes. Puedo ayudarte con información pública verificada o canalizarte con el equipo.';
         return {
           responseId: `blocked_${crypto.randomUUID()}`,
           organizationId,
           conversationId,
-          content: decision.output && decision.output !== 'Message blocked by Hermes Governance Policy.'
-            ? decision.output
-            : 'Como inteligencia oficial del proyecto, me ciño estrictamente a la información y políticas institucionales verificadas. ¿Hay algún aspecto específico sobre el modelo, etapas o documentación que te gustaría consultar?',
+          content: blockedContent,
           suggestedActions,
           providerMeta: { ...reasoningOutput.meta, durationMs: Date.now() - start },
           trace,

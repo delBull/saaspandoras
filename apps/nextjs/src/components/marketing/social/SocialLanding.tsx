@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Loader2,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   Workflow,
@@ -40,6 +41,7 @@ const UTM_KEYS = [
 
 const FIRST_TOUCH_COOKIE = "pandoras_ft";
 const FIRST_TOUCH_DAYS = 30;
+const WHATSAPP_NUMBER = "5213221374392";
 
 const FORM_UI = {
   es: {
@@ -177,6 +179,13 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
   const t = FORM_UI[locale];
   const [state, setState] = useState<SubmitState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [whatsappHref, setWhatsappHref] = useState(() => {
+    const message =
+      motivo === "proyectos"
+        ? "Hola, vengo de Pandora's y quiero hablar sobre mi proyecto o pyme."
+        : "Hola, vengo de Pandora's y quiero información para invertir o participar.";
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  });
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -188,6 +197,21 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
     consent: false,
     website_url: "",
   });
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const keyword = params.get("kw") || params.get("keyword") || params.get("utm_content") || "";
+      const base =
+        motivo === "proyectos"
+          ? "Hola, vengo de Pandora's y quiero hablar sobre mi proyecto o pyme."
+          : "Hola, vengo de Pandora's y quiero información para invertir o participar.";
+      const message = keyword ? `${base} (ref: ${keyword.slice(0, 80)})` : base;
+      setWhatsappHref(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`);
+    } catch {
+      /* fallback: mensaje estático */
+    }
+  }, [motivo]);
 
   useEffect(() => {
     if (motivo !== "proyectos") return;
@@ -328,7 +352,7 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
   return (
     <div className="min-h-screen bg-[#080808] text-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6 md:px-8">
-        <Link href={`/${locale}`} className="flex items-center gap-3">
+        <Link href="/v3" className="flex items-center gap-3">
           <span className="text-sm font-bold uppercase tracking-[0.22em] text-white">
             Pandora&apos;s
           </span>
@@ -638,6 +662,8 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
                     {t.consent}{" "}
                     <a
                       href={t.privacyHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="text-zinc-300 underline underline-offset-2"
                     >
                       {t.privacyPre}
@@ -676,10 +702,10 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
             <p className="mt-3 text-[11px] leading-relaxed text-zinc-600">{copy.disclaimer}</p>
           </div>
           <nav className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-zinc-500">
-            <Link href={`/${locale}/terms`} className="transition hover:text-white">
+            <Link href={`/${locale}/terms`} target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
               {locale === "es" ? "Términos" : "Terms"}
             </Link>
-            <Link href="/v2/legal/privacy" className="transition hover:text-white">
+            <Link href="/v2/legal/privacy" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">
               {locale === "es" ? "Privacidad" : "Privacy"}
             </Link>
             <Link href="/v3" className="transition hover:text-white">
@@ -688,6 +714,17 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
           </nav>
         </div>
       </footer>
+
+      <a
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={locale === "es" ? "Hablar por WhatsApp" : "Chat on WhatsApp"}
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-black shadow-[0_10px_40px_rgba(16,185,129,0.35)] transition hover:bg-emerald-400"
+      >
+        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        {locale === "es" ? "WhatsApp" : "WhatsApp"}
+      </a>
     </div>
   );
 }

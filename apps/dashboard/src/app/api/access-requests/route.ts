@@ -57,6 +57,9 @@ export async function POST(request: Request) {
       walletAddress?: string;
       intent?: string;
       source?: string;
+      name?: string;
+      phoneNumber?: string;
+      phone?: string;
       metadata?: Record<string, unknown>;
     };
 
@@ -67,6 +70,15 @@ export async function POST(request: Request) {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    const metaRecord = (metadata && typeof metadata === "object" ? metadata : {}) as Record<string, unknown>;
+    const cleanName = [body.name, metaRecord.name]
+      .find((v): v is string => typeof v === "string" && v.trim().length > 0)
+      ?.trim()
+      .slice(0, 180) || null;
+    const cleanPhone = [body.phoneNumber, body.phone, metaRecord.phone, metaRecord.phoneNumber]
+      .find((v): v is string => typeof v === "string" && v.trim().length > 0)
+      ?.trim()
+      .slice(0, 40) || null;
 
     // ── Proyecto de plataforma (por slug, nunca por id fijo) ────────────────
     // Se resuelve ANTES de escribir: si la plataforma no tiene proyecto, la
@@ -159,6 +171,8 @@ export async function POST(request: Request) {
                 projectId: platformProjectId,
                 identityId: identity.id,
                 email: cleanEmail,
+                name: cleanName,
+                phoneNumber: cleanPhone,
                 walletAddress: walletAddress || null,
                 intent: (intent || 'explore') as any,
                 origin: source || 'waitlist',
@@ -179,6 +193,20 @@ export async function POST(request: Request) {
                 projectId: platformProjectId,
                 origin: source || 'waitlist',
             });
+        } else if ((cleanName && !lead.name) || (cleanPhone && !lead.phoneNumber)) {
+            await db
+                .update(marketingLeads)
+                .set({
+                    ...(cleanName && !lead.name ? { name: cleanName } : {}),
+                    ...(cleanPhone && !lead.phoneNumber ? { phoneNumber: cleanPhone } : {}),
+                    updatedAt: new Date(),
+                })
+                .where(eq(marketingLeads.id, lead.id));
+            lead = {
+                ...lead,
+                name: lead.name || cleanName,
+                phoneNumber: lead.phoneNumber || cleanPhone,
+            };
         }
 
         // 3. Fire WAITLIST_JOIN Event (This triggers the New Email Sequence)

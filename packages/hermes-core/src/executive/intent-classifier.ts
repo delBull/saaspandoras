@@ -167,6 +167,25 @@ export class ExecutiveIntentClassifier {
     return /^(?:(?:\/)?briefing|pulso(?:\s+de\s+pandoras)?|qu[eé]\s+hay\s+hoy|qu[eé]\s+pendientes?\s+(?:tenemos|hay|tengo)|pendientes?(?:\s+del\s+d[ií]a)?|resumen\s+ejecutivo|qu[eé]\s+tenemos\s+pendiente)$/i.test(clean);
   }
 
+  /**
+   * Consultas operativas del dueño sobre ventas / pipeline / leads.
+   * Se responden de forma determinista (CRM tenant-scoped) para no pedirle al
+   * LLM métricas que no tiene.
+   */
+  public static isTenantPipelineQuery(text: string): boolean {
+    const clean = (text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[¿?¡!.,;:_]/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+
+    if (!clean) return false;
+
+    return /^(?:(?:hola|hey|oye)\s+)?(?:como\s+va(?:n)?\s+(?:la\s+|las\s+)?ventas?|que\s+onda\s+con\s+(?:la\s+|las\s+)?ventas?|como\s+vamos\s+con\s+(?:la\s+|las\s+)?ventas?|pipeline(?:\s+de\s+ventas?)?|embudo(?:\s+de\s+ventas?)?|leads?(?:\s+(?:calificados?|recientes?|nuevos?))?|prospectos?(?:\s+calificados?)?|top\s+\d+\s+(?:leads?|prospectos?)|(?:dame|pasame|muestrame|ensename)\s+(?:los\s+|las\s+|el\s+|la\s+)?(?:leads?|prospectos?|ventas?|pipeline)(?:\s+(?:calificados?|recientes?|nuevos?))?|extrae(?:me)?(?:\s+(?:los\s+|las\s+)?(?:leads?|prospectos?|ventas?))?|extraelos|extraelas|lista\s+de\s+leads?|pulso(?:\s+de\s+ventas?)?|briefing(?:\s+de\s+ventas?)?|resumen\s+de\s+ventas?)$/.test(clean);
+  }
+
   private static parseFinancialSignatureIntent(text: string): ParsedExecutiveIntent | null {
     // Pattern: "firma fin_123 0x..." / "/sign fin_123 0x..."
     const match = text.match(/(?:firma|asienta|sign|\/sign)\s+(fin_[a-zA-Z0-9_]+)\s+(0x[a-fA-F0-9]{130})/i);

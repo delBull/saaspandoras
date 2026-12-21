@@ -31,6 +31,16 @@ https://pandoras.finance/es/redes?utm_source=x&utm_medium=organic_social&utm_cam
 - First-touch en cookie `pandoras_ft` (30 días) más los parámetros de la URL actual.
 - Honeypot `website_url`, consentimiento explícito y rate limit por IP en el intake de invertir.
 - Fallo del dashboard en `/api/redes/invertir` devuelve `502` y la UI muestra error; nunca responde éxito falso.
+- Botón flotante de **WhatsApp directo** (`wa.me/5213221374392`) con mensaje prellenado según motivo y `kw`/`utm_content`; es la vía de menor fricción frente a una burbuja de chat propia.
+- Los enlaces de privacidad/términos abren en pestaña nueva para no perder el formulario; `/es/privacy` muestra el título correcto de Política de Privacidad.
+
+## Landings legacy retiradas
+
+En `pandoras.finance` (además de `dash.pandoras.finance`) se agregaron redirecciones 308 para enlaces viejos:
+
+- `/start`, `/founders`, `/utility-protocol`, `/protocol`, `/protocol-story` → `/es/rwa` (o `/en/rwa` en inglés).
+- `/protocol/apply`, `/apply`, `/apply/form`, `/apply/utility`, `/whitepaper/apply` → `/es/rwa/aplicar` (o `/en/rwa/apply`).
+- Se conserva query string y se agrega `origen` si falta. Las páginas viejas no se reactivan: su copy y sus formularios (`projectId: 1`) están obsoletos.
 
 ## Contenido
 

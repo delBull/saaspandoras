@@ -27,6 +27,37 @@ const noNeedProcessRoute = [
   "/manifest\\.webmanifest",
 ];
 
+// Landings antiguas retiradas (dashboard) → vertical RWA canónica.
+// Se replican en el dominio principal para que enlaces viejos no caigan en 404.
+const LEGACY_RWA_REDIRECTS: Record<string, string> = {
+  "/start": "/es/rwa",
+  "/founders": "/es/rwa",
+  "/utility-protocol": "/es/rwa",
+  "/protocol": "/es/rwa",
+  "/protocol-story": "/es/rwa",
+  "/protocol/apply": "/es/rwa/aplicar",
+  "/apply": "/es/rwa/aplicar",
+  "/apply/form": "/es/rwa/aplicar",
+  "/apply/utility": "/es/rwa/aplicar",
+  "/whitepaper/apply": "/es/rwa/aplicar",
+};
+
+function legacyRwaRedirect(pathname: string): { target: string; originKey: string } | null {
+  const match = pathname.match(/^\/(es|en)(\/.*)$/);
+  const lang = match?.[1];
+  let inner = match?.[2] ?? pathname;
+  if (inner.length > 1 && inner.endsWith("/")) inner = inner.slice(0, -1);
+  let target = LEGACY_RWA_REDIRECTS[inner];
+  if (!target && inner.startsWith("/apply/")) target = "/es/rwa/aplicar";
+  if (!target) return null;
+  if (lang === "en") {
+    target = target
+      .replace(/^\/es\/rwa\/aplicar$/, "/en/rwa/apply")
+      .replace(/^\/es\/rwa$/, "/en/rwa");
+  }
+  return { target, originKey: inner.replace(/^\//, "").replace(/\//g, "-") || "rwa" };
+}
+
 // /libros/* is protected via HMAC magic link (server-side token gate) — no locale redirect needed
 const noRedirectRoute = ["/api(.*)", "/trpc(.*)", "/admin", "/test-nft-card", "/v2(.*)", "/v3(.*)", "/institutional-book(.*)", "/libros(.*)"];
 
@@ -89,6 +120,17 @@ export default async function middleware(
   event: NextFetchEvent,
 ) {
   const pathname = req.nextUrl.pathname;
+
+  // 0. Legacy landings retiradas → vertical RWA canónica (conserva query/UTM).
+  const legacy = pathname.startsWith("/api") ? null : legacyRwaRedirect(pathname);
+  if (legacy) {
+    const target = new URL(legacy.target, req.url);
+    req.nextUrl.searchParams.forEach((value, key) => {
+      if (!target.searchParams.has(key)) target.searchParams.set(key, value);
+    });
+    if (!target.searchParams.has("origen")) target.searchParams.set("origen", legacy.originKey);
+    return NextResponse.redirect(target, 308);
+  }
 
   // 1. Instant Edge bypass for static and public landing routes (0ms CPU)
   if (

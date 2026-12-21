@@ -75,15 +75,20 @@ export function TermsContent({
   ];
 
   const privacyTitle = (dict.privacy as { title?: string }).title;
+  const [activeTab, setActiveTab] = React.useState<"terms" | "privacy">(defaultTab);
 
   return (
     <div className="space-y-10">
       <h1 className="text-center text-3xl font-semibold tracking-tight text-white md:text-5xl">
-        {dict.terms.title}
+        {activeTab === "privacy" ? privacyTitle || dict.terms.tabPrivacy : dict.terms.title}
       </h1>
 
       <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6 md:p-10">
-        <TabsRoot defaultValue={defaultTab} className="w-full">
+        <TabsRoot
+          defaultValue={defaultTab}
+          onValueChange={(value) => setActiveTab(value === "privacy" ? "privacy" : "terms")}
+          className="w-full"
+        >
           <TabsListRoot className="mb-8 grid w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
             <TabsTriggerRoot
               value="terms"
