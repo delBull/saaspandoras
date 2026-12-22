@@ -50,6 +50,14 @@ describe('S\'Narai · respuesta a "¿Cómo va la venta?" sin falso bloqueo', () 
     expect(coverage.unsupportedSegments).toEqual([]);
   });
 
+  it('no bloquea la frontera negativa de producto ("no compras un departamento")', () => {
+    const reply =
+      "No compras un departamento: adquieres un Título de Propiedad con reglas y alcance definidos.";
+    const coverage = ClaimContractEngine.evaluateClaimCoverage(reply, 'snarai');
+    expect(coverage.complete).toBe(true);
+    expect(coverage.unsupportedSegments).toEqual([]);
+  });
+
   it('sigue bloqueando una cifra inventada de títulos emitidos', () => {
     const coverage = ClaimContractEngine.evaluateClaimCoverage(
       'El número exacto de títulos emitidos es 420.',

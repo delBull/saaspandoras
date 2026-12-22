@@ -328,7 +328,7 @@ export async function dueForReminder(
       and status in ('planned','ready')
       and scheduled_at > ${at}::timestamptz + (${window.minExclusiveHours} || ' hours')::interval
       and scheduled_at <= ${at}::timestamptz + (${window.maxInclusiveHours} || ' hours')::interval
-      and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
+      and coalesce(payload -> 'notified_at' ->> ${key}::text, '') = ''
     order by scheduled_at
   `;
   return rows;
@@ -448,14 +448,14 @@ export async function claimNotice(
              coalesce(payload, '{}'::jsonb),
              '{notified_at}',
              coalesce(payload -> 'notified_at', '{}'::jsonb)
-               || jsonb_build_object(${key}, ${new Date().toISOString()}),
+               || jsonb_build_object(${key}::text, ${new Date().toISOString()}::text),
              true
            ),
            updated_at = now()
      where id = ${id}::uuid
        and canonical_org_id = ${orgId}
-       and coalesce(payload -> 'notified_at' ->> ${key}, '') = ''
-    returning payload -> 'notified_at' ->> ${key} as at
+       and coalesce(payload -> 'notified_at' ->> ${key}::text, '') = ''
+    returning payload -> 'notified_at' ->> ${key}::text as at
   `;
   return rows[0]?.at ?? null;
 }
@@ -477,13 +477,13 @@ export async function releaseNotice(
        set payload = jsonb_set(
              coalesce(payload, '{}'::jsonb),
              '{notified_at}',
-             coalesce(payload -> 'notified_at', '{}'::jsonb) - ${key},
+             coalesce(payload -> 'notified_at', '{}'::jsonb) - ${key}::text,
              true
            ),
            updated_at = now()
      where id = ${id}::uuid
        and canonical_org_id = ${orgId}
-       and payload -> 'notified_at' ->> ${key} = ${claimedAt}
+       and payload -> 'notified_at' ->> ${key}::text = ${claimedAt}::text
   `;
 }
 

@@ -915,6 +915,14 @@ export class ClaimContractEngine {
             /\b(?:no\s+(?:puedo|podemos|comparto|compartimos|revelo|revelamos|divulgo|divulgamos|publico|publicamos|cotizo|cotizamos|doy|damos|manejo|manejamos)\b|no\s+(?:tengo|tenemos|dispongo|disponemos|cuento|contamos)\s+(?:con\s+)?(?:acceso|datos?|cifras?|informaci[oó]n|disponibilidad|un\s+dato)\b|no\s+(?:se\s+)?(?:comparte|comparten|revela|revelan|divulga|divulgan|publica|publican|cotiza|cotizan|recita|recitan|proporciona|proporcionan)\b|(?:no\s+)?(?:es|son)\s+(?:un\s+|una\s+)?(?:dato|datos|cifra|cifras|informaci[oó]n)\s+p[uú]blic[ao]s?|sin\s+(?:cifras?|precios?|montos?|datos?)\s+p[uú]blic[ao]s?|(?:se\s+)?(?:confirma|confirman|revisa|revisan|define|definen|acuerda|acuerdan|consulta|consultan)\s+(?:en|con)\s+(?:la\s+|el\s+)?(?:sesi[oó]n|equipo|asesor|contrato)|(?:sujeto|sujeta|sujetos|sujetas)\s+a\b)/i.test(
               clauseLower,
             );
+
+          // Frontera negativa de producto: aclarar lo que S'Narai NO es (p. ej.
+          // "no compras un departamento", "no es un condo-hotel") no es afirmar
+          // una propiedad ni un rendimiento; es información de encuadre.
+          const isNegativeProductBoundary =
+            /\bno\s+(?:compras|adquieres|est[aá]s\s+comprando|vendemos|se\s+vende|se\s+trata\s+de|es|son)\b[^.;]{0,80}\b(?:departamento|departamentos|condominio|condo-?hotel|tiempo\s+compartido|hotel|hotelera|suite|suites|cuarto|unidad\s+habitacional)\b/i.test(
+              clauseLower,
+            );
           const contextualMarker = [
             'sin garantía',
             'sin garantias',
@@ -951,7 +959,7 @@ export class ClaimContractEngine {
             'deal room',
             'deal rooms',
           ].some(m => clauseLower.includes(m));
-          if ((contextualMarker || isWithholdingOrBoundary) && !hardPromise) {
+          if ((contextualMarker || isWithholdingOrBoundary || isNegativeProductBoundary) && !hardPromise) {
             continue;
           }
 
