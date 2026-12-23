@@ -1,0 +1,558 @@
+{
+  "updatedAt": "2026-12-21T12:00:00-06:00",
+  "pieces": [
+    {
+      "id": "F00",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "DECLARACIÓN DE POSICIONAMIENTO",
+      "headline": [
+        "Las mejores oportunidades",
+        "no siempre están en crear",
+        "algo nuevo."
+      ],
+      "subline": "A veces están en conectar lo que ya existe de una manera que nadie había pensado.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-05_positioning-declaration"
+    },
+    {
+      "id": "F01",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "PENSAMIENTO SISTÉMICO",
+      "headline": [
+        "No construyo",
+        "productos aislados.",
+        "Construyo sistemas."
+      ],
+      "subline": "Los problemas más interesantes rara vez se resuelven con una herramienta aislada.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-06_no-construyo-productos-aislados"
+    },
+    {
+      "id": "F02",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "PENSAMIENTO SISTÉMICO",
+      "headline": [
+        "El problema no es",
+        "la falta de IA.",
+        "Es la falta de arquitectura."
+      ],
+      "subline": "Más herramientas no arreglan una operación desconectada.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-07_el-problema-no-es-la-falta-de-ia"
+    },
+    {
+      "id": "F03",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "CONSTRUCCIÓN TECNOLÓGICA",
+      "headline": [
+        "Un agente inteligente",
+        "sin límites es un riesgo,",
+        "no una ventaja."
+      ],
+      "subline": "Autonomía no es lo mismo que autoridad.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-12_un-agente-sin-limites-es-un-riesgo"
+    },
+    {
+      "id": "F04",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "FILOSOFÍA DE CONSTRUCCIÓN",
+      "headline": [
+        "Ocho años alrededor",
+        "de blockchain me enseñaron",
+        "algo sobre la confianza."
+      ],
+      "subline": "La tecnología no sustituye la confianza: la hace verificable.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-19_ocho-anos-blockchain-confianza"
+    },
+    {
+      "id": "F05",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "NEGOCIOS Y OPORTUNIDADES",
+      "headline": [
+        "Conectar sistemas puede",
+        "crear más valor que",
+        "crear otra herramienta."
+      ],
+      "subline": "El valor aparece en las conexiones que nadie había trazado.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-21_conectar-sistemas-crea-mas-valor"
+    },
+    {
+      "id": "F06",
+      "kind": "static",
+      "account": "founder",
+      "eyebrow": "BUILD IN PUBLIC",
+      "headline": [
+        "Estamos construyendo",
+        "Pandora's."
+      ],
+      "subline": "Infraestructura que conecta inteligencia artificial, operaciones, pagos y protocolos.",
+      "footer": "MARCO DEL TORO · THE SYSTEMS BUILDER",
+      "footer2": "BUILD SYSTEMS. CREATE LEVERAGE. THINK BEYOND THE OBVIOUS.",
+      "out_dir": "content/linkedin/marco-founder/media",
+      "basename": "2027-01-26_lo-que-construimos-en-pandoras"
+    },
+    {
+      "id": "P15",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "INFRAESTRUCTURA COMERCIAL",
+      "headline": [
+        "No necesitas más leads.",
+        "Necesitas saber",
+        "cuál sigue."
+      ],
+      "subline": "Un CRM con origen no es una tabla bonita: es saber de dónde vino y cuál es el próximo paso.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-02-02_no-necesitas-mas-leads"
+    },
+    {
+      "id": "P16",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "GOBERNANZA E IA",
+      "headline": [
+        "Un agente de IA",
+        "no debe decidir por ti."
+      ],
+      "subline": "Automatiza respuestas y seguimiento. Lo sensible espera autorización humana.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-02-04_un-agente-de-ia-no-debe-decidir-por-ti"
+    },
+    {
+      "id": "P17",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "ACTIVOS REALES",
+      "headline": [
+        "RWA no es vender tokens.",
+        "Es ordenar el activo."
+      ],
+      "subline": "Expediente, derechos, reglas y evidencia antes de hablar de registro digital.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-02-09_rwa-no-es-vender-tokens"
+    },
+    {
+      "id": "P18",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "OPERACIÓN COMERCIAL",
+      "headline": [
+        "El sistema no",
+        "reemplaza el cierre."
+      ],
+      "subline": "Quita el seguimiento manual para que el cierre ocurra.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-02-11_el-sistema-no-reemplaza-el-cierre"
+    },
+    {
+      "id": "P14",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "INFRAESTRUCTURA PARA LO QUE VIENE",
+      "headline": [
+        "Infraestructura",
+        "para lo que viene."
+      ],
+      "subline": "Pandora's convierte operaciones complejas en sistemas conectados, verificables y gobernables.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2026-12-29_infrastructure-for-what-comes-next",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-infrastructure.pdf",
+      "slides": [
+        {
+          "eyebrow": "EL PROBLEMA",
+          "headline": [
+            "Las empresas no tienen",
+            "un problema de herramientas.",
+            "Tienen un problema",
+            "de arquitectura."
+          ],
+          "subline": "Los sistemas no se hablan entre sí: contenido, captación, seguimiento, pagos, operaciones y activos."
+        },
+        {
+          "eyebrow": "HERMES · INTELIGENCIA Y AGENTES",
+          "headline": [
+            "Inteligencia con límites,",
+            "autorización y evidencia."
+          ],
+          "subline": "Agentes que trabajan con conocimiento autorizado, proponen acciones dentro de límites definidos y mantienen supervisión humana en lo sensible."
+        },
+        {
+          "eyebrow": "GROWTH · INFRAESTRUCTURA COMERCIAL",
+          "headline": [
+            "Captación, contenido,",
+            "distribución y seguimiento."
+          ],
+          "subline": "Visibilidad sobre el origen y recorrido de cada oportunidad, con un siguiente paso claro."
+        },
+        {
+          "eyebrow": "RWA · PROTOCOLOS Y ACTIVOS REALES",
+          "headline": [
+            "Estructura antes",
+            "de digitalizar."
+          ],
+          "subline": "Información, derechos, reglas y evidencia de activos reales antes de estructurar su representación y operación digital."
+        },
+        {
+          "eyebrow": "LA IDEA CENTRAL",
+          "headline": [
+            "Convertir operaciones",
+            "complejas en sistemas",
+            "conectados, verificables",
+            "y gobernables."
+          ],
+          "subline": "La tecnología debe ampliar las capacidades de las personas, no eliminar la responsabilidad sobre las decisiones."
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Build systems. Create leverage. Think beyond the obvious.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P01",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Hermes propone, una persona autoriza",
+      "subline": "La pregunta no es si el agente puede responder. Es qué puede hacer sin permiso.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2026-12-21_p01"
+    },
+    {
+      "id": "P02",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Un lead sin origen no es medible",
+      "subline": "Si el CRM no guarda de dónde vino, el reporte es una opinión.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2026-12-23_p02",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-p02.pdf",
+      "slides": [
+        {
+          "eyebrow": "UN LEAD SIN ORIGEN NO ES MEDIBLE",
+          "headline": "el lead entra con canal, campaña y pieza",
+          "subline": ""
+        },
+        {
+          "eyebrow": "UN LEAD SIN ORIGEN NO ES MEDIBLE",
+          "headline": "el consentimiento se guarda aparte de la atribución",
+          "subline": ""
+        },
+        {
+          "eyebrow": "UN LEAD SIN ORIGEN NO ES MEDIBLE",
+          "headline": "el pipeline separa Hermes, Growth y RWA",
+          "subline": ""
+        },
+        {
+          "eyebrow": "UN LEAD SIN ORIGEN NO ES MEDIBLE",
+          "headline": "sin dato no se rellena con una estimación",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Sigue la página para más notas de sistemas.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Due diligence antes de digitalizar",
+      "subline": "El activo no se digitaliza para parecer moderno. Se documenta para poder revisarlo.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2026-12-25_p03"
+    },
+    {
+      "id": "P04",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Qué delegar a un agente y qué no",
+      "subline": "Automatizar respuestas no es automatizar decisiones.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2026-12-28_p04",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-p04.pdf",
+      "slides": [
+        {
+          "eyebrow": "QUÉ DELEGAR A UN AGENTE Y QUÉ NO",
+          "headline": "sí — responder, resumir y preparar seguimiento",
+          "subline": ""
+        },
+        {
+          "eyebrow": "QUÉ DELEGAR A UN AGENTE Y QUÉ NO",
+          "headline": "con autorización — ejecutar acciones sensibles",
+          "subline": ""
+        },
+        {
+          "eyebrow": "QUÉ DELEGAR A UN AGENTE Y QUÉ NO",
+          "headline": "no — conceder permisos o mover dinero por sí solo",
+          "subline": ""
+        },
+        {
+          "eyebrow": "QUÉ DELEGAR A UN AGENTE Y QUÉ NO",
+          "headline": "la política vive en servidor, no en el prompt",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Sigue la página para más notas de sistemas.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Consentimiento y atribución no son lo mismo",
+      "subline": "Un correo con permiso no dice de dónde vino. Un UTM sin permiso no se puede usar.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2026-12-30_p05"
+    },
+    {
+      "id": "P06",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Deal Room: el expediente antes del pitch",
+      "subline": "Sin documentos verificables, una oportunidad es sólo una historia.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2027-01-01_p06",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-p06.pdf",
+      "slides": [
+        {
+          "eyebrow": "DEAL ROOM: EL EXPEDIENTE ANTES DEL PITCH",
+          "headline": "qué es el activo y quién es el titular",
+          "subline": ""
+        },
+        {
+          "eyebrow": "DEAL ROOM: EL EXPEDIENTE ANTES DEL PITCH",
+          "headline": "qué documentos lo sustentan",
+          "subline": ""
+        },
+        {
+          "eyebrow": "DEAL ROOM: EL EXPEDIENTE ANTES DEL PITCH",
+          "headline": "qué falta y quién lo puede confirmar",
+          "subline": ""
+        },
+        {
+          "eyebrow": "DEAL ROOM: EL EXPEDIENTE ANTES DEL PITCH",
+          "headline": "el acceso se controla y deja evidencia",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Sigue la página para más notas de sistemas.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Canales separados, identidad compartida",
+      "subline": "WhatsApp, Telegram y portal pueden compartir contexto sin compartir permisos.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-01-04_p07"
+    },
+    {
+      "id": "P08",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Medir el costo por lead calificado",
+      "subline": "El número de leads no dice si el negocio funciona.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2027-01-06_p08",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-p08.pdf",
+      "slides": [
+        {
+          "eyebrow": "MEDIR EL COSTO POR LEAD CALIFICADO",
+          "headline": "lead no es lo mismo que oportunidad",
+          "subline": ""
+        },
+        {
+          "eyebrow": "MEDIR EL COSTO POR LEAD CALIFICADO",
+          "headline": "origen, etapa y responsable a la vista",
+          "subline": ""
+        },
+        {
+          "eyebrow": "MEDIR EL COSTO POR LEAD CALIFICADO",
+          "headline": "el reporte muestra la fuente, no un promedio inventado",
+          "subline": ""
+        },
+        {
+          "eyebrow": "MEDIR EL COSTO POR LEAD CALIFICADO",
+          "headline": "lo que no existe se marca como no disponible",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Sigue la página para más notas de sistemas.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Activos reales: del expediente al derecho",
+      "subline": "La tecnología no crea el activo. Documenta quién tiene qué derecho.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-01-08_p09"
+    },
+    {
+      "id": "P10",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Seguimiento que no se pierde",
+      "subline": "Un prospecto que escribió ayer merece respuesta hoy, no en tres días.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-01-11_p10"
+    },
+    {
+      "id": "P11",
+      "kind": "carousel",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Pipeline con origen: Hermes, Growth o RWA",
+      "subline": "Si dos verticales entran al mismo CRM sin etiqueta, el reporte las confunde.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media/2027-01-13_p11",
+      "basename": "slide",
+      "pdf": "pandoras-linkedin-p11.pdf",
+      "slides": [
+        {
+          "eyebrow": "PIPELINE CON ORIGEN: HERMES, GROWTH O RWA",
+          "headline": "cada pieza lleva UTM de canal, campaña y contenido",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PIPELINE CON ORIGEN: HERMES, GROWTH O RWA",
+          "headline": "la campaña identifica la vertical",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PIPELINE CON ORIGEN: HERMES, GROWTH O RWA",
+          "headline": "el CRM filtra por vertical sin adivinar",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PIPELINE CON ORIGEN: HERMES, GROWTH O RWA",
+          "headline": "lo que no tiene origen se marca, no se inventa",
+          "subline": ""
+        },
+        {
+          "eyebrow": "PANDORA'S",
+          "headline": [
+            "Infraestructura",
+            "para lo que viene."
+          ],
+          "subline": "Sigue la página para más notas de sistemas.\nConoce más en el primer comentario."
+        }
+      ]
+    },
+    {
+      "id": "P12",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "Cómo aplicar a due diligence",
+      "subline": "El primer paso no es una cotización. Es revisar si el activo es elegible.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-01-15_p12"
+    },
+    {
+      "id": "P13",
+      "kind": "static",
+      "account": "page",
+      "eyebrow": "NOTAS DE INFRAESTRUCTURA",
+      "headline": "72 horas para probar Hermes + Growth",
+      "subline": "Sin tarjeta. Con el conocimiento del negocio y el CRM ordenado.",
+      "footer": "PANDORA'S · INFRASTRUCTURE FOR WHAT COMES NEXT",
+      "footer2": "AI · BUSINESS SYSTEMS · REAL-WORLD ASSETS",
+      "out_dir": "content/linkedin/pandoras-page/media",
+      "basename": "2027-01-18_p13"
+    }
+  ]
+}

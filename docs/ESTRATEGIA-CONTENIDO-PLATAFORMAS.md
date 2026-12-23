@@ -1,6 +1,6 @@
 # Estrategia de contenido y decisiones de plataforma
 
-**Última actualización:** 2026-12-19
+**Última actualización:** 2026-12-21
 **Estado:** guía maestra local. Sin deploy ni push.
 
 Este documento concentra las decisiones tomadas sobre canales, prioridades y
@@ -16,9 +16,9 @@ pendientes para no perder el hilo entre sesiones.
 |---|---|---|
 | LinkedIn | **Principal** | 13 piezas `P01–P13`; publicación manual desde perfil/página; B2B. |
 | X | **Principal** | 13 piezas `X01–X13` espejo de LinkedIn; cola `x_posts` + cron `publish-x` corregido para todos los tenants. |
-| Instagram | **Secundario** | 4 reels (`R01–R04`) + 30 historias; requiere credenciales propias de Pandora's. |
+| Instagram | **Secundario** | 4 reels (`R01–R04`) + 30 historias; requiere credenciales propias de Pandora's; la página de FB aún no tiene cuenta IG vinculada. |
 | Discord | **CTA específico en X** | `X01` y `X11` derivan a `https://discord.gg/mAhnd7pXZW` (override `NEXT_PUBLIC_PANDORAS_DISCORD_URL`) con UTM de pieza/vertical. |
-| Facebook | **Diferido** | No abrir todavía. Ver §2. |
+| Facebook | **Activo (Pandora's)** | Página `Pandora's` creada y verificada por Graph API (id `1423913487481809`, `Finance`, 0 fans, 0 posts); system user `Pandoras Bot` válido (`SYSTEM_USER`, sin expiración, `pages_manage_posts`). Reel largo como fuente → extractos IG/FB + posts. Publicación `SPECIFICATION ONLY`: no hay publicador de video/reels ni cola FB cableados. Ver `docs/PANDORAS-PRIMER-CICLO-2027.md` §2.2. S'Narai sigue diferido. |
 | UTMs | **Aplicado** | `utm_source`=canal, `utm_medium=organic_social`, `utm_campaign=pandoras-<vertical>-2026-12`, `utm_term`=vertical, `utm_content=pandoras-<pieza>`; el CRM filtra por `hermes`/`growth`/`rwa`. |
 | Calendario | **Sembrado** | `pandoras-2026-12`: 60 piezas (13 LinkedIn, 13 X, 4 reels IG, 30 historias). |
 
@@ -59,7 +59,17 @@ Detalle operativo: `docs/PANDORAS-CHANNEL-STRATEGY.md`.
 
 ---
 
-## 2. Por qué no abrir Facebook ahora
+## 2. Por qué no abrir Facebook ahora (contexto histórico)
+
+**Actualización 2026-12-21:** decisión revisada para Pandora's. La página
+`Pandora's` ya existe (id `1423913487481809` en `PANDORAS_META_PAGE_ID`) y el
+system user token fue verificado con `pages_manage_posts`,
+`pages_read_engagement` e `instagram_*` (lectura Graph API). La planificación
+de FB (reel largo como fuente → extractos IG/FB → posts) vive en
+`docs/PANDORAS-PRIMER-CICLO-2027.md` §2.2. Siguen abiertos: Pixel/CAPI,
+responsable de comunidad y el publicador de video/reels + cola FB (hoy
+`SPECIFICATION ONLY`). Para S'Narai, Facebook continúa diferido. El texto
+siguiente se conserva como contexto de la decisión original:
 
 Recomendación vigente: **no abrir Facebook todavía ni para Pandora's ni para
 S'Narai**. Razones:
@@ -115,7 +125,7 @@ contenido publicado y medido.
 
 ### Fase 3 — Expansión (solo después de baseline)
 
-1. Evaluar Facebook con los criterios de §2.
+1. Facebook (Pandora's): ya activo en planificación (página y token verificados); falta implementar publicador de video/reels + cola FB, vincular IG a la página y cerrar Pixel/CAPI.
 2. Si se decide abrir: Pixel/CAPI, dominio verificado, responsable y calendario
    propio.
 3. Pauta pagada solo con baseline orgánico y medición funcionando.
@@ -133,7 +143,7 @@ Empaquetado comercial como técnica Pandora's: `docs/PANDORAS-TECNICAS-PROPIETAR
 - `snarai-fundadora-2027-01` sembrado en paralelo (14 piezas; F01–F03 producidas).
 - Camino B azul sigue aprobado en `content_publications` (12 piezas; `b-s1-01` publicada, 11 pendientes).
 - Cola S'Narai reconciliada el 19 dic: F01–F03 insertadas con media pública; piezas viejas verdes re-aprobadas; `C4` en hold; X reordenado. Ver `docs/SNARAI-COLA-RECONCILIACION-2026-12-19.md`.
-- **Producido 19 dic (GO):** F04/F05/FS/X y los 16 reels paralelos (`PA01–PA08` verde/Marto + `PB01–PB08` azul/`sn_oficial`) subidos y encolados; FW01–FW02 manuales. Ver `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md`.
+- **Producido 19 dic (GO):** F04/F05/FS/X y los 16 reels paralelos (`PA01–PA08` verde/Marto + `PB01–PB08` azul con voz Gemini `es-419-podcaster-2`) subidos y encolados; FW01–FW02 manuales. La pista B del paralelo se re-voz con Gemini el mismo día (reemplaza a Kokoro `sn_oficial`). Ver `docs/SNARAI-LOTE2-PRODUCCION-2026-12-19.md` y `docs/SNARAI-PARALELO-DUAL-2027.md` §7.5.
 - Camino paralelo dual 2027 planificado como DRAFT (`snarai-paralelo-2027`, 16 piezas / 8 pares A verde/Marto vs B azul/voz femenina, 11 ene–4 mar, horas 11:00/16:00 CDMX): `docs/SNARAI-PARALELO-DUAL-2027.md`.
 - Estrategia y copy de Etapas Estratégica y Pública documentados (no activadas): `docs/SNARAI-ETAPAS-ESTRATEGICA-Y-PUBLICA.md`.
 - Fechas base reacomodadas para no chocar con Camino B (ver tabla en el documento dual).
@@ -165,8 +175,8 @@ términos prohibidos. La obra aún no inicia.
 | 1 | Credenciales Instagram de Pandora's (`META_IG_ACCESS_TOKEN_PANDORAS`, `META_IG_USER_ID_PANDORAS`) | Marco | **Pendiente de pasar**; recordar en siguiente mensaje |
 | 2 | Material real S'Narai: T1–T9 | Marco | Pendiente de captura; `docs/SNARAI-GUIA-MATERIAL-REAL.md`, `docs/snarai-material-shotlist.csv`, `docs/PENDIENTES-MATERIALES.md` |
 | 3 | Watchlist manual (12 cuentas) | Marco | Pendiente de métricas/capturas; `docs/smav-360/cuentas-watchlist.csv` (ignorado) y `WATCHLIST-PENDIENTE.md` |
-| 4 | Pixel / CAPI Meta | Marco + equipo | En pausa hasta decidir Facebook; sin credenciales |
-| 5 | Apertura Facebook (Pandora's / S'Narai / ambas) | Marco | Diferida; criterios en §2 |
+| 4 | Pixel / CAPI Meta | Marco + equipo | Pendiente: faltan `META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_TEST_EVENT_CODE` y decisiones Business/Dataset; la página FB de Pandora's ya existe |
+| 5 | Facebook (Pandora's / S'Narai) | Marco | Pandora's: página creada y verificada (id `1423913487481809`), token system user válido; falta vínculo IG, publicador de video/reels, cola FB y métricas (`SPECIFICATION ONLY`). S'Narai: diferido. Ver `docs/PANDORAS-PRIMER-CICLO-2027.md` §2.2 |
 | 6 | Deploy / push de cambios locales | Marco autoriza | No ejecutado: dulse, saaspandoras, S'Narai |
 | 7 | Aprobar ajustes de copy S'Narai (tiempo verbal) | Marco | Propuesta en `docs/SNARAI-COPY-REVIEW-2026-12-19.md`; `docs/SNARAI-CONTENT-SYSTEM-2026-12.md` §12 |
 | 8 | PDFs históricos en `apps/web/public/docs/` | Marco | Binarios legacy; no referenciados; retirar/regenerar antes de exponerlos |
