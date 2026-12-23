@@ -1,6 +1,6 @@
 # Pandora's Content Studio — dashboard local (Mac) y migración a Hermes online
 
-Fecha: 2026-12-18 · actualizado 2026-12-19 (v3: separado en 2 proyectos, Pandora's y S'Narai). **Sólo local.** Sirve para ver etapas, campañas, series, piezas, calendario, cola, producción, keywords y pendientes **por proyecto**, con previsualización de video e imagen.
+Fecha: 2026-12-18 · actualizado 2026-12-22 (v4: SEO/AEO por tenant, copy brief de conciencia, media local de LinkedIn y demo de diseño). **Sólo local.** Sirve para ver etapas, campañas, series, piezas, calendario, cola, producción, keywords, SEO/AEO y pendientes **por proyecto**, con previsualización de video, imagen y PDF.
 
 ## 1. Qué es
 - App web local en `http://127.0.0.1:4179` (bind sólo loopback).
@@ -23,14 +23,17 @@ Fecha: 2026-12-18 · actualizado 2026-12-19 (v3: separado en 2 proyectos, Pandor
 | **Piezas** | Tabla con miniatura, fecha, plataforma, serie, estado, keyword y fuente. |
 | **Cola y producción** | `content_calendar_items` contra la cola real: producido / por producir / en cola / hold, con barra por calendario. |
 | **Keywords** | Keyword → entregable D1–D9, landing, piezas que la usan y planificadas. |
-| **Pendientes** | Tareas operativas con estado editable. |
+| **SEO / AEO** | Último snapshot de `seo_visibility_snapshots` por `organization_slug` (`summary` + `results`): salud, críticos, GEO, páginas, schema, FAQ y recomendaciones; política del tenant leída de `tenant-policy.ts` (precios, schemas, términos sensibles, entidades, triples). |
+| **Pendientes** | Tareas operativas con estado editable (incluye piloto manual Trial Reel). |
 
-- **Drawer de pieza:** video reproducible (`<video controls>`), galería de imágenes, copy completo, ficha (campaña, serie, etapa, camino, formato, plataforma, fechas, keyword, entregable, media, fuente), métricas de la última ventana y notas.
-- **Drawer de calendario:** hook, mecánica, beats y pasos de publicación por canal, más enlace a la pieza en cola cuando existe.
+- **Drawer de pieza:** video reproducible (`<video controls>`), galería de imágenes/PDF, copy completo, brief de copy con nivel de conciencia cuando existe, ficha (campaña, serie, etapa, camino, formato, plataforma, fechas, keyword, entregable, media, fuente), datos de lanzamiento (target/checklist/primer comentario), métricas de la última ventana y notas.
+- **Drawer de calendario:** hook, mecánica, beats, brief de copy (`publish_config.copy_brief` / `awareness_level`) y pasos de publicación por canal, más enlace a la pieza en cola cuando existe.
+- **Media local (v4):** `GET /api/media?path=...` sirve archivos locales sólo dentro de `~/orca/workspaces/saaspandoras/dulse` y `~/Studio/ReelsStudio/out/pandoras` (valida `realpath`, rechaza traversal, soporta Range para video y PDF/imagen). `launch_events` usa `payload.media` con `{path}` y expande directorios de carrusel (PDF + slides). El demo `evidence-demo.mp4` aparece como pieza de Diseño.
+- **SEO por tenant (v4):** `GET /api/seo?project=<id>` lee sólo snapshots de ese `organization_slug` y expone la política vigente de `tenant-policy.ts`; si la política no se puede leer, lo reporta sin inventar valores.
 - **Filtros:** búsqueda libre, plataforma, campaña y estado.
 - **Selector de proyecto (v3):** botones `Pandora's` / `S'Narai` en la barra lateral; la selección se guarda en `localStorage` (`cs-project`) y se puede forzar con `/?project=pandoras` o `/?project=snarai`. Cada proyecto llama a `GET /api/content?project=<id>` y ve sólo su lado.
-- **Separación por proyecto (v3):** cada proyecto consulta su propio `slug` en `projects` (etapas `w2e_config.phases` y `extra_config.community`), sus filas por `canonical_org_id` / `organization_id` y sus pendientes (`data/pending.json` con campo `project`). `launch_events` (perfil Marco/founder) y el ítem del planner con `lane: "tenant"` (`plan-x-tenant-01`) van al lado S'Narai; el resto del planner y los pendientes `meta-pixel-capi` / `watchlist-captura` van al lado Pandora's. El carril `map` (Mapa de etapas) sólo se muestra cuando el proyecto tiene etapas propias (S'Narai hoy). `launch_events` conserva su `canonical_org_id` original en `sourceOrg`.
-- **Deep links:** `/?view=series`, `/?piece=pub:<id>`, `/?cal=cal:<id>`, `/?project=snarai&view=keywords`.
+- **Separación por proyecto (v3/v4):** cada proyecto consulta su propio `slug` en `projects` (etapas `w2e_config.phases` y `extra_config.community`), sus filas por `canonical_org_id` / `organization_id` y sus pendientes (`data/pending.json` con campo `project`). `launch_events` se filtran por `canonical_org_id = project` (hoy 36 son de Pandora's: página, founder, posts, comentarios, DM y HN), conservando `sourceOrg`; el ítem del planner con `lane: "tenant"` (`plan-x-tenant-01`) va a S'Narai y el resto a Pandora's. El carril `map` (Mapa de etapas) sólo se muestra cuando el proyecto tiene etapas propias (S'Narai hoy).
+- **Deep links:** `/?view=seo`, `/?view=series`, `/?piece=pub:<id>`, `/?cal=cal:<id>`, `/?project=snarai&view=keywords`.
 - **Auto-actualización:** cada **20 s** (pausada con la pestaña oculta, refresca al volver a foco). La DB se lee en cada request, sin caché.
 
 ## 2. Cómo se abre
