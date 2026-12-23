@@ -23,7 +23,7 @@
     "dev": "tsup index.ts --format esm,cjs --watch"
   },
   "dependencies": {
-    "kysely": "0.27.3",
+    "kysely": "0.28.17",
     "@vercel/postgres-kysely": "0.8.0"
   },
   "devDependencies": {
