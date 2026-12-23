@@ -24,6 +24,7 @@ export function registerGeoTools(executor: HermesToolExecutor): void {
       robotsTxtContent,
       llmsTxtContent,
       htmlContent,
+      tenantId: (params as any)?.tenantId || (params as any)?.organizationId,
     });
   });
 
@@ -32,9 +33,10 @@ export function registerGeoTools(executor: HermesToolExecutor): void {
     const description = (params as any)?.description || "Plataforma de activos tokenizados";
     const url = (params as any)?.url || 'https://pandoras.finance';
     const factsCount = (params as any)?.factsCount || 5;
+    const tenantId = (params as any)?.tenantId || (params as any)?.organizationId;
 
     return {
-      llmsTxt: GeoCitabilityEngine.generateLlmsTxt({ title, description, url, factsCount }),
+      llmsTxt: GeoCitabilityEngine.generateLlmsTxt({ title, description, url, factsCount, tenantId }),
     };
   });
 }

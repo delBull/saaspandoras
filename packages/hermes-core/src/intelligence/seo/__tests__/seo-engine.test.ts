@@ -122,7 +122,9 @@ describe('🎯 Hermes SEO Intelligence Engine Suite (F4)', () => {
 
       expect(report.hasRealEstateSchema).toBe(false);
       expect(report.recommendedJsonLd).toBeDefined();
-      expect((report.recommendedJsonLd as any)['@type']).toBe('RealEstateListing');
+      expect((report.recommendedJsonLd as any)['@type']).toBe('WebPage');
+      expect((report.recommendedJsonLd as any).offers).toBeUndefined();
+      expect(report.tenantId).toBe('snarai');
     });
   });
 

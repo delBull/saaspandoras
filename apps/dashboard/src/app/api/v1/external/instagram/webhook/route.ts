@@ -17,6 +17,7 @@
  */
 import { NextResponse } from 'next/server';
 import { verifyMetaSignature } from '@/lib/whatsapp/security';
+import { recordWebhookRejection } from '@/lib/security/webhook-rejections';
 import {
   handleInstagramEvent,
   parseInstagramWebhook,
@@ -83,12 +84,24 @@ export async function POST(request: Request) {
   } else {
     if (!signatureHeader) {
       console.warn('[Instagram Webhook] Falta x-hub-signature-256.');
+      await recordWebhookRejection({
+        provider: 'instagram',
+        reason: 'missing_signature',
+        request,
+        detail: `tenant=${identity.tenantSlug} ig=${identity.igUserId}`,
+      });
       return NextResponse.json({ error: 'Missing x-hub-signature-256 header' }, { status: 401 });
     }
     if (!verifyMetaSignature(bodyText, signatureHeader, identity.appSecret)) {
       console.warn(
         `🔒 [Instagram Webhook] Firma inválida (tenant=${identity.tenantSlug}, ig=${identity.igUserId}).`,
       );
+      await recordWebhookRejection({
+        provider: 'instagram',
+        reason: 'invalid_signature',
+        request,
+        detail: `tenant=${identity.tenantSlug} ig=${identity.igUserId}`,
+      });
       return NextResponse.json({ error: 'Invalid HMAC signature' }, { status: 401 });
     }
   }

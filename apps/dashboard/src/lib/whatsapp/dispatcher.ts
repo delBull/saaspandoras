@@ -21,6 +21,19 @@ import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
 import { LeadContextResolver, buildLeadContextBlock, extractEmailFromMessage } from './lead-context';
 import { transcribeWhatsAppAudio } from './audio-transcription';
+import {
+  advanceLeadQualification,
+  buildQualificationWelcome,
+  getLeadQualification,
+  getOrCreateLeadQualification,
+  hasPriorHermesConversation,
+} from './lead-qualification';
+import {
+  cancelPersonalReminder,
+  createPersonalReminder,
+  listPersonalReminders,
+  parseReminderCommand,
+} from './personal-reminders';
 import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
 export interface WhatsAppIncomingMessage {
@@ -697,6 +710,45 @@ export class WhatsAppDispatcher {
         };
       }
 
+      // ── 2.1.b Bienvenida y calificación determinista para leads nuevos ─────
+      // Sólo en el número maestro de Pandora's, para personas que no son Boss ni
+      // colaboradoras y que no son fichas de Deal Pod. Si ya hay conversación
+      // previa con Hermes, no se reinicia el flujo: sigue el runtime normal.
+      if (!isBoss && !isCollaborator && !podContact) {
+        try {
+          const existing = await getLeadQualification(cleanPhone);
+          if (existing?.status === 'in_progress') {
+            const turn = await advanceLeadQualification(existing, messageText);
+            await sendWhatsAppMessage(phone, formatWhatsAppText(turn.reply), messageId);
+            return {
+              status: turn.completed ? 'success' : 'qualification_in_progress',
+              handled: true,
+              target: 'hermes_cognitive_runtime',
+              response: turn.reply,
+            };
+          }
+          const conversationId = buildCanonicalWhatsAppConversationId('pandoras', phone) + '_hermes';
+          const prior = await hasPriorHermesConversation(conversationId);
+          if (!prior) {
+            await getOrCreateLeadQualification({
+              phone: cleanPhone,
+              name: resolvedName !== 'User' ? resolvedName : contactName,
+              source: /instagram|ig\b/i.test(messageText) ? 'instagram' : 'whatsapp',
+            });
+            const welcome = buildQualificationWelcome();
+            await sendWhatsAppMessage(phone, formatWhatsAppText(welcome), messageId);
+            return {
+              status: 'success',
+              handled: true,
+              target: 'hermes_cognitive_runtime',
+              response: welcome,
+            };
+          }
+        } catch (qualErr) {
+          console.error('[WhatsAppDispatcher] Error en calificación de lead; sigue runtime normal:', qualErr);
+        }
+      }
+
       console.log(`🌐 [WhatsAppDispatcher] Routing to Hermes Cognitive Runtime for ${resolvedName} (Boss: ${isBoss}, Collaborator: ${isCollaborator}, Role: ${resolvedRole})`);
 
       // ── 2.2 Notas/directivas persistentes del Fundador (solo Boss, número maestro) ──
@@ -709,6 +761,76 @@ export class WhatsAppDispatcher {
           .replace(/^hermes[,\s]+/i, '')
           .replace(/^[¿?¡!\s]+/, '')
           .trim();
+
+        const sendBossReply = async (text: string, status = 'success') => {
+          await sendWhatsAppMessage(phone, formatWhatsAppText(text), messageId);
+          return { status, handled: true, target: 'boss_executive_runtime' as const, response: text };
+        };
+
+        // ── Recordatorios personales del Fundador (independientes del tenant) ──
+        if (/^(?:recu[eé]rdame|recordatorio)\b/i.test(bossCommand)) {
+          const parsed = parseReminderCommand(bossCommand);
+          if (!parsed.ok) return sendBossReply(parsed.error, 'error_reminder_format');
+          try {
+            const reminder = await createPersonalReminder({
+              ownerPhone: cleanPhone,
+              ownerName: resolvedName,
+              title: parsed.title,
+              notes: parsed.notes,
+              remindAt: parsed.remindAt,
+              channels: parsed.channels,
+              source: 'whatsapp',
+            });
+            const when = new Date(reminder.remindAt).toLocaleString('es-MX', {
+              dateStyle: 'full',
+              timeStyle: 'short',
+              timeZone: 'America/Mexico_City',
+            });
+            return sendBossReply(
+              `Recordatorio guardado, Jefe.\nID: ${reminder.id}\n${reminder.title}\n${when}\nCanales: ${reminder.channels.join(', ')}`,
+            );
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error creando recordatorio personal:', err);
+            return sendBossReply(
+              'No pude guardar el recordatorio en la base de datos. No se marcó como agendado.',
+              'error_reminder_persist',
+            );
+          }
+        }
+
+        if (/^(?:mis\s+recordatorios|qu[eé]\s+recordatorios\s+tengo|recordatorios\s+pendientes)\b/i.test(bossCommand)) {
+          try {
+            const reminders = await listPersonalReminders(cleanPhone, 10);
+            if (!reminders.length) return sendBossReply('No tienes recordatorios pendientes, Jefe.');
+            const lines = reminders.map((r, i) => {
+              const when = new Date(r.remindAt).toLocaleString('es-MX', {
+                dateStyle: 'short',
+                timeStyle: 'short',
+                timeZone: 'America/Mexico_City',
+              });
+              return `${i + 1}. ${r.title} — ${when} · ${r.channels.join(', ')} · ${r.id.slice(0, 8)}`;
+            });
+            return sendBossReply(`Tus recordatorios pendientes:\n\n${lines.join('\n')}`);
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error listando recordatorios personales:', err);
+            return sendBossReply('No pude leer tus recordatorios en este momento.', 'error_reminder_list');
+          }
+        }
+
+        const cancelReminderMatch = bossCommand.match(
+          /^(?:cancela(?:r)?|borra(?:r)?|elimina(?:r)?)\s+recordatorio\b[\s:,-]*(.+)$/i,
+        );
+        if (cancelReminderMatch?.[1]) {
+          try {
+            const cancelled = await cancelPersonalReminder(cleanPhone, cancelReminderMatch[1]);
+            return cancelled
+              ? sendBossReply(`Recordatorio cancelado, Jefe: ${cancelled.title} (${cancelled.id.slice(0, 8)}).`)
+              : sendBossReply('No encontré ese recordatorio pendiente para tu número.', 'error_reminder_not_found');
+          } catch (err) {
+            console.error('[WhatsAppDispatcher] Error cancelando recordatorio personal:', err);
+            return sendBossReply('No pude cancelar el recordatorio en este momento.', 'error_reminder_cancel');
+          }
+        }
 
         const listNotesCommand =
           /^(?:mis\s+notas|(?:qué|que)\s+notas\s+tengo|últimas\s+notas|dame\s+mis\s+notas|muéstrame\s+mis\s+notas|notas\s+guardadas)\b/i;
@@ -768,11 +890,6 @@ export class WhatsAppDispatcher {
             }
           }
         }
-
-        const sendBossReply = async (text: string, status = 'success') => {
-          await sendWhatsAppMessage(phone, formatWhatsAppText(text), messageId);
-          return { status, handled: true, target: 'boss_executive_runtime' as const, response: text };
-        };
 
         // ── Ficha completa de contacto de pod (sólo Jefe) ─────────────────
         // Formato estricto por líneas `campo: valor`; ver parsePodContactCardSpec.

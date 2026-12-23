@@ -5,6 +5,7 @@
 
 import { WebExtractTool } from '../../tools/web/web-extract-tool';
 import { SeoSchemaInput, SeoSchemaReport } from './contracts';
+import { getTenantSeoPolicy, policySchemaMatrix } from './tenant-policy';
 
 export class SeoSchemaEngine {
   public static async analyze(input: SeoSchemaInput): Promise<SeoSchemaReport> {
@@ -12,9 +13,11 @@ export class SeoSchemaEngine {
       url: input.url,
       html: input.html,
     });
+    const policy = getTenantSeoPolicy(input.tenantId, input.url || extracted.url);
 
     const schemasFound: string[] = [];
     const validationErrors: string[] = [];
+    const policyWarnings: string[] = [];
     let hasRealEstateSchema = false;
     let hasOrganizationSchema = false;
     let hasFaqSchema = false;
@@ -31,11 +34,23 @@ export class SeoSchemaEngine {
         validationErrors.push(`@context debe ser "https://schema.org", recibido: "${ctx}"`);
       }
 
-      const type = String(raw['@type'] || '');
-      if (!type) {
-        validationErrors.push('Bloque JSON-LD carece de propiedad "@type".');
-      } else {
+      const rawType = raw['@type'];
+      const types = Array.isArray(rawType) ? rawType.map((t) => String(t)) : [String(rawType || '')];
+      for (const type of types) {
+        if (!type) {
+          validationErrors.push('Bloque JSON-LD carece de propiedad "@type".');
+          continue;
+        }
         schemasFound.push(type);
+        if (policy.forbiddenSchemaTypes.includes(type)) {
+          validationErrors.push(
+            `Schema "${type}" no permitido para ${policy.tenantId}: revisar política SEO/AEO del tenant.`,
+          );
+        } else if (policy.allowedSchemaTypes.length > 0 && !policy.allowedSchemaTypes.includes(type)) {
+          policyWarnings.push(
+            `Schema "${type}" fuera de la matriz recomendada para ${policy.tenantId}.`,
+          );
+        }
         if (type === 'RealEstateListing' || type === 'SingleFamilyResidence' || type === 'Accommodation' || type === 'Place') {
           hasRealEstateSchema = true;
         }
@@ -48,20 +63,40 @@ export class SeoSchemaEngine {
       }
     }
 
-    // Generar bloque Schema.org recomendado si faltan esquemas clave
+    // Generar recomendación conservadora si faltan esquemas base. Nunca se
+    // inventan precios, ofertas, calificaciones ni reseñas: los precios sólo se
+    // agregan cuando el tenant los autoriza y existe un valor verificado en la
+    // página, algo que este motor no puede suponer.
     let recommendedJsonLd: Record<string, unknown> | undefined;
-    if (!hasRealEstateSchema && !hasOrganizationSchema) {
+    if (!hasRealEstateSchema && !hasOrganizationSchema && !hasFaqSchema) {
+      const url = extracted.url || input.url || '';
+      let isRoot = false;
+      let origin: string | null = null;
+      try {
+        const parsed = new URL(url);
+        isRoot = parsed.pathname === '/' || parsed.pathname === '';
+        origin = parsed.origin;
+      } catch {
+        isRoot = false;
+      }
+      const name = extracted.title || policy.displayName;
+      const description = extracted.metaDescription || undefined;
+      const baseTypes = policySchemaMatrix(policy, isRoot ? 'home' : 'generic');
+      const primaryType = isRoot ? 'Organization' : 'WebPage';
       recommendedJsonLd = {
         '@context': 'https://schema.org',
-        '@type': 'RealEstateListing',
-        'name': extracted.title || "Oportunidad de Inversión Inmobiliaria",
-        'description': extracted.metaDescription || "Certificados de participación inmobiliaria tokenizada.",
-        'url': extracted.url,
-        'offers': {
-          '@type': 'Offer',
-          'priceCurrency': 'USD',
-          'availability': 'https://schema.org/InStock',
-        },
+        '@type': primaryType === 'Organization' ? 'Organization' : 'WebPage',
+        name,
+        ...(url ? { url } : {}),
+        ...(description ? { description } : {}),
+        ...(primaryType === 'WebPage' && origin
+          ? {
+              isPartOf: {
+                '@type': 'WebSite',
+                url: origin,
+              },
+            }
+          : {}),
       };
     }
 
@@ -73,6 +108,9 @@ export class SeoSchemaEngine {
       hasFaqSchema,
       validationErrors,
       recommendedJsonLd,
+      tenantId: policy.tenantId,
+      allowedSchemaTypes: policy.allowedSchemaTypes,
+      policyWarnings,
     };
   }
 }

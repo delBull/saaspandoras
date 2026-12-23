@@ -20,6 +20,7 @@ import { projects, socialDmLog } from '@saasfly/db-core/schema';
 import {
   matchCommunityKeyword,
   renderDmTemplate,
+  resolveCommentReply,
   resolveCommunityConfigForTenant,
   resolveDmTemplateFromConfig,
 } from './instagram';
@@ -203,6 +204,26 @@ async function resolveFacebookPageToken(tenantSlug: string): Promise<string | nu
   }
 }
 
+async function sendFacebookPublicCommentReply(input: {
+  commentId: string;
+  accessToken: string;
+  message: string;
+  apiBase?: string;
+}): Promise<void> {
+  const base = (input.apiBase || GRAPH).replace(/\/$/, '');
+  const res = await fetch(`${base}/${encodeURIComponent(input.commentId)}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: input.message, access_token: input.accessToken }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Facebook public reply ${res.status}: ${detail.slice(0, 180)}`);
+  }
+}
+
 async function sendFacebookReply(input: {
   pageId: string;
   accessToken: string;
@@ -305,10 +326,28 @@ export async function handleFacebookEvent(input: {
       event,
       text,
     });
+    let publicReplyNote = '';
+    if (event.kind === 'comment') {
+      try {
+        const publicReply = await resolveCommentReply(identity.tenantSlug);
+        if (publicReply) {
+          await sendFacebookPublicCommentReply({
+            commentId: event.externalId,
+            accessToken: token,
+            message: publicReply,
+          });
+        }
+      } catch (replyErr) {
+        // El DM ya salió; el acuse público es complementario. Se reporta el
+        // fallo en el detalle, nunca se convierte en éxito silencioso.
+        publicReplyNote = ` · public_reply_failed:${replyErr instanceof Error ? replyErr.message.slice(0, 80) : 'error'}`;
+        console.warn('[FacebookWebhook] No se pudo responder en público:', replyErr instanceof Error ? replyErr.message : replyErr);
+      }
+    }
     await finishEvent(
       event.externalId,
       'SENT',
-      `${event.kind} → ${event.externalId} · ${match.keyword}${deliverableCode ? ` · ${deliverableCode}` : ''}`,
+      `${event.kind} → ${event.externalId} · ${match.keyword}${deliverableCode ? ` · ${deliverableCode}` : ''}${publicReplyNote}`,
     );
     return 'SENT';
   } catch (err: any) {

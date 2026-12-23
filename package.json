@@ -70,7 +70,7 @@
     "thirdweb": "5.121.6"
   },
   "overrides": {
-    "next": "15.5.7",
+    "next": "15.5.28",
     "ethers": "5.7.2",
     "thirdweb": "5.121.6",
     "viem": "2.33.2",

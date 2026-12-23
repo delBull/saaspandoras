@@ -11,6 +11,7 @@
  */
 import { NextResponse } from 'next/server';
 import { verifyMetaSignature } from '@/lib/whatsapp/security';
+import { recordWebhookRejection } from '@/lib/security/webhook-rejections';
 import { verifyInstagramChallenge } from '@/lib/social/instagram';
 import {
   handleFacebookEvent,
@@ -74,10 +75,22 @@ export async function POST(request: Request) {
   } else {
     if (!signatureHeader) {
       console.warn('[Facebook Webhook] Falta x-hub-signature-256.');
+      await recordWebhookRejection({
+        provider: 'facebook',
+        reason: 'missing_signature',
+        request,
+        detail: `tenant=${identity.tenantSlug} page=${identity.pageId}`,
+      });
       return NextResponse.json({ error: 'Missing x-hub-signature-256 header' }, { status: 401 });
     }
     if (!verifyMetaSignature(bodyText, signatureHeader, identity.appSecret)) {
       console.warn(`[Facebook Webhook] Firma inválida (tenant=${identity.tenantSlug}, page=${identity.pageId}).`);
+      await recordWebhookRejection({
+        provider: 'facebook',
+        reason: 'invalid_signature',
+        request,
+        detail: `tenant=${identity.tenantSlug} page=${identity.pageId}`,
+      });
       return NextResponse.json({ error: 'Invalid HMAC signature' }, { status: 401 });
     }
   }

@@ -232,6 +232,7 @@ export * from './intelligence/research/autonomous-research-engine';
 export * from './intelligence/research/contracts';
 export * from './intelligence/rwa/rwa-intelligence-provider';
 export * from './intelligence/seo/contracts';
+export * from './intelligence/seo/tenant-policy';
 export * from './intelligence/seo/seo-audit-engine';
 export * from './intelligence/seo/seo-competitor-engine';
 export * from './intelligence/seo/seo-content-engine';

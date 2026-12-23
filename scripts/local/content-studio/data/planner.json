@@ -1,6 +1,27 @@
 {
-  "updatedAt": "2026-12-18T12:00:00-06:00",
+  "updatedAt": "2026-12-22T15:59:05-06:00",
   "items": [
+    {
+      "id": "design-evidence-os",
+      "platform": "design",
+      "account": "Pandora's · Diseño",
+      "lane": "umbrella",
+      "title": "PandoraEvidenceOS · demo del template de evidencia",
+      "copy": "Plantilla visual aprobada: pasos numerados, comparación conceptual sin competidores, flujo gobernado, checklist de evidencia y CTA. Render de prueba de 16 s.",
+      "pillar": "Diseño · plantilla",
+      "season": "Diseño · PandoraEvidenceOS",
+      "status": "approved",
+      "scheduledAt": null,
+      "notes": "Demo local: /Users/Marco/Studio/ReelsStudio/out/pandoras/evidence-demo.mp4 · preset pandoras-evidence.json",
+      "media": [
+        {
+          "path": "/Users/Marco/Studio/ReelsStudio/out/pandoras/evidence-demo.mp4",
+          "label": "Demo 16 s · 1080×1920"
+        }
+      ],
+      "isNew": true,
+      "newReason": "Template nuevo · 22 dic"
+    },
     {
       "id": "plan-li-page-01",
       "platform": "linkedin",

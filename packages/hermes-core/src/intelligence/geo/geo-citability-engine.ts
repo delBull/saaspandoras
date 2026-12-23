@@ -10,13 +10,14 @@
  */
 
 import { WebExtractTool } from '../../tools/web/web-extract-tool';
-import { 
-  GeoAuditInput, 
-  GeoCitabilityReport, 
-  AiRobotsPolicyReport, 
-  LlmsTxtReport, 
-  AiBotPolicy 
+import {
+  GeoAuditInput,
+  GeoCitabilityReport,
+  AiRobotsPolicyReport,
+  LlmsTxtReport,
+  AiBotPolicy,
 } from './contracts';
+import { findSensitiveSeoTerms, getTenantSeoPolicy } from '../seo/tenant-policy';
 
 const AI_BOTS: Array<{ name: string; userAgent: string }> = [
   { name: 'ChatGPT / OpenAI', userAgent: 'GPTBot' },
@@ -29,6 +30,7 @@ const AI_BOTS: Array<{ name: string; userAgent: string }> = [
 
 export class GeoCitabilityEngine {
   public static async analyze(input: GeoAuditInput): Promise<GeoCitabilityReport> {
+    const policy = getTenantSeoPolicy(input.tenantId, input.url);
     const recommendations: string[] = [];
 
     // 1. Auditoría de Robots.txt para Bots de IA
@@ -56,8 +58,15 @@ export class GeoCitabilityEngine {
     }
 
     const atomicFactsCount = this.countAtomicFacts(text);
-    if (atomicFactsCount < 3) {
-      recommendations.push('Baja densidad de hechos citables. Añadir datos cuantitativos precisos (precios, rendimientos, fechas, ubicación georreferenciada).');
+    if (atomicFactsCount < 3 && input.htmlContent) {
+      recommendations.push(`Baja densidad de hechos citables. ${policy.factGuidance}`);
+    }
+
+    const sensitiveTermsFound = findSensitiveSeoTerms(text, policy);
+    if (sensitiveTermsFound.length > 0) {
+      recommendations.push(
+        `Términos sensibles para ${policy.displayName} (${sensitiveTermsFound.slice(0, 5).join(', ')}): revisar contexto y Claim Contract antes de publicar.`,
+      );
     }
 
     // 3. Inspección de llms.txt
@@ -81,10 +90,12 @@ export class GeoCitabilityEngine {
       description: text.slice(0, 200),
       url: input.url,
       factsCount: atomicFactsCount,
+      tenantId: policy.tenantId,
     });
 
     return {
       url: input.url,
+      tenantId: policy.tenantId,
       citabilityScore,
       aiRobotsPolicy: robotsReport,
       llmsTxtStatus: llmsTxtReport,
@@ -92,6 +103,7 @@ export class GeoCitabilityEngine {
       entityConsistencyScore: hasSchema ? 95 : 60,
       recommendations,
       generatedLlmsTxt,
+      sensitiveTermsFound,
     };
   }
 
@@ -230,20 +242,44 @@ export class GeoCitabilityEngine {
     return matches;
   }
 
-  public static generateLlmsTxt(info: { title: string; description: string; url: string; factsCount: number }): string {
-    return `# ${info.title}
+  public static generateLlmsTxt(info: {
+    title: string;
+    description: string;
+    url: string;
+    factsCount: number;
+    tenantId?: string;
+  }): string {
+    const policy = getTenantSeoPolicy(info.tenantId, info.url);
+    const lines: string[] = [
+      `# ${info.title}`,
+      '',
+      `> ${info.description}`,
+      '',
+      '## Referencia oficial',
+      `- [Sitio del proyecto](${info.url}): fuente canónica para consultar esta información.`,
+    ];
 
-> ${info.description}
+    if (policy.entities.length > 0) {
+      lines.push('', '## Entidades verificadas');
+      for (const entity of policy.entities.slice(0, 6)) {
+        lines.push(`- ${entity.name} (${entity.type})${entity.canonicalUrl ? `: ${entity.canonicalUrl}` : ''}`);
+      }
+    }
 
-## Documentación Oficial y Arquitectura Soberana
-- [Portal del Proyecto](${info.url}): Acceso oficial y explorador de certificados tokenizados.
-- [Deal Room y Tokenomics](${info.url}/dealroom): Métricas auditadas de rendimiento y fideicomiso de custodia.
-- [Gobernanza Soberana](${info.url}/governance): Registro inmutable de votaciones y derechos DAO.
+    if (policy.semanticTriples.length > 0) {
+      lines.push('', '## Hechos verificados');
+      for (const triple of policy.semanticTriples.slice(0, 8)) {
+        lines.push(`- ${triple.subject} ${triple.predicate} ${triple.object}.`);
+      }
+    }
 
-## Hechos Fácticos Verificados
-- Proyecto auditado bajo el estándar K26/K27 de Pandora's Growth OS.
-- Custodia fiduciaria legalmente vinculada al activo físico en México.
-- Total de aseveraciones verificadas en vault: ${info.factsCount}.
-`.trim();
+    if (policy.factGuidance) {
+      lines.push('', '## Cómo citar');
+      lines.push(`- ${policy.factGuidance}`);
+      lines.push('- Si un dato no está publicado, la respuesta correcta es que no está disponible.');
+    }
+
+    lines.push('', `Aseveraciones verificadas en la fuente: ${info.factsCount}.`);
+    return lines.join('\n').trim();
   }
 }

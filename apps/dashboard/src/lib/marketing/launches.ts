@@ -705,14 +705,20 @@ export async function runLaunchReminders(
   }
 
   // Se redacta una sola vez y se envía exactamente lo que se redactó: el
-  // mensaje del `dry=1` es el que saldría de verdad.
-  const fitted = queue.map(({ event, notice }) => ({
-    id: event.id,
-    notice,
-    title: event.title,
-    orgId: event.canonical_org_id,
-    ...fitLaunchNotice(event, notice),
-  }));
+  // mensaje del `dry=1` es el que saldría de verdad. Para Discord se conserva
+  // el aviso completo (se parte en chunks); para Telegram se usa el ajuste
+  // presupuestado como respaldo.
+  const fitted = queue.map(({ event, notice }) => {
+    const fittedNotice = fitLaunchNotice(event, notice);
+    return {
+      id: event.id,
+      notice,
+      title: event.title,
+      orgId: event.canonical_org_id,
+      ...fittedNotice,
+      fullText: buildLaunchNotice(event, notice, { includeCopy: true }),
+    };
+  });
 
   const notices = fitted.map(({ id, notice, title, text, summarized }) => ({
     id,
@@ -749,8 +755,9 @@ export async function runLaunchReminders(
     }
 
     // `notifyTenant` filtra por `canonical_org_id`: el aviso nunca cruza de
-    // organización, aunque el evento sea del equipo central.
-    const delivered = await notifyTenant(item.orgId, item.text);
+    // organización, aunque el evento sea del equipo central. Discord recibe
+    // el aviso completo; Telegram recibe el texto ajustado a su límite.
+    const delivered = await notifyTenant(item.orgId, item.fullText, { telegramText: item.text });
     if (delivered === 0) {
       // Sin destinatario o proveedor caído: se libera el claim para que el
       // siguiente tick reintente.
@@ -785,7 +792,11 @@ export async function runLaunchReminders(
  * (`lib/marketing/engagement.ts`): mismo orden de canales, mismo criterio de
  * «cero = no entregado».
  */
-export async function notifyTenant(orgId: string, text: string): Promise<number> {
+export async function notifyTenant(
+  orgId: string,
+  text: string,
+  options: { telegramText?: string } = {},
+): Promise<number> {
   // El webhook de Discord es del canal de Pandora's: sólo se usa para eventos
   // de esa organización. Un evento de otro tenant no debe aparecer ahí; cae a
   // su propio Telegram.
@@ -829,7 +840,7 @@ export async function notifyTenant(orgId: string, text: string): Promise<number>
   }
 
   const { notifyTenantTelegram } = await import("@/lib/nexus/telegram-notify");
-  return notifyTenantTelegram(orgId, text);
+  return notifyTenantTelegram(orgId, options.telegramText ?? text);
 }
 
 /** Límite de Discord para `content`: 2000. Se deja margen para no cortar. */

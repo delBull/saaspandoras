@@ -25,7 +25,7 @@ import { homedir } from "node:os";
 
 const TOKEN_DIR = join(homedir(), "Library", "Application Support", "PandoraGSC");
 const TOKEN_PATH = join(TOKEN_DIR, "token.json");
-const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
+const SCOPE = "https://www.googleapis.com/auth/webmasters";
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -185,6 +185,17 @@ if (clientPath) {
 } else if (arg("sitemaps")) {
   const site = arg("sitemaps");
   await api(`/sites/${encodeURIComponent(site)}/sitemaps`);
+} else if (arg("submit-sitemap")) {
+  const submitArg = arg("submit-sitemap");
+  const site =
+    arg("site") ||
+    (submitArg && !submitArg.startsWith("--") ? submitArg : null) ||
+    arg("sitemaps");
+  const sitemap = arg("sitemap");
+  if (!site || !sitemap) {
+    throw new Error("Uso: --submit-sitemap <site> --sitemap <url>");
+  }
+  await api(`/sites/${encodeURIComponent(site)}/sitemaps/${encodeURIComponent(sitemap)}`, { method: "PUT" });
 } else {
   console.log(`Uso:
   bun scripts/local/gsc-oauth.mjs --client /ruta/client_secret.json

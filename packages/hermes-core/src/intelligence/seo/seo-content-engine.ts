@@ -5,11 +5,18 @@
 
 import { WebExtractTool } from '../../tools/web/web-extract-tool';
 import { SeoContentInput, SeoContentReport } from './contracts';
+import {
+  findMissingSeoEntities,
+  findMissingSemanticTriples,
+  findSensitiveSeoTerms,
+  getTenantSeoPolicy,
+} from './tenant-policy';
 
 export class SeoContentEngine {
   public static async analyze(input: SeoContentInput): Promise<SeoContentReport> {
     let text = input.text || '';
     let targetUrl = input.url;
+    const policy = getTenantSeoPolicy(input.tenantId, input.url);
 
     if (!text && (input.url || input.html)) {
       const extracted = await WebExtractTool.execute({
@@ -65,7 +72,7 @@ export class SeoContentEngine {
     });
 
     // Extracción de Entidades y Conceptos Relevantes
-    const discoveredEntities = this.extractEntities(text);
+    const discoveredEntities = this.extractEntities(text, policy);
 
     // Detección de Brechas y Recomendaciones
     const contentGaps: string[] = [];
@@ -89,6 +96,29 @@ export class SeoContentEngine {
       recommendations.push('Simplificar la redacción acortando oraciones extensas para mejorar retención y legibilidad.');
     }
 
+    // Cobertura de entidad/triples de la política del tenant. Es determinista:
+    // reporta lo que falta en el texto, no inventa afirmaciones ni métricas.
+    const missingEntities = findMissingSeoEntities(text, policy);
+    const missingTriples = findMissingSemanticTriples(text, policy);
+    const sensitiveTermsFound = findSensitiveSeoTerms(text, policy);
+
+    if (missingEntities.length > 0 || missingTriples.length > 0) {
+      contentGaps.push(
+        `Cobertura semántica parcial para ${policy.displayName}: ${missingEntities.length} entidades y ${missingTriples.length} triples sin detectar.`,
+      );
+    }
+    if (sensitiveTermsFound.length > 0) {
+      recommendations.push(
+        `Revisar términos sensibles para ${policy.displayName}: ${sensitiveTermsFound.slice(0, 6).join(', ')}.`,
+      );
+    }
+    for (const kw of targetKeywords) {
+      const lowerKw = kw.toLowerCase().trim();
+      if (lowerKw && policy.sensitiveTerms.some((term) => lowerKw.includes(term.toLowerCase()) || term.toLowerCase().includes(lowerKw))) {
+        recommendations.push(`El término objetivo "${kw}" requiere revisión con la política de ${policy.displayName}.`);
+      }
+    }
+
     return {
       url: targetUrl,
       wordCount,
@@ -98,10 +128,17 @@ export class SeoContentEngine {
       discoveredEntities,
       contentGaps,
       recommendations,
+      tenantId: policy.tenantId,
+      missingEntities,
+      missingTriples: missingTriples.map((t) => `${t.subject} ${t.predicate} ${t.object}`),
+      sensitiveTermsFound,
     };
   }
 
-  private static extractEntities(text: string): string[] {
+  private static extractEntities(
+    text: string,
+    policy?: { entities?: Array<{ name: string }> },
+  ): string[] {
     const knownDomainEntities = [
       'tokenización',
       'real estate',
@@ -117,11 +154,12 @@ export class SeoContentEngine {
       'spei',
       'usdc',
     ];
+    const policyEntities = (policy?.entities ?? []).map((entity) => entity.name.toLowerCase());
 
     const lower = text.toLowerCase();
     const matched: string[] = [];
 
-    for (const entity of knownDomainEntities) {
+    for (const entity of [...knownDomainEntities, ...policyEntities]) {
       if (lower.includes(entity) && !matched.includes(entity)) {
         matched.push(entity);
       }

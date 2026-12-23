@@ -33,10 +33,13 @@ export interface GeoAuditInput {
   robotsTxtContent?: string;
   llmsTxtContent?: string;
   htmlContent?: string;
+  /** Slug del tenant; si falta se infiere por URL. */
+  tenantId?: string;
 }
 
 export interface GeoCitabilityReport {
   url: string;
+  tenantId?: string;
   citabilityScore: number; // 0 to 100
   aiRobotsPolicy: AiRobotsPolicyReport;
   llmsTxtStatus: LlmsTxtReport;
@@ -44,4 +47,5 @@ export interface GeoCitabilityReport {
   entityConsistencyScore: number;
   recommendations: string[];
   generatedLlmsTxt?: string;
+  sensitiveTermsFound?: string[];
 }

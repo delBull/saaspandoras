@@ -21,6 +21,9 @@ const copy =
         footer: 'Sin rastreadores, sin cookies, sin newsletter.',
         footerHelp: 'Si algo aquí está mal,',
         footerLink: 'dímelo',
+        ctaTitle: '¿Quieres ver cómo opera Pandora\'s?',
+        ctaBody: 'Infraestructura para conectar operación, CRM y activos reales con reglas y autorización humana.',
+        ctaButton: 'Conoce Pandora\'s',
       }
     : {
         locale: 'en-US',
@@ -28,7 +31,12 @@ const copy =
         footer: 'No trackers, no cookies, no newsletter.',
         footerHelp: 'If something here is wrong,',
         footerLink: 'tell me',
+        ctaTitle: 'Want to see how Pandora\'s operates?',
+        ctaBody: 'Infrastructure to connect operations, CRM and real assets with rules and human authorization.',
+        ctaButton: 'See Pandora\'s',
       };
+const ctaHref = `https://pandoras.finance/v3?utm_source=blog&utm_medium=content&utm_campaign=blog-${encodeURIComponent(slug || 'post')}&utm_content=post-footer`;
+const utmCtaHref = `${ctaHref}&utm_term=${lang === 'es' ? 'es' : 'en'}`;
 const SITE = 'https://blog.pandoras.finance';
 const pathSuffix = slug ? `posts/${slug}` : '';
 const altEn = `${SITE}/en/${pathSuffix}`;
@@ -151,6 +159,11 @@ const fecha = Number.isNaN(parsed.getTime())
       <h1>{title}</h1>
       <div class="meta"><span class="gold">{author}</span> · {fecha}</div>
       <article><slot /></article>
+      <aside style="margin:44px 0 0;padding:22px 24px;border:1px solid var(--line);border-radius:12px;background:var(--surface);">
+        <div style="font-size:19px;font-weight:600;letter-spacing:-.01em;margin-bottom:8px;">{copy.ctaTitle}</div>
+        <p style="margin:0 0 16px;color:var(--muted);font-size:15px;line-height:1.55;">{copy.ctaBody}</p>
+        <a href={utmCtaHref} rel="noopener" style="display:inline-block;padding:10px 16px;border-radius:8px;background:var(--gold);color:#0a151f;font-weight:700;font-size:14px;text-decoration:none;">{copy.ctaButton}</a>
+      </aside>
       <footer>
         {copy.footer}
         {copy.footerHelp} <a href={`mailto:admin@pandoras.finance?subject=Re%3A%20${encodeURIComponent(title)}`}>{copy.footerLink}</a>.

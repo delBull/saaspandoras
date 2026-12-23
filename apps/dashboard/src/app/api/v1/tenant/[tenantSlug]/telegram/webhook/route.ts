@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordWebhookRejection } from "@/lib/security/webhook-rejections";
 import { db, projects, and, eq } from "@saasfly/db-core";
 import {
   buildAskEmailText,
@@ -96,6 +97,12 @@ export async function POST(
     console.warn(
       `[tenant-telegram:${slug}] Unauthorized: missing or invalid X-Telegram-Bot-Api-Secret-Token.`,
     );
+    await recordWebhookRejection({
+      provider: "telegram_tenant",
+      reason: req.headers.get("x-telegram-bot-api-secret-token") ? "invalid_signature" : "missing_signature",
+      request: req,
+      detail: `tenant=${slug}`,
+    });
     return json({ ok: false, error: "UNAUTHORIZED" }, 401);
   }
 

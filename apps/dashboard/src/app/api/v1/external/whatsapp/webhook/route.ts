@@ -4,6 +4,7 @@ import { DefaultOmnichannelGateway } from '@saasfly/hermes-core';
 import { DefaultCognitiveChannelDispatcher } from '@saasfly/hermes-core';
 import { DuplicateMessageError, InvalidChannelPayloadError } from '@saasfly/hermes-core';
 import { verifyMetaSignature } from '@/lib/whatsapp/security';
+import { recordWebhookRejection } from '@/lib/security/webhook-rejections';
 
 const omnichannelGateway = new DefaultOmnichannelGateway();
 const channelDispatcher = new DefaultCognitiveChannelDispatcher();
@@ -74,6 +75,12 @@ export async function POST(request: Request) {
       } else {
         if (!signatureHeader) {
           console.warn('🔒 [WhatsApp Webhook] Missing x-hub-signature-256 header.');
+          await recordWebhookRejection({
+            provider: 'whatsapp',
+            reason: 'missing_signature',
+            request,
+            detail: `tenant=${tenantSlug || 'desconocido'} phoneId=${phoneNumberId || 'n/a'}`,
+          });
           return NextResponse.json({ error: 'Missing x-hub-signature-256 header' }, { status: 401 });
         }
 
@@ -82,6 +89,12 @@ export async function POST(request: Request) {
           console.warn(
             `🔒 [WhatsApp Webhook] Invalid HMAC signature or tampered body (tenant=${tenantSlug || 'desconocido'}, phoneId=${phoneNumberId || 'n/a'}).`,
           );
+          await recordWebhookRejection({
+            provider: 'whatsapp',
+            reason: 'invalid_signature',
+            request,
+            detail: `tenant=${tenantSlug || 'desconocido'} phoneId=${phoneNumberId || 'n/a'}`,
+          });
           return NextResponse.json({ error: 'Invalid HMAC signature' }, { status: 401 });
         }
       }

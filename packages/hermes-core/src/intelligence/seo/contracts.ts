@@ -40,6 +40,8 @@ export interface SeoContentInput {
   html?: string;
   text?: string;
   targetKeywords?: string[];
+  /** Slug del tenant; si falta se infiere por URL. */
+  tenantId?: string;
 }
 
 export interface SeoContentReport {
@@ -55,11 +57,21 @@ export interface SeoContentReport {
   discoveredEntities: string[];
   contentGaps: string[];
   recommendations: string[];
+  /** Política SEO/AEO aplicada al tenant. */
+  tenantId?: string;
+  /** Entidades de la política que no aparecen en la página. */
+  missingEntities?: string[];
+  /** Triples semánticos de la política que no se detectan en la página. */
+  missingTriples?: string[];
+  /** Términos sensibles que requieren revisión humana según el tenant. */
+  sensitiveTermsFound?: string[];
 }
 
 export interface SeoSchemaInput {
   url?: string;
   html?: string;
+  /** Slug del tenant; si falta se infiere por URL. */
+  tenantId?: string;
 }
 
 export interface SeoSchemaReport {
@@ -70,6 +82,9 @@ export interface SeoSchemaReport {
   hasFaqSchema: boolean;
   validationErrors: string[];
   recommendedJsonLd?: Record<string, unknown>;
+  tenantId?: string;
+  allowedSchemaTypes?: string[];
+  policyWarnings?: string[];
 }
 
 export interface SeoCompetitorInput {

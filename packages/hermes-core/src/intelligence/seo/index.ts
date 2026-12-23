@@ -10,6 +10,7 @@ import { SeoSchemaEngine } from './seo-schema-engine';
 import { SeoCompetitorEngine } from './seo-competitor-engine';
 
 export * from './contracts';
+export * from './tenant-policy';
 export * from './seo-audit-engine';
 export * from './seo-content-engine';
 export * from './seo-schema-engine';
@@ -30,13 +31,15 @@ export function registerSeoTools(executor: HermesToolExecutor): void {
     const text = (params as any)?.text;
     const html = (params as any)?.html;
     const targetKeywords = (params as any)?.targetKeywords || (params as any)?.keywords;
-    return SeoContentEngine.analyze({ url, text, html, targetKeywords });
+    const tenantId = (params as any)?.tenantId || (params as any)?.organizationId;
+    return SeoContentEngine.analyze({ url, text, html, targetKeywords, tenantId });
   });
 
   executor.registerHandler('seo.schema', async (params) => {
     const url = (params as any)?.url || (params as any)?.targetUrl;
     const html = (params as any)?.html;
-    return SeoSchemaEngine.analyze({ url, html });
+    const tenantId = (params as any)?.tenantId || (params as any)?.organizationId;
+    return SeoSchemaEngine.analyze({ url, html, tenantId });
   });
 
   executor.registerHandler('seo.competitor', async (params) => {

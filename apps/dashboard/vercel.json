@@ -83,6 +83,26 @@
     {
       "path": "/api/cron/client-onboarding",
       "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/cron/hermes-reminders",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/publish-facebook",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/fb-metrics",
+      "schedule": "0 1-6 * * *"
+    },
+    {
+      "path": "/api/cron/fb-metrics",
+      "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/cron/seo-gsc",
+      "schedule": "30 9 * * 1"
     }
   ]
 }

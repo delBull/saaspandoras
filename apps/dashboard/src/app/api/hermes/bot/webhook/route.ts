@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { recordWebhookRejection } from '@/lib/security/webhook-rejections';
 import { InterlocutorResolver } from '@saasfly/hermes-core';
 import { getDefaultRuntime } from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
@@ -44,6 +45,11 @@ export async function POST(req: NextRequest) {
     // Strict fail-closed: If secret is not configured, reject requests unconditionally
     if (candidateSecrets.length === 0) {
       console.warn('[Hermes Telegram Webhook] 🚨 TELEGRAM_WEBHOOK_SECRET not configured; rejecting request fail-closed.');
+      await recordWebhookRejection({
+        provider: 'telegram_hermes',
+        reason: 'unconfigured_secret',
+        request: req,
+      });
       return NextResponse.json({ ok: false, error: 'Unauthorized: Webhook secret not configured on server' }, { status: 401 });
     }
 
@@ -71,6 +77,12 @@ export async function POST(req: NextRequest) {
 
     if (!matchedCandidate) {
       console.warn(`[Hermes Telegram Webhook] 🚫 Unauthorized: ${incomingSecret ? 'Invalid' : 'Missing'} X-Telegram-Bot-Api-Secret-Token.`);
+      await recordWebhookRejection({
+        provider: 'telegram_hermes',
+        reason: incomingSecret ? 'invalid_signature' : 'missing_signature',
+        request: req,
+        detail: incomingSecret ? 'invalid x-telegram-bot-api-secret-token' : 'missing x-telegram-bot-api-secret-token',
+      });
       return NextResponse.json({ ok: false, error: 'Unauthorized: Missing or invalid secret token' }, { status: 401 });
     }
 

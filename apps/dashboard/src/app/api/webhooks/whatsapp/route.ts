@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import crypto from 'crypto';
 import { WhatsAppDispatcher } from '@/lib/whatsapp/dispatcher';
 import { verifyMetaSignature } from '@/lib/whatsapp/security';
+import { recordWebhookRejection } from '@/lib/security/webhook-rejections';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -62,12 +63,24 @@ export async function POST(request: NextRequest) {
         console.warn(
           `[WhatsApp Webhook] Cabecera X-Hub-Signature-256 ausente (tenant=${identity.tenantSlug ?? 'n/a'}, phoneId=${identity.phoneNumberId || 'n/a'}).`,
         );
+        await recordWebhookRejection({
+          provider: 'whatsapp',
+          reason: 'missing_signature',
+          request,
+          detail: `tenant=${identity.tenantSlug ?? 'n/a'} phoneId=${identity.phoneNumberId || 'n/a'}`,
+        });
         return NextResponse.json({ status: 'unauthorized', error: 'Missing x-hub-signature-256 header' }, { status: 401 });
       }
       if (!verifyMetaSignature(rawBody, signature, identity.appSecret)) {
         console.warn(
           `[WhatsApp Webhook] Firma inválida (secreto ${identity.secretSource}, tenant=${identity.tenantSlug ?? 'n/a'}).`,
         );
+        await recordWebhookRejection({
+          provider: 'whatsapp',
+          reason: 'invalid_signature',
+          request,
+          detail: `tenant=${identity.tenantSlug ?? 'n/a'} secretSource=${identity.secretSource}`,
+        });
         return NextResponse.json({ status: 'unauthorized', error: 'Invalid HMAC signature' }, { status: 401 });
       }
     }

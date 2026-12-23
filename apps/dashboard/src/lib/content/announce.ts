@@ -6,7 +6,7 @@
  * publicación ya ocurrió y no se revierte.
  */
 export async function announceDiscord(payload: {
-  platform: 'instagram' | 'x';
+  platform: 'instagram' | 'x' | 'facebook';
   title: string;
   url?: string | null;
   note?: string;
@@ -21,7 +21,7 @@ export async function announceDiscord(payload: {
         : process.env.DISCORD_WEBHOOK_ALERTS) || '';
   if (!webhook) return;
 
-  const emoji = payload.platform === 'instagram' ? '📸' : '𝕏';
+  const emoji = payload.platform === 'instagram' ? '📸' : payload.platform === 'facebook' ? '📘' : '𝕏';
   const line = payload.url ? `\n${payload.url}` : '';
   const content = `${emoji} **${payload.title}**${line}${payload.note ? `\n${payload.note}` : ''}`;
 

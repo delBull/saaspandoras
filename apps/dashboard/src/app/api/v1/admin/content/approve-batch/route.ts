@@ -5,6 +5,7 @@ import { nexusAuditEvents } from "@saasfly/db/schema";
 import { getNexusAuthContext } from "@saasfly/shared";
 import { requireNexusAdmin } from "@saasfly/hermes-core/src/nexus/collaborators-service";
 import { ensureXPosts } from "@/lib/content/x-publisher";
+import { ensureFacebookPosts } from "@/lib/content/facebook-publisher";
 import { normalizeOrgSlug } from "@/lib/governance/autonomy";
 
 export const runtime = "nodejs";
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
   const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : [];
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 280) : null;
 
-  if (!["ig", "x"].includes(platform)) {
+  if (!["ig", "x", "facebook"].includes(platform)) {
     return NextResponse.json({ error: "INVALID_PLATFORM" }, { status: 400 });
   }
   if (!["APPROVE", "REJECT"].includes(decision)) {
@@ -75,7 +76,8 @@ export async function POST(request: Request) {
 
   try {
     if (platform === "x") await ensureXPosts();
-    const table = platform === "x" ? "x_posts" : "content_publications";
+    if (platform === "facebook") await ensureFacebookPosts();
+    const table = platform === "x" ? "x_posts" : platform === "facebook" ? "facebook_posts" : "content_publications";
     const pg = sql();
 
     const rows = await pg<Array<{ id: string }>>`
@@ -94,7 +96,7 @@ export async function POST(request: Request) {
       actorIdentityId: auth.collaboratorId,
       canonicalOrgId: `org_${org}`,
       eventType: "CONTENT_BATCH_DECIDED",
-      resourceType: platform === "x" ? "x_posts" : "content_publications",
+      resourceType: platform === "x" ? "x_posts" : platform === "facebook" ? "facebook_posts" : "content_publications",
       resourceId: `${rows.length} piezas`,
       action: approved ? "APPROVE_BATCH" : "REJECT_BATCH",
       previousState: { ids },

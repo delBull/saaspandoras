@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { db } from "@saasfly/db";
 import { seoVisibilitySnapshots } from "@saasfly/db/schema";
 import { GeoCitabilityEngine, SeoAuditEngine, SeoContentEngine, SeoSchemaEngine } from "@saasfly/hermes-core";
+import {
+  buildSeoDigest,
+  notifySeoDigest,
+  processSeoVisibilityResult,
+} from "@/lib/seo/visibility-automation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -163,9 +168,15 @@ interface PageAudit {
   hasOrganizationSchema?: boolean;
   hasRealEstateSchema?: boolean;
   contentGaps?: string[];
+  tenantId?: string;
+  schemaValidationErrors?: string[];
+  schemaPolicyWarnings?: string[];
+  missingEntities?: string[];
+  missingTriples?: string[];
+  sensitiveTermsFound?: string[];
 }
 
-async function auditPage(url: string): Promise<PageAudit> {
+async function auditPage(url: string, tenantId?: string): Promise<PageAudit> {
   const fetched = await fetchText(url);
   if (!fetched.ok) {
     return { url, ok: false, status: fetched.status, error: fetched.error ?? `HTTP_${fetched.status}` };
@@ -173,8 +184,8 @@ async function auditPage(url: string): Promise<PageAudit> {
   try {
     const [audit, schema, content] = await Promise.all([
       SeoAuditEngine.analyze({ url, html: fetched.text }),
-      SeoSchemaEngine.analyze({ url, html: fetched.text }),
-      SeoContentEngine.analyze({ url, html: fetched.text }),
+      SeoSchemaEngine.analyze({ url, html: fetched.text, tenantId }),
+      SeoContentEngine.analyze({ url, html: fetched.text, tenantId }),
     ]);
     return {
       url,
@@ -191,12 +202,18 @@ async function auditPage(url: string): Promise<PageAudit> {
         field: issue.field,
         message: issue.message,
       })),
-      recommendations: audit.recommendations.slice(0, 8),
+      recommendations: [...audit.recommendations, ...content.recommendations].slice(0, 12),
       schemasFound: schema.schemasFound,
       hasFaqSchema: schema.hasFaqSchema,
       hasOrganizationSchema: schema.hasOrganizationSchema,
       hasRealEstateSchema: schema.hasRealEstateSchema,
       contentGaps: content.contentGaps.slice(0, 8),
+      tenantId: schema.tenantId ?? content.tenantId ?? tenantId,
+      schemaValidationErrors: schema.validationErrors.slice(0, 8),
+      schemaPolicyWarnings: schema.policyWarnings?.slice(0, 8),
+      missingEntities: content.missingEntities?.slice(0, 12),
+      missingTriples: content.missingTriples?.slice(0, 8),
+      sensitiveTermsFound: content.sensitiveTermsFound?.slice(0, 12),
     };
   } catch (error) {
     return {
@@ -229,9 +246,11 @@ async function auditGeo(target: VisibilityTarget): Promise<Record<string, unknow
       htmlContent: page.text,
       robotsTxtContent: robots.ok ? robots.text : "",
       llmsTxtContent: llmsLooksLikeText ? llms.text : "",
+      tenantId: target.organizationSlug,
     });
     return {
       url,
+      tenantId: report.tenantId,
       citabilityScore: report.citabilityScore,
       aiRobotsScore: report.aiRobotsPolicy.score,
       allAiBotsBlocked: report.aiRobotsPolicy.allAiBotsBlocked,
@@ -239,6 +258,7 @@ async function auditGeo(target: VisibilityTarget): Promise<Record<string, unknow
       atomicFactsCount: report.atomicFactsCount,
       entityConsistencyScore: report.entityConsistencyScore,
       recommendations: report.recommendations.slice(0, 8),
+      sensitiveTermsFound: report.sensitiveTermsFound?.slice(0, 12),
     };
   } catch (error) {
     return {
@@ -265,6 +285,12 @@ function summarize(pages: PageAudit[], geo: Record<string, unknown> | null) {
     pagesWithoutH1: okPages.filter((p) => (p.h1Count ?? 0) === 0).map((p) => p.url),
     pagesWithoutFaqSchema: okPages.filter((p) => !p.hasFaqSchema).map((p) => p.url),
     pagesWithoutOrganizationSchema: okPages.filter((p) => !p.hasOrganizationSchema).map((p) => p.url),
+    pagesWithSchemaPolicyErrors: okPages
+      .filter((p) => (p.schemaValidationErrors?.length ?? 0) > 0)
+      .map((p) => ({ url: p.url, errors: p.schemaValidationErrors })),
+    pagesWithSensitiveTerms: okPages
+      .filter((p) => (p.sensitiveTermsFound?.length ?? 0) > 0)
+      .map((p) => ({ url: p.url, terms: p.sensitiveTermsFound })),
     geo: geo && typeof geo.citabilityScore === "number"
       ? {
           citabilityScore: geo.citabilityScore,
@@ -286,7 +312,13 @@ export async function GET(request: Request) {
   const targets = resolveTargets().slice(0, 6);
 
   let budget = MAX_PAGES;
-  const outputs: Array<{ organizationSlug: string; runKey: string; summary: unknown; pages: PageAudit[] }> = [];
+  const outputs: Array<{
+    organizationSlug: string;
+    runKey: string;
+    summary: unknown;
+    pages: PageAudit[];
+    automation: { alerts: string[]; tasksCreated: number; previousHealth: number | null; healthDrop: number | null; digestSent: number };
+  }> = [];
 
   try {
     for (const target of targets) {
@@ -298,7 +330,7 @@ export async function GET(request: Request) {
       // paralelo: una sola corrida semanal cubre las 4 organizaciones sin
       // acercarse al límite de 60 s.
       const [pages, geo] = await Promise.all([
-        Promise.all(urls.map((url) => auditPage(url))),
+        Promise.all(urls.map((url) => auditPage(url, target.organizationSlug))),
         auditGeo({ ...target, urls }),
       ]);
       const summary = summarize(pages, geo);
@@ -320,7 +352,44 @@ export async function GET(request: Request) {
           set: { summary, results, updatedAt: new Date() },
         });
 
-      outputs.push({ organizationSlug: target.organizationSlug, runKey, summary, pages });
+      let automation: { alerts: string[]; tasksCreated: number; previousHealth: number | null; healthDrop: number | null } = {
+        alerts: [],
+        tasksCreated: 0,
+        previousHealth: null,
+        healthDrop: null,
+      };
+      let digestSent = 0;
+      try {
+        automation = await processSeoVisibilityResult({
+          organizationSlug: target.organizationSlug,
+          runKey,
+          summary: summary as Record<string, any>,
+          pages: pages as any[],
+        });
+        if (automation.alerts.length > 0 || automation.tasksCreated > 0) {
+          const digest = buildSeoDigest({
+            organizationSlug: target.organizationSlug,
+            runKey,
+            summary: summary as Record<string, any>,
+            alerts: automation.alerts,
+            tasksCreated: automation.tasksCreated,
+          });
+          digestSent = await notifySeoDigest(target.organizationSlug, digest);
+        }
+      } catch (autoErr) {
+        console.error(
+          `[cron/seo-visibility] automatización falló (${target.organizationSlug}):`,
+          autoErr instanceof Error ? autoErr.message : autoErr,
+        );
+      }
+
+      outputs.push({
+        organizationSlug: target.organizationSlug,
+        runKey,
+        summary,
+        pages,
+        automation: { ...automation, digestSent },
+      });
     }
 
     return NextResponse.json({ ok: true, runKey, organizations: outputs });
