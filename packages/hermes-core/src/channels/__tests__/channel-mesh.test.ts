@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { ChannelMeshService, CHANNEL_CONFIGS, effectiveCeiling } from '../channel-mesh';
+import { ChannelMeshService, CHANNEL_CONFIGS, effectiveCeiling, shouldEnforceChannelClearance } from '../channel-mesh';
 
 describe('Hermes OS Milestone K27.6 — Multi-Channel Mesh & Clearance Routing', () => {
   it('MSH-001: Allows PUBLIC knowledge disclosure across all channels', async () => {
@@ -103,6 +103,14 @@ describe('Hermes OS Milestone K27.6 — Multi-Channel Mesh & Clearance Routing',
         isExecutive: true,
       });
       expect(secret.allowed).toBe(false);
+    });
+
+    it('MSH-014: sólo los hechos ACTIVE se evalúan contra el techo del canal', () => {
+      expect(shouldEnforceChannelClearance({ status: 'ACTIVE', classification: 'PUBLIC' })).toBe(true);
+      expect(shouldEnforceChannelClearance({ status: 'SUPERSEDED', classification: 'UNCLASSIFIED' })).toBe(false);
+      expect(shouldEnforceChannelClearance({ status: 'DEPRECATED' })).toBe(false);
+      expect(shouldEnforceChannelClearance({ classification: 'PUBLIC' })).toBe(false);
+      expect(shouldEnforceChannelClearance(null)).toBe(false);
     });
 
     it('MSH-013: los canales externos quedan en INTERNAL_OPERATIONAL y la consola interna en SECRET', () => {

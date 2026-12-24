@@ -10,13 +10,13 @@
  */
 
 import { db } from '@saasfly/db';
-import { projects, whatsappMessages, nexusCollaborators } from '@saasfly/db/schema';
-import { eq } from "@saasfly/db-core";
+import { projects, whatsappMessages, nexusCollaborators, nexusTasks } from '@saasfly/db/schema';
+import { and, eq, inArray } from "@saasfly/db-core";
 import { HumanHandoffProtocol } from '@saasfly/hermes-core';
 import { InteractionRouter } from '@saasfly/hermes-core';
 import { sendWhatsAppMessage, whatsappInboundRateLimiter } from '@saasfly/shared';
 import { resolveMasterPhoneNumberId, buildCanonicalWhatsAppConversationId, maskPhoneNumber } from '@saasfly/shared';
-import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore, FounderNotesService, FounderActionsService, parseContactSpec, parsePodContactCardSpec, parseMexicoDateTime } from '@saasfly/hermes-core';
+import { getDefaultRuntime, CommercialCloserService, ActorIdentityBindingService, getActiveNonceStore, FounderNotesService, FounderActionsService, EscalationService, parseContactSpec, parsePodContactCardSpec } from '@saasfly/hermes-core';
 import { formatWhatsAppText } from './utils/formatter';
 import { buildContactContextBlock, buildPodContactsDirectory, buildPodWelcome, findPodContactByPhone, markPodWelcomed, shouldWelcome } from './contact-welcome';
 import { LeadContextResolver, buildLeadContextBlock, extractEmailFromMessage } from './lead-context';
@@ -29,10 +29,16 @@ import {
   hasPriorHermesConversation,
 } from './lead-qualification';
 import {
+  ackPersonalReminder,
   cancelPersonalReminder,
+  completePersonalReminder,
   createPersonalReminder,
   listPersonalReminders,
+  parseAgendaCommand,
+  parseReminderActionCommand,
   parseReminderCommand,
+  parseReminderWhen,
+  snoozePersonalReminder,
 } from './personal-reminders';
 import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
 
@@ -291,9 +297,17 @@ export class WhatsAppDispatcher {
       messageText = message.text?.body?.trim() || '';
     } else if (messageType === 'interactive' && message.interactive) {
       if (message.interactive.type === 'button_reply') {
-        messageText = message.interactive.button_reply?.title || message.interactive.button_reply?.id || '';
+        const buttonId = message.interactive.button_reply?.id || '';
+        // Los botones de recordatorio personal llevan la acción y el id
+        // (`rem_done:<uuid>`); el título ("Listo") es solo presentación.
+        messageText = /^rem_/i.test(buttonId)
+          ? buttonId
+          : message.interactive.button_reply?.title || buttonId;
       } else if (message.interactive.type === 'list_reply') {
-        messageText = message.interactive.list_reply?.title || message.interactive.list_reply?.id || '';
+        const listId = message.interactive.list_reply?.id || '';
+        messageText = /^rem_/i.test(listId)
+          ? listId
+          : message.interactive.list_reply?.title || listId;
       }
     }
     const contactName = changes?.contacts?.[0]?.profile?.name || message.contactName || null;
@@ -429,6 +443,16 @@ export class WhatsAppDispatcher {
 
       messageText = transcription.text.slice(0, 4000);
       console.log(`🎙️ [WhatsAppDispatcher] Audio transcrito (${messageText.length} chars) de ${maskPhoneNumber(phone)}`);
+      // Persistir la transcripción en el mensaje entrante para auditoría y
+      // para que el historial no quede con cuerpo vacío.
+      try {
+        await db
+          .update(whatsappMessages)
+          .set({ body: messageText })
+          .where(eq(whatsappMessages.incomingWamid, messageId));
+      } catch (persistTranscriptErr) {
+        console.warn('[WhatsAppDispatcher] No se pudo guardar transcripción en whatsapp_messages:', persistTranscriptErr);
+      }
     }
 
     console.log(`📱 [WhatsAppDispatcher] Inbound message from ${maskPhoneNumber(phone)} to PhoneID ${phoneNumberId} (len: ${messageText.length})`);
@@ -756,10 +780,15 @@ export class WhatsAppDispatcher {
       // deterministas sí persisten en DB (`hermes_knowledge` → founder_notes) y
       // quedan disponibles en turnos futuros como conocimiento del tenant.
       if (isBoss) {
+        // Normalización única: quita invocación, signos y cortesías sin tocar el
+        // contenido de la orden. Los handlers siguen siendo deterministas.
         const bossCommand = messageText
           .trim()
           .replace(/^hermes[,\s]+/i, '')
           .replace(/^[¿?¡!\s]+/, '')
+          .replace(/^(?:por\s+favor|oye|disculpa|perd[oó]n)[,\s]+/i, '')
+          .replace(/\s+por\s+favor[.?!]*$/i, '')
+          .replace(/\s+/g, ' ')
           .trim();
 
         const sendBossReply = async (text: string, status = 'success') => {
@@ -767,34 +796,80 @@ export class WhatsAppDispatcher {
           return { status, handled: true, target: 'boss_executive_runtime' as const, response: text };
         };
 
-        // ── Recordatorios personales del Fundador (independientes del tenant) ──
-        if (/^(?:recu[eé]rdame|recordatorio)\b/i.test(bossCommand)) {
-          const parsed = parseReminderCommand(bossCommand);
-          if (!parsed.ok) return sendBossReply(parsed.error, 'error_reminder_format');
+        // ── Acciones sobre recordatorios personales (botones o texto) ──
+        const reminderAction = parseReminderActionCommand(bossCommand);
+        if (reminderAction) {
           try {
-            const reminder = await createPersonalReminder({
-              ownerPhone: cleanPhone,
-              ownerName: resolvedName,
-              title: parsed.title,
-              notes: parsed.notes,
-              remindAt: parsed.remindAt,
-              channels: parsed.channels,
-              source: 'whatsapp',
-            });
+            if (reminderAction.action === 'done') {
+              const reminder = await completePersonalReminder(cleanPhone, reminderAction.ref, 'whatsapp');
+              return reminder
+                ? sendBossReply(`✅ Listo: "${reminder.title}" cerrado. Ya no vuelve a sonar.`)
+                : sendBossReply('No encontré ese recordatorio activo, Jefe.', 'error_reminder_not_found');
+            }
+            if (reminderAction.action === 'ack') {
+              const reminder = await ackPersonalReminder(cleanPhone, reminderAction.ref, 'whatsapp');
+              return reminder
+                ? sendBossReply(`👌 Entendido: "${reminder.title}" marcado como visto.`)
+                : sendBossReply('No encontré ese recordatorio activo, Jefe.', 'error_reminder_not_found');
+            }
+            if (reminderAction.action !== 'snooze') {
+              return sendBossReply('Acción de recordatorio no soportada.', 'error_reminder_action');
+            }
+            const reminder = await snoozePersonalReminder(cleanPhone, reminderAction.ref, reminderAction.until, 'whatsapp');
+            if (!reminder) {
+              return sendBossReply('No encontré ese recordatorio activo, Jefe.', 'error_reminder_not_found');
+            }
             const when = new Date(reminder.remindAt).toLocaleString('es-MX', {
-              dateStyle: 'full',
+              dateStyle: 'medium',
               timeStyle: 'short',
               timeZone: 'America/Mexico_City',
             });
-            return sendBossReply(
-              `Recordatorio guardado, Jefe.\nID: ${reminder.id}\n${reminder.title}\n${when}\nCanales: ${reminder.channels.join(', ')}`,
-            );
+            return sendBossReply(`⏸ Reprogramado: "${reminder.title}". Nuevo aviso: ${when}.`);
           } catch (err) {
-            console.error('[WhatsAppDispatcher] Error creando recordatorio personal:', err);
-            return sendBossReply(
-              'No pude guardar el recordatorio en la base de datos. No se marcó como agendado.',
-              'error_reminder_persist',
-            );
+            console.error('[WhatsAppDispatcher] Error actualizando recordatorio personal:', err);
+            return sendBossReply('No pude actualizar el recordatorio en este momento.', 'error_reminder_action');
+          }
+        }
+
+        // ── Recordatorios personales del Fundador (independientes del tenant) ──
+        if (/^(?:recu[eé]rdame|recordatorio)\b/i.test(bossCommand)) {
+          const parsed = parseReminderCommand(bossCommand);
+          if (parsed.ok) {
+            try {
+              const reminder = await createPersonalReminder({
+                ownerPhone: cleanPhone,
+                ownerName: resolvedName,
+                title: parsed.title,
+                notes: parsed.notes,
+                remindAt: parsed.remindAt,
+                channels: parsed.channels,
+                recurrence: parsed.recurrence,
+                source: 'whatsapp',
+              });
+              const when = new Date(reminder.remindAt).toLocaleString('es-MX', {
+                dateStyle: 'full',
+                timeStyle: 'short',
+                timeZone: 'America/Mexico_City',
+              });
+              const repeat = reminder.recurrence === 'daily'
+                ? '\nRepite: todos los días'
+                : reminder.recurrence === 'weekly'
+                  ? '\nRepite: cada semana'
+                  : '';
+              return sendBossReply(
+                `Recordatorio guardado, Jefe.\nID: ${reminder.id}\n${reminder.title}\n${when}${repeat}\nCanales: ${reminder.channels.join(', ')}`,
+              );
+            } catch (err) {
+              console.error('[WhatsAppDispatcher] Error creando recordatorio personal:', err);
+              return sendBossReply(
+                'No pude guardar el recordatorio en la base de datos. No se marcó como agendado.',
+                'error_reminder_persist',
+              );
+            }
+          }
+          // "recuérdame que ..." sin fecha es una nota, no un recordatorio fallido.
+          if (!/^recu[eé]rdame\s+que\b/i.test(bossCommand)) {
+            return sendBossReply(parsed.error, 'error_reminder_format');
           }
         }
 
@@ -818,11 +893,17 @@ export class WhatsAppDispatcher {
         }
 
         const cancelReminderMatch = bossCommand.match(
-          /^(?:cancela(?:r)?|borra(?:r)?|elimina(?:r)?)\s+recordatorio\b[\s:,-]*(.+)$/i,
+          /^(?:cancela(?:r)?|borra(?:r)?|elimina(?:r)?|quita(?:r)?)\s+(?:el\s+)?recordatorio\b[\s:,-]*(.*)$/i,
         );
-        if (cancelReminderMatch?.[1]) {
+        const naturalCancelReminder = !cancelReminderMatch
+          ? bossCommand.match(/^(?:ya\s+no\s+hace\s+falta|olv[ií]dalo|olv[ií]dala|qu[ií]talo|cancela(?:r)?\s+(?:el|lo|la)\s+(?:de\s+)?)[\s:,-]*(.*)$/i)
+          : null;
+        if (cancelReminderMatch || naturalCancelReminder) {
+          const cancelRef = cancelReminderMatch
+            ? (cancelReminderMatch[1] ?? '').trim()
+            : (naturalCancelReminder?.[1] ?? '').replace(/^(?:el|lo|la)\s+(?:de\s+)?/i, '').trim();
           try {
-            const cancelled = await cancelPersonalReminder(cleanPhone, cancelReminderMatch[1]);
+            const cancelled = await cancelPersonalReminder(cleanPhone, cancelRef);
             return cancelled
               ? sendBossReply(`Recordatorio cancelado, Jefe: ${cancelled.title} (${cancelled.id.slice(0, 8)}).`)
               : sendBossReply('No encontré ese recordatorio pendiente para tu número.', 'error_reminder_not_found');
@@ -853,7 +934,7 @@ export class WhatsAppDispatcher {
         }
 
         const saveNoteMatch = bossCommand.match(
-          /^(?:anota(?:me)?(?:\s+esto)?|guarda(?:me)?(?:\s+esto)?|recuerda(?:me)?(?:\s+que)?|directiva(?:\s+fundacional)?|nota)\b[:,\-\s]+([\s\S]+)$/i,
+          /^(?:an[oó]ta(?:me)?(?:\s+esto)?|gu[aá]rda(?:me)?(?:\s+esto)?|recu[eé]rda(?:me)?(?:\s+que)?|quiero\s+recordar(?:me)?(?:\s+que)?|directiva(?:\s+fundacional)?|nota)\b[:,\-\s]+([\s\S]+)$/i,
         );
         if (saveNoteMatch?.[1]) {
           const noteText = saveNoteMatch[1]
@@ -869,7 +950,43 @@ export class WhatsAppDispatcher {
                 actorId: resolvedActorId,
                 channel: 'whatsapp',
               });
-              const reply = `Anotado, Jefe. Guardé la nota (${note.id}) en founder_notes; queda disponible para retomarla en próximas conversaciones.`;
+              let nexusTaskId: string | null = null;
+              try {
+                const admins = await db
+                  .select({ id: nexusCollaborators.id })
+                  .from(nexusCollaborators)
+                  .where(
+                    and(
+                      eq(nexusCollaborators.status, 'ACTIVE'),
+                      inArray(nexusCollaborators.role, ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS']),
+                    ),
+                  )
+                  .orderBy(nexusCollaborators.id)
+                  .limit(1);
+                const createdBy = admins[0]?.id;
+                if (createdBy) {
+                  const title = `Nota fundador: ${noteText.split('\n')[0]!.slice(0, 120)}`;
+                  const [task] = await db
+                    .insert(nexusTasks)
+                    .values({
+                      canonicalOrgId: 'pandoras',
+                      title,
+                      description: noteText,
+                      priority: 'NORMAL',
+                      visibility: 'TEAM_VISIBLE',
+                      category: 'GENERAL',
+                      createdBy,
+                      sourceRef: `founder_note:${note.id}`,
+                    })
+                    .returning({ id: nexusTasks.id });
+                  nexusTaskId = task?.id ?? null;
+                }
+              } catch (taskErr) {
+                console.warn('[WhatsAppDispatcher] Nota guardada, pero falló registro en Nexus:', taskErr);
+              }
+              const reply = nexusTaskId
+                ? `Anotado, Jefe. Guardé la nota (${note.id}) en founder_notes y la registré en Nexus como tarea (${nexusTaskId}).`
+                : `Anotado, Jefe. Guardé la nota (${note.id}) en founder_notes; no pude registrarla en Nexus en este intento.`;
               await sendWhatsAppMessage(phone, formatWhatsAppText(reply), messageId);
               return {
                 status: 'success',
@@ -989,30 +1106,67 @@ export class WhatsAppDispatcher {
           }
         }
 
-        // ── Reuniones reales en agenda ────────────────────────────────────
+        // ── Consulta de agenda por día natural ("¿qué tengo mañana?") ──────
+        const agendaDayQuery = bossCommand.match(
+          /^(?:agenda|reuniones|qu[eé]\s+tengo|tengo\s+algo|qu[eé]\s+hay|qu[eé]\s+reuniones\s+tengo|ver\s+agenda)\s+(?:de\s+|para\s+|el\s+)?(hoy|ma[nñ]ana|pasado\s+ma[nñ]ana|ayer|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?\d{4})?)(.*)$/i,
+        );
+        if (agendaDayQuery && !/\bcon\b|\|/i.test(agendaDayQuery[2] ?? '')) {
+          const tail = (agendaDayQuery[2] ?? '').replace(/[?¿!¡.\s]+$/g, '').trim();
+          const dayText = `${agendaDayQuery[1]}${tail ? ` ${tail}` : ''}`.trim();
+          const target = parseReminderWhen(dayText);
+          if (target) {
+            try {
+              const formatDayKey = (d: Date) =>
+                new Intl.DateTimeFormat('en-CA', {
+                  timeZone: 'America/Mexico_City',
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit',
+                }).format(d);
+              const dayKey = formatDayKey(target);
+              const dayLabel = new Intl.DateTimeFormat('es-MX', {
+                timeZone: 'America/Mexico_City',
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }).format(target);
+              const meetingsList = await FounderActionsService.listUpcomingMeetings(50);
+              const dayMeetings = meetingsList.filter(
+                (m) => m.startsAt && !Number.isNaN(new Date(m.startsAt).getTime()) && formatDayKey(new Date(m.startsAt)) === dayKey,
+              );
+              if (!dayMeetings.length) return sendBossReply(`No tienes reuniones registradas para ${dayLabel}, Jefe.`);
+              const lines = dayMeetings.map((m, i) => {
+                const time = new Intl.DateTimeFormat('es-MX', {
+                  timeZone: 'America/Mexico_City',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true,
+                }).format(new Date(m.startsAt));
+                return `${i + 1}. ${time} — ${m.title} · ${m.status}`;
+              });
+              return sendBossReply(`Agenda del ${dayLabel}:\n\n${lines.join('\n')}`);
+            } catch (err) {
+              console.error('[WhatsAppDispatcher] Error consultando agenda del día:', err);
+              return sendBossReply('No pude leer la agenda en este momento. El error quedó en logs.', 'error_list_meetings');
+            }
+          }
+        }
+
+        // ── Reuniones reales en agenda (formato estricto o natural) ────────
         const scheduleMatch = bossCommand.match(
-          /^(?:agenda(?:r)?|programa(?:r)?|crea(?:r)?\s+reuni[oó]n)\s*(?::|-)\s*([\s\S]+)$/i,
+          /^(?:agenda(?:r)?|programa(?:r)?|crea(?:r)?\s+reuni[oó]n)\b(?!\s+de\s+(?:hoy|ma[nñ]ana)\b)[\s:\-]*([\s\S]+)$/i,
         );
         if (scheduleMatch?.[1]) {
-          const parts = scheduleMatch[1].split('|').map((p) => p.trim());
-          const [title, dateRaw, durationRaw, inviteesRaw] = parts;
-          const when = dateRaw ? parseMexicoDateTime(dateRaw) : null;
-          if (!title || !when) {
-            return sendBossReply(
-              'Formato: "Hermes, agenda: Título | 2026-12-20 15:00 | 30 | correo@ejemplo.com". La hora sin zona se interpreta como CDMX.',
-              'error_schedule_format',
-            );
+          const parsedAgenda = parseAgendaCommand(scheduleMatch[1]);
+          if (!parsedAgenda.ok) {
+            return sendBossReply(parsedAgenda.error, 'error_schedule_format');
           }
           try {
-            const emails = (inviteesRaw || '')
-              .split(/[,\s]+/)
-              .map((e) => e.trim().toLowerCase())
-              .filter((e) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e));
             const meeting = await FounderActionsService.scheduleMeeting({
-              title,
-              scheduledFor: when,
-              durationMinutes: Number(durationRaw) || 30,
-              participantEmails: emails,
+              title: parsedAgenda.title,
+              scheduledFor: parsedAgenda.when,
+              durationMinutes: parsedAgenda.durationMinutes,
+              participantEmails: parsedAgenda.participantEmails,
             });
             return sendBossReply(
               `Reunión agendada, Jefe. ID: ${meeting.id}. Inicio: ${meeting.startsAt}${meeting.endsAt ? ` · Fin: ${meeting.endsAt}` : ''}. Sala: ${meeting.joinRoomId}.`,
@@ -1116,6 +1270,29 @@ export class WhatsAppDispatcher {
             return sendBossReply(`No pude guardar la nota del pod: ${err?.message || 'error desconocido'}.`, 'error_pod_note');
           }
         }
+
+        // ── Comando de acción no reconocido: no inventar ejecución ─────────
+        // Si el mensaje parece una orden de acción pero ningún handler la tomó,
+        // se responde el límite real y se registra escalación para revisión.
+        const looksLikeActionCommand = /^(?:recu[eé]rdame|recordatorio|agenda(?:r)?\b|programa(?:r)?\b|an[oó]ta|gu[aá]rda|registra|da\s+de\s+alta|promueve|convierte|cancela\b|borra\b|elimina\b|quita\b|manda\b|env[ií]a\b|avisa\b|dile\b|mueve|mu[eé]velo|reprograma|cambia(?:lo)?\b|pospon)/i.test(bossCommand);
+        if (looksLikeActionCommand) {
+          try {
+            await EscalationService.triggerEscalation({
+              organizationId: 'pandoras',
+              conversationId: buildCanonicalWhatsAppConversationId('pandoras', phone) + '_hermes',
+              actorId: resolvedActorId,
+              channel: 'WHATSAPP',
+              reason: 'KNOWLEDGE_GAP',
+              notes: `Comando no reconocido: ${bossCommand.slice(0, 300)}`,
+            });
+          } catch (escErr) {
+            console.error('[WhatsAppDispatcher] No se pudo registrar escalación de comando no reconocido:', escErr);
+          }
+          return sendBossReply(
+            `No entendí esa orden, Jefe; no ejecuté nada. Puedo: crear recordatorios ("recuérdame llamar a X mañana a las 9am", o recurrentes "todos los lunes a las 9am"), agendar y consultar agenda ("agenda con X el lunes a las 10am", "¿qué tengo mañana?"), guardar notas ("anota: ..."), y registrar contactos o pods. Si es una nota, escríbeme: "anota: ${bossCommand.slice(0, 140)}".`,
+            'unrecognized_command',
+          );
+        }
       }
 
       const clearanceLevel2 = isBoss
@@ -1206,6 +1383,18 @@ export class WhatsAppDispatcher {
     } catch (err) {
       console.error('[WhatsAppDispatcher] Error in Hermes cognitive runtime response:', err);
       const isBoss = !!resolvedInterlocutor?.isBoss;
+      try {
+        await EscalationService.triggerEscalation({
+          organizationId: 'pandoras',
+          conversationId: buildCanonicalWhatsAppConversationId('pandoras', phone) + '_hermes',
+          actorId: resolvedActorId,
+          channel: 'WHATSAPP',
+          reason: 'MANUAL',
+          notes: `runtime_error: ${(err as Error)?.message?.slice(0, 200) ?? 'unknown'}`,
+        });
+      } catch (escErr) {
+        console.error('[WhatsAppDispatcher] No se pudo registrar escalación de error de runtime:', escErr);
+      }
       const fallbackText = isBoss
         ? "Marco, he recibido tu instrucción. Hubo una breve intermitencia en el motor de respuesta, pero el enlace soberano sigue activo."
         : `Hola ${resolvedName}, he recibido tu mensaje en Pandora's Growth OS. Hubo una breve sincronización en el sistema; por favor envíame tu consulta nuevamente.`;

@@ -282,7 +282,7 @@ export class HermesRuntime implements HermesCognitiveRuntime {
 
       // --- CHANNEL MESH CLEARANCE (K27.6) ---
       try {
-        const { ChannelMeshService, normalizeHermesChannel } = await import('../channels/channel-mesh');
+        const { ChannelMeshService, normalizeHermesChannel, shouldEnforceChannelClearance } = await import('../channels/channel-mesh');
         const activeChannel = normalizeHermesChannel((controlPlaneContext as any).channel);
         const filteredKnowledge = [];
         
@@ -291,6 +291,9 @@ export class HermesRuntime implements HermesCognitiveRuntime {
 
         for (const k of effectiveContext.knowledge) {
           try {
+            // Los hechos no-ACTIVE los excluye el ContextAdapter más abajo con su
+            // traza; evaluarlos aquí solo producía DISCLOSURE_BLOCKED por turno.
+            if (!shouldEnforceChannelClearance(k)) continue;
             // Resolve required clearance from item metadata, defaulting to PUBLIC if unset.
             const itemClearance = (k as any).classification || (k as any).governance?.visibility || (k as any).visibility || 'PUBLIC';
             
@@ -954,12 +957,27 @@ export class HermesRuntime implements HermesCognitiveRuntime {
       });
 
       // Step 5: Invoke the Reasoning Provider
+      const providerStartedAt = Date.now();
       const reasoningOutput = await this.provider.generate(reasoningInput);
+      const providerMs = Date.now() - providerStartedAt;
+      const activeKnowledgeCount = Array.isArray((reasoningInput.reasoningContext as any)?.activeKnowledge)
+        ? (reasoningInput.reasoningContext as any).activeKnowledge.length
+        : Array.isArray((reasoningInput.reasoningContext as any)?.knowledge)
+          ? (reasoningInput.reasoningContext as any).knowledge.length
+          : 0;
 
       await this.traceRecorder.record(traceHandle, {
         type: 'PROVIDER_COMPLETED',
         metadata: {
-          provider: { name: reasoningOutput.meta?.provider ?? 'unknown', model: reasoningOutput.meta?.model ?? 'unknown' }
+          provider: { name: reasoningOutput.meta?.provider ?? 'unknown', model: reasoningOutput.meta?.model ?? 'unknown' },
+          metrics: {
+            durationMs: Date.now() - start,
+            providerMs: Number(reasoningOutput.meta?.durationMs ?? providerMs) || providerMs,
+            promptTokens: Number(reasoningOutput.meta?.promptTokens ?? 0) || 0,
+            completionTokens: Number(reasoningOutput.meta?.completionTokens ?? 0) || 0,
+            knowledgeFacts: activeKnowledgeCount,
+            outputChars: (reasoningOutput.content ?? '').length,
+          },
         }
       });
 

@@ -195,6 +195,49 @@ describe('Hermes OS Security Architecture v1.0 Certification (K13–K21)', () =>
       expect(decision.reason).toContain('Resource scope violation');
     });
 
+    it('blocks executive payment/signature tools unless the capability is explicitly active', async () => {
+      for (const toolName of ['executive_approve_payment', 'executive_financial_signature', 'executive_provision_collaborator']) {
+        const denied = await ToolAuthorizationGate.authorizeAsync(
+          {
+            organizationId: 'pandoras',
+            actorId: 'llm_free_text_attempt',
+            capabilityId: toolName,
+            toolName,
+            parameters: { amount: 1000, targetOrgId: 'pandoras' },
+          },
+          [{ id: 'knowledge.read' }],
+        );
+        expect(denied.authorized).toBe(false);
+        expect(denied.violationCode).toBe('UNAUTHORIZED_CAPABILITY');
+      }
+
+      const allowed = await ToolAuthorizationGate.authorizeAsync(
+        {
+          organizationId: 'pandoras',
+          actorId: 'founder_with_capability',
+          capabilityId: 'executive_approve_payment',
+          toolName: 'executive_approve_payment',
+        },
+        [{ id: 'executive_approve_payment' }],
+      );
+      expect(allowed.authorized).toBe(true);
+    });
+
+    it('never grants holding financials to a non-CEO clearance', async () => {
+      const denied = await ToolAuthorizationGate.authorizeAsync(
+        {
+          organizationId: 'pandoras',
+          actorId: 'operator_1',
+          capabilityId: 'getHoldingFinancials',
+          toolName: 'getHoldingFinancials',
+          clearanceLevel: 'OPERATOR',
+        },
+        [{ id: 'getHoldingFinancials' }],
+      );
+      expect(denied.authorized).toBe(false);
+      expect(denied.violationCode).toBe('UNAUTHORIZED_CAPABILITY');
+    });
+
     it('blocks tool parameter with SSRF destination URL', async () => {
       const decision = await ToolAuthorizationGate.authorizeAsync({
         organizationId: 'org_snarai',

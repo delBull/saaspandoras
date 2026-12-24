@@ -107,6 +107,40 @@ export interface SecurityEventRecord {
 
 export class SecurityAuditLogger {
   private static readonly GENESIS_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
+  /** Ventana de deduplicación para DISCLOSURE_BLOCKED rutinarios (INFO). */
+  private static readonly INFO_BLOCK_THROTTLE_MS = 5 * 60_000;
+  private static readonly infoBlockThrottle = new Map<string, { until: number; suppressed: number }>();
+
+  /**
+   * Un bloqueo rutinario INFO (p. ej. el jefe pide contexto operativo por
+   * WhatsApp y el techo del canal es INTERNAL_OPERATIONAL) se repetía en cada
+   * turno y llenaba hermes_security_events. Se registra una vez por ventana y
+   * se colapsan las repeticiones; WARN/CRITICAL nunca se throttlean.
+   */
+  private static shouldThrottleRoutineInfo(input: SecurityEventInput): boolean {
+    if (input.severity !== 'INFO' || input.eventType !== 'DISCLOSURE_BLOCKED') return false;
+    const metadata = (input.metadata ?? {}) as Record<string, unknown>;
+    const key = [
+      input.organizationId,
+      input.eventType,
+      String(metadata.channelType ?? metadata.channel ?? ''),
+      String(metadata.requiredClearance ?? input.classification ?? ''),
+      String(metadata.reason ?? ''),
+    ].join('|');
+    const now = Date.now();
+    const existing = this.infoBlockThrottle.get(key);
+    if (existing && existing.until > now) {
+      existing.suppressed += 1;
+      return true;
+    }
+    this.infoBlockThrottle.set(key, { until: now + this.INFO_BLOCK_THROTTLE_MS, suppressed: 0 });
+    if (this.infoBlockThrottle.size > 500) {
+      for (const [k, v] of this.infoBlockThrottle.entries()) {
+        if (v.until <= now) this.infoBlockThrottle.delete(k);
+      }
+    }
+    return false;
+  }
 
   /**
    * Computes the cryptographic hash chain link for an event.
@@ -172,6 +206,29 @@ export class SecurityAuditLogger {
     const now = new Date();
     const eventId = `sec_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const sanitizedMetadata = this.sanitizeMetadata(input.metadata);
+
+    // 0. Colapsa repeticiones rutinarias INFO (no toca WARN/CRITICAL). El
+    //    registro sintético conserva la forma pero no se inserta en la cadena.
+    if (this.shouldThrottleRoutineInfo(input)) {
+      return {
+        id: `sec_throttled_${now.getTime()}_${crypto.randomBytes(2).toString('hex')}`,
+        organizationId: input.organizationId,
+        actorId: input.actorId || null,
+        eventType: input.eventType,
+        severity: input.severity,
+        policyDecision: input.policyDecision,
+        correlationId: input.correlationId,
+        artifactId: input.artifactId || null,
+        toolId: input.toolId || null,
+        classification: (input.classification as string | undefined) || null,
+        contentHash: input.contentHash || null,
+        eventHash: this.GENESIS_HASH,
+        previousEventHash: this.GENESIS_HASH,
+        sequenceNumber: 0,
+        metadata: { ...sanitizedMetadata, throttled: true, throttleWindowMs: this.INFO_BLOCK_THROTTLE_MS },
+        createdAt: now,
+      };
+    }
 
     // 1. Fetch latest event for this tenant to obtain sequenceNumber & previousEventHash
     let previousEventHash = this.GENESIS_HASH;

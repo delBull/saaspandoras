@@ -115,6 +115,18 @@ export const CHANNEL_CONFIGS: Record<HermesChannelType, ChannelConfig> = {
   },
 };
 
+/**
+ * Un artefacto sólo se evalúa contra el techo del canal si es conocimiento
+ * ACTIVE. Los SUPERSEDED/DEPRECATED/REVOKED ya los excluye el ContextAdapter;
+ * evaluarlos aquí sólo generaba eventos DISCLOSURE_BLOCKED ruidosos en cada
+ * turno (p. ej. la fila vieja UNCLASSIFIED de agenda_soberana).
+ */
+export function shouldEnforceChannelClearance(item: unknown): boolean {
+  if (!item || typeof item !== 'object') return false;
+  const status = String((item as { status?: unknown }).status ?? '').toUpperCase();
+  return status === 'ACTIVE';
+}
+
 /** Techo efectivo de un canal, opcionalmente con privilegio ejecutivo. */
 export function effectiveCeiling(
   channelType: HermesChannelType,

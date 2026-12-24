@@ -591,6 +591,20 @@ export interface RuntimeTraceMetadata {
   };
 
   /**
+   * Métricas de eficiencia por turno (solo números, sin contenido). Permite
+   * decidir optimizaciones con datos reales en vez de intuición.
+   */
+  metrics?: {
+    durationMs?: number;
+    providerMs?: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    knowledgeFacts?: number;
+    promptChars?: number;
+    outputChars?: number;
+  };
+
+  /**
    * K12-A51: decision comes exclusively from RuntimePolicyValidator.
    * Provider / Portal cannot inject this.
    */

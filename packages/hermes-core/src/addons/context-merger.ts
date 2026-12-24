@@ -76,6 +76,16 @@ export interface ConversationContext {
 import { isUuid } from '@saasfly/shared';
 
 export class CognitiveContextBuilder {
+  /**
+   * Cache corto de hidratación verificada del vault IPFS. La verificación
+   * (fetch + sha256 ciphertext + AAD GCM + sha256 plaintext) se repetía en cada
+   * turno del mismo tenant aunque el artefacto no hubiera cambiado. La clave
+   * incluye cid/ciphertextHash/version/classification: cualquier cambio de
+   * artefacto invalida la entrada.
+   */
+  private static readonly ipfsVerificationCache = new Map<string, { plaintext: string; contentHash: string; expiresAt: number }>();
+  private static readonly IPFS_VERIFICATION_TTL_MS = 60_000;
+
   static async buildEffectiveContext(tenantId: string, contactId: string, inputContext?: { channel?: string; role?: string; permissions?: string[]; identity?: any; interlocutor?: any }): Promise<ConversationContext> {
     const coreContext = await this.buildCoreSecurityContext(tenantId);
     if (inputContext) {
@@ -172,16 +182,41 @@ export class CognitiveContextBuilder {
 
         // Hidratación verificada: identidad del blob (ciphertext_hash), AAD del
         // artefacto e integridad del plaintext (envelope.contentHash).
-        const verified = await ipfsVault.retrieveVerifiedFromIpfs(
+        const verificationKey = [
+          r.tenantId,
+          r.artifactId,
+          r.version,
+          r.classification || 'PUBLIC',
           r.ipfsCid,
-          {
-            tenantId: r.tenantId,
-            artifactId: r.artifactId,
-            version: r.version,
-            classification: (r.classification || 'PUBLIC') as any,
-          },
-          r.ciphertextHash,
-        );
+          r.ciphertextHash || '',
+        ].join('|');
+        const cachedVerification = CognitiveContextBuilder.ipfsVerificationCache.get(verificationKey);
+        let verified: { plaintext: string; contentHash: string };
+        if (cachedVerification && cachedVerification.expiresAt > Date.now()) {
+          verified = { plaintext: cachedVerification.plaintext, contentHash: cachedVerification.contentHash };
+        } else {
+          verified = await ipfsVault.retrieveVerifiedFromIpfs(
+            r.ipfsCid,
+            {
+              tenantId: r.tenantId,
+              artifactId: r.artifactId,
+              version: r.version,
+              classification: (r.classification || 'PUBLIC') as any,
+            },
+            r.ciphertextHash,
+          );
+          if (CognitiveContextBuilder.ipfsVerificationCache.size > 200) {
+            const nowMs = Date.now();
+            for (const [key, entry] of CognitiveContextBuilder.ipfsVerificationCache.entries()) {
+              if (entry.expiresAt <= nowMs) CognitiveContextBuilder.ipfsVerificationCache.delete(key);
+            }
+          }
+          CognitiveContextBuilder.ipfsVerificationCache.set(verificationKey, {
+            plaintext: verified.plaintext,
+            contentHash: verified.contentHash,
+            expiresAt: Date.now() + CognitiveContextBuilder.IPFS_VERIFICATION_TTL_MS,
+          });
+        }
 
         // Guarda: un "plaintext" que en realidad es otro sobre cifrado es contenido
         // corrupto (doble cifrado de una migración). Nunca debe llegar al prompt.
