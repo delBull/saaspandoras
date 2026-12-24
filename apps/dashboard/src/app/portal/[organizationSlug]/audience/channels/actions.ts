@@ -29,12 +29,14 @@ export async function getChannelsConfig(organizationSlug: string): Promise<Maske
 }
 
 export async function saveTelegramConfig(organizationSlug: string, botToken: string) {
+  await requireChannelActor(organizationSlug);
   await DashApi.channels.saveConfig({ channel: 'telegram', config: { botToken } });
   revalidatePath(`/portal/${organizationSlug}/channels`);
   return { success: true };
 }
 
 export async function saveWhatsAppConfig(organizationSlug: string, token: string, phoneNumberId: string) {
+  await requireChannelActor(organizationSlug);
   await DashApi.channels.saveConfig({ channel: 'whatsapp', config: { token, phoneNumberId } });
   revalidatePath(`/portal/${organizationSlug}/channels`);
   return { success: true };
@@ -51,6 +53,7 @@ export async function getHandoffAlertConfig(organizationSlug: string): Promise<H
 }
 
 export async function saveHandoffAlertConfig(organizationSlug: string, alertConfig: HandoffAlertConfig) {
+  await requireChannelActor(organizationSlug);
   if (alertConfig.preferredChannel === 'discord' && alertConfig.discordWebhookUrl) {
     await DashApi.channels.saveConfig({ channel: 'discord', config: { webhookUrl: alertConfig.discordWebhookUrl } });
   }

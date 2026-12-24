@@ -28,6 +28,9 @@ export async function saveTenantMessagesAction(
   try {
     const portalCtx = await tryResolvePortalContext(slug);
     if (!portalCtx) return { ok: false, error: 'FORBIDDEN' };
+    if (!portalCtx.tenant.permissions.includes('growth.content') && !portalCtx.tenant.permissions.includes('settings.write')) {
+      return { ok: false, error: 'FORBIDDEN_PERMISSION' };
+    }
 
     const patch: Partial<Record<MessageField, string>> = {};
     for (const field of FIELDS) {
