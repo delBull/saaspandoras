@@ -32,6 +32,15 @@ You specialize in Real World Asset (RWA) tokenization, fractional yield structur
 Provide precise, highly professional, analytical, and structured responses suitable for autonomous agents and institutional operators.`;
 
 export async function POST(req: NextRequest) {
+  // Sin provider configurado no se cobra ni se inventa respuesta.
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || "";
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "NOT_CONFIGURED", message: "El motor de inferencia de Hermes no está configurado." },
+      { status: 503 }
+    );
+  }
+
   // 1. Enforce x402 Payment Gate ($0.05 USDC on Base)
   const paymentProof = extractX402Payment(req);
   if (!paymentProof) {
@@ -54,22 +63,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Execute inference
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || "";
-    let answerText = "";
-
-    if (apiKey) {
-      const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({
-        model: "gemini-2.0-flash",
-        systemInstruction: SYSTEM_INSTRUCTION,
-      });
-
-      const result = await model.generateContent(userPrompt);
-      answerText = result.response.text();
-    } else {
-      answerText = `[Hermes Cognitive Core]: Query analyzed. Telemetry verified for: "${userPrompt.slice(0, 80)}...". Full cognitive reasoning pipeline active on Base network.`;
-    }
+    // 2. Execute inference (provider obligatorio; nunca respuesta fabricada)
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.0-flash",
+      systemInstruction: SYSTEM_INSTRUCTION,
+    });
+    const result = await model.generateContent(userPrompt);
+    const answerText = result.response.text();
 
     const response = NextResponse.json({
       success: true,

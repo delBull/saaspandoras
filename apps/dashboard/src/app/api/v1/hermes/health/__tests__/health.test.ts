@@ -31,6 +31,12 @@ vi.mock('@saasfly/db-core', () => ({
   sql: () => ({}),
 }));
 
+function detailRequest() {
+  return new Request('http://localhost/api/v1/hermes/health', {
+    headers: { 'x-hermes-health-secret': process.env.HERMES_HEALTH_DETAIL_SECRET || '' },
+  });
+}
+
 async function loadRoute() {
   vi.resetModules();
   return await import('../route');
@@ -41,6 +47,7 @@ describe('GET /api/v1/hermes/health', () => {
     state.dbDown = false;
     state.byoTenants = 1;
     state.pendingDeposits = 0;
+    process.env.HERMES_HEALTH_DETAIL_SECRET = 'test-health-detail-secret';
 
     process.env.SOFIA_BRIDGE_WEBHOOK_URL = 'https://sofia.example/api/v1/sofia/a2a/webhook';
     process.env.PANDORAS_TREASURY_WALLET = '0xc52BB6f53C91ff7134e7508B102E5A22BA415954';
@@ -56,7 +63,7 @@ describe('GET /api/v1/hermes/health', () => {
 
   it('HLT-01: todo configurado y Sofía responde (401) → ok:true', async () => {
     const { GET } = await loadRoute();
-    const res = await GET();
+    const res = await GET(detailRequest());
     const body = await res.json();
 
     expect(res.status).toBe(200);
@@ -74,7 +81,7 @@ describe('GET /api/v1/hermes/health', () => {
   it('HLT-02: DB caída → 503 y ok:false (no finge salud)', async () => {
     state.dbDown = true;
     const { GET } = await loadRoute();
-    const res = await GET();
+    const res = await GET(detailRequest());
     const body = await res.json();
 
     expect(res.status).toBe(503);
@@ -90,7 +97,7 @@ describe('GET /api/v1/hermes/health', () => {
       })
     );
     const { GET } = await loadRoute();
-    const body = await (await GET()).json();
+    const body = await (await GET(detailRequest())).json();
 
     expect(body.components.sofia.status).toBe('DOWN');
     expect(body.components.sofia.detail).toBe('unreachable_or_timeout');
@@ -107,7 +114,7 @@ describe('GET /api/v1/hermes/health', () => {
     delete process.env.RUNPOD_API_KEY;
 
     const { GET } = await loadRoute();
-    const body = await (await GET()).json();
+    const body = await (await GET(detailRequest())).json();
 
     expect(body.components.sofia.status).toBe('NOT_CONFIGURED');
     expect(body.components.discordAlerts.status).toBe('NOT_CONFIGURED');
@@ -117,11 +124,20 @@ describe('GET /api/v1/hermes/health', () => {
 
   it('HLT-05: nunca expone secretos ni hostnames', async () => {
     const { GET } = await loadRoute();
-    const serialized = JSON.stringify(await (await GET()).json());
+    const serialized = JSON.stringify(await (await GET(detailRequest())).json());
 
     expect(serialized).not.toContain('rpa_test');
     expect(serialized).not.toContain('discord.example');
     expect(serialized).not.toContain('sofia.example');
     expect(serialized).not.toContain('0xc52BB6f5');
+  });
+
+  it('HLT-06: sin secreto de detalle responde solo ok/status/checkedAt', async () => {
+    const { GET } = await loadRoute();
+    const res = await GET(new Request('http://localhost/api/v1/hermes/health'));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ ok: true, status: 'UP', checkedAt: expect.any(String) });
+    expect(body.components).toBeUndefined();
   });
 });

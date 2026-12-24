@@ -1,6 +1,9 @@
+import { validateAdminSession } from '@/lib/admin-auth';
 import { NextResponse } from 'next/server';
 
 export async function GET(request: Request, context: { params: Promise<{ tenantId: string }> }) {
+    const admin = await validateAdminSession(request.headers);
+    if (!admin.session) return admin.errorResponse ?? NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     return NextResponse.json({
         priorityMatrix: [
             { level: 'HIGH', category: 'Security' },

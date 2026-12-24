@@ -12,12 +12,19 @@ import { getDefaultRuntime } from '@saasfly/hermes-core';
 import { TenantAuthorityService } from '@saasfly/hermes-core';
 import { CognitiveContextBuilder } from '@saasfly/hermes-core';
 import { ToolAuthorizationRequest } from '@saasfly/hermes-core';
+import { validateAdminSession } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
+    // Gateway interno: exige sesión de administrador verificada (JWT).
+    const admin = await validateAdminSession(req.headers);
+    if (!admin.session) {
+      return admin.errorResponse ?? NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
@@ -26,21 +33,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { organizationId, actorId, capabilityId, toolName, parameters, clearanceLevel } = body;
+    const { organizationId, capabilityId, toolName, parameters } = body;
 
-    if (!organizationId || !actorId || !capabilityId || !toolName) {
+    if (!organizationId || !capabilityId || !toolName) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Missing required parameters: organizationId, actorId, capabilityId, toolName',
+          error: 'Missing required parameters: organizationId, capabilityId, toolName',
         },
         { status: 400 }
       );
     }
 
-    // 1. Resolve Canonical Tenant Authority (F6 Boundary)
+    // 1. Resolve Canonical Tenant Authority (F6 Boundary) — fail-closed
     const canonical = await TenantAuthorityService.resolveCanonicalTenant(organizationId);
-    const canonicalTenantId = canonical?.canonicalOrgId || organizationId;
+    if (!canonical) {
+      return NextResponse.json({ success: false, error: 'TENANT_NOT_FOUND' }, { status: 404 });
+    }
+    const canonicalTenantId = canonical.canonicalOrgId;
+    // El actor y el clearance salen de la sesión admin verificada, no del body.
+    const actorId = admin.session.address;
 
     // 2. Fetch Active Capabilities for this tenant/actor
     let activeCapabilities: any[] = [];
@@ -62,7 +74,7 @@ export async function POST(req: NextRequest) {
       capabilityId,
       toolName,
       parameters,
-      clearanceLevel,
+      clearanceLevel: 'SYSTEM_ADMIN',
     };
 
     const executionResult = await runtime.executeTool!(toolRequest, activeCapabilities);

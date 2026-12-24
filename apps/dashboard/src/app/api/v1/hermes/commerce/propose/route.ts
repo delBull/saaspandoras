@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { proposeHermesCommercialOffer } from '@/lib/commercial/hermes-commerce-service';
 import { getCommercialOffer } from '@/lib/commercial/offers';
+import { validateAdminSession } from '@/lib/admin-auth';
 
 export async function POST(req: Request) {
   try {
@@ -24,6 +25,16 @@ export async function POST(req: Request) {
       notes,
       autoActivate = false,
     } = body;
+
+    if (autoActivate === true) {
+      const admin = await validateAdminSession(req.headers).catch(() => null);
+      if (!admin?.session) {
+        return NextResponse.json(
+          { success: false, error: 'FORBIDDEN: autoActivate requiere sesión de administrador.' },
+          { status: 403 }
+        );
+      }
+    }
 
     if (!offerId) {
       return NextResponse.json(

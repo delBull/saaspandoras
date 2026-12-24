@@ -3,6 +3,7 @@ import { HermesIntelligenceEngine } from '@saasfly/hermes-core';
 import { db } from '@saasfly/db';
 import { projects, marketingLeads } from '@saasfly/db/schema';
 import { count } from "@saasfly/db-core";
+import { validateAdminSession } from '@/lib/admin-auth';
 export const dynamic = 'force-dynamic';
 
 /**
@@ -11,6 +12,11 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(req: NextRequest) {
   try {
+    const admin = await validateAdminSession(req.headers);
+    if (!admin.session) {
+      return admin.errorResponse ?? NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const productionSlug = searchParams.get('productionProject') || 'sandbox';
 

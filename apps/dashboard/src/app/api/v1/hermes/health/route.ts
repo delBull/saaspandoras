@@ -88,9 +88,9 @@ async function countPendingDeposits(): Promise<ComponentStatus & { pending?: num
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-    return NextResponse.json({ ...cached.payload, cached: true });
+    return respondWithHealth(req, { ...cached.payload, cached: true });
   }
 
   const [database, sofia, byo, pending] = await Promise.all([
@@ -136,5 +136,24 @@ export async function GET() {
 
   cached = { at: Date.now(), payload };
 
-  return NextResponse.json(payload, { status: database.status === 'UP' ? 200 : 503 });
+  return respondWithHealth(req, payload);
+}
+
+/**
+ * Health público mínimo: solo ok/status/fecha (para service-health y uptime).
+ * El detalle de componentes (config/estado interno) exige el secreto de detalle.
+ */
+function respondWithHealth(req: Request, payload: any) {
+  const detailSecret = process.env.HERMES_HEALTH_DETAIL_SECRET?.trim();
+  const provided = req.headers.get('x-hermes-health-secret')?.trim() ?? '';
+  const showDetails = Boolean(detailSecret && provided && provided === detailSecret);
+  const status = payload.ok ? 200 : 503;
+  if (showDetails) {
+    return NextResponse.json(payload, { status });
+  }
+  return NextResponse.json({
+    ok: payload.ok,
+    status: payload.ok ? 'UP' : 'DOWN',
+    checkedAt: payload.checkedAt,
+  }, { status });
 }

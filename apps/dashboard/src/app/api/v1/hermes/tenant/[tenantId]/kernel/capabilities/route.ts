@@ -1,9 +1,12 @@
+import { validateAdminSession } from '@/lib/admin-auth';
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { installedProducts } from '@saasfly/db/schema';
 import { eq, and } from "@saasfly/db-core";
 
 export async function GET(request: Request, context: { params: Promise<{ tenantId: string }> }) {
+    const admin = await validateAdminSession(request.headers);
+    if (!admin.session) return admin.errorResponse ?? NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { tenantId } = await context.params;
     const tenantIdNum = Number(tenantId);
 
@@ -14,17 +17,16 @@ export async function GET(request: Request, context: { params: Promise<{ tenantI
             eq(installedProducts.product, 'HERMES')
         ));
 
-    let hermes: any = hermesDb;
     if (!hermesDb) {
-        console.warn(`[Capabilities API] Hermes Kernel not provisioned in DB for tenant ${tenantIdNum}, using virtual provisioning fallback.`);
-        hermes = { product: 'HERMES', status: 'active', projectId: tenantIdNum, capabilities: {} };
+        return NextResponse.json({ error: 'HERMES_NOT_CONFIGURED', tenantId: tenantIdNum }, { status: 404 });
     }
 
-    // Mock capability resolution based on DB capabilities
-    const caps = hermes.capabilities as any || {};
-    return NextResponse.json([
-        { id: 'language.generate', status: caps.language ? 'ACTIVE' : 'INACTIVE', provider: 'Ollama' },
-        { id: 'security.authorize', status: 'ACTIVE', provider: 'Kernel' },
-        { id: 'routing.navigate', status: 'ACTIVE', provider: 'Kernel' }
-    ]);
+    const caps = ((hermesDb as any).capabilities || (hermesDb as any).runtimeManifest?.capabilities || {}) as Record<string, any>;
+    return NextResponse.json(Object.entries(caps).map(([id, value]) => ({
+        id,
+        status: value && typeof value === 'object' && typeof value.status === 'string'
+            ? value.status
+            : (value ? 'ACTIVE' : 'INACTIVE'),
+        provider: value && typeof value === 'object' ? (value.provider ?? null) : null,
+    })));
 }

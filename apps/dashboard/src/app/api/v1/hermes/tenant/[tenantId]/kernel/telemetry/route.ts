@@ -1,9 +1,12 @@
+import { validateAdminSession } from '@/lib/admin-auth';
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { hermesJobs, hermesJournal } from '@saasfly/db/schema';
 import { eq, sql } from "@saasfly/db-core";
 
 export async function GET(request: Request, context: { params: Promise<{ tenantId: string }> }) {
+    const admin = await validateAdminSession(request.headers);
+    if (!admin.session) return admin.errorResponse ?? NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { tenantId } = await context.params;
     const tenantIdNum = Number(tenantId);
 
@@ -33,8 +36,8 @@ export async function GET(request: Request, context: { params: Promise<{ tenantI
             denials: journalRes?.denials || 0,
             redirects: jobsRes?.redirects || 0,
             queued: jobsRes?.queued || 0,
-            averageLatencyMs: 0
+            averageLatencyMs: null
         },
-        healthCheck: 'HEALTHY'
+        healthCheck: 'OK'
     });
 }

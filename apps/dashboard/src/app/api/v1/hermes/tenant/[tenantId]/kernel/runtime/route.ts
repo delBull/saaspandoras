@@ -1,9 +1,12 @@
+import { validateAdminSession } from '@/lib/admin-auth';
 import { NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { hermesJobs, hermesJournal } from '@saasfly/db/schema';
 import { eq, and, sql } from "@saasfly/db-core";
 
 export async function GET(request: Request, context: { params: Promise<{ tenantId: string }> }) {
+    const admin = await validateAdminSession(request.headers);
+    if (!admin.session) return admin.errorResponse ?? NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const { tenantId } = await context.params;
 
     // Fetch queued jobs for scheduler state
@@ -27,21 +30,19 @@ export async function GET(request: Request, context: { params: Promise<{ tenantI
     const queued = queuedRes?.count || 0;
     
     return NextResponse.json({
-        engineStatus: 'ACTIVE',
+        engineStatus: 'OK',
         scheduler: {
             state: queued > 0 ? 'PROCESSING' : 'IDLE',
             queuedJobs: queued
         },
         eventBus: {
-            subscribers: 5, // Static architecture metric
-            eventsLastHour: eventsRes?.count || 0
+            subscribers: null,
+            eventsLastHour: eventsRes?.count ?? 0
         },
         sessions: {
-            active: sessionsRes?.count || 0,
-            peak: 5 // Need historical session data for real peak
+            active: sessionsRes?.count ?? 0,
+            peak: null
         },
-        executors: [
-            { id: 'hermes-core-01', status: 'HEALTHY' }
-        ]
+        executors: []
     });
 }
