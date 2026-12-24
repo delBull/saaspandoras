@@ -1,0 +1,64 @@
+# Ejecución — Auditoría Portal Hermes + Growth (2026-12-24)
+
+Punto de rollback: tag `checkpoint-pre-portal-fixes-20261224` (`e99ae9e2`).
+Estado: cambios implementados y commiteados en local; **sin push ni deploy** (pendiente de autorización explícita).
+
+## Commits (uno por cambio lógico)
+
+| Hash | Cambio |
+|---|---|
+| `0e4e910d` | Plan y doble auditoría documentados |
+| `b3a425a9` | Auth: `getAuth` sin confianza en wallet por header; `admin-auth`, admin layout, verify, deploy-protocol, deployment-job, internal/api-keys, shortlinks, actions/resources |
+| `ae74553f` | Hermes settings (`growth-os/hermes/settings`) protegido por `resolvePortalContext` + permiso; página server + cliente separado; Zod |
+| `bb8f3fe5` | APIs sin auth por wallet raw: control-plane/overview, growth/email, portal/session, onboarding/provision, hermes/chat; portal sin token en localStorage |
+| `dca7b026` | Integraciones: `integrationGuard` exige secret key (`sk_`); permisos default separados pk/sk; `webhooks/test` solo `callbackUrl`; intake no dispara WhatsApp con pk; Developer service emite `sk_` con entitlement; webhook secret cifrado `enc:v1:` compatible |
+| `fc3429ba` | Tool gateway admin-only; kernel routes admin + datos honestos; analytics admin; health público mínimo + detalle con secreto; `ask` sin fallback falso; `commerce/propose` `autoActivate` solo admin |
+| `6fd8d277` | SIWE: nonce ligado a address; allowlist de dominio/URI estricta (vercel.app solo preview/dev) |
+| `7490de30` | Webhook legacy `[channel]` fail-closed (secret obligatorio) |
+| `14aea763` | Resolver canónico soporta colaborador firmado `pcs.*` con membresía y permisos; rutas Hermes usan `resolveHermesApiSession`; `requireGrowthPermission` evalúa permisos de portal; POST pipeline con guard |
+| `415e2371` | Knowledge: techo `INTERNAL_OPERATIONAL` por defecto, excluye SUPERSEDED/DEPRECATED/REVOKED/SHADOW_VERIFIED; updateFactStatus respeta techo |
+| `cfcc935a` | Developer Hub por sesión de portal; docs a `/api/v1/marketing/leads/register`; defaults de permisos de acciones |
+| `1e93980b` | Grants baseline `demand.*` para todo tenant resuelto; tests de canales reales (sin bot/WABA fabricados); fallbacks honestos en overview/knowledge/growth |
+| `b54f6720` + `6b57b055` | `React.cache` en `resolvePortalContext`; reenvío de IP real en DashApi; middleware sin rateLimits duplicados y sin localhost CORS en prod; cache 15 s de `getTenantProfile` |
+| `97d984e8` | Reply de escalaciones falla cerrado si falta edge outbound |
+
+## Doble auditoría — correcciones al informe inicial
+
+- **P1-3 Developer Hub:** la "public key" existente sí era utilizable: para `pk_` el fingerprint guarda la llave completa (`lib/integrations/auth.ts`). Se mantiene el fix de acceso por portal, pero no era un bug de llave truncada.
+- **P1-1 colaboradores:** `P0_1_COLLABORATORS_ENABLED` existe en Vercel; se implementó soporte `pcs.*` en `resolveCanonicalAuthSession` + refactor de 7 resolvers duplicados.
+- **P2 self-fetch DashApi:** no se reemplazó por servicios directos (blast radius 17 páginas/acciones). Se mitigó con cache de contexto + IP real; queda como fase 2 documentada.
+- **Webhooks legacy:** los 4 secretos HMAC existentes siguen en formato legacy (hash/whsec) porque `HERMES_KMS_KEK` no está disponible en local para cifrarlos sin riesgo; los nuevos/rotados se guardan con `enc:v1:`. Vigía lo reporta como warn hasta rotación.
+- **Llave pública con events:write:** se degradó en DB la llave `Pandoras Core (Live Public)` (y otra pk) a `["read","intake:write","analytics:read"]`; el guard además rechaza toda `pk_` en endpoints server-side.
+
+## Base de datos (cambios aplicados)
+
+- `integration_clients`: 2 llaves `pk_%` sin `events:write`.
+- `hermes_knowledge`: sin filas `UNCLASSIFIED` (fix previo de auditoría Hermes), 36 ACTIVE; sin fixtures `cert*`/`tenant_A|B`.
+- No se hicieron migraciones destructivas ni cambios de schema en esta iteración.
+
+## Vigía (Mac Mini) — escalado a 47 checks
+
+Backup remoto: `~/vigia/vigia.py.bak-<timestamp>` (se conserva el archivo previo).
+Nuevos checks (read-only):
+- `portal_auth_exposure` (180 s): rutas sensibles deben responder 401/403 sin sesión; `growth-os/hermes/settings` no 200 público; health público sin `components`.
+- `portal_security_headers` (1800 s): `X-Content-Type-Options`, `X-Frame-Options`/CSP, `Referrer-Policy`, HSTS, CORS sin `localhost` en prod.
+- `db_portal_invariants` (300 s): clasificación inválida, `PUBLIC` con teléfono, fixtures de test, `pk_` con `events:write`, secretos webhook sin cifrar.
+- `portal_latency` (180 s): latencia de `/portal/login`, `/developers` y `/api/v1/hermes/health` (>3 s warn; error/5xx crit).
+
+Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rutas aún expuestas en producción actual: kernel, analytics, tools/execute, settings 200), warn por CORS localhost y `/developers` ~5.1 s; `db_portal_invariants` warn por `webhook_secret_sin_cifrar=4`. Tras deploy deben pasar a verde (excepto legacy secrets y latencia si persiste).
+
+## Validación local ejecutada
+
+- `packages/auth-sdk`: `bunx vitest run src/__tests__/get-auth.test.ts` → 3/3.
+- `apps/dashboard`: tests whatsapp + portal + health + integrations events/phase3/webhooks/config + intake + onboarding provision → 107 passed, 1 skipped, 1 fallo preexistente (`conversational-4-paths.test.ts > PATH-04`, flujo de calificación de leads, ajeno a estos cambios).
+- `packages/hermes-core`: channel-mesh, clearance-failclose, firewall, throttle, knowledge-service-ingest, media-governance → 38 passed, 5 skipped.
+- `apps/dashboard`: `bunx tsc --noEmit` → 19 errores preexistentes, ninguno en archivos tocados.
+- `packages/hermes-core`: `bunx tsc --noEmit` mantiene errores preexistentes del monorepo; sin errores nuevos en lógica tocada.
+- Build local: `vercel build --prod` (resultado en log de ejecución; sin deploy).
+
+## Pendientes antes de producción
+
+1. Push + deploy controlado del dashboard (requiere autorización explícita). Tras deploy, re-ejecutar Vigía (`/api/run` o esperar scheduler) y verificar `portal_auth_exposure` OK y `portal_security_headers` OK.
+2. Rotar los 4 secretos HMAC legacy desde la UI/API de webhooks para que queden `enc:v1:` (Vigía `db_portal_invariants` dejará de avisar).
+3. Fase 2 eficiencia: reemplazar self-fetch `DashApi` por servicios de dominio directos si se quiere eliminar la doble invocación; Vigía `portal_latency` y el cache mitigan mientras tanto.
+4. Revisar `/developers` (~5.1 s en la medición de Vigía) y decidir optimización.
