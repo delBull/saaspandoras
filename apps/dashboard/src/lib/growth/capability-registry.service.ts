@@ -116,11 +116,20 @@ const STANDARD_CAPABILITIES: Record<GrowthCapabilityKey, Omit<GrowthCapabilityDe
 };
 
 export class CapabilityRegistryService {
+  private static readonly PROFILE_CACHE_TTL_MS = 15_000;
+  private static readonly profileCache = new Map<string, { profile: TenantGrowthProfileDTO; expiresAt: number }>();
+
   /**
    * Resolve the full growth capability profile for a tenant organization
    * using real database queries against installedProducts and operational data.
+   * Cache corto (15 s) para evitar RPC on-chain + counts por cada assertCapability.
    */
   async getTenantProfile(organizationId: string): Promise<TenantGrowthProfileDTO> {
+    const cacheKey = organizationId.toLowerCase();
+    const cachedProfile = CapabilityRegistryService.profileCache.get(cacheKey);
+    if (cachedProfile && cachedProfile.expiresAt > Date.now()) {
+      return cachedProfile.profile;
+    }
     const cleanSlug = organizationId.replace(/^org_/, '').trim();
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId);
@@ -234,7 +243,7 @@ export class CapabilityRegistryService {
       }
     }
 
-    return {
+    const profile: TenantGrowthProfileDTO = {
       organizationId: organizationId || `org_${cleanSlug}`,
       organizationSlug: cleanSlug,
       planTier,
@@ -247,6 +256,11 @@ export class CapabilityRegistryService {
         dailySpentUsdc: realUsdcBalance,
       },
     };
+    CapabilityRegistryService.profileCache.set(cacheKey, {
+      profile,
+      expiresAt: Date.now() + CapabilityRegistryService.PROFILE_CACHE_TTL_MS,
+    });
+    return profile;
   }
 
   /**

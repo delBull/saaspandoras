@@ -36,6 +36,13 @@ export async function getServerAuthHeaders(): Promise<Record<string, string>> {
       headersToSend['x-wallet-address'] = clientWallet;
     }
 
+    // Reenviar IP real del cliente para que el rate limit del middleware no
+    // colapse a todas las peticiones server-side en la IP de egress de Vercel.
+    const forwardedFor = reqHeaders.get('x-forwarded-for');
+    if (forwardedFor) headersToSend['x-forwarded-for'] = forwardedFor;
+    const realIp = reqHeaders.get('x-real-ip');
+    if (realIp) headersToSend['x-real-ip'] = realIp;
+
     if (cookieParts.length > 0) {
       headersToSend['cookie'] = cookieParts.join('; ');
     }

@@ -25,6 +25,7 @@
  */
 
 import { cookies, headers } from 'next/headers';
+import { cache } from 'react';
 import { validatePortalSession } from '../platform/portal-auth';
 import { OrganizationSDK } from '../platform/organization-sdk';
 import { getAuth, isAdmin } from '@saasfly/auth-sdk';
@@ -49,7 +50,7 @@ const PORTAL_SESSION_COOKIE = 'pandoras_portal_session';
  * @param requestedOrganizationSlug - The slug from URL params (routing context only)
  * @throws PortalAuthorizationError on any auth/access failure
  */
-export async function resolvePortalContext(
+async function resolvePortalContextUncached(
   requestedOrganizationSlug: string
 ): Promise<PortalContext> {
   // 1. Extract session token from cookie (set by magic link auth flow)
@@ -275,6 +276,12 @@ export async function resolvePortalContext(
 
   return { tenant, organization: portalOrg, trial: trialContext };
 }
+
+/**
+ * Dedupe por request: layout + page (o varias server actions del mismo render)
+ * reutilizan la misma resolución de sesión/tenant sin repetir queries.
+ */
+export const resolvePortalContext = cache(resolvePortalContextUncached);
 
 /**
  * Convenience: resolve context OR return null (for layouts that redirect instead of throw).

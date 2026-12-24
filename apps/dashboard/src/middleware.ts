@@ -12,6 +12,21 @@ import {
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
+const API_RATE_LIMITS: Record<string, { requests: number; windowMs: number }> = {
+  '/api/auth/login': { requests: 15, windowMs: 60 * 1000 },
+  '/api/auth/link-wallet': { requests: 15, windowMs: 60 * 1000 },
+  '/api/auth/telegram': { requests: 15, windowMs: 60 * 1000 },
+  '/api/auth': { requests: 60, windowMs: 60 * 1000 },
+  '/api/admin/whatsapp/multi-flow': { requests: 30, windowMs: 5 * 60 * 1000 },
+  '/api/admin/whatsapp-preapply': { requests: 100, windowMs: 15 * 60 * 1000 },
+  '/api/admin': { requests: 150, windowMs: 60 * 1000 },
+  '/api/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
+  '/api/whatsapp/preapply': { requests: 5000, windowMs: 60 * 60 * 1000 },
+  '/api/v1/external/instagram/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
+  '/api/v1/external/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
+  default: { requests: 200, windowMs: 15 * 60 * 1000 },
+};
+
 // Landings RWA antiguas → aplicación RWA canónica en el dominio principal.
 // Se conserva el query original (UTM/gclid) y se añade `origen` para atribución.
 const LEGACY_RWA_REDIRECTS: Record<string, string> = {
@@ -28,6 +43,7 @@ const LEGACY_RWA_REDIRECTS: Record<string, string> = {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isProdRuntime = process.env.VERCEL_ENV === 'production' || (process.env.VERCEL_ENV === undefined && process.env.NODE_ENV === 'production');
 
   // 0.0 Legacy RWA landings → pandoras.finance (sin paquetes, por due diligence).
   const legacyRwaTarget = LEGACY_RWA_REDIRECTS[pathname] ?? (pathname.startsWith("/apply/") ? "/es/rwa/aplicar" : null);
@@ -57,8 +73,7 @@ export function middleware(request: NextRequest) {
       origin.endsWith(".pandoras.finance") || 
       origin === "https://pandoras.org" ||
       origin.endsWith(".pandoras.org") || 
-      origin.startsWith("http://localhost:") || 
-      origin.startsWith("https://localhost:") ||
+      (!isProdRuntime && (origin.startsWith("http://localhost:") || origin.startsWith("https://localhost:"))) ||
       isPublicMarketingApi;
 
     return new NextResponse(null, {
@@ -221,23 +236,7 @@ export function middleware(request: NextRequest) {
       'anonymous';
     const now = Date.now();
 
-    const rateLimits = {
-      '/api/auth/login': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth/link-wallet': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth/telegram': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth': { requests: 60, windowMs: 60 * 1000 },
-      '/api/admin/whatsapp/multi-flow': { requests: 30, windowMs: 5 * 60 * 1000 },
-      '/api/admin/whatsapp-preapply': { requests: 100, windowMs: 15 * 60 * 1000 },
-      '/api/admin': { requests: 150, windowMs: 60 * 1000 },
-      '/api/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      '/api/whatsapp/preapply': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      // Webhooks de Meta: un pico de comentarios/DMs no puede devolver 429 (Meta
-      // reintenta y, aunque el dedupe lo absorbe, el evento se degrada). Se mide
-      // igual que el webhook de WhatsApp.
-      '/api/v1/external/instagram/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      '/api/v1/external/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      default: { requests: 200, windowMs: 15 * 60 * 1000 },
-    };
+    const rateLimits = API_RATE_LIMITS;
 
     const limitConfig = Object.entries(rateLimits).find(([path]) => pathname.startsWith(path))?.[1] || rateLimits.default;
     const key = `${ip}:${pathname}`;
@@ -337,20 +336,7 @@ export function middleware(request: NextRequest) {
       'anonymous';
     const now = Date.now();
 
-    const rateLimits = {
-      '/api/auth/login': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth/link-wallet': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth/telegram': { requests: 15, windowMs: 60 * 1000 },
-      '/api/auth': { requests: 60, windowMs: 60 * 1000 },
-      '/api/admin/whatsapp/multi-flow': { requests: 30, windowMs: 5 * 60 * 1000 },
-      '/api/admin/whatsapp-preapply': { requests: 100, windowMs: 15 * 60 * 1000 },
-      '/api/admin': { requests: 150, windowMs: 60 * 1000 },
-      '/api/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      '/api/whatsapp/preapply': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      '/api/v1/external/instagram/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      '/api/v1/external/whatsapp/webhook': { requests: 5000, windowMs: 60 * 60 * 1000 },
-      default: { requests: 200, windowMs: 15 * 60 * 1000 },
-    };
+    const rateLimits = API_RATE_LIMITS;
     const limitConfig = Object.entries(rateLimits).find(([path]) => pathname.startsWith(path))?.[1] || rateLimits.default;
     const key = `${ip}:${pathname}`;
     const current = rateLimitMap.get(key);
@@ -377,7 +363,7 @@ export function middleware(request: NextRequest) {
     response.headers.set('Access-Control-Allow-Credentials', 'true');
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-api-key, x-stress-test');
-  } else if (requestOrigin && (requestOrigin.endsWith(".pandoras.finance") || requestOrigin.endsWith(".pandoras.org") || requestOrigin.startsWith("http://localhost:"))) {
+  } else if (requestOrigin && (requestOrigin.endsWith(".pandoras.finance") || requestOrigin.endsWith(".pandoras.org") || (!isProdRuntime && requestOrigin.startsWith("http://localhost:")))) {
     response.headers.set('Access-Control-Allow-Origin', requestOrigin);
     response.headers.set('Access-Control-Allow-Credentials', 'true');
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -394,8 +380,7 @@ export function middleware(request: NextRequest) {
         origin.endsWith('.pandoras.finance') ||
         origin === 'https://pandoras.org' ||
         origin.endsWith('.pandoras.org') ||
-        origin.startsWith('http://localhost:') ||
-        origin.startsWith('https://localhost:');
+        (!isProdRuntime && (origin.startsWith('http://localhost:') || origin.startsWith('https://localhost:')));
       if (isAllowed) {
         response.headers.set('Access-Control-Allow-Origin', origin);
         response.headers.set('Access-Control-Allow-Credentials', 'true');
