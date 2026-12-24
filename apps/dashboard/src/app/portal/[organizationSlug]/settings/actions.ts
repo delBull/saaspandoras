@@ -29,7 +29,7 @@ export async function updateTenantSettingsAction(
 export async function generateApiKeyAction(
   organizationSlug: string,
   name: string,
-  permissions: string[] = ['hermes.chat', 'knowledge.read']
+  permissions: string[] = ['read', 'deploy', 'events:write']
 ) {
   const result = await DashApi.settings.createApiKey(name, permissions);
   revalidatePath(`/portal/${organizationSlug}/settings`);

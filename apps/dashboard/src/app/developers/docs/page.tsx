@@ -144,7 +144,7 @@ export default function DocsPage() {
                 
                 <div className="p-4 bg-zinc-900 border border-white/10 rounded-xl font-mono text-sm flex items-center gap-4">
                   <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-md font-bold text-xs">POST</span> 
-                  <span className="text-white">/api/v1/leads/register</span>
+                  <span className="text-white">/api/v1/marketing/leads/register</span>
                 </div>
 
                 <h3 className="text-xl font-bold text-white mt-8 mb-4">Request Body (JSON)</h3>

@@ -4,10 +4,10 @@ import { db } from '@saasfly/db-core';
 import { projects } from '@saasfly/db-core';
 import { eq } from "@saasfly/db-core";
 import { IntegrationKeyService } from '@/lib/integrations/auth';
-import { getNexusAuthContext } from '@saasfly/shared';
-import { PlatformCapabilityRegistryService } from '@saasfly/shared';
-import { PlatformActor, PlatformRole } from '@saasfly/shared';
+import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { redirect } from 'next/navigation';
+
+export const dynamic = 'force-dynamic';
 
 export default async function DeveloperHubPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
@@ -17,34 +17,18 @@ export default async function DeveloperHubPage({ params }: { params: Promise<{ o
     redirect('/unauthorized');
   }
 
-  // 1. Authenticate Actor
-  const __hdrs = await import("next/headers").then(m => m.headers()); const auth = await getNexusAuthContext(await __hdrs);
-  if (!auth.isAuthenticated) {
-    redirect('/login');
+  // Autoridad: sesión de portal del tenant (instalación o colaborador con developer.api).
+  const portalCtx = await tryResolvePortalContext(slugId);
+  if (!portalCtx) {
+    redirect(`/portal/login?return=${encodeURIComponent(`/growth-os/organizations/${slugId}/developer`)}`);
+  }
+  if (!portalCtx.tenant.permissions.includes('developer.api')) {
+    redirect(`/portal/${encodeURIComponent(portalCtx.organization.slug)}/overview?error=unauthorized`);
   }
 
-  const actor: PlatformActor = {
-    id: auth.email || auth.wallet || 'UNKNOWN',
-    role: auth.role as PlatformRole,
-    actorType: 'MAGIC_LINK',
-    sessionStartedAt: new Date().toISOString(),
-    isDiscord2faVerified: false,
-  };
-
-  // 2. Evaluate Platform Capability Authorization (Scoped to this project)
-  const evalResult = PlatformCapabilityRegistryService.evaluateAuthorization(
-    actor,
-    'platform.integration.keys.read',
-    { tenantId: `org_${slugId}` }
-  );
-
-  if (!evalResult.granted) {
-    redirect('/unauthorized');
-  }
-
-  // 3. Fetch Project
+  const canonicalSlug = portalCtx.organization.slug;
   const project = await db.query.projects.findFirst({
-    where: eq(projects.slug, slugId)
+    where: eq(projects.slug, canonicalSlug)
   });
 
   if (!project) {
@@ -55,10 +39,8 @@ export default async function DeveloperHubPage({ params }: { params: Promise<{ o
     );
   }
 
-  // 4. Fetch or Ensure Public Key for this Project
-  const isProduction = process.env.NODE_ENV === 'production';
-  const envKey = isProduction ? 'production' : 'staging';
-  
+  // Llave pública (pk_) del snippet de intake; en simulación usa staging.
+  const envKey: 'staging' | 'production' = project.isSimulationMode ? 'staging' : 'production';
   const keyResult = await IntegrationKeyService.ensureKeyForProject(
     project.id,
     envKey,
@@ -67,10 +49,10 @@ export default async function DeveloperHubPage({ params }: { params: Promise<{ o
   );
 
   return (
-    <DeveloperHubClient 
-      organizationId={slugId} 
-      projectId={project.id} 
-      publicApiKey={keyResult.key || keyResult.fingerprint} 
+    <DeveloperHubClient
+      organizationId={canonicalSlug}
+      projectId={project.id}
+      publicApiKey={keyResult.key || keyResult.fingerprint}
     />
   );
 }

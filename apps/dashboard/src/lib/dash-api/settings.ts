@@ -65,7 +65,7 @@ export class DashApiSettingsClient {
     return await res.json();
   }
 
-  async createApiKey(name: string, permissions: string[] = ['hermes.chat', 'knowledge.read'], init?: RequestInit): Promise<{ success: boolean; apiKey: string; key: any }> {
+  async createApiKey(name: string, permissions: string[] = ['read', 'deploy', 'events:write'], init?: RequestInit): Promise<{ success: boolean; apiKey: string; key: any }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/settings`;
     const res = await fetch(url, {
