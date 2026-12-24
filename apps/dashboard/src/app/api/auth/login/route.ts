@@ -59,11 +59,12 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "Missing SIWE message" }, { status: 400 });
         }
 
-        // Domain Check
+        // Domain Check (binding SIWE estricto: solo dominios canónicos; preview/dev pueden usar vercel.app)
         const isLocalDev = process.env.NODE_ENV !== "production";
+        const isPreviewOrDev = isLocalDev || process.env.VERCEL_ENV === "preview";
 
         const hostHeader = request.headers.get("host")?.split(":")[0];
-        const isPandorasDomain = domain.endsWith(".pandoras.finance") || domain === "pandoras.finance" || domain.endsWith(".pandoras.org") || domain === "pandoras.org";
+        const isPandorasDomain = domain === "pandoras.finance" || domain.endsWith(".pandoras.finance") || domain === "pandoras.org" || domain.endsWith(".pandoras.org");
         const allowedDomains = [
             config.domain,
             "dash.pandoras.finance",
@@ -73,19 +74,20 @@ export async function POST(request: Request) {
             "nexus.pandoras.finance",
             "admin.pandoras.finance",
             "staging.admin.pandoras.finance",
-            hostHeader
+            ...(isPreviewOrDev ? [hostHeader] : []),
         ].filter(Boolean);
 
-        if (!isLocalDev && !isPandorasDomain && !allowedDomains.includes(domain) && !domain.endsWith(".vercel.app")) {
-            console.error(`❌ [Login] Domain mismatch: expected one of ${allowedDomains.join(", ")}, got ${domain}`);
-            return NextResponse.json({ error: `Invalid domain: expected one of ${allowedDomains.join(", ")} but got ${domain}` }, { status: 401 });
+        const domainAllowed =
+            allowedDomains.includes(domain) ||
+            (!isLocalDev && isPandorasDomain) ||
+            (isPreviewOrDev && typeof domain === "string" && domain.endsWith(".vercel.app"));
+        if (!domainAllowed) {
+            console.error(`❌ [Login] Domain mismatch: got ${domain}`);
+            return NextResponse.json({ error: "Invalid domain" }, { status: 401 });
         }
 
         // URI Check
         const originHeader = request.headers.get("origin");
-        let uriHost = "";
-        try { uriHost = new URL(uri).hostname; } catch { uriHost = uri; }
-        const isPandorasUri = uriHost.endsWith(".pandoras.finance") || uriHost === "pandoras.finance" || uriHost.endsWith(".pandoras.org");
         const allowedUris = [
             config.origin,
             "https://dash.pandoras.finance",
@@ -94,12 +96,18 @@ export async function POST(request: Request) {
             "https://nexus.pandoras.finance",
             "https://admin.pandoras.finance",
             "https://staging.admin.pandoras.finance",
-            originHeader
+            ...(isPreviewOrDev ? [originHeader] : []),
         ].filter(Boolean);
-
-        if (!isLocalDev && !isPandorasUri && !allowedUris.includes(uri) && !uri.includes(".vercel.app")) {
-            console.error(`❌ [Login] URI mismatch: expected one of ${allowedUris.join(", ")}, got ${uri}`);
-            return NextResponse.json({ error: `Invalid URI: expected one of ${allowedUris.join(", ")} but got ${uri}` }, { status: 401 });
+        let uriHost = "";
+        try { uriHost = new URL(uri).hostname; } catch { uriHost = uri; }
+        const isPandorasUri = !isLocalDev && (uriHost === "pandoras.finance" || uriHost.endsWith(".pandoras.finance") || uriHost === "pandoras.org" || uriHost.endsWith(".pandoras.org"));
+        const uriAllowed =
+            allowedUris.includes(uri) ||
+            isPandorasUri ||
+            (isPreviewOrDev && typeof uri === "string" && uri.includes(".vercel.app"));
+        if (!uriAllowed) {
+            console.error(`❌ [Login] URI mismatch: got ${uri}`);
+            return NextResponse.json({ error: "Invalid URI" }, { status: 401 });
         }
 
         // Chain ID Check
@@ -130,16 +138,20 @@ export async function POST(request: Request) {
         }
         console.log("✅ [LOGIN] Step 3: Signature verified");
 
-        // 4. Nonce Validation (DB)
+        // 4. Nonce Validation (DB) — ligado a la wallet que firma (anti-replay/phishing)
+        if (typeof nonce !== "string" || nonce.length < 8 || typeof address !== "string") {
+            return NextResponse.json({ error: "Invalid nonce or address" }, { status: 401 });
+        }
         const challenge = await db.query.authChallenges.findFirst({
             where: and(
                 eq(authChallenges.nonce, nonce),
+                eq(authChallenges.address, address.toLowerCase()),
                 gt(authChallenges.expiresAt, now)
             )
         });
 
         if (!challenge) {
-            console.error("❌ [LOGIN] Step 4: Nonce not found or expired in DB:", nonce);
+            console.error("❌ [LOGIN] Step 4: Nonce not found, expired, or address mismatch in DB");
             return NextResponse.json({ error: "Invalid or expired nonce" }, { status: 401 });
         }
         console.log("✅ [LOGIN] Step 4: Nonce validated");
