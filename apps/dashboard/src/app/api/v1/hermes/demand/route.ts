@@ -22,6 +22,7 @@ import {
 import { TenantCreditLedgerService } from '@saasfly/hermes-core';
 import { checkTenantRateLimit, buildRateLimitHeaders } from '@saasfly/hermes-core';
 import { enforceA2AEnvironment } from '@/lib/integrations/a2a-env';
+import { resolveCanonicalAuthSession } from '@saasfly/hermes-core';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,16 +38,21 @@ export async function resolveDemandSession(req: NextRequest, clientTenantHint?: 
   let resolvedActorId: string | undefined = undefined;
   let resolvedEnvironment: 'staging' | 'production' | undefined = undefined;
 
-  // 1. Session cookie
-  const cookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (cookie) {
-    const session = await validatePortalSession(cookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        tenantIdentifier = org.slug || org.organizationId;
+  // 1. Sesión de portal/colaborador/wallet JWT vía resolver canónico
+  try {
+    const canonicalSession = await resolveCanonicalAuthSession(req, clientTenantHint ?? undefined);
+    if (canonicalSession) {
+      const canonical = await TenantAuthorityService.resolveCanonicalTenant(canonicalSession.canonicalOrgId);
+      if (canonical) {
+        return {
+          canonicalOrgId: canonical.canonicalOrgId,
+          projectSlug: canonical.projectSlug,
+          actorId: canonicalSession.actorId,
+        };
       }
     }
+  } catch {
+    // continúa con integración por API key / bearer
   }
 
   // 2. Bearer token fallback (Supports both Hermes SessionTokens and Developer Integration API Keys)

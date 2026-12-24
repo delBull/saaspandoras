@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validatePortalSession } from '@saasfly/shared';
-import { OrganizationSDK } from '@saasfly/shared';
-import { SessionTokenService } from '@saasfly/hermes-core';
 import { checkTenantRateLimit, buildRateLimitHeaders } from '@saasfly/hermes-core';
 import { KnowledgeService } from '@saasfly/hermes-core';
 import { MAX_KNOWLEDGE_CONTENT_CHARS } from '@saasfly/hermes-core';
 import { TenantAuthorityService, CanonicalTenantIdentity } from '@saasfly/hermes-core';
+import { resolveHermesApiSession } from '@/lib/portal/api-session';
 import type { 
   AddKnowledgeSourceRequestDTO,
   UpdateKnowledgeFactStatusRequestDTO 
@@ -13,7 +11,6 @@ import type {
 
 export const dynamic = 'force-dynamic';
 
-const sessionTokenService = new SessionTokenService();
 
 interface ResolvedTenantAuth {
   canonicalTenant: CanonicalTenantIdentity;
@@ -22,70 +19,16 @@ interface ResolvedTenantAuth {
   role: 'owner' | 'operator';
 }
 
-async function resolveTenant(req: NextRequest, requestedSlug?: string | null): Promise<ResolvedTenantAuth | null> {
-  let tenantIdentifier: string | null = null;
-  let actorId = 'unknown_actor';
-  let sessionId = '';
-  let role: 'owner' | 'operator' = 'operator';
-
-  // 1. Check portal session cookie
-  const cookie = req.cookies?.get?.('pandoras_portal_session')?.value;
-  if (cookie) {
-    const session = await validatePortalSession(cookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        tenantIdentifier = org.slug || org.organizationId;
-        actorId = `session_${session.installedProductId}`;
-        sessionId = cookie;
-        role = 'owner';
-      }
-    }
-  }
-
-  // 2. Check Bearer token if no cookie
-  if (!tenantIdentifier) {
-    const authHeader = req.headers.get('authorization') || '';
-    const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (bearerToken) {
-      try {
-        const payload = sessionTokenService.verifyToken(bearerToken);
-        tenantIdentifier = payload.organizationId;
-        actorId = (payload as any).actorId || (payload as any).sub || 'bearer_actor';
-        sessionId = bearerToken;
-        role = 'operator';
-      } catch {
-        return null;
-      }
-    }
-  }
-
-  if (!tenantIdentifier) {
-    return null;
-  }
-
-  // Resolve Canonical Tenant Identity via TenantAuthorityService (fail-closed)
-  const canonical = await TenantAuthorityService.resolveCanonicalTenant(tenantIdentifier);
-  if (!canonical) {
-    return null;
-  }
-
-  // If the caller passed a requestedSlug, reject any cross-tenant mismatch
-  if (requestedSlug) {
-    const cleanSlug = requestedSlug.toLowerCase().replace(/^org_/, '').trim();
-    if (
-      cleanSlug !== canonical.projectSlug.toLowerCase() &&
-      cleanSlug !== canonical.canonicalOrgId.toLowerCase()
-    ) {
-      return null;
-    }
-  }
-
+async function resolveTenant(req: NextRequest, requestedSlug?: string | null) {
+  const session = await resolveHermesApiSession(req, requestedSlug);
+  if (!session) return null;
   return {
-    canonicalTenant: canonical,
-    actorId,
-    sessionId,
-    role,
+    canonicalTenant: session.canonicalTenant,
+    actorId: session.actorId,
+    sessionId: session.sessionId,
+    role: session.role,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
   };
 }
 
@@ -97,6 +40,9 @@ export async function GET(req: NextRequest) {
     const auth = await resolveTenant(req, requestedSlug);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes authenticated session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('knowledge.read')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing knowledge.read permission.' }, { status: 403 });
     }
 
     // Rate Limiting by Canonical Tenant Identity (Rule J)
@@ -124,6 +70,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes authenticated session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('knowledge.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing knowledge.write permission.' }, { status: 403 });
     }
 
     // Rate Limiting by Canonical Tenant Identity (Rule J)
@@ -175,6 +124,9 @@ export async function PATCH(req: NextRequest) {
     const auth = await resolveTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes authenticated session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('knowledge.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing knowledge.write permission.' }, { status: 403 });
     }
 
     // Rate Limiting by Canonical Tenant Identity (Rule J)

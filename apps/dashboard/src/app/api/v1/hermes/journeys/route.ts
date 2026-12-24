@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { hermesJourneys, hermesJourneyStages, hermesJourneyTransitions } from '@saasfly/db/schema';
 import { eq, or, and, asc } from "@saasfly/db-core";
-import { validatePortalSession } from '@saasfly/shared';
-import { OrganizationSDK } from '@saasfly/shared';
-import { SessionTokenService } from '@saasfly/hermes-core';
 import { HermesAuthError } from '@saasfly/hermes-core';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import type { 
@@ -15,61 +12,26 @@ import type {
   DashApiError 
 } from '@saasfly/shared';
 
+import { resolveHermesApiSession } from '@/lib/portal/api-session';
 export const dynamic = 'force-dynamic';
 
-const sessionTokenService = new SessionTokenService();
 
 /**
  * Helper to resolve authorized tenant context from either cookie session or Bearer token.
  * Fail-Closed: throws or returns null if unauthenticated.
  */
-async function resolveAuthorizedTenant(req: NextRequest, requestedSlug?: string | null): Promise<{
-  organizationId: string;
-  organizationSlug: string;
-  projectId: number | null;
-} | null> {
-  // 1. Check pandoras_portal_session cookie (Hermes Web Portal)
-  const portalSessionCookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (portalSessionCookie) {
-    const session = await validatePortalSession(portalSessionCookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        // If client requested a specific slug, verify match (Anti-Spoofing)
-        if (requestedSlug && requestedSlug !== org.slug && requestedSlug !== org.organizationId) {
-          return null; // Cross-tenant access denied
-        }
-        return {
-          organizationId: org.organizationId,
-          organizationSlug: org.slug,
-          projectId: session.projectId,
-        };
-      }
-    }
-  }
-
-  // 2. Check Bearer Authorization token (TMA / External Clients)
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (bearerToken) {
-    try {
-      const payload = sessionTokenService.verifyToken(bearerToken);
-      const cleanTenant = payload.organizationId.toLowerCase().replace(/^org_/, '');
-      if (requestedSlug && requestedSlug !== cleanTenant && requestedSlug !== payload.organizationId) {
-        return null; // Cross-tenant access denied
-      }
-      return {
-        organizationId: payload.organizationId,
-        organizationSlug: cleanTenant,
-        projectId: null,
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+async function resolveAuthorizedTenant(req: NextRequest, requestedSlug?: string | null) {
+  const session = await resolveHermesApiSession(req, requestedSlug);
+  if (!session) return null;
+  return {
+    organizationId: session.canonicalTenant.canonicalOrgId,
+    organizationSlug: session.canonicalTenant.projectSlug,
+    projectId: null as number | null,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
+  };
 }
+
 
 export async function GET(req: NextRequest) {
   try {
@@ -96,6 +58,9 @@ export async function GET(req: NextRequest) {
         message: 'Valid Hermes portal session or bearer token required.',
       };
       return NextResponse.json(error, { status: 401 });
+    }
+    if (!auth.permissions.includes('journeys.read')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing journeys.read permission.' }, { status: 403 });
     }
 
     const orgId = auth.organizationId;
@@ -206,6 +171,9 @@ export async function PATCH(req: NextRequest) {
       };
       return NextResponse.json(error, { status: 401 });
     }
+    if (!auth.permissions.includes('journeys.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing journeys.write permission.' }, { status: 403 });
+    }
 
     const orgId = auth.organizationId;
     const orgSlug = auth.organizationSlug;
@@ -258,6 +226,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveAuthorizedTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('journeys.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing journeys.write permission.' }, { status: 403 });
     }
 
     const body = await req.json();
@@ -315,6 +286,9 @@ export async function PUT(req: NextRequest) {
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
     }
+    if (!auth.permissions.includes('journeys.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing journeys.write permission.' }, { status: 403 });
+    }
 
     const body = await req.json();
     const { journeyId, name, description, milestones = [] } = body;
@@ -369,6 +343,9 @@ export async function DELETE(req: NextRequest) {
     const auth = await resolveAuthorizedTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('journeys.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing journeys.write permission.' }, { status: 403 });
     }
 
     const { searchParams } = new URL(req.url);

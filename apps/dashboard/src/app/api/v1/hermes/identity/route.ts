@@ -7,15 +7,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { projects, marketingLeads } from '@saasfly/db/schema';
 import { eq, or, and, recordMissingLeadSource } from "@saasfly/db-core";
-import { validatePortalSession } from '@saasfly/shared';
-import { OrganizationSDK } from '@saasfly/shared';
-import { SessionTokenService } from '@saasfly/hermes-core';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import type { GetIdentityResponseDTO, TeamMemberDTO } from '@saasfly/shared';
 
+import { resolveHermesApiSession } from '@/lib/portal/api-session';
 export const dynamic = 'force-dynamic';
 
-const sessionTokenService = new SessionTokenService();
 
 import { isUuid } from '@saasfly/shared';
 
@@ -30,50 +27,18 @@ function buildProjectMatchCondition(targetSlug: string, orgId?: string) {
   );
 }
 
-async function resolveAuthorizedTenant(req: NextRequest, requestedSlug?: string | null): Promise<{
-  organizationId: string;
-  organizationSlug: string;
-  projectId: number | null;
-} | null> {
-  const portalSessionCookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (portalSessionCookie) {
-    const session = await validatePortalSession(portalSessionCookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        if (requestedSlug && requestedSlug !== org.slug && requestedSlug !== org.organizationId) {
-          return null;
-        }
-        return {
-          organizationId: org.organizationId,
-          organizationSlug: org.slug,
-          projectId: session.projectId,
-        };
-      }
-    }
-  }
-
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (bearerToken) {
-    try {
-      const payload = sessionTokenService.verifyToken(bearerToken);
-      const cleanTenant = payload.organizationId.toLowerCase().replace(/^org_/, '');
-      if (requestedSlug && requestedSlug !== cleanTenant && requestedSlug !== payload.organizationId) {
-        return null;
-      }
-      return {
-        organizationId: payload.organizationId,
-        organizationSlug: cleanTenant,
-        projectId: null,
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+async function resolveAuthorizedTenant(req: NextRequest, requestedSlug?: string | null) {
+  const session = await resolveHermesApiSession(req, requestedSlug);
+  if (!session) return null;
+  return {
+    organizationId: session.canonicalTenant.canonicalOrgId,
+    organizationSlug: session.canonicalTenant.projectSlug,
+    projectId: null as number | null,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
+  };
 }
+
 
 export async function GET(req: NextRequest) {
   try {
@@ -89,6 +54,9 @@ export async function GET(req: NextRequest) {
     const auth = await resolveAuthorizedTenant(req, requestedSlug);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('identity.read')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing identity.read permission.' }, { status: 403 });
     }
 
     const rows = await db.select({
@@ -161,6 +129,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveAuthorizedTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('identity.write')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing identity.write permission.' }, { status: 403 });
     }
 
     const body = await req.json();

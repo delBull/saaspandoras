@@ -159,6 +159,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await requireGrowthPermission(req, { permission: 'growth.manage' });
+    if (denied) return denied;
+
     const ip = clientIpFromHeaders(req.headers);
     const rl = checkRateLimit(`growth-pipeline-post:${ip}`, 20, 60_000);
     if (!rl.allowed) {

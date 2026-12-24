@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { hermesAddonInstallations, hermesAddonAudit } from '@saasfly/db/schema';
 import { eq, or, and } from "@saasfly/db-core";
-import { validatePortalSession } from '@saasfly/shared';
-import { OrganizationSDK } from '@saasfly/shared';
-import { SessionTokenService } from '@saasfly/hermes-core';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import { CANONICAL_ADDONS, activateTenantAddOn, ensureCanonicalAddOnsRegistered } from '@saasfly/hermes-core';
 import { v4 as uuidv4 } from 'uuid';
@@ -16,41 +13,22 @@ import type {
 } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
 
+import { resolveHermesApiSession, canManagePortalContent } from '@/lib/portal/api-session';
 export const dynamic = 'force-dynamic';
 
-const sessionTokenService = new SessionTokenService();
 
 async function resolveTenant(req: NextRequest, requestedSlug?: string | null) {
-  const cookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (cookie) {
-    const session = await validatePortalSession(cookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        if (requestedSlug && requestedSlug !== org.slug && requestedSlug !== org.organizationId) {
-          return null;
-        }
-        return { organizationId: org.organizationId, slug: org.slug, actorId: `session_${session.installedProductId}` };
-      }
-    }
-  }
-
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (bearerToken) {
-    try {
-      const payload = sessionTokenService.verifyToken(bearerToken);
-      const cleanTenant = payload.organizationId.toLowerCase().replace(/^org_/, '');
-      if (requestedSlug && requestedSlug !== cleanTenant && requestedSlug !== payload.organizationId) {
-        return null;
-      }
-      return { organizationId: payload.organizationId, slug: cleanTenant, actorId: (payload as any).actorId || 'tma_actor' };
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  const session = await resolveHermesApiSession(req, requestedSlug);
+  if (!session) return null;
+  return {
+    organizationId: session.canonicalTenant.canonicalOrgId,
+    slug: session.canonicalTenant.projectSlug,
+    actorId: session.actorId,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
+  };
 }
+
 
 export async function GET(req: NextRequest) {
   try {
@@ -67,6 +45,9 @@ export async function GET(req: NextRequest) {
     if (!auth) {
       const error: DashApiError = { code: 'UNAUTHENTICATED', message: 'Hermes session required.' };
       return NextResponse.json(error, { status: 401 });
+    }
+    if (!auth.permissions.includes('organization.read')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing organization.read permission.' }, { status: 403 });
     }
 
     await ensureCanonicalAddOnsRegistered();
@@ -121,6 +102,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!canManagePortalContent(auth)) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Se requiere rol owner/admin para modificar add-ons.' }, { status: 403 });
     }
 
     const body: ToggleAddonRequestDTO = await req.json();

@@ -14,6 +14,7 @@ if (typeof process !== "undefined" && typeof window === "undefined") {
     }
 }
 import { NextRequest } from 'next/server';
+import crypto from 'crypto';
 import { validatePortalSession } from '@saasfly/shared';
 import { OrganizationSDK } from '@saasfly/shared';
 import { getAuth, isAdmin } from '@saasfly/auth-sdk';
@@ -21,6 +22,46 @@ import { isWalletAuthorizedForTenant } from './wallet-tenant-membership';
 import { SessionTokenService } from './session-token.service';
 
 const PORTAL_SESSION_COOKIE = 'pandoras_portal_session';
+export type PortalRole = 'owner' | 'admin' | 'operator' | 'viewer';
+const PORTAL_ROLE_PERMISSIONS: Record<PortalRole, string[]> = {
+  owner: [
+    'organization.read', 'organization.update',
+    'identity.read', 'identity.write',
+    'knowledge.read', 'knowledge.write', 'knowledge.delete',
+    'channels.read', 'channels.write', 'channels.connect', 'channels.disconnect',
+    'conversations.read', 'activity.read',
+    'policies.read', 'policies.write',
+    'journeys.read', 'journeys.write',
+    'settings.read', 'settings.write',
+    'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
+    'developer.api',
+  ],
+  admin: [
+    'organization.read', 'organization.update',
+    'identity.read', 'identity.write',
+    'knowledge.read', 'knowledge.write', 'knowledge.delete',
+    'channels.read', 'channels.write', 'channels.connect', 'channels.disconnect',
+    'conversations.read', 'activity.read',
+    'policies.read', 'policies.write',
+    'journeys.read', 'journeys.write',
+    'settings.read',
+    'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
+    'developer.api',
+  ],
+  operator: [
+    'organization.read', 'identity.read',
+    'knowledge.read', 'knowledge.write',
+    'channels.read', 'conversations.read', 'activity.read',
+    'policies.read', 'journeys.read', 'settings.read',
+    'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
+  ],
+  viewer: [
+    'organization.read', 'identity.read', 'knowledge.read', 'channels.read',
+    'conversations.read', 'activity.read', 'policies.read', 'journeys.read',
+    'growth.analytics',
+  ],
+};
+
 const sessionTokenService = new SessionTokenService();
 
 export interface CanonicalAuthSession {
@@ -28,10 +69,115 @@ export interface CanonicalAuthSession {
   sessionId: string;
   canonicalOrgId: string;
   projectSlug: string;
-  role: 'TENANT_ADMIN' | 'OPERATOR' | 'OWNER';
+  role: 'TENANT_ADMIN' | 'OPERATOR' | 'OWNER' | 'VIEWER';
   isTrial: boolean;
   /** Real EVM wallet of the caller when resolved via the wallet branch (owner gate for secrets). */
   actorWallet?: string | null;
+  /** Rol de portal (multiusuario) y permisos derivados del rol, cuando aplica. */
+  portalRole?: PortalRole;
+  permissions?: string[];
+}
+
+function canonicalRoleForPortalRole(portalRole: PortalRole): CanonicalAuthSession['role'] {
+  return portalRole === 'owner' ? 'OWNER' :
+    portalRole === 'admin' ? 'TENANT_ADMIN' :
+    portalRole === 'viewer' ? 'VIEWER' : 'OPERATOR';
+}
+
+function portalSessionForRole(portalRole: PortalRole): Pick<CanonicalAuthSession, 'portalRole' | 'permissions'> {
+  return {
+    portalRole,
+    permissions: [...PORTAL_ROLE_PERMISSIONS[portalRole]],
+  };
+}
+
+function verifyCollaboratorCookieToken(token: string): { collaboratorId: number; canonicalOrgId: string; expiresAt: number } | null {
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'pcs') return null;
+  const [, payloadB64, signatureB64] = parts;
+  const secret = process.env.PORTAL_SESSION_SECRET || process.env.PORTAL_JWT_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret || secret.trim().length < 32) return null;
+  const expected = crypto.createHmac('sha256', secret).update(`pcs|${payloadB64}`).digest();
+  let received: Buffer;
+  try {
+    received = Buffer.from(signatureB64!, 'base64url');
+  } catch {
+    return null;
+  }
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64!, 'base64url').toString('utf8'));
+    if (!payload || !Number.isInteger(payload.collaboratorId) || typeof payload.canonicalOrgId !== 'string' || !Number.isInteger(payload.expiresAt)) return null;
+    if (payload.expiresAt <= Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function mapNexusRoleToPortalRole(role: string | null | undefined): PortalRole | null {
+  switch ((role ?? '').trim().toUpperCase()) {
+    case 'OWNER': return 'owner';
+    case 'ADMIN':
+    case 'SUPER_ADMIN':
+    case 'TENANT_ADMIN': return 'admin';
+    case 'OPERATOR':
+    case 'COLLABORATOR': return 'operator';
+    case 'VIEWER': return 'viewer';
+    default: return null;
+  }
+}
+
+async function resolveCollaboratorCanonicalSession(token: string, requestedOrganizationSlug?: string): Promise<CanonicalAuthSession | null> {
+  const payload = verifyCollaboratorCookieToken(token);
+  if (!payload) return null;
+  try {
+    const { db } = await import('@saasfly/db-core');
+    const { nexusCollaborators, projectCollaborators } = await import('@saasfly/db-core/schema');
+    const { eq, and } = await import('@saasfly/db-core');
+    const [row] = await db
+      .select({
+        id: nexusCollaborators.id,
+        role: nexusCollaborators.role,
+        status: nexusCollaborators.status,
+        expiresAt: nexusCollaborators.expiresAt,
+      })
+      .from(nexusCollaborators)
+      .where(eq(nexusCollaborators.id, payload.collaboratorId))
+      .limit(1);
+    if (!row) return null;
+    if (String(row.status || '').trim().toUpperCase() !== 'ACTIVE') return null;
+    if (!row.expiresAt || new Date(row.expiresAt).getTime() <= Date.now()) return null;
+
+    const portalRole = mapNexusRoleToPortalRole(row.role);
+    if (!portalRole) return null;
+
+    const org = await OrganizationSDK.resolve(requestedOrganizationSlug || payload.canonicalOrgId, 'HERMES');
+    if (!org) return null;
+
+    const [membership] = await db
+      .select({ collaboratorId: projectCollaborators.collaboratorId })
+      .from(projectCollaborators)
+      .where(and(
+        eq(projectCollaborators.projectId, org.slug),
+        eq(projectCollaborators.collaboratorId, row.id),
+      ))
+      .limit(1);
+    if (!membership) return null;
+
+    return {
+      actorId: `collaborator:${row.id}`,
+      sessionId: token,
+      canonicalOrgId: org.organizationId,
+      projectSlug: org.slug,
+      isTrial: org.tenantType === 'TRIAL',
+      role: canonicalRoleForPortalRole(portalRole),
+      ...portalSessionForRole(portalRole),
+    };
+  } catch (err) {
+    console.warn('[resolveCanonicalAuthSession] Collaborator session check failed:', err);
+    return null;
+  }
 }
 
 /**
@@ -53,7 +199,7 @@ export async function resolveCanonicalAuthSession(
   let tenantIdentifier: string | null = null;
   let actorId = 'anonymous_actor';
   let sessionId = '';
-  let role: 'TENANT_ADMIN' | 'OPERATOR' | 'OWNER' = 'OPERATOR';
+  let role: CanonicalAuthSession['role'] = 'OPERATOR';
   let isTrial = false;
 
   // 1. Fallback: Web3 Wallet / Admin Dashboard Session (Highest precedence if requested)
@@ -79,6 +225,7 @@ export async function resolveCanonicalAuthSession(
             role: 'OWNER',
             isTrial: organization.tenantType === 'TRIAL',
             actorWallet: callerWallet,
+            ...portalSessionForRole('owner'),
           };
         }
       }
@@ -87,8 +234,12 @@ export async function resolveCanonicalAuthSession(
     }
   }
 
-  // 2. Validate JWT Portal Session
+  // 2. Validate Portal Session (colaborador firmado pcs.* o instalación ps_*)
   if (sessionToken) {
+    if (sessionToken.startsWith('pcs.')) {
+      const collaboratorSession = await resolveCollaboratorCanonicalSession(sessionToken, requestedOrganizationSlug);
+      if (collaboratorSession) return collaboratorSession;
+    }
     const session = await validatePortalSession(sessionToken);
     if (session) {
       const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
@@ -132,7 +283,7 @@ export async function resolveCanonicalAuthSession(
        if (!org || (org.slug !== requestedOrganizationSlug && org.organizationId !== requestedOrganizationSlug)) {
           return null; // Cross-tenant spoofing rejected
        }
-       tenantIdentifier = org.organizationId;
+       tenantIdentifier = String(org.organizationId);
        const projectSlug = org.slug;
        
        return {
@@ -142,6 +293,7 @@ export async function resolveCanonicalAuthSession(
          projectSlug,
          role,
          isTrial,
+         ...((role as string) === 'TENANT_ADMIN' || (role as string) === 'OWNER' ? portalSessionForRole('owner') : portalSessionForRole('operator')),
        };
     }
   }
@@ -149,6 +301,7 @@ export async function resolveCanonicalAuthSession(
   // Resolve completely
   const org = await OrganizationSDK.resolve(tenantIdentifier, 'HERMES');
   if (!org) return null;
+  const portalRole: PortalRole = (role as string) === 'OWNER' || (role as string) === 'TENANT_ADMIN' ? 'owner' : 'operator';
   return {
     actorId,
     sessionId,
@@ -156,5 +309,6 @@ export async function resolveCanonicalAuthSession(
     projectSlug: org.slug,
     role,
     isTrial: isTrial || org.tenantType === 'TRIAL',
+    ...portalSessionForRole(portalRole),
   };
 }

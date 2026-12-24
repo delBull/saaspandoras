@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { hermesConversationMessages } from '@saasfly/db/schema';
 import { eq, or, and, asc } from "@saasfly/db-core";
-import { validatePortalSession } from '@saasfly/shared';
-import { OrganizationSDK } from '@saasfly/shared';
-import { SessionTokenService } from '@saasfly/hermes-core';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import { EscalationService } from '@saasfly/hermes-core';
 import type { 
@@ -14,41 +11,22 @@ import type {
   ManualTakeoverResponseDTO 
 } from '@saasfly/shared';
 
+import { resolveHermesApiSession, isPortalWriter } from '@/lib/portal/api-session';
 export const dynamic = 'force-dynamic';
 
-const sessionTokenService = new SessionTokenService();
 
 async function resolveTenant(req: NextRequest, requestedSlug?: string | null) {
-  const cookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (cookie) {
-    const session = await validatePortalSession(cookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        if (requestedSlug && requestedSlug !== org.slug && requestedSlug !== org.organizationId) {
-          return null;
-        }
-        return { organizationId: org.organizationId, slug: org.slug, actorId: `session_${session.installedProductId}` };
-      }
-    }
-  }
-
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (bearerToken) {
-    try {
-      const payload = sessionTokenService.verifyToken(bearerToken);
-      const cleanTenant = payload.organizationId.toLowerCase().replace(/^org_/, '');
-      if (requestedSlug && requestedSlug !== cleanTenant && requestedSlug !== payload.organizationId) {
-        return null;
-      }
-      return { organizationId: payload.organizationId, slug: cleanTenant, actorId: (payload as any).actorId || 'tma_actor' };
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  const session = await resolveHermesApiSession(req, requestedSlug);
+  if (!session) return null;
+  return {
+    organizationId: session.canonicalTenant.canonicalOrgId,
+    slug: session.canonicalTenant.projectSlug,
+    actorId: session.actorId,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
+  };
 }
+
 
 export async function GET(req: NextRequest) {
   try {
@@ -65,6 +43,9 @@ export async function GET(req: NextRequest) {
     const auth = await resolveTenant(req, requestedSlug);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!auth.permissions.includes('conversations.read')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Missing conversations.read permission.' }, { status: 403 });
     }
 
     // 1. If conversationId is provided, return its messages
@@ -147,6 +128,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveTenant(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!isPortalWriter(auth)) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Un viewer no puede tomar conversaciones.' }, { status: 403 });
     }
 
     const body: ManualTakeoverRequestDTO = await req.json();

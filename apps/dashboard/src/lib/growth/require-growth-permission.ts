@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getNexusAuthContext, validatePortalSession } from '@saasfly/shared';
+import { getNexusAuthContext } from '@saasfly/shared';
+import { resolveCanonicalAuthSession } from '@saasfly/hermes-core';
 import type { NexusRole } from '@saasfly/shared';
 
 export type GrowthPermission = 'growth.manage' | 'marketing.manage';
@@ -33,8 +34,21 @@ export async function requireGrowthPermission(
   if (options.allowPortalSession !== false) {
     const portalCookie = req.cookies.get('pandoras_portal_session')?.value;
     if (portalCookie) {
-      const session = await validatePortalSession(portalCookie);
-      if (session) return null;
+      const session = await resolveCanonicalAuthSession(req, undefined);
+      if (session) {
+        const perms = session.permissions ?? [];
+        const canManage =
+          perms.includes('growth.content') ||
+          perms.includes('growth.strategy') ||
+          perms.includes(options.permission === 'marketing.manage' ? 'growth.market_attack' : 'growth.content');
+        if (!canManage) {
+          return NextResponse.json(
+            { code: 'FORBIDDEN_PERMISSION', message: 'El rol del portal no permite esta operación.' },
+            { status: 403 },
+          );
+        }
+        return null;
+      }
     }
   }
 
