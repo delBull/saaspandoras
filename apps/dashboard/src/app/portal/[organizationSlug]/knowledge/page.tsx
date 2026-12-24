@@ -30,6 +30,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ orga
     }
   } catch (err) {
     console.error('[KnowledgePage] Error fetching via DashApi:', err);
+    overview = { ...overview, knowledgeHealth: 'UNAVAILABLE' };
   }
 
   return (

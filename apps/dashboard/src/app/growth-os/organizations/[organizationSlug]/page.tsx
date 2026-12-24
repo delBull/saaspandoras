@@ -62,6 +62,16 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
     console.warn(`[GrowthOverviewPage] Live fetch notice:`, err);
   }
 
+  if (!fetched) {
+    return (
+      <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-amber-200">
+          No se pudo cargar el overview de Growth OS para {slugId}. No se muestran métricas ni estados estimados.
+        </div>
+      </div>
+    );
+  }
+
   // ── K11-VIGILANCE: Hermes Omnipresente real stream ──────────────────────
   // Real data only: payment-inbox buckets + last hermes events for THIS org.
   let vigilance: { pending: number; processedToday: number; failed: number; lastEvents: { id: string; description: string; timestamp: string; actor: string }[] } = { pending: 0, processedToday: 0, failed: 0, lastEvents: [] };

@@ -85,13 +85,10 @@ export class CapabilityGrantService {
       console.warn('[CapabilityGrantService] DB check error, checking verified baseline:', err);
     }
 
-    // Default bootstrap grant for verified Growth OS organizations and active trials
-    if (
-      normalizedTenant === 'snarai' ||
-      normalizedTenant === 'pandoras' ||
-      normalizedTenant === 'default' ||
-      normalizedTenant.startsWith('exp-')
-    ) {
+    // Baseline de capacidades operativas para cualquier tenant ya resuelto/autenticado.
+    // Los callers validan identidad y pertenencia antes de llegar aquí; los grants
+    // explícitos en DB (arriba) pueden suspender capabilities individuales.
+    if (normalizedTenant.length > 0) {
       return this.TENANT_BASELINE_CAPABILITIES.has(capability);
     }
 

@@ -68,7 +68,7 @@ export default async function ControlPlaneLayout({
     console.warn(`[ControlPlaneLayout] Notice:`, err);
   }
 
-  let enabledCapabilities: string[] = ['growth.crm', 'growth.email'];
+  let enabledCapabilities: string[] = [];
   try {
     const growthOverview = await DashApi.growth.getOverview(orgId);
     if (growthOverview?.enabledCapabilities) {

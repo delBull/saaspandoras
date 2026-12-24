@@ -69,38 +69,13 @@ export default async function PortalOverviewSubPage({
     );
   }
 
-  // 4. Legacy B2B console (preserved for operators): resilient fallback kept as-is.
+  // 4. Legacy B2B console: sin overview real no se fabrican estados ni métricas.
   if (!overview) {
-    overview = {
-      organization: {
-        id: portalCtx.organization.id || portalCtx.organization.slug,
-        name: portalCtx.organization.name || organizationSlug.toUpperCase(),
-      },
-      systemStatus: 'READY',
-      journeyStatus: 'NOT_STARTED',
-      system: {
-        identity: 'OPERATIONAL',
-        knowledge: 'OPERATIONAL',
-        channels: 'OPERATIONAL',
-        journeys: 'READY',
-        governance: 'OPERATIONAL',
-        cognitive: 'OPERATIONAL',
-        execution: 'OPERATIONAL',
-      },
-      strategicActivity: {
-        active: true,
-        title: `Hermes AI Operating System — ${portalCtx.organization.name}`,
-        stage: 'Active',
-        progress: 100,
-      },
-      metrics: {
-        activeJourneys: 1,
-        activeConversations: 0,
-        pendingDecisions: 0,
-        connectedChannels: 3,
-      },
-      activity: [],
-    };
+    return (
+      <div className="p-6 text-sm text-zinc-400">
+        No se pudo cargar el overview del tenant en este momento. No se muestran métricas estimadas.
+      </div>
+    );
   }
 
   return (
