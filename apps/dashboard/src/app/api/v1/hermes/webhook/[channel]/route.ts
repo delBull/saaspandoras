@@ -64,10 +64,26 @@ export async function POST(
 
     const metadata = (projectRecord.w2eConfig as any) || {};
     const storedSecret = metadata?.botConfig?.webhookSecret;
+    const normalizedChannel = String(channel || '').toLowerCase();
 
-    if (channel === 'telegram' && storedSecret) {
+    if (normalizedChannel === 'telegram') {
+      // Telegram: secreto del bot OBLIGATORIO y coincidente (fail-closed).
+      if (!storedSecret) {
+        return NextResponse.json({ error: 'WEBHOOK_SECRET_NOT_CONFIGURED' }, { status: 503 });
+      }
       const requestSecret = req.headers.get('x-telegram-bot-api-secret-token');
       if (!requestSecret || requestSecret !== storedSecret) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+    } else {
+      // Canal legacy (WhatsApp/otros): exige secreto compartido; los webhooks
+      // oficiales de Meta/IG/FB usan sus rutas firmadas dedicadas.
+      const expectedSecret = process.env.HERMES_WEBHOOK_SECRET;
+      if (!expectedSecret) {
+        return NextResponse.json({ error: 'WEBHOOK_SECRET_NOT_CONFIGURED' }, { status: 503 });
+      }
+      const provided = req.headers.get('x-hermes-webhook-secret') || req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+      if (!provided || provided !== expectedSecret) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       }
     }
