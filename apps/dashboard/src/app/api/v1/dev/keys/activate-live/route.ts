@@ -106,12 +106,13 @@ export async function POST(req: NextRequest) {
       { forceRotate: false, permissions: basePermissions }
     );
 
+    // La llave pública nunca recibe permisos de servidor.
     const publicKeyResult = await IntegrationKeyService.ensureKeyForProject(
       project.id,
       "production",
       `Dev Live: ${project.title} (Public)`,
       "public",
-      { forceRotate: false, permissions: basePermissions }
+      { forceRotate: false }
     );
 
     return NextResponse.json({

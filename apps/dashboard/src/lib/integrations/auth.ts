@@ -131,7 +131,12 @@ export class IntegrationKeyService {
         const { key, hash, fingerprint } = this.generateKey(env, type);
 
         // 3. Save to DB
-        const permissionsToGrant = options.permissions || ['read', 'deploy', 'events:write'];
+        // Las llaves públicas (pk_) solo sirven para intake/analytics pública;
+        // las secretas (sk_) y sus permisos de servidor son un conjunto separado.
+        const defaultPermissions = type === 'secret'
+            ? ['read', 'deploy', 'events:write']
+            : ['intake:write', 'analytics:read'];
+        const permissionsToGrant = options.permissions || defaultPermissions;
         const [inserted] = await db.insert(integrationClients).values({
             name: clientName || `Project ${projectId} - ${env}`,
             projectId,

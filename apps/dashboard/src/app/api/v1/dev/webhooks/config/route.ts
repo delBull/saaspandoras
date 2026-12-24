@@ -4,6 +4,7 @@ import { db } from "@saasfly/db-core";
 import { projects as projectsSchema, integrationClients } from "@saasfly/db-core";
 import { eq, and } from "@saasfly/db-core";
 import { validateWebhookDestinationUrl } from "@/lib/integrations/url-validator";
+import { sealWebhookSecret } from "@/lib/integrations/webhook-secret";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -94,7 +95,8 @@ export async function POST(req: NextRequest) {
 
     if (rotateSecret || !client.callbackSecretHash) {
       rawSecret = `whsec_${crypto.randomBytes(24).toString("hex")}`;
-      newSecretHash = rawSecret;
+      // Se guarda cifrado; el valor crudo solo se devuelve una vez en esta respuesta.
+      newSecretHash = await sealWebhookSecret(rawSecret, { id: client.id });
     }
 
     // 4. Actualizar cliente

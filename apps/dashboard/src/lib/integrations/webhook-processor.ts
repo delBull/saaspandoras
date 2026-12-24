@@ -2,6 +2,7 @@ import { db } from "@saasfly/db-core";
 import { webhookEvents, integrationClients } from "@saasfly/db-core";
 import { eq, and, lte, asc } from "@saasfly/db-core";
 import { sendWebhook, type PandoraWebhookEvent } from "@pandoras/core-webhooks";
+import { openWebhookSecret } from "./webhook-secret";
 
 const MAX_RETRIES = 5;
 
@@ -95,7 +96,7 @@ export class WebhookProcessor {
 
             // Use the SDK to sign and send
             // Fail-closed in production if client callback secret is missing
-            const secretToUse = client.callbackSecretHash;
+            const secretToUse = await openWebhookSecret(client.callbackSecretHash, { id: client.id });
             if (!secretToUse && process.env.NODE_ENV === 'production') {
                 throw new Error(`[WebhookProcessor] Client callback secret missing for ${client.name}. Refusing dispatch without HMAC secret.`);
             }

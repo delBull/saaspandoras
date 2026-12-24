@@ -14,7 +14,10 @@ vi.mock("@/lib/integrations/url-validator", () => ({
   validateWebhookDestinationUrl: vi.fn(),
 }));
 
-vi.mock("@saasfly/db-core", () => ({
+vi.mock("@saasfly/db-core", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return {
+  ...actual,
   db: {
     query: {
       projects: {
@@ -34,7 +37,8 @@ vi.mock("@saasfly/db-core", () => ({
   integrationClients: { id: "id", projectId: "projectId", environment: "environment", isActive: "isActive" },
   eq: vi.fn((a, b) => ({ a, b })),
   and: vi.fn((...args) => ({ and: args })),
-}));
+};
+});
 
 describe("POST /api/v1/dev/webhooks/config (Phase 4)", () => {
   beforeEach(() => {

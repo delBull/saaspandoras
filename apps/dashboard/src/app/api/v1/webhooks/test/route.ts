@@ -14,7 +14,7 @@ export const runtime = "nodejs";
  */
 export async function POST(req: NextRequest) {
   try {
-    const guard = await integrationGuard(req);
+    const guard = await integrationGuard(req, { requiredCapability: "events:write" });
 
     if (!guard.ok) {
       return NextResponse.json(
@@ -25,12 +25,13 @@ export async function POST(req: NextRequest) {
 
     const client = guard.client;
 
-    const body = await req.json().catch(() => ({}));
-    const targetUrl = body.targetUrl || client.callbackUrl;
+    // El destino es siempre el callbackUrl configurado por el tenant; no un
+    // targetUrl arbitrario del body (evita usar el backend como relay/SSRF).
+    const targetUrl = client.callbackUrl;
 
     if (!targetUrl || typeof targetUrl !== "string") {
       return NextResponse.json(
-        { error: "INVALID_REQUEST: 'targetUrl' es requerido en el body o configurado en el cliente." },
+        { error: "WEBHOOK_URL_NOT_CONFIGURED: Configura el callbackUrl de tu integración antes de probar." },
         { status: 400 }
       );
     }

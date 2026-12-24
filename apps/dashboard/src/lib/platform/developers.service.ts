@@ -1,6 +1,6 @@
 import { db } from "@saasfly/db-core";
-import { integrationClients, projects } from "@saasfly/db-core";
-import { eq, and } from "@saasfly/db-core";
+import { installedProducts, integrationClients, projects } from "@saasfly/db-core";
+import { eq, and, inArray } from "@saasfly/db-core";
 import { PortalTenantContext } from "@saasfly/shared";
 import { assertPortalPermission } from "@saasfly/shared";
 import crypto from "crypto";
@@ -47,13 +47,29 @@ export class DeveloperDomainService {
 
     const projectId = await this.resolveProjectId();
 
-    // 2. Generate Secret Material
-    const rawSecret = `pk_${environment === 'production' ? 'live' : 'test'}_${crypto.randomBytes(32).toString('hex')}`;
+    if (environment === 'production') {
+      const entitlement = await db.query.installedProducts.findFirst({
+        where: and(
+          eq(installedProducts.projectId, projectId),
+          eq(installedProducts.productFamily, 'DEVELOPER'),
+          eq(installedProducts.product, 'DEV_ACCESS'),
+          inArray(installedProducts.plan, ['starter', 'growth', 'enterprise']),
+          inArray(installedProducts.status, ['trial', 'active']),
+        ),
+        columns: { id: true },
+      });
+      if (!entitlement) {
+        throw new Error('PAYMENT_REQUIRED: La llave live requiere un plan comercial DEV_ACCESS activo (starter/growth/enterprise).');
+      }
+    }
+
+    // 2. Generate Secret Material (sk_ server-side; coherente con integrationGuard)
+    const rawSecret = `sk_${environment === 'production' ? 'live' : 'test'}_${crypto.randomBytes(32).toString('hex')}`;
     
     // 3. Hash for storage
     const apiKeyHash = crypto.createHash('sha256').update(rawSecret).digest('hex');
     
-    // 4. Create Fingerprint (e.g., pk_test_...abcd)
+    // 4. Create Fingerprint (e.g., sk_test_...abcd)
     const keyFingerprint = `${rawSecret.substring(0, 12)}...${rawSecret.substring(rawSecret.length - 4)}`;
 
     const [client] = await db.insert(integrationClients).values({
@@ -63,7 +79,7 @@ export class DeveloperDomainService {
       apiKeyHash,
       keyFingerprint,
       isActive: true,
-      permissions: ['api.full_access']
+      permissions: ['read', 'deploy', 'events:write']
     }).returning();
 
     if (!client) {

@@ -24,7 +24,10 @@ vi.mock("@/lib/integrations/auth", () => ({
   },
 }));
 
-vi.mock("@saasfly/db-core", () => ({
+vi.mock("@saasfly/db-core", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return {
+  ...actual,
   db: {
     query: {
       projects: {
@@ -61,7 +64,8 @@ vi.mock("@saasfly/db-core", () => ({
   or: vi.fn((...conds) => conds),
   and: vi.fn((...conds) => conds),
   inArray: vi.fn((...vals) => ({ inArray: true, vals })),
-}));
+};
+});
 
 describe("Phase 3 — Metering, Quotas & Production Activation", () => {
   beforeEach(() => {
@@ -116,6 +120,7 @@ describe("Phase 3 — Metering, Quotas & Production Activation", () => {
         id: "client-sandbox-1",
         projectId: 101,
         environment: "staging",
+        keyType: "secret",
         permissions: ["events:write"],
       });
 

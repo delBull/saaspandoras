@@ -10,7 +10,10 @@ vi.mock("@/lib/integrations/auth", () => ({
   },
 }));
 
-vi.mock("@saasfly/db-core", () => ({
+vi.mock("@saasfly/db-core", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return {
+  ...actual,
   db: {
     query: {
       platformEvents: {
@@ -32,7 +35,8 @@ vi.mock("@saasfly/db-core", () => ({
   users: { id: "id" },
   eq: vi.fn((a, b) => ({ a, b })),
   or: vi.fn((...conds) => conds),
-}));
+  };
+});
 
 describe("POST /api/v1/integrations/events - Strict Tenant Scope Isolation (P0)", () => {
   beforeEach(() => {
@@ -46,6 +50,7 @@ describe("POST /api/v1/integrations/events - Strict Tenant Scope Isolation (P0)"
       projectId: 101, // Bound to Project 101
       environment: "production",
       isActive: true,
+      keyType: "secret",
       permissions: ["events:write"],
     });
 
@@ -85,6 +90,7 @@ describe("POST /api/v1/integrations/events - Strict Tenant Scope Isolation (P0)"
       projectId: 101,
       environment: "production",
       isActive: true,
+      keyType: "secret",
       permissions: ["events:write"],
     });
 

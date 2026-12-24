@@ -37,6 +37,17 @@ export async function integrationGuard(
         return { ok: false, error: "Invalid, revoked or inactive integration API Key", status: 401 };
     }
 
+    // 0. Key type enforcement: operaciones server-side exigen secret key (sk_).
+    //    Una pk_ está expuesta en el frontend y no puede leer leads ni escribir eventos.
+    const keyType = (client as { keyType?: string }).keyType;
+    if (keyType !== 'secret') {
+        return {
+            ok: false,
+            error: "FORBIDDEN_KEY_TYPE: Esta operación requiere una secret key (sk_...). Las llaves públicas (pk_...) solo sirven para intake/analytics públicos.",
+            status: 403,
+        };
+    }
+
     // 1. Environment Enforcement
     const envHeader = req.headers.get("X-Pandora-Environment");
     if (envHeader && envHeader !== client.environment) {

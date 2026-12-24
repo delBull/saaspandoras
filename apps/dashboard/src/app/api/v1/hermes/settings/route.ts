@@ -112,6 +112,9 @@ export async function PUT(req: NextRequest) {
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
     }
+    if (!['OWNER', 'TENANT_ADMIN'].includes(auth.role)) {
+      return NextResponse.json({ code: 'FORBIDDEN', message: 'Solo el owner/admin del tenant puede modificar settings.' }, { status: 403 });
+    }
 
     const body = await req.json();
     const rows = await db.select().from(projects).where(buildProjectMatchCondition(auth.projectSlug, auth.canonicalOrgId)).limit(1);
@@ -195,8 +198,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
     }
 
+    if (!['OWNER', 'TENANT_ADMIN'].includes(auth.role)) {
+      return NextResponse.json({ code: 'FORBIDDEN', message: 'Solo el owner/admin del tenant puede emitir llaves.' }, { status: 403 });
+    }
+
     const body = await req.json();
-    const { name, permissions = ['hermes.chat', 'knowledge.read'] } = body;
+    const { name, permissions: requestedPermissions } = body;
+    // Allowlist server-side: el cliente no puede conceder permisos arbitrarios.
+    const ALLOWED_PERMISSIONS = new Set(['read', 'deploy', 'events:write', 'intake:write', 'analytics:read', 'hermes_a2a', 'demand.view', 'demand.plan', 'demand.approve', 'demand.distribute', 'hermes.chat', 'knowledge.read']);
+    const permissions = Array.isArray(requestedPermissions)
+      ? requestedPermissions.map((p: unknown) => String(p)).filter((p) => ALLOWED_PERMISSIONS.has(p))
+      : ['read', 'deploy', 'events:write'];
+    if (permissions.length === 0) {
+      return NextResponse.json({ code: 'VALIDATION_ERROR', message: 'No hay permisos válidos en la solicitud.' }, { status: 400 });
+    }
 
     const rows = await db.select().from(projects).where(buildProjectMatchCondition(auth.projectSlug, auth.canonicalOrgId)).limit(1);
     const project = rows[0];
@@ -204,16 +219,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ code: 'NOT_FOUND', message: 'Project not found' }, { status: 404 });
     }
 
+    const environment = project.isSimulationMode ? 'staging' : 'production';
+    const envPrefix = environment === 'production' ? 'live' : 'test';
     const rawKeySecret = crypto.randomBytes(24).toString('hex');
-    const apiKey = `pk_live_${rawKeySecret}`;
+    const apiKey = `sk_${envPrefix}_${rawKeySecret}`;
     const apiKeyHash = crypto.createHash('sha256').update(apiKey).digest('hex');
-    const keyFingerprint = `pk_live_...${apiKey.slice(-6)}`;
+    const keyFingerprint = `sk_${envPrefix}_...${apiKey.slice(-6)}`;
 
     const [inserted] = await db
       .insert(integrationClients)
       .values({
         name: name || 'API Key de Integración',
-        environment: 'production',
+        environment,
         projectId: project.id,
         apiKeyHash,
         keyFingerprint,
@@ -263,6 +280,9 @@ export async function DELETE(req: NextRequest) {
     const auth = await resolveCanonicalAuthSession(req);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Hermes session required.' }, { status: 401 });
+    }
+    if (!['OWNER', 'TENANT_ADMIN'].includes(auth.role)) {
+      return NextResponse.json({ code: 'FORBIDDEN', message: 'Solo el owner/admin del tenant puede revocar llaves.' }, { status: 403 });
     }
 
     const { searchParams } = new URL(req.url);

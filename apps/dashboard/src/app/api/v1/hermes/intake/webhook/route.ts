@@ -110,7 +110,9 @@ export async function POST(req: NextRequest) {
         result: 'SUCCESS'
       });
 
-      if (data.phone && (data.consent === true || existingLead.consent === true)) {
+      // Un envío proactivo de WhatsApp solo lo puede disparar una secret key
+      // (server-side); una pk_ pública no puede usar el número como relay.
+      if (client.keyType === 'secret' && data.phone && (data.consent === true || existingLead.consent === true)) {
         HermesWhatsAppOrchestrator.handleNewLeadIntake(existingLead.id).catch(err => {
           console.error('⚠️ [Hermes Orchestrator Async Error]', err);
         });
@@ -156,7 +158,8 @@ export async function POST(req: NextRequest) {
       });
 
       // 6. Wake up Hermes WhatsApp Orchestrator only with explicit consent + phone
-      if (data.phone && data.consent === true) {
+      //    y credencial secreta (la pk_ pública queda limitada a captura de lead).
+      if (client.keyType === 'secret' && data.phone && data.consent === true) {
         HermesWhatsAppOrchestrator.handleNewLeadIntake(newLead.id).catch(err => {
           console.error('⚠️ [Hermes Orchestrator Async Error]', err);
         });
