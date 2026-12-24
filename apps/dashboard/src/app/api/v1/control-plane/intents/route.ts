@@ -19,68 +19,21 @@ import type {
   GetPendingIntentsResponseDTO 
 } from '@saasfly/shared';
 
+import { resolveHermesApiSession } from '@/lib/portal/api-session';
 export const dynamic = 'force-dynamic';
 
 const sessionTokenService = new SessionTokenService();
 
-async function resolveControlPlaneTenant(req: NextRequest, requestedOrg?: string | null): Promise<{
-  organizationId: string;
-  organizationSlug: string;
-  projectId?: number;
-} | null> {
-  const cleanSlug = requestedOrg ? requestedOrg.replace(/^org_/, '').trim() : '';
-  if (!cleanSlug) return null;
-
-  // 1. Portal Session Cookie
-  const portalCookie = req.cookies.get('pandoras_portal_session')?.value;
-  if (portalCookie) {
-    const session = await validatePortalSession(portalCookie);
-    if (session) {
-      const org = await OrganizationSDK.resolve(session.projectId, session.product as any);
-      if (org) {
-        if (cleanSlug !== org.slug && cleanSlug !== org.organizationId) {
-          return null;
-        }
-        return {
-          organizationId: org.organizationId,
-          organizationSlug: org.slug,
-          projectId: session.projectId,
-        };
-      }
-    }
-  }
-
-  // 2. Web Wallet Session (Anti-IDOR)
-  const auth = await getAuth();
-  if (auth.isVerified && auth.session?.address) {
-    const isAuth = await isWalletAuthorizedForTenant(auth.session.address, cleanSlug);
-    if (!isAuth) return null;
-    return {
-      organizationId: requestedOrg || `org_${cleanSlug}`,
-      organizationSlug: cleanSlug,
-    };
-  }
-
-  // 3. Bearer token
-  const authHeader = req.headers.get('authorization') || '';
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
-  if (bearerToken) {
-    try {
-      const payload = sessionTokenService.verifyToken(bearerToken);
-      const tenant = payload.organizationId.toLowerCase().replace(/^org_/, '');
-      if (cleanSlug !== tenant && cleanSlug !== payload.organizationId) {
-        return null;
-      }
-      return {
-        organizationId: payload.organizationId,
-        organizationSlug: tenant,
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+async function resolveControlPlaneTenant(req: NextRequest, requestedOrg?: string | null) {
+  const session = await resolveHermesApiSession(req, requestedOrg);
+  if (!session) return null;
+  return {
+    organizationId: session.canonicalTenant.canonicalOrgId,
+    organizationSlug: session.canonicalTenant.projectSlug,
+    projectId: session.canonicalTenant.projectId as number | undefined,
+    permissions: session.permissions,
+    portalRole: session.portalRole,
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -163,6 +116,9 @@ export async function POST(req: NextRequest) {
     const auth = await resolveControlPlaneTenant(req, organizationId);
     if (!auth) {
       return NextResponse.json({ code: 'UNAUTHENTICATED', message: 'Session or wallet authentication required.' }, { status: 401 });
+    }
+    if (!auth.permissions?.includes('growth.strategy')) {
+      return NextResponse.json({ code: 'FORBIDDEN_PERMISSION', message: 'Tu rol no permite aprobar/rechazar intents.' }, { status: 403 });
     }
 
     // 🔒 Capability Assertion Enforcement (Fail-Closed)
