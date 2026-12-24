@@ -23,6 +23,9 @@ Estado: cambios implementados y commiteados en local; **sin push ni deploy** (pe
 | `97d984e8` | Reply de escalaciones falla cerrado si falta edge outbound |
 | `533ed964` | Permiso de escritura en acciones de canales y plantillas (viewer bloqueado) |
 | `0fe66176` | Evidencia de ejecución y Vigía 47 checks |
+| `a3f1c5e5` | Webhook secret con llave dedicada `WEBHOOK_SECRETS_ENC_KEY` (rotación sin tocar KEK del vault) |
+| `9f25baa4` | Fase 2 colaboradores: growth capabilities/analytics/automations/email/wallet, control-plane overview/intents y Developer Hub (staff fallback preservado) |
+| `66614d1d` | Fase 2 eficiencia: `dashFetch` invoca route handlers en proceso en servidor (sin self-fetch HTTP/middleware) |
 
 ## Doble auditoría — correcciones al informe inicial
 
@@ -58,10 +61,24 @@ Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rut
 - `packages/hermes-core`: `bunx tsc --noEmit` mantiene errores preexistentes del monorepo; sin errores nuevos en lógica tocada.
 - Build local: `vercel build --prod` → **rc 0** (Build completed successfully; sin deploy). Se ejecutó antes del último commit de permisos de acciones; el `tsc` posterior mantiene 19 errores preexistentes y 0 en lo tocado.
 
+## Rotación de secretos (2026-12-24)
+
+- Se creó `WEBHOOK_SECRETS_ENC_KEY` en Vercel Production (valor cifrado, nunca impreso).
+- Rotación aplicada en `integration_clients`:
+  - 3 llaves sin `callback_url`: secreto `whsec_` nuevo generado y guardado `enc:v1:`.
+  - 1 llave con `callback_url` activo: secreto existente cifrado en sitio `enc:v1:` (mismo valor para no romper el receptor HMAC).
+- Verificación SQL: `legacy=0 · encrypted=4 · pk_events=0`.
+- `webhook-secret.ts` usa AES-256-GCM con AAD por `client.id` y llave dedicada; processor descifra; valores legacy sin prefijo siguen funcionando hasta rotar.
+- Vigía `db_portal_invariants` → **OK**.
+
+## Fase 2 completada
+
+- **Colaboradores:** `resolveHermesApiSession` aplicado a `growth/capabilities`, `growth/analytics`, `growth/automations`, `growth/email`, `growth/wallet`, `control-plane/overview` y `control-plane/intents` (POST exige `growth.strategy`; wallet POST exige owner/admin). Developer Hub conserva acceso staff Nexus y acceso por portal.
+- **Eficiencia:** `dashFetch` en `lib/dash-api/utils.ts` invoca el route handler en proceso cuando corre en servidor (mapping de 21 rutas, `NextRequest` con cookies/headers/IP reales); en cliente usa `fetch`. Elimina el self-fetch HTTP por página/action y el paso por middleware/Edge.
+- **Vigía:** corregido `_pg_connect` duplicado que tumbó `rabbitty_db`; renombrado helper de portal a `_portal_pg_connect`. `rabbitty_db` OK (`core=8/450 · restaurant=9/450`).
+
 ## Pendientes antes de producción
 
-1. Push + deploy controlado del dashboard (requiere autorización explícita). Tras deploy, re-ejecutar Vigía (`/api/run` o esperar scheduler) y verificar `portal_auth_exposure` OK y `portal_security_headers` OK.
-2. Rotar los 4 secretos HMAC legacy desde la UI/API de webhooks para que queden `enc:v1:` (Vigía `db_portal_invariants` dejará de avisar).
-3. Fase 2 eficiencia: reemplazar self-fetch `DashApi` por servicios de dominio directos si se quiere eliminar la doble invocación; Vigía `portal_latency` y el cache mitigan mientras tanto.
-4. Fase 2 colaboradores: migrar los resolvers restantes de Growth/Control Plane que aún usan `validatePortalSession` directo (`growth/capabilities`, `growth/analytics`, `growth/wallet`, `growth/automations`, `growth/email`, `control-plane/intents`, `control-plane/overview`) a `resolveHermesApiSession`; hoy colaborador sí funciona en rutas Hermes refactorizadas, pipeline y SMAV, pero esas rutas aún devuelven 401 para `pcs.*`.
-5. Revisar `/developers` (~5.1 s en una medición de Vigía; luego <3 s) y confirmar si requiere optimización.
+1. Push + deploy controlado del dashboard (requiere autorización explícita). Tras deploy, re-ejecutar Vigía y verificar `portal_auth_exposure` y `portal_security_headers` en verde.
+2. Revisar los warns amarillos existentes de Vigía que no son de este cambio (Dependabot/GitHub CI/alertas de seguridad de repos) según el criterio acordado de esperar a que escalen.
+3. Validar en preview/local el nuevo `dashFetch` en un flujo autenticado de portal (build/tsc ya cubiertos; prueba funcional post-deploy).
