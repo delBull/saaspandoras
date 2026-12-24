@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ code: 'RATE_LIMITED', message: 'Too many requests for this tenant.' }, { status: 429, headers: rlHeaders });
     }
 
-    const snapshot = await KnowledgeService.getTenantKnowledge(auth.canonicalTenant.projectSlug);
+    const snapshot = await KnowledgeService.getTenantKnowledge(auth.canonicalTenant.projectSlug, { maxClassification: 'INTERNAL_OPERATIONAL' });
 
     return NextResponse.json({
       facts: snapshot.facts,
@@ -147,7 +147,7 @@ export async function PATCH(req: NextRequest) {
       actorId: auth.actorId,
       // Portal cookie sessions are human actors; bearer/service tokens are system actors.
       actorType: auth.role === 'owner' ? 'USER' : 'SYSTEM',
-    });
+    }, { maxClassification: 'INTERNAL_OPERATIONAL' });
     if (!updated) {
       return NextResponse.json({ code: 'NOT_FOUND', message: 'Fact not found or does not belong to authorized tenant.' }, { status: 404 });
     }

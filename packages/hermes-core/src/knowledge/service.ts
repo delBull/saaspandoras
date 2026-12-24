@@ -34,6 +34,16 @@ export interface TenantKnowledgeSnapshot {
   canonicalTenant: CanonicalTenantIdentity;
 }
 
+const KNOWLEDGE_CLASSIFICATION_RANK: Record<string, number> = {
+  PUBLIC: 1,
+  TENANT_RESTRICTED: 2,
+  INTERNAL_OPERATIONAL: 3,
+  CONFIDENTIAL: 4,
+  SECRET: 5,
+};
+
+const NON_VISIBLE_FACT_STATUSES = new Set(['SUPERSEDED', 'DEPRECATED', 'REVOKED', 'SHADOW_VERIFIED']);
+
 export class KnowledgeService {
   public static async approveKnowledge(context: any, knowledgeId: string, expectedVersion: number): Promise<any> { return null; }
   public static async rejectKnowledge(context: any, knowledgeId: string, reason: string): Promise<any> { return null; }
@@ -63,7 +73,10 @@ export class KnowledgeService {
    * Get all knowledge assets for a tenant (facts + sources + overview).
    * Reads include tenant-specific records AND hermes_global system knowledge.
    */
-  public static async getTenantKnowledge(tenantIdentifier: string): Promise<TenantKnowledgeSnapshot> {
+  public static async getTenantKnowledge(
+    tenantIdentifier: string,
+    options: { maxClassification?: 'PUBLIC' | 'TENANT_RESTRICTED' | 'INTERNAL_OPERATIONAL' | 'CONFIDENTIAL' | 'SECRET' } = {},
+  ): Promise<TenantKnowledgeSnapshot> {
     const canonical = await this.resolveTenantOrThrow(tenantIdentifier);
     const slug = canonical.projectSlug;
     const orgId = canonical.canonicalOrgId;
@@ -82,6 +95,17 @@ export class KnowledgeService {
       )
       .orderBy(desc(hermesKnowledge.updatedAt));
 
+    // 1.1 Filtro de divulgación: solo clasificaciones <= techo y estados visibles.
+    //     Fail-closed: una clasificación desconocida se trata como INTERNAL_OPERATIONAL.
+    const maxRank = KNOWLEDGE_CLASSIFICATION_RANK[options.maxClassification ?? 'INTERNAL_OPERATIONAL'] ?? 3;
+    const visibleFactsDb = factsDb.filter((f) => {
+      const status = String(f.status || '').toUpperCase();
+      if (NON_VISIBLE_FACT_STATUSES.has(status)) return false;
+      const cls = String(f.classification || 'INTERNAL_OPERATIONAL').toUpperCase();
+      const rank = KNOWLEDGE_CLASSIFICATION_RANK[cls] ?? 3;
+      return rank <= maxRank;
+    });
+
     // 2. Sources from knowledgeSources: tenant specific
     const sourcesDb = await db
       .select()
@@ -95,7 +119,7 @@ export class KnowledgeService {
       )
       .orderBy(desc(knowledgeSources.createdAt));
 
-    const facts: KnowledgeFactDTO[] = factsDb.map((f) => ({
+    const facts: KnowledgeFactDTO[] = visibleFactsDb.map((f) => ({
       id: f.id,
       dimension: f.dimension,
       key: f.key,
@@ -136,7 +160,7 @@ export class KnowledgeService {
         errorCode: s.errorCode,
         errorMessage: s.errorMessage,
       })),
-      facts: factsDb.map((f) => ({
+      facts: visibleFactsDb.map((f) => ({
         id: f.id,
         dimension: f.dimension,
         key: f.key,
@@ -238,7 +262,8 @@ export class KnowledgeService {
     canonicalTenant: CanonicalTenantIdentity,
     factId: string,
     status: 'ACTIVE' | 'REJECTED',
-    actor?: { actorId?: string; actorType?: 'USER' | 'SYSTEM' }
+    actor?: { actorId?: string; actorType?: 'USER' | 'SYSTEM' },
+    options: { maxClassification?: 'PUBLIC' | 'TENANT_RESTRICTED' | 'INTERNAL_OPERATIONAL' | 'CONFIDENTIAL' | 'SECRET' } = {},
   ): Promise<boolean> {
     // Gate 7: Enforce trial mutation allowed
     await HermesTrialPolicyService.assertTrialMutationAllowed(canonicalTenant.projectSlug);
@@ -259,6 +284,10 @@ export class KnowledgeService {
       .limit(1);
 
     if (!existing) return false;
+
+    const maxRank = KNOWLEDGE_CLASSIFICATION_RANK[options.maxClassification ?? 'INTERNAL_OPERATIONAL'] ?? 3;
+    const existingRank = KNOWLEDGE_CLASSIFICATION_RANK[String(existing.classification || 'INTERNAL_OPERATIONAL').toUpperCase()] ?? 3;
+    if (existingRank > maxRank) return false;
 
     const now = new Date();
     const actorId = actor?.actorId?.trim() || 'knowledge_governance';
