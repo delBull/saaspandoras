@@ -12,7 +12,7 @@ import {
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
-const API_RATE_LIMITS: Record<string, { requests: number; windowMs: number }> = {
+const API_RATE_LIMITS: Record<string, { requests: number; windowMs: number }> & { default: { requests: number; windowMs: number } } = {
   '/api/auth/login': { requests: 15, windowMs: 60 * 1000 },
   '/api/auth/link-wallet': { requests: 15, windowMs: 60 * 1000 },
   '/api/auth/telegram': { requests: 15, windowMs: 60 * 1000 },
