@@ -12,7 +12,7 @@ import type {
   ToggleJourneyStatusResponseDTO,
   DashApiError
 } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiJourneysClient {
   private readonly baseUrl: string;
@@ -27,7 +27,7 @@ export class DashApiJourneysClient {
   async list(organizationSlug: string, init?: RequestInit): Promise<JourneyDTO[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/journeys?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -56,7 +56,7 @@ export class DashApiJourneysClient {
   async toggleStatus(journeyId: string, active: boolean, init?: RequestInit): Promise<ToggleJourneyStatusResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/journeys`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'PATCH',
       headers: {
@@ -81,7 +81,7 @@ export class DashApiJourneysClient {
   async create(data: { name: string; description?: string; milestones: string[] }, init?: RequestInit): Promise<{ success: boolean; journeyId: string }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/journeys`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -106,7 +106,7 @@ export class DashApiJourneysClient {
   async update(journeyId: string, data: { name: string; description?: string; milestones: string[] }, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/journeys`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'PUT',
       headers: {
@@ -131,7 +131,7 @@ export class DashApiJourneysClient {
   async delete(journeyId: string, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/journeys?journeyId=${encodeURIComponent(journeyId)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'DELETE',
       headers: {

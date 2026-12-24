@@ -10,7 +10,7 @@ import type {
   UpdateKnowledgeFactStatusResponseDTO 
 } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiKnowledgeClient {
   private readonly baseUrl: string;
@@ -22,7 +22,7 @@ export class DashApiKnowledgeClient {
   async getOverview(organizationSlug: string, init?: RequestInit): Promise<GetKnowledgeResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/knowledge?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -47,7 +47,7 @@ export class DashApiKnowledgeClient {
   async addSource(source: AddKnowledgeSourceRequestDTO, init?: RequestInit): Promise<AddKnowledgeSourceResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/knowledge`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -72,7 +72,7 @@ export class DashApiKnowledgeClient {
   async updateFactStatus(factId: string, status: 'ACTIVE' | 'REJECTED', init?: RequestInit): Promise<UpdateKnowledgeFactStatusResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/knowledge`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'PATCH',
       headers: {

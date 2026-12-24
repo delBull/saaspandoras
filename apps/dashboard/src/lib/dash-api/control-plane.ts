@@ -5,7 +5,7 @@
 
 import type { ControlPlaneOverviewDTO, GetPendingIntentsResponseDTO, OperationalIntentDTO } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiControlPlaneClient {
   private readonly baseUrl: string;
@@ -17,7 +17,7 @@ export class DashApiControlPlaneClient {
   async getOverview(organizationId: string, init?: RequestInit): Promise<ControlPlaneOverviewDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/overview?organizationId=${encodeURIComponent(organizationId)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -42,7 +42,7 @@ export class DashApiControlPlaneClient {
   async getPendingIntents(organizationId: string, init?: RequestInit): Promise<OperationalIntentDTO[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/intents?organizationId=${encodeURIComponent(organizationId)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -68,7 +68,7 @@ export class DashApiControlPlaneClient {
   async approveIntent(organizationId: string, intentId: string, reason?: string, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/intents`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -93,7 +93,7 @@ export class DashApiControlPlaneClient {
   async rejectIntent(organizationId: string, intentId: string, reason?: string, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/intents`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -118,7 +118,7 @@ export class DashApiControlPlaneClient {
   async simulateIntent(organizationId: string, init?: RequestInit): Promise<{ success: boolean; intentId: string }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/intents`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -143,7 +143,7 @@ export class DashApiControlPlaneClient {
   async getTenantProject(slug: string, init?: RequestInit): Promise<any> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/control-plane/tenant-project?slug=${encodeURIComponent(slug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {

@@ -5,7 +5,7 @@
 
 import type { GetActivityResponseDTO } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiActivityClient {
   private readonly baseUrl: string;
@@ -17,7 +17,7 @@ export class DashApiActivityClient {
   async get(organizationSlug: string, init?: RequestInit): Promise<GetActivityResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/activity?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {

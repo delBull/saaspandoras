@@ -5,7 +5,7 @@
 
 import type { GetSettingsResponseDTO, TenantSettingsDataDTO } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiSettingsClient {
   private readonly baseUrl: string;
@@ -17,7 +17,7 @@ export class DashApiSettingsClient {
   async get(organizationSlug: string, init?: RequestInit): Promise<GetSettingsResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/settings?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -43,7 +43,7 @@ export class DashApiSettingsClient {
     const authHeaders = await getServerAuthHeaders();
     const slugQuery = init?.organizationSlug ? `?slug=${encodeURIComponent(init.organizationSlug)}` : '';
     const url = `${this.baseUrl}/api/v1/hermes/settings${slugQuery}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'PUT',
       headers: {
@@ -68,7 +68,7 @@ export class DashApiSettingsClient {
   async createApiKey(name: string, permissions: string[] = ['read', 'deploy', 'events:write'], init?: RequestInit): Promise<{ success: boolean; apiKey: string; key: any }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/settings`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
@@ -93,7 +93,7 @@ export class DashApiSettingsClient {
   async revokeApiKey(keyId: string, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/settings?keyId=${encodeURIComponent(keyId)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'DELETE',
       headers: {

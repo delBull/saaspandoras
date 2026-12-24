@@ -9,7 +9,7 @@ import type {
   ToggleAddonResponseDTO 
 } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiAddonsClient {
   private readonly baseUrl: string;
@@ -21,7 +21,7 @@ export class DashApiAddonsClient {
   async list(organizationSlug: string, init?: RequestInit): Promise<AddonStatusDTO[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/addons?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -47,7 +47,7 @@ export class DashApiAddonsClient {
   async toggle(addonId: string, active: boolean, init?: RequestInit): Promise<ToggleAddonResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/addons`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {

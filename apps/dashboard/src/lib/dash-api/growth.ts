@@ -3,7 +3,7 @@
  * src/lib/dash-api/growth.ts
  */
 
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 import type { 
   GetCapabilitiesResponseDTO,
   GrowthOverviewDTO,
@@ -26,7 +26,7 @@ export class DashApiGrowth {
   private async request<T>(path: string, options?: RequestInit): Promise<T> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}${path}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...options,
       headers: {
         'Content-Type': 'application/json',

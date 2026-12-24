@@ -9,7 +9,7 @@ import type {
   ManualTakeoverResponseDTO 
 } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiConversationsClient {
   private readonly baseUrl: string;
@@ -21,7 +21,7 @@ export class DashApiConversationsClient {
   async listSummaries(organizationSlug: string, init?: RequestInit): Promise<any[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/conversations?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -47,7 +47,7 @@ export class DashApiConversationsClient {
   async getMessages(organizationSlug: string, conversationId: string, init?: RequestInit): Promise<ConversationMessageDTO[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/conversations?organizationSlug=${encodeURIComponent(organizationSlug)}&conversationId=${encodeURIComponent(conversationId)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -73,7 +73,7 @@ export class DashApiConversationsClient {
   async triggerTakeover(conversationId: string, operatorId?: string, reason?: string, init?: RequestInit): Promise<ManualTakeoverResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/conversations`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {

@@ -9,7 +9,7 @@ import type {
   SavePolicyResponseDTO 
 } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiPoliciesClient {
   private readonly baseUrl: string;
@@ -21,7 +21,7 @@ export class DashApiPoliciesClient {
   async list(organizationSlug: string, init?: RequestInit): Promise<PolicyDTO[]> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/policies?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -47,7 +47,7 @@ export class DashApiPoliciesClient {
   async save(key: string, content: string, init?: RequestInit): Promise<SavePolicyResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/policies`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {

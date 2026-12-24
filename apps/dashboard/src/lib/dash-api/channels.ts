@@ -5,7 +5,7 @@
 
 import type { MaskedChannelsConfigDTO, SaveChannelConfigRequestDTO } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiChannelsClient {
   private readonly baseUrl: string;
@@ -17,7 +17,7 @@ export class DashApiChannelsClient {
   async getConfig(organizationSlug: string, init?: RequestInit): Promise<MaskedChannelsConfigDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/channels?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -42,7 +42,7 @@ export class DashApiChannelsClient {
   async saveConfig(request: SaveChannelConfigRequestDTO, init?: RequestInit): Promise<{ success: boolean }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/channels`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {

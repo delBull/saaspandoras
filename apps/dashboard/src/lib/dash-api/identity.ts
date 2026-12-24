@@ -5,7 +5,7 @@
 
 import type { GetIdentityResponseDTO, TeamMemberDTO } from '@saasfly/shared';
 import type { DashApiError } from '@saasfly/shared';
-import { resolveApiBaseUrl, getServerAuthHeaders } from './utils';
+import { resolveApiBaseUrl, getServerAuthHeaders, dashFetch } from './utils';
 
 export class DashApiIdentityClient {
   private readonly baseUrl: string;
@@ -17,7 +17,7 @@ export class DashApiIdentityClient {
   async get(organizationSlug: string, init?: RequestInit): Promise<GetIdentityResponseDTO> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/identity?organizationSlug=${encodeURIComponent(organizationSlug)}`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'GET',
       headers: {
@@ -42,7 +42,7 @@ export class DashApiIdentityClient {
   async inviteMember(email: string, role: string = 'Member', init?: RequestInit): Promise<{ success: boolean; member: any }> {
     const authHeaders = await getServerAuthHeaders();
     const url = `${this.baseUrl}/api/v1/hermes/identity`;
-    const res = await fetch(url, {
+    const res = await dashFetch(url, {
       ...init,
       method: 'POST',
       headers: {
