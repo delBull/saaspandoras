@@ -59,7 +59,8 @@ Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rut
 - `packages/hermes-core`: channel-mesh, clearance-failclose, firewall, throttle, knowledge-service-ingest, media-governance → 38 passed, 5 skipped.
 - `apps/dashboard`: `bunx tsc --noEmit` → 19 errores preexistentes, ninguno en archivos tocados.
 - `packages/hermes-core`: `bunx tsc --noEmit` mantiene errores preexistentes del monorepo; sin errores nuevos en lógica tocada.
-- Build local: `vercel build --prod` → **rc 0** (Build completed successfully; sin deploy). Se ejecutó antes del último commit de permisos de acciones; el `tsc` posterior mantiene 19 errores preexistentes y 0 en lo tocado.
+- `apps/dashboard`: tests finales de portal/settings/health/webhook config → 25 passed.
+- Build local final (incluye fase 2 colaboradores + `dashFetch`): `vercel build --prod` → **rc 0**, Build completed successfully; sin deploy. `tsc` posterior se mantiene en 19 errores preexistentes y 0 en lo tocado.
 
 ## Rotación de secretos (2026-12-24)
 
@@ -77,8 +78,18 @@ Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rut
 - **Eficiencia:** `dashFetch` en `lib/dash-api/utils.ts` invoca el route handler en proceso cuando corre en servidor (mapping de 21 rutas, `NextRequest` con cookies/headers/IP reales); en cliente usa `fetch`. Elimina el self-fetch HTTP por página/action y el paso por middleware/Edge.
 - **Vigía:** corregido `_pg_connect` duplicado que tumbó `rabbitty_db`; renombrado helper de portal a `_portal_pg_connect`. `rabbitty_db` OK (`core=8/450 · restaurant=9/450`).
 
+## Vigía — revisión de alertas (2026-12-24)
+
+- **Crit Rabbitty DB corregido:** el helper nuevo `_pg_connect()` (0 args) hizo sombra al `_pg_connect(raw)` existente y rompió `rabbitty_db`; renombrado a `_portal_pg_connect()`. `rabbitty_db` → **OK** (`core=8/450 · restaurant=9/450`).
+- **Falso warn `whatsapp_health`:** contaba `last_error` histórico en recordatorios ya `sent/done`; ahora solo cuenta estados activos (`pending/processing/failed/partial`). → **OK**.
+- Estado tras reinicio: **47 checks · 42 OK · 4 warn · 1 crit**.
+  - `portal_auth_exposure` (crit) y `portal_security_headers` (warn): esperados hasta deploy; se limpian con el código nuevo.
+  - `forge_vercel` y `rabbitty_vercel` (warn): `VERCEL_DELTOROS_TOKEN` del Mini inválido para `team_IiQT…`; requiere renovar token en `~/.openclaw/.env.secrets` del Mini (acción de credenciales externa; no se tocó).
+  - `github_security` (warn): 717 alertas Dependabot abiertas (378 high/crit); se mantiene en amarillo según el criterio acordado de esperar escalamiento rojo antes de actuar.
+- `db_portal_invariants` → **OK**; `portal_latency` → **OK**.
+
 ## Pendientes antes de producción
 
-1. Push + deploy controlado del dashboard (requiere autorización explícita). Tras deploy, re-ejecutar Vigía y verificar `portal_auth_exposure` y `portal_security_headers` en verde.
-2. Revisar los warns amarillos existentes de Vigía que no son de este cambio (Dependabot/GitHub CI/alertas de seguridad de repos) según el criterio acordado de esperar a que escalen.
-3. Validar en preview/local el nuevo `dashFetch` en un flujo autenticado de portal (build/tsc ya cubiertos; prueba funcional post-deploy).
+1. Push + deploy controlado del dashboard (requiere autorización explícita en el turno). Tras deploy, re-ejecutar Vigía y verificar `portal_auth_exposure` y `portal_security_headers` en verde.
+2. Renovar `VERCEL_DELTOROS_TOKEN` en el Mac Mini si se quiere volver a medir deployments de Forge/Rabbitty desde Vigía.
+3. Validar en producción el nuevo `dashFetch` en un flujo autenticado de portal (build/tsc cubiertos; prueba funcional post-deploy).
