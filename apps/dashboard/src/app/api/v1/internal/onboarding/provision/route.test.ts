@@ -8,7 +8,7 @@ const { provisionTenant, getAuth } = vi.hoisted(() => ({
     isIdempotentReplay: false,
     organizationSlug: 'test',
   })),
-  getAuth: vi.fn(async () => ({ session: { address: '0x1234567890123456789012345678901234567890' } })),
+  getAuth: vi.fn(async () => ({ isVerified: true, session: { address: '0x1234567890123456789012345678901234567890' } })),
 }));
 
 vi.mock('@saasfly/auth-sdk', () => ({ getAuth }));

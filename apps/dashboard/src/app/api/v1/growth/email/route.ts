@@ -55,22 +55,8 @@ async function resolveTenant(req: NextRequest, requestedOrg?: string | null): Pr
     }
   }
 
-  // 2. Web Wallet Session (Anti-IDOR)
-  const incomingWallet = req.headers.get('x-wallet-address')?.toLowerCase() ??
-    req.cookies.get('wallet-address')?.value?.toLowerCase() ??
-    req.cookies.get('thirdweb:wallet-address')?.value?.toLowerCase();
-
-  if (incomingWallet) {
-    const isAuth = await isWalletAuthorizedForTenant(incomingWallet, cleanSlug);
-    if (isAuth) {
-      return {
-        organizationId: requestedOrg ?? `org_${cleanSlug}`,
-        organizationSlug: cleanSlug,
-      };
-    }
-  }
-
-  const auth = await getAuth();
+  // 2. Web Wallet Session (solo JWT verificado; header/cookie wallet no es autoridad)
+  const auth = await getAuth(req.headers);
   const sessionAddress = auth.isVerified ? (auth.session?.address as string | undefined) : undefined;
   if (sessionAddress) {
     const isAuth = await isWalletAuthorizedForTenant(sessionAddress, cleanSlug);

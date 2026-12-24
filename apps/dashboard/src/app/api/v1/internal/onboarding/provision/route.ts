@@ -15,34 +15,11 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    // 🛡️ SECURITY GUARD: solo una sesión JWT verificada acredita la wallet del actor.
     const auth = await getAuth(req.headers);
-    const sessionWallet = auth.session?.address?.toLowerCase();
-    const headerWallet = (
-      req.headers.get('x-wallet-address') || req.headers.get('x-thirdweb-address')
-    )?.toLowerCase();
-
-    // 🛡️ SECURITY GUARD: Fail-closed session wallet resolution
-    let actorWallet = sessionWallet;
-
-    // If header is provided, it must strictly match authenticated session
-    if (headerWallet && sessionWallet && headerWallet !== sessionWallet) {
-      return NextResponse.json(
-        { error: 'FORBIDDEN_WALLET_MISMATCH: Provided wallet header does not match authenticated session.' },
-        { status: 403 }
-      );
-    }
-
-    if (!actorWallet && headerWallet) {
-      actorWallet = headerWallet;
-    }
-
-    if (!actorWallet) {
-      const cookieWallet = (
-        req.cookies.get('wallet-address')?.value ||
-        req.cookies.get('thirdweb:wallet-address')?.value
-      )?.toLowerCase();
-      if (cookieWallet) actorWallet = cookieWallet;
-    }
+    const actorWallet = auth.isVerified && auth.session?.address
+      ? auth.session.address.toLowerCase()
+      : null;
 
     if (!actorWallet || !tenantProvisioningService.isValidWalletAddress(actorWallet)) {
       return NextResponse.json(

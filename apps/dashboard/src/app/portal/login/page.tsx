@@ -65,10 +65,8 @@ function PortalLoginContent() {
         const data = await res.json();
         
         if (data.sessionToken) {
-          // Set cookie and local storage
-          // La cookie la fija el servidor (HttpOnly) en /api/v1/portal/auth.
-          // Aquí sólo se guarda la copia local que usa /portal para redirigir.
-          localStorage.setItem('pandoras_portal_session', data.sessionToken);
+          // La cookie httpOnly la fija el servidor en /api/v1/portal/auth.
+          // No se guarda el token en localStorage (evita exposición por XSS).
           
           // Determine specific target URL
           let target = returnPath && returnPath.startsWith('/') && returnPath !== '/portal' ? returnPath : '';

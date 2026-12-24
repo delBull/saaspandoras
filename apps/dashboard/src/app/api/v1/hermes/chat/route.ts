@@ -93,7 +93,8 @@ export async function POST(req: NextRequest) {
     }
 
     const { InterlocutorResolver } = await import('@saasfly/hermes-core');
-    const callerWallet = req.headers.get('x-wallet-address') || req.headers.get('x-thirdweb-address') || undefined;
+    // La wallet solo puede venir de una sesión verificada (JWT), nunca de un header cliente.
+    const callerWallet = auth.actorWallet?.toLowerCase() || undefined;
     const interlocutor = await InterlocutorResolver.resolve({
       channel: 'web',
       externalUserId: effectiveActorId,

@@ -5,45 +5,39 @@ import { CognitiveContextBuilder } from '@saasfly/hermes-core';
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const sessionToken =
-      searchParams.get('sessionToken') ||
-      (request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '');
+    // 1. Token desde cookie httpOnly (fuente canónica) o Authorization Bearer.
+    const cookieHeader = request.headers.get('cookie') || '';
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)pandoras_portal_session=([^;]+)/);
+    const cookieToken = cookieMatch?.[1] ? decodeURIComponent(cookieMatch[1]) : '';
+    const bearerToken = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '';
+    const sessionToken = cookieToken || bearerToken;
 
     let session: any = null;
-    let fallbackProjectId = null;
-    let fallbackProduct = 'HERMES';
+    const fallbackProduct = 'HERMES';
 
     if (sessionToken && sessionToken !== 'null' && sessionToken !== 'undefined') {
       session = await validatePortalSession(sessionToken);
     }
 
     if (!session) {
-      // Fallback: Check Wallet Auth
-      const reqHeaders = request.headers;
-      let wallet = reqHeaders.get('x-wallet-address') || reqHeaders.get('x-thirdweb-address');
-      
-      if (!wallet) {
-        try {
-          const { getAuth } = await import('@saasfly/auth-sdk');
-          const auth = await getAuth(reqHeaders);
-          if (auth?.session?.address) wallet = auth.session.address;
-        } catch {}
-      }
-
-      if (wallet) {
-        const { getTenantsForWallet } = await import('@saasfly/hermes-core');
-        const tenants = await getTenantsForWallet(wallet);
-        const firstTenant = tenants[0];
-        if (firstTenant) {
-          // Use the first tenant as fallback to resolve organization
-          session = { 
-            projectId: firstTenant.organizationId, 
-            product: fallbackProduct,
-            isTrial: false 
-          };
+      // 2. Fallback: wallet SOLO desde JWT verificado (nunca header/cookie wallet).
+      try {
+        const { getAuth } = await import('@saasfly/auth-sdk');
+        const auth = await getAuth(request.headers);
+        const wallet = auth.isVerified ? auth.session?.address?.toLowerCase() : null;
+        if (wallet) {
+          const { getTenantsForWallet } = await import('@saasfly/hermes-core');
+          const tenants = await getTenantsForWallet(wallet);
+          const firstTenant = tenants[0];
+          if (firstTenant) {
+            session = {
+              projectId: firstTenant.organizationId,
+              product: fallbackProduct,
+              isTrial: false,
+            };
+          }
         }
-      }
+      } catch {}
     }
 
     if (!session) {

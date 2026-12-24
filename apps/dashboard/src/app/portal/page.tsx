@@ -7,13 +7,8 @@ export default function PortalRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    const sessionToken = localStorage.getItem('pandoras_portal_session');
-    // REMOVED: instant client-side redirect if local storage is empty
-    // The server can still resolve via cookies or wallet auth.
-
-    fetch('/api/v1/portal/session', {
-      headers: { 'Authorization': `Bearer ${sessionToken}` }
-    })
+    // La sesión vive en cookie httpOnly; no se lee ni se envía token desde localStorage.
+    fetch('/api/v1/portal/session', { credentials: 'same-origin' })
       .then(res => {
         if (!res.ok) throw new Error('Invalid session');
         return res.json();
