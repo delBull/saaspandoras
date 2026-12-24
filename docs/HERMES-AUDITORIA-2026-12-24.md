@@ -61,10 +61,22 @@ Inspección y correcciones de seguridad, conocimiento, lenguaje natural y eficie
 - **P3-2:** caché corto (60 s) de verificación/descifrado IPFS en `CognitiveContextBuilder`, clave por tenant/artefacto/versión/clasificación/CID/ciphertextHash.
 - **P3-3:** métricas por turno en traza `PROVIDER_COMPLETED` (`durationMs`, `providerMs`, `promptTokens`, `completionTokens`, `knowledgeFacts`, `outputChars`).
 
-## Validación
+## Validación (evidencia real)
 
-- `apps/dashboard`: `bunx vitest run src/lib/whatsapp/__tests__/personal-reminder-natural.test.ts src/lib/whatsapp/__tests__/personal-reminder-actions.test.ts` → 16/16.
-- `packages/hermes-core`: tests de channel-mesh, clearance-failclose, firewall y throttle → 34/34.
-- `apps/dashboard`: `bunx tsc --noEmit` → 19 errores preexistentes del repo, ninguno en archivos tocados.
-- `packages/hermes-core`: `bunx tsc --noEmit` mantiene errores preexistentes del monorepo; ninguno nuevo en las líneas tocadas.
-- `audit-hermes-knowledge-pii.ts` → 0 hallazgos (pendiente de ejecución tras el commit).
+- **DB aplicada** (2026-12-24, `psql` sobre `DATABASE_URL`):
+  - `prospect_pablo_coffree`: `INTERNAL_OPERATIONAL`, versión 2, `pii=false`; teléfono redactado.
+  - Fixtures de test: `0/0` filas restantes en `hermes_knowledge` / `hermes_knowledge_registry` para `cert*`, `tenant_A`, `tenant_B`.
+  - Knowledge `pandoras`: 36 filas ACTIVE; 5 entradas `ecosystem`; 7 artefactos restaurados con contenido > 0; clasificaciones sólo del lattice (`CONFIDENTIAL:15 · INTERNAL_OPERATIONAL:24 · PUBLIC:19 · SECRET:3 · TENANT_RESTRICTED:6`).
+  - `hermes_personal_reminders.recurrence` + constraint aplicados.
+- **Tests dashboard:** `bunx vitest run src/lib/whatsapp/__tests__/personal-reminder-natural.test.ts src/lib/whatsapp/__tests__/personal-reminder-actions.test.ts` → **16/16 passed**.
+- **Tests hermes-core:** `bunx vitest run src/channels/__tests__/channel-mesh.test.ts src/runtime/__tests__/clearance-failclose.test.ts src/runtime/__tests__/hermes-security-firewall.test.ts src/runtime/__tests__/security-audit-throttle.test.ts` → **34/34 passed**. Suite runtime adicional (e2e/governance/safety) → 23 passed, 19 skipped.
+- **Suite whatsapp completa:** 53/54; el fallo de `conversational-4-paths.test.ts > PATH-04` es preexistente y ajeno a este cambio (el flujo de calificación de leads responde antes de llamar al runtime; no se tocó esa ruta).
+- **TypeScript dashboard:** `bunx tsc --noEmit` → 19 errores preexistentes del repo, 0 en archivos tocados.
+- **TypeScript hermes-core:** `bunx tsc --noEmit` mantiene errores preexistentes del monorepo (dependencias compartidas sin tipos); 0 nuevos en líneas tocadas.
+- **Auditoría PII:** `bun apps/dashboard/scripts/audit-hermes-knowledge-pii.ts` → `61 filas ACTIVE revisadas, 0 hallazgos`, rc 0
+- **Commit/push:** `b519efa1` en `main` (`469cdbe8..b519efa1`).
+- **Build prebuilt local:** `vercel pull --yes --environment=production` + `vercel build --prod` → ok, 12 tasks, 3m45s, `Build completed successfully`.
+- **Deploy:** `vercel deploy --prebuilt --prod --yes` → `dpl_Bgig8TctqeKuZDosMBrqamJZ5Fr1` READY (17 s); `vercel ls pandoras-dashboard` confirma deployment Ready en Production.
+- **Producción:** `https://dash.pandoras.finance` 200, `https://www.pandoras.finance` 200, `https://pandoras.finance` 200 (2026-12-24). `GET https://dash.pandoras.finance/api/cron/hermes-reminders?dry=1` sin secreto → 401 (ruta viva).
+- **Pendiente / NOT VERIFIED:** dry-run autenticado del cron desde local: `CRON_SECRET` no está en `.env.local` ni en `.vercel/.env.production.local`; el cron de Vercel corre cada 5 min y enviará el seguimiento a los 3 recordatorios `sent` sin marcar si siguen así.
+- `yarn.lock` que tocó el entorno de build fue revertido; no forma parte del commit.
