@@ -48,27 +48,7 @@ async function isAdminAuthorized(req: NextRequest): Promise<boolean> {
     if (adminWallets.includes(auth.session.address)) return true;
   }
 
-  // Method 3: Legacy header-based (dashboard fallback — deprecated)
-  const walletAddress =
-    req.headers.get("x-thirdweb-address") ||
-    req.headers.get("x-wallet-address") ||
-    req.headers.get("x-user-address");
-
-  if (walletAddress) {
-    try {
-      const { administrators } = await import("@/db/schema");
-      const adminRow = await db.query.administrators.findFirst({
-        where: eq(administrators.walletAddress, walletAddress.toLowerCase()),
-      });
-      if (adminRow) return true;
-    } catch {
-      // Fallback: env-based allowlist
-    }
-
-    const adminWallets = (process.env.ADMIN_WALLETS || "").toLowerCase().split(",").filter(Boolean);
-    if (adminWallets.includes(walletAddress.toLowerCase())) return true;
-  }
-
+  // Method 3 eliminado: no se acepta wallet por header sin sesión JWT verificada.
   return false;
 }
 

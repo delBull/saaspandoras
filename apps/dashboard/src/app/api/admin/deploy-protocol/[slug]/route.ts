@@ -31,10 +31,9 @@ export async function POST(
     try {
         // 1. Auth & Admin Check
         const headersObj = await headers();
-        const fallbackAddress = headersObj.get('x-wallet-address') || headersObj.get('x-thirdweb-address') || undefined;
-        const { session } = await getAuth(headersObj, fallbackAddress);
+        const { session, isVerified } = await getAuth(headersObj);
 
-        const address = session?.address || session?.unverifiedAddress;
+        const address = isVerified ? session?.address?.toLowerCase() : null;
 
         if (!address) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

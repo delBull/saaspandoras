@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
 import { deploymentJobs } from "@saasfly/db-core";
 import { eq } from "@saasfly/db-core";
-import { getAuth } from "@saasfly/auth-sdk";
+import { getAuth, isAdmin, SUPER_ADMIN_WALLET } from "@saasfly/auth-sdk";
 import { headers } from "next/headers";
 
 export const runtime = "nodejs";
@@ -15,13 +15,17 @@ export async function GET(
 
     try {
         const headersObj = await headers();
-        const fallbackAddress = headersObj.get('x-wallet-address') || headersObj.get('x-thirdweb-address') || undefined;
-        const { session } = await getAuth(headersObj, fallbackAddress);
+        const { session, isVerified } = await getAuth(headersObj);
 
-        const address = session?.address || session?.unverifiedAddress;
+        const address = isVerified ? session?.address?.toLowerCase() : null;
 
         if (!address) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        const isUserAdmin = address === SUPER_ADMIN_WALLET.toLowerCase() || (await isAdmin(address));
+        if (!isUserAdmin) {
+            return NextResponse.json({ error: "Forbidden: admin access required" }, { status: 403 });
         }
 
         const job = await db.query.deploymentJobs.findFirst({

@@ -11,17 +11,15 @@ export async function GET(request: Request) {
   const requestId = Math.random().toString(36).substring(7);
   try {
     console.log(`🔍 [${requestId}] Admin API: Starting GET /api/admin/verify...`);
-    const clientWallet = request.headers.get('x-thirdweb-address');
-    
-    // Pass the client wallet from the header to bypass stale cookies
-    const { session } = await getAuth(request.headers, clientWallet ?? undefined);
-    
-    console.log(`🔍 [${requestId}] Admin API: Session resolved:`, session?.address || 'no-session', 'Client Header:', clientWallet);
-    const userIsSuperAdmin = session?.address === SUPER_ADMIN_WALLET.toLowerCase();
+    // Solo una sesión JWT verificada puede acreditar wallet (header/cookie no bastan).
+    const { session, isVerified } = await getAuth(request.headers);
+    const address = isVerified ? session?.address?.toLowerCase() : null;
+
+    const userIsSuperAdmin = Boolean(address) && address === SUPER_ADMIN_WALLET.toLowerCase();
 
     let userIsAdmin = false;
-    if (session?.address) {
-      userIsAdmin = await withTimeout(isAdmin(session.address), 1500, false);
+    if (address) {
+      userIsAdmin = await withTimeout(isAdmin(address), 1500, false);
     }
 
     return NextResponse.json({ isAdmin: userIsAdmin, isSuperAdmin: userIsSuperAdmin });

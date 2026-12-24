@@ -1,5 +1,5 @@
 
-import { headers, cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { SUPER_ADMIN_WALLET } from "@saasfly/auth-sdk";
@@ -14,14 +14,11 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Try to get wallet address from cookies
-  const cookieStore = await cookies();
-  const walletFromCookies = cookieStore.get('wallet-address')?.value ??
-    cookieStore.get('thirdweb:wallet-address')?.value ?? null;
-
-  const { session } = await getAuth(undefined, walletFromCookies ?? undefined);
-  const userIsAdmin = await isAdmin(session?.address);
-  const userIsSuperAdmin = session?.address?.toLowerCase() === SUPER_ADMIN_WALLET.toLowerCase();
+  // Identidad solo desde JWT verificado (getAuth lee cookies httpOnly de sesión).
+  const { session, isVerified } = await getAuth();
+  const verifiedAddress = isVerified ? session?.address : null;
+  const userIsAdmin = verifiedAddress ? await isAdmin(verifiedAddress) : false;
+  const userIsSuperAdmin = verifiedAddress?.toLowerCase() === SUPER_ADMIN_WALLET.toLowerCase();
 
   // El hub Web3 viejo (grupo `()`) queda reservado para admin hasta abrir
   // app.pandoras.finance al público. Clientes y prospectos van al sitio público.

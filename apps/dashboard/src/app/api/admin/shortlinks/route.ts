@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     // Auth check
-    const { session } = await getAuth(await headers());
-    if (!session?.address) {
+    const { session, isVerified } = await getAuth(await headers());
+    if (!isVerified || !session?.address || !(await isAdmin(session.address))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -84,8 +84,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     // Auth check
-    const { session } = await getAuth(await headers());
-    if (!session?.address) {
+    const { session, isVerified } = await getAuth(await headers());
+    if (!isVerified || !session?.address || !(await isAdmin(session.address))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -178,8 +178,8 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     // Auth check
-    const { session } = await getAuth(await headers());
-    if (!session?.address) {
+    const { session, isVerified } = await getAuth(await headers());
+    if (!isVerified || !session?.address || !(await isAdmin(session.address))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -247,8 +247,8 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   try {
     // Auth check
-    const { session } = await getAuth(await headers());
-    if (!session?.address) {
+    const { session, isVerified } = await getAuth(await headers());
+    if (!isVerified || !session?.address || !(await isAdmin(session.address))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

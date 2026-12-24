@@ -12,8 +12,8 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   try {
     // Auth check
-    const { session } = await getAuth(await headers());
-    if (!session?.address) {
+    const { session, isVerified } = await getAuth(await headers());
+    if (!isVerified || !session?.address || !(await isAdmin(session.address))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

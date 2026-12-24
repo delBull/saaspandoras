@@ -95,6 +95,7 @@ export function isSuperAdmin(address?: string | null): boolean {
  * 🛡️ Unified pattern to extract verified identity from encrypted cookies.
  */
 export async function getAuth(headersData?: any, userAddress?: string) {
+  // `userAddress` queda como hint no autoritativo (verificado solo vía JWT abajo).
   let address: string | null = userAddress ?? null;
   let isVerified = false;
 
@@ -135,37 +136,22 @@ export async function getAuth(headersData?: any, userAddress?: string) {
       
       if (decoded) {
           const decodedAddr = (decoded.address || (decoded as any).walletAddress)?.toLowerCase() || null;
-          
-          // 🔥 SYNC FIX: If the caller explicitly provided the currently connected wallet address,
-          // use the actively connected wallet address instead of being hijacked by a stale JWT cookie.
-          const finalAddr = (userAddress && /^0x[a-fA-F0-9]{40}$/.test(userAddress.toLowerCase()))
-            ? userAddress.toLowerCase()
-            : decodedAddr;
-          
-          return {
-              session: {
-                  userId: null, // 🛡️ ELITE FIX: Kill UUID identity to prevent RBAC "crossover" bugs
-                  address: finalAddr,
-                  unverifiedAddress: null,
-              },
-              isVerified: true,
-          };
+          if (decodedAddr && /^0x[a-fA-F0-9]{40}$/.test(decodedAddr)) {
+            return {
+                session: {
+                    userId: null, // 🛡️ ELITE FIX: Kill UUID identity to prevent RBAC "crossover" bugs
+                    address: decodedAddr,
+                    unverifiedAddress: null,
+                },
+                isVerified: true,
+            };
+          }
       }
     }
 
-    // 4. Fallback from connected wallet parameter
-    if (userAddress && /^0x[a-fA-F0-9]{40}$/.test(userAddress.toLowerCase())) {
-      return {
-        session: {
-          userId: null,
-          address: userAddress.toLowerCase(),
-          unverifiedAddress: null,
-        },
-        isVerified: true,
-      };
-    }
-
     // 4. Unverified Fallback (For UI only)
+    //    `userAddress` es solo una pista de presentación: nunca eleva a sesión verificada.
+    //    La autoridad de wallet sale únicamente de un JWT verificado (cookie __pbox_sid/auth_token).
     if (!isVerified && !address) {
        const addrCookie = cookiesMap.get('wallet-address') ?? cookiesMap.get('thirdweb:wallet-address');
        if (addrCookie && /^0x[a-fA-F0-9]{40}$/.test(addrCookie)) {
@@ -183,7 +169,7 @@ export async function getAuth(headersData?: any, userAddress?: string) {
     session: {
       userId: null,
       address: null,
-      unverifiedAddress: address?.toLowerCase() ?? null,
+      unverifiedAddress: address && /^0x[a-fA-F0-9]{40}$/.test(address) ? address.toLowerCase() : null,
     },
     isVerified: false,
   };
