@@ -21,6 +21,8 @@ Estado: cambios implementados y commiteados en local; **sin push ni deploy** (pe
 | `1e93980b` | Grants baseline `demand.*` para todo tenant resuelto; tests de canales reales (sin bot/WABA fabricados); fallbacks honestos en overview/knowledge/growth |
 | `b54f6720` + `6b57b055` | `React.cache` en `resolvePortalContext`; reenvío de IP real en DashApi; middleware sin rateLimits duplicados y sin localhost CORS en prod; cache 15 s de `getTenantProfile` |
 | `97d984e8` | Reply de escalaciones falla cerrado si falta edge outbound |
+| `533ed964` | Permiso de escritura en acciones de canales y plantillas (viewer bloqueado) |
+| `0fe66176` | Evidencia de ejecución y Vigía 47 checks |
 
 ## Doble auditoría — correcciones al informe inicial
 
@@ -45,7 +47,7 @@ Nuevos checks (read-only):
 - `db_portal_invariants` (300 s): clasificación inválida, `PUBLIC` con teléfono, fixtures de test, `pk_` con `events:write`, secretos webhook sin cifrar.
 - `portal_latency` (180 s): latencia de `/portal/login`, `/developers` y `/api/v1/hermes/health` (>3 s warn; error/5xx crit).
 
-Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rutas aún expuestas en producción actual: kernel, analytics, tools/execute, settings 200), warn por CORS localhost y `/developers` ~5.1 s; `db_portal_invariants` warn por `webhook_secret_sin_cifrar=4`. Tras deploy deben pasar a verde (excepto legacy secrets y latencia si persiste).
+Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rutas aún expuestas en producción actual: kernel, analytics, tools/execute, settings 200), warn por CORS localhost; `db_portal_invariants` quedó solo en `webhook_secret_sin_cifrar=4` tras degradar las llaves `pk_`; `portal_latency` pasó a OK (<3 s) en la última corrida. Tras deploy deben pasar a verde auth exposure y CORS (excepto legacy secrets).
 
 ## Validación local ejecutada
 
@@ -54,11 +56,12 @@ Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rut
 - `packages/hermes-core`: channel-mesh, clearance-failclose, firewall, throttle, knowledge-service-ingest, media-governance → 38 passed, 5 skipped.
 - `apps/dashboard`: `bunx tsc --noEmit` → 19 errores preexistentes, ninguno en archivos tocados.
 - `packages/hermes-core`: `bunx tsc --noEmit` mantiene errores preexistentes del monorepo; sin errores nuevos en lógica tocada.
-- Build local: `vercel build --prod` (resultado en log de ejecución; sin deploy).
+- Build local: `vercel build --prod` → **rc 0** (Build completed successfully; sin deploy). Se ejecutó antes del último commit de permisos de acciones; el `tsc` posterior mantiene 19 errores preexistentes y 0 en lo tocado.
 
 ## Pendientes antes de producción
 
 1. Push + deploy controlado del dashboard (requiere autorización explícita). Tras deploy, re-ejecutar Vigía (`/api/run` o esperar scheduler) y verificar `portal_auth_exposure` OK y `portal_security_headers` OK.
 2. Rotar los 4 secretos HMAC legacy desde la UI/API de webhooks para que queden `enc:v1:` (Vigía `db_portal_invariants` dejará de avisar).
 3. Fase 2 eficiencia: reemplazar self-fetch `DashApi` por servicios de dominio directos si se quiere eliminar la doble invocación; Vigía `portal_latency` y el cache mitigan mientras tanto.
-4. Revisar `/developers` (~5.1 s en la medición de Vigía) y decidir optimización.
+4. Fase 2 colaboradores: migrar los resolvers restantes de Growth/Control Plane que aún usan `validatePortalSession` directo (`growth/capabilities`, `growth/analytics`, `growth/wallet`, `growth/automations`, `growth/email`, `control-plane/intents`, `control-plane/overview`) a `resolveHermesApiSession`; hoy colaborador sí funciona en rutas Hermes refactorizadas, pipeline y SMAV, pero esas rutas aún devuelven 401 para `pcs.*`.
+5. Revisar `/developers` (~5.1 s en una medición de Vigía; luego <3 s) y confirmar si requiere optimización.
