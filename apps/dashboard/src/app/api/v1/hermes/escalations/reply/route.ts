@@ -52,22 +52,27 @@ export async function POST(req: Request) {
 
     const operatorId = user.walletAddress;
 
-    // 3. Persist the reply in the DB via Service
+    // 3. Edge outbound obligatorio (fail-closed): sin secreto/URL no se finge envío.
+    const edgeOutboundUrl =
+        process.env.EDGE_OUTBOUND_WEBHOOK_URL ||
+        (process.env.NODE_ENV !== 'production' ? 'http://localhost:3000/api/telegram/outbound' : '');
+    const edgeSecret = process.env.HERMES_EDGE_SECRET || '';
+    if (!edgeSecret || !edgeOutboundUrl) {
+        return NextResponse.json(
+            { success: false, error: 'EDGE_OUTBOUND_NOT_CONFIGURED', persisted: false },
+            { status: 503 }
+        );
+    }
+
+    // 4. Persist the reply in the DB via Service
     await EscalationService.replyAsHuman({
         organizationId: tenantSlug,
         escalationId: escalationId,
         content: message,
         operatorId: operatorId
     });
-    
-    // 4. Dispatch message to Edge Outbound Queue securely
-    const edgeOutboundUrl = process.env.EDGE_OUTBOUND_WEBHOOK_URL || 'http://localhost:3000/api/telegram/outbound';
-    const edgeSecret = process.env.HERMES_EDGE_SECRET || '';
 
-    if (!edgeSecret && process.env.NODE_ENV === 'production') {
-        console.warn('[HITL Reply] HERMES_EDGE_SECRET missing in production. Proceeding fail-open for legacy edge support.');
-    }
-    
+    // 5. Dispatch message to Edge Outbound Queue
     try {
         await axios.post(edgeOutboundUrl, {
             chatId: activeEscalation.conversationId,
@@ -81,7 +86,10 @@ export async function POST(req: Request) {
         });
     } catch (edgeErr: any) {
         console.error('[HITL Reply] Failed to dispatch to edge:', edgeErr.message);
-        // We log the error but still return success because the message was persisted.
+        return NextResponse.json(
+            { success: false, error: 'EDGE_DISPATCH_FAILED', persisted: true },
+            { status: 502 }
+        );
     }
 
     return NextResponse.json({ success: true });
