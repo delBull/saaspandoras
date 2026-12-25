@@ -53,3 +53,13 @@ sembrar un token de portal de prueba firmado con el secreto local y abrir
 - Detener Next y `pg_ctl stop`; borrar `$PG_DIR` y archivos temporales.
 - Borrar `web-agent-testers/signin/` y cualquier tenant/API key de prueba.
 - Nunca apuntar `DATABASE_URL` a Neon producción durante este flujo.
+
+
+## Notas reales de la primera ejecución local (2026-12-24)
+
+- `drizzle-kit push` puede fallar por índices únicos duplicados (`nexus_collaborators_email_unique`, `nexus_collaborators_token_unique`): usar copia temporal del schema o aplicar migraciones SQL equivalentes.
+- Aplicar tablas SQL-only que no están en Drizzle (p. ej. `0132_magic_link_limit.sql` → `portal_magic_link_limits`).
+- `next dev` puede fallar por rutas dinámicas conflictivas (`api/v1/tenant/[tenantId]` vs `[tenantSlug]`); no está resuelto en código. Para un piloto se puede mover temporalmente una ruta y restaurar, o usar build/start.
+- Elegir puerto libre (3100 puede estar ocupado).
+- WebKit/iPhone no carga `http://localhost` si la app manda CSP `upgrade-insecure-requests`: usar Chromium para el piloto local o montar HTTPS local con certificado confiable.
+- El dev server puede tardar 10–100 s en la primera compilación de cada página y consumir ~4 GB; para testers conviene un build/start o paciencia en `wat goto`.

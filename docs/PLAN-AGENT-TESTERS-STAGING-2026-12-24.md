@@ -81,3 +81,21 @@ Fecha: 2026-12-24. Estado: **plan y template listos, nada ejecutado todavía**.
 
 - Plan y template creados en el repo, sin ejecutar tests ni tocar producción/Railway/staging remoto.
 - Pendiente de aprobación para pasar a Fase 1.
+
+
+## 8. Ejecución local realizada (hasta el paso de Railway)
+
+- **Postgres local temporal:** cluster en `/private/var/folders/.../opencode/pandoras-agent-pg` (puerto 55432), 255 tablas creadas con Drizzle.
+  - Hallazgo: `drizzle-kit push` falla por nombres duplicados `nexus_collaborators_email_unique` / `nexus_collaborators_token_unique` (columna `.unique()` + uniqueIndex explícito). Se resolvió localmente con una copia temporal del schema sin los índices duplicados; no se modificó el repo.
+  - Hallazgo: `portal_magic_link_limits` no está en el schema Drizzle; se aplicó `0132_magic_link_limit.sql` en local.
+- **Tenant temporal local:** `agent-test-my2gszzk` (projectId 1, org `fefe0de1-641a-4bb1-8339-5948edf296fe`), productos `HERMES`, `GROWTH_OS`, `TOKENIZATION` + `DEV_ACCESS`, roles owner/admin/viewer. Solo DB local.
+- **App local:** Next dev en puerto 3210 (3100 estaba ocupado), con env sanitizado (sin secretos de producción, DB local, sin Resend). El flujo dev de magic-link devolvió `magicLink` y permitió iniciar sesión sin correo.
+  - Hallazgo bloqueante de dev: `next dev` falla por conflicto de rutas dinámicas `api/v1/tenant/[tenantId]` vs `[tenantSlug]`. Se movió temporalmente el webhook para el piloto y se restauró; no se corrigió en código.
+  - Páginas verificadas 200 en local: Hermes overview/knowledge/policies/audience-journeys/developers/settings/colaboradores, Growth overview/pipeline/developer/email/approvals, RWA ecosystem/capital/developers, `/developers`, `/developers/docs` (algunas con primera compilación lenta).
+- **web-agent-testers instalado:** Playwright 1.63 + Chromium/WebKit/Firefox en `~/.web-agent-testers` y caché de Playwright; `wat setup --check` OK.
+- **Piloto `nadia` (Desktop Chrome):** login local con magic-link, navegación a Hermes knowledge/developers, Growth pipeline y RWA capital; capturas y hallazgos:
+  - Hidratación fallida en `/portal/:slug/developers` (page error de React hydration mismatch).
+  - Botones de tabs de Developer Hub con target <24 px (81x20, 93x20, 147x20 en desktop); en móvil login también targets pequeños y campo de email solo con placeholder (sin label accesible).
+  - Overlay “Gamification Debugger” visible en dev.
+- **Piloto móvil:** `tom` (iPhone SE/WebKit) no pudo cargar la app local por CSP `upgrade-insecure-requests` que fuerza HTTPS en `http://localhost:3210` y rompe assets; `arjun` (Galaxy Chromium) quedó esperando hidratación por lentitud del dev server. Se detuvieron sesiones y servidor.
+- **No se tocó producción, Railway, Vercel ni Neon.** La DB local quedó detenida; el siguiente paso es Railway con la cuenta/team correcta.
