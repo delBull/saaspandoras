@@ -2,13 +2,13 @@ import { db } from '@saasfly/db-core';
 import { 
   projects, hermesJourneys, hermesConversationMessages, 
   hermesClaimContracts, installedProducts,
-  daoMembers, operationalIntents, hermesAddonInstallations
+  daoMembers, operationalIntents, hermesAddonInstallations,
+  tenantSocialIntegrations
 } from '@saasfly/db-core/schema';
-import { eq, and, desc, sql } from "@saasfly/db-core";
+import { eq, and, or, desc, sql } from "@saasfly/db-core";
 import { CanonicalAuthSession } from '../auth/canonical-resolver';
 import type { SystemStatus, HermesOverviewView, ActivityEventView } from '@saasfly/shared';
-import { GetKnowledgeOverviewQuery } from '../control-plane/application/queries/get-knowledge-overview';
-import { ControlPlaneContext } from '../control-plane/application/context';
+import { KnowledgeService } from '../knowledge/service';
 
 export class HermesOverviewService {
   /**
@@ -21,11 +21,13 @@ export class HermesOverviewService {
     const [project] = await db.select().from(projects).where(eq(projects.organizationId, canonicalOrgId)).limit(1);
     const orgName = project?.title || projectSlug;
 
+    const orgAliases = [canonicalOrgId, projectSlug, `org_${projectSlug}`];
+
     // 2. Fetch Active Journeys (Execution context)
     const journeyRows = await db
       .select()
       .from(hermesJourneys)
-      .where(eq(hermesJourneys.organizationId, canonicalOrgId));
+      .where(or(...orgAliases.map((alias) => eq(hermesJourneys.organizationId, alias))));
     
     const activeJourneysCount = journeyRows.filter(j => j.status === 'ACTIVE').length;
     const activeJourneysFirst = journeyRows.find(j => j.status === 'ACTIVE');
@@ -41,43 +43,53 @@ export class HermesOverviewService {
       if (secrets.whatsappToken) connectedChannels++;
       if (secrets.discordWebhookUrl) connectedChannels++;
       if (secrets.slackWebhookUrl) connectedChannels++;
-      if (connectedChannels > 0) dynamicChannelsStatus = 'READY';
     }
+    const [socialChannelsRes] = await db
+      .select({ val: sql<number>`count(*)::int` })
+      .from(tenantSocialIntegrations)
+      .where(
+        and(
+          or(...orgAliases.map((alias) => eq(tenantSocialIntegrations.tenantId, alias))),
+          eq(tenantSocialIntegrations.status, 'CONNECTED')
+        )
+      );
+    connectedChannels += Number(socialChannelsRes?.val || 0);
+    if (connectedChannels > 0) dynamicChannelsStatus = 'READY';
 
     // 4. Knowledge Health
-    const cpCtx = new ControlPlaneContext(
-      'session_default',
-      'system',
-      'owner' as any,
-      ['view_overview'] as any,
-      [{ organizationId: canonicalOrgId, role: 'owner' as any }]
-    );
     let knowledgeHealth: SystemStatus = 'NOT_CONFIGURED';
     try {
-      const knowledgeQuery = new GetKnowledgeOverviewQuery();
-      const kOverview = await knowledgeQuery.execute(cpCtx, canonicalOrgId);
-      knowledgeHealth = kOverview.knowledgeHealth === 'EMPTY' ? 'NOT_CONFIGURED' : kOverview.knowledgeHealth as SystemStatus;
-    } catch {}
+      const snapshot = await KnowledgeService.getTenantKnowledge(projectSlug, {
+        maxClassification: 'INTERNAL_OPERATIONAL',
+      });
+      const health = snapshot.overview.knowledgeHealth;
+      knowledgeHealth = health === 'EMPTY' ? 'NOT_CONFIGURED' : (health as SystemStatus);
+    } catch (err) {
+      console.warn('[HermesOverview] Knowledge health notice:', err instanceof Error ? err.message : err);
+    }
 
     // 5. Governance Health (Deterministic)
-    // READY if there's an ACTIVE hermesClaimContract assigned to canonicalOrgId
+    // READY if there's an ACTIVE hermesClaimContract assigned to the tenant
     const activeContracts = await db.select().from(hermesClaimContracts).where(
       and(
-        eq(hermesClaimContracts.tenantId, canonicalOrgId),
+        or(...orgAliases.map((alias) => eq(hermesClaimContracts.tenantId, alias))),
         eq(hermesClaimContracts.governanceStatus, 'ACTIVE')
       )
     ).limit(1);
     const governanceHealth: SystemStatus = activeContracts.length > 0 ? 'READY' : 'NOT_CONFIGURED';
 
     // 6. Execution Health (Deterministic)
-    // READY if there is at least one installed product or addon active.
-    const installed = await db.select().from(installedProducts).where(
-      and(
-        eq(installedProducts.projectId, project?.id as number),
-        eq(installedProducts.status, 'ACTIVE')
-      )
-    ).limit(1);
-    const executionHealth: SystemStatus = installed.length > 0 ? 'READY' : 'NOT_CONFIGURED';
+    // READY if there is at least one installed product active (status es lowercase en DB).
+    let executionHealth: SystemStatus = 'NOT_CONFIGURED';
+    if (project) {
+      const installed = await db.select({ id: installedProducts.id }).from(installedProducts).where(
+        and(
+          eq(installedProducts.projectId, project.id),
+          sql`lower(${installedProducts.status}) = 'active'`
+        )
+      ).limit(1);
+      executionHealth = installed.length > 0 ? 'READY' : 'NOT_CONFIGURED';
+    }
 
     // 7. Identity Health (Deterministic)
     let identityHealth: SystemStatus = 'NOT_CONFIGURED';
@@ -94,17 +106,17 @@ export class HermesOverviewService {
     }).from(hermesConversationMessages)
     .where(
       and(
-        eq(hermesConversationMessages.organizationId, canonicalOrgId),
+        or(...orgAliases.map((alias) => eq(hermesConversationMessages.organizationId, alias))),
         sql`${hermesConversationMessages.createdAt} >= ${THIRTY_DAYS_AGO}`
       )
     );
     const realActiveConversations = Number(convCountRes?.count || 0);
 
-    // 9. Recent Activity Feed (Scoped strictly to canonicalOrgId)
+    // 9. Recent Activity Feed (Scoped strictly to the tenant aliases)
     const messages = await db
       .select()
       .from(hermesConversationMessages)
-      .where(eq(hermesConversationMessages.organizationId, canonicalOrgId))
+      .where(or(...orgAliases.map((alias) => eq(hermesConversationMessages.organizationId, alias))))
       .orderBy(desc(hermesConversationMessages.createdAt))
       .limit(5);
 
@@ -121,12 +133,18 @@ export class HermesOverviewService {
 
     // 11. Cognitive & Decisions (Deterministic)
     const [cognitiveCount] = await db.select({ val: sql<number>`count(*)` }).from(hermesAddonInstallations).where(
-      and(eq(hermesAddonInstallations.organizationId, canonicalOrgId), eq(hermesAddonInstallations.status, 'ACTIVE'))
+      and(
+        or(...orgAliases.map((alias) => eq(hermesAddonInstallations.organizationId, alias))),
+        eq(hermesAddonInstallations.status, 'ACTIVE')
+      )
     );
     const cognitiveHealth: SystemStatus = Number(cognitiveCount?.val || 0) > 0 ? 'READY' : 'NOT_CONFIGURED';
 
     const [intentsCountRes] = await db.select({ val: sql<number>`count(*)` }).from(operationalIntents).where(
-      and(eq(operationalIntents.organizationId, canonicalOrgId), eq(operationalIntents.status, 'proposed'))
+      and(
+        or(...orgAliases.map((alias) => eq(operationalIntents.organizationId, alias))),
+        eq(operationalIntents.status, 'proposed')
+      )
     );
     const pendingDecisions = Number(intentsCountRes?.val || 0);
 
