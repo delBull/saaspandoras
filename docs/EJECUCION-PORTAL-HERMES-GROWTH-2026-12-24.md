@@ -93,3 +93,14 @@ Resultado inmediato (antes del deploy): `crit` por `portal_auth_exposure` (4 rut
 1. Push + deploy controlado del dashboard (requiere autorización explícita en el turno). Tras deploy, re-ejecutar Vigía y verificar `portal_auth_exposure` y `portal_security_headers` en verde.
 2. Renovar `VERCEL_DELTOROS_TOKEN` en el Mac Mini si se quiere volver a medir deployments de Forge/Rabbitty desde Vigía.
 3. Validar en producción el nuevo `dashFetch` en un flujo autenticado de portal (build/tsc cubiertos; prueba funcional post-deploy).
+
+
+## Deploy y verificación post-deploy (2026-12-24)
+
+- Push a `main`: `387b9864` (incluye smoke test).
+- Deploy prebuilt: `dpl_7t7TmnwJNFPXHbDWe531RHC6wVfT` → `https://pandoras-dashboard-36jwh2gml-deltoros-projects.vercel.app` **READY**; alias producción `https://dash.pandoras.finance` y `https://www.pbox.dev` → 200.
+- Smoke test: `node apps/dashboard/scripts/smoke-portals.mjs` → **45/45 OK** (4 páginas públicas, 7 guards de portal/growth redirigen a login, 26 APIs sensibles 401/403, health público mínimo, magic-link inválido 400, headers de seguridad y CORS sin localhost).
+- Vigía tras reinicio post-deploy: **47 checks · 44 OK · 3 warn · 0 crit**.
+  - `portal_auth_exposure` → **OK**; `portal_security_headers` → **OK**; `rabbitty_db` → **OK**; `db_portal_invariants` → **OK**; `portal_latency` → **OK**.
+  - Warns restantes: `forge_vercel` y `rabbitty_vercel` (token Vercel del Mini inválido, renovar) y `github_security` (717 Dependabot, 378 high/crit; se mantiene en amarillo según criterio acordado).
+- Smoke script persistido en `apps/dashboard/scripts/smoke-portals.mjs` (`bun run smoke:portals` / `node scripts/smoke-portals.mjs`).
