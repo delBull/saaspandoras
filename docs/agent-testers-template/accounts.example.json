@@ -1,0 +1,11 @@
+{
+  "pandoras_owner": {
+    "email": { "env": "PANDORAS_TEST_OWNER_EMAIL" }
+  },
+  "pandoras_viewer": {
+    "email": { "env": "PANDORAS_TEST_VIEWER_EMAIL" }
+  },
+  "pandoras_developer": {
+    "email": { "env": "PANDORAS_TEST_DEV_EMAIL" }
+  }
+}

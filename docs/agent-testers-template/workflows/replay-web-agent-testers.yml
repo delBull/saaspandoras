@@ -1,0 +1,43 @@
+# Template de replay Playwright (sin modelo) para tests compilados por web-agent-testers.
+# Copiar a .github/workflows/ en el repo del proyecto que tenga los tests en
+# web-agent-testers/tests/. Ajustar base-url y, si aplica, variables de cuenta de prueba.
+name: web-agent-testers-replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      base-url:
+        description: URL de staging/local expuesta (NO producción)
+        required: true
+        default: "http://127.0.0.1:3100"
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium webkit firefox
+
+      - name: Replay web-agent-testers paths
+        # No bloqueante al inicio: revisar hallazgos antes de convertirlo en gate.
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ inputs.base-url }}
+        run: npx playwright test web-agent-testers/tests --trace off --reporter list
+
+      - name: Note
+        run: echo "Replay no bloqueante. Usar solo staging/local con cuentas de prueba."

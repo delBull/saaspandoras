@@ -1,0 +1,37 @@
+{
+  "project": "{{PROJECT_NAME}}",
+  "baseUrl": "http://localhost:3100",
+  "tenantSlug": "agent-test-{{TIMESTAMP}}",
+  "mode": "local-staging",
+  "personas": ["nadia", "ines", "tom", "arjun"],
+  "blockHosts": [
+    "app.posthog.com",
+    "eu.i.posthog.com",
+    "us.i.posthog.com",
+    "graph.facebook.com",
+    "api.resend.com",
+    "api.telegram.org",
+    "wa.me",
+    "api.mixpanel.com",
+    "api2.amplitude.com"
+  ],
+  "portals": {
+    "hermes": "/portal/{{TENANT_SLUG}}",
+    "growth": "/growth-os/organizations/{{TENANT_SLUG}}",
+    "rwa": "/ecosystem/{{TENANT_SLUG}}",
+    "rwaCapital": "/ecosystem/{{TENANT_SLUG}}/capital",
+    "ecosystemDeveloper": "/ecosystem/{{TENANT_SLUG}}/developers",
+    "portalDeveloper": "/portal/{{TENANT_SLUG}}/developers",
+    "growthDeveloper": "/growth-os/organizations/{{TENANT_SLUG}}/developer",
+    "publicDevelopers": "/developers",
+    "publicDeveloperDocs": "/developers/docs"
+  },
+  "safety": {
+    "noProduction": true,
+    "noRealEmails": true,
+    "noPayments": true,
+    "noMainnet": true,
+    "noWalletSigning": true,
+    "cleanupTenantAfter": true
+  }
+}
