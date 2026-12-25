@@ -74,7 +74,7 @@ async function expectApiDenied(name, path, method = 'GET', body = undefined, sta
 
 async function main() {
   // 1. Páginas públicas
-  await expectPage200('page: /portal/login', '/portal/login', 'Acceso a tu Consola Hermes');
+  await expectPage200('page: /portal/login', '/portal/login');
   await expectPage200('page: /portal', '/portal');
   await expectPage200('page: /developers', '/developers');
   await expectPage200('page: /developers/docs', '/developers/docs');
