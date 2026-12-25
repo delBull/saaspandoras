@@ -57,28 +57,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ code: 'CAPABILITY_DISABLED', message: err.message }, { status: 403 });
     }
 
-    const workflows: GrowthWorkflowRuleDTO[] = [
-      {
-        id: 'wf_vip_lead_welcome',
-        name: 'Auto-Disparo Email de Bienvenida VIP',
-        triggerEvent: 'LEAD_QUALIFIED',
-        actionType: 'SEND_EMAIL',
-        status: 'ACTIVE',
-        executionsCount: 84,
-        lastExecutedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-        createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
-      },
-      {
-        id: 'wf_token_mint_intent',
-        name: 'Notificación Hermes a Fundador ante Pago',
-        triggerEvent: 'PAYMENT_RECEIVED',
-        actionType: 'NOTIFY_HERMES',
-        status: 'ACTIVE',
-        executionsCount: 22,
-        lastExecutedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
-      },
-    ];
+    // No existe una tabla de persistencia de workflows todavía: devolver
+    // reglas/cifras inventadas presentaba automatizaciones falsas en producción.
+    const workflows: GrowthWorkflowRuleDTO[] = [];
 
     const response: GetAutomationsResponseDTO = {
       workflows,

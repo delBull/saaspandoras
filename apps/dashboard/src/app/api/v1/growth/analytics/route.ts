@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
 import { marketingLeads, projects } from '@saasfly/db/schema';
-import { eq, or, count } from "@saasfly/db-core";
+import { eq, or } from "@saasfly/db-core";
 import { getAuth } from '@saasfly/auth-sdk';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import { validatePortalSession } from '@saasfly/shared';
@@ -63,32 +63,49 @@ export async function GET(req: NextRequest) {
       .where(or(eq(projects.slug, cleanSlug), eq(projects.slug, orgParam)))
       .limit(1);
 
-    const [leadsCountRes] = project
+    const leadRows = project
       ? await db
-          .select({ val: count() })
+          .select({ crmStage: marketingLeads.crmStage, source: marketingLeads.source })
           .from(marketingLeads)
           .where(eq(marketingLeads.projectId, project.id))
-      : [{ val: 0 }];
+      : [];
 
-    const totalLeads = leadsCountRes?.val ?? 0;
-    const totalConversions = Math.floor(totalLeads * 0.15);
+    const totalLeads = leadRows.length;
+    const countStage = (stages: string[]) =>
+      leadRows.filter((lead) => stages.includes(String(lead.crmStage ?? 'LEAD').toUpperCase())).length;
+    const totalConversions = countStage(['CLOSED_WON']);
+    const rateFor = (count: number) => (totalLeads > 0 ? Number(((count / totalLeads) * 100).toFixed(1)) : 0);
+
+    // Sin datos reales de costo publicitario ni de ingresos atribuidos, CAC/LTV se
+    // reportan en 0 (nunca con cifras inventadas). Los canales se agrupan por el
+    // `source` real de cada lead.
+    const channelMap = new Map<string, { leads: number; conversions: number }>();
+    for (const lead of leadRows) {
+      const channel = String(lead.source ?? '').trim() || 'Sin origen';
+      const entry = channelMap.get(channel) ?? { leads: 0, conversions: 0 };
+      entry.leads += 1;
+      if (String(lead.crmStage ?? '').toUpperCase() === 'CLOSED_WON') entry.conversions += 1;
+      channelMap.set(channel, entry);
+    }
 
     const response: GetGrowthAnalyticsResponseDTO = {
       totalLeads,
       totalConversions,
-      avgCacUsdc: 45.5,
-      estimatedLtvUsdc: 2850.0,
+      avgCacUsdc: 0,
+      estimatedLtvUsdc: 0,
       funnel: [
-        { step: 'Discovery', count: totalLeads, conversionRate: 100 },
-        { step: 'Qualified', count: Math.floor(totalLeads * 0.6), conversionRate: 60 },
-        { step: 'Presentation', count: Math.floor(totalLeads * 0.35), conversionRate: 35 },
-        { step: 'Closed Won', count: totalConversions, conversionRate: totalLeads > 0 ? (totalConversions / totalLeads) * 100 : 0 },
+        { step: 'Discovery', count: countStage(['LEAD', 'DISCOVERY']), conversionRate: rateFor(countStage(['LEAD', 'DISCOVERY'])) },
+        { step: 'Qualified', count: countStage(['QUALIFIED']), conversionRate: rateFor(countStage(['QUALIFIED'])) },
+        { step: 'Presentation', count: countStage(['ASSESSMENT', 'PRESENTATION', 'PROPOSAL']), conversionRate: rateFor(countStage(['ASSESSMENT', 'PRESENTATION', 'PROPOSAL'])) },
+        { step: 'Closed Won', count: totalConversions, conversionRate: rateFor(totalConversions) },
       ],
-      channels: [
-        { channel: 'Hermes Telegram Bot', leadsAcquired: Math.floor(totalLeads * 0.5), conversions: Math.floor(totalConversions * 0.6), cacUsdc: 32.0, totalRevenueUsdc: 45000 },
-        { channel: 'Portal Direct Web', leadsAcquired: Math.floor(totalLeads * 0.3), conversions: Math.floor(totalConversions * 0.25), cacUsdc: 55.0, totalRevenueUsdc: 25000 },
-        { channel: 'Referral Concierge', leadsAcquired: Math.floor(totalLeads * 0.2), conversions: Math.floor(totalConversions * 0.15), cacUsdc: 18.0, totalRevenueUsdc: 15000 },
-      ],
+      channels: Array.from(channelMap.entries()).map(([channel, stats]) => ({
+        channel,
+        leadsAcquired: stats.leads,
+        conversions: stats.conversions,
+        cacUsdc: 0,
+        totalRevenueUsdc: 0,
+      })),
     };
 
     return NextResponse.json(response);

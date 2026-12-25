@@ -5,7 +5,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@saasfly/db';
-import { projects, installedProducts, operationalIntents } from '@saasfly/db/schema';
+import {
+  projects,
+  installedProducts,
+  operationalIntents,
+  hermesJourneys,
+  hermesConversationMessages,
+  knowledgeSources,
+} from '@saasfly/db/schema';
 import { eq, and, or, count } from "@saasfly/db-core";
 import { installedProductIn } from '@/lib/platform/product-matching';
 import { getAuth } from '@saasfly/auth-sdk';
@@ -75,19 +82,67 @@ export async function GET(req: NextRequest) {
       ),
     });
 
-    const [pendingRes] = await db
-      .select({ val: count() })
-      .from(operationalIntents)
-      .where(
-        and(
-          or(
-            eq(operationalIntents.organizationId, orgParam),
-            eq(operationalIntents.organizationId, `org_${cleanSlug}`),
-            eq(operationalIntents.organizationId, cleanSlug)
-          ),
-          eq(operationalIntents.status, 'proposed')
+    // Los registros de dominio usan alias distintos (UUID canónico, slug, org_slug).
+    const orgAliases = Array.from(
+      new Set(
+        [orgParam, auth.organizationId, project.organizationId, cleanSlug, `org_${cleanSlug}`].filter(
+          (value): value is string => typeof value === 'string' && value.length > 0
         )
-      );
+      )
+    );
+
+    const [pendingRes, activeMissionsRes, completedMissionsRes, interactionsRes, journeysRes, knowledgeRes] =
+      await Promise.all([
+        db
+          .select({ val: count() })
+          .from(operationalIntents)
+          .where(
+            and(
+              or(...orgAliases.map((alias) => eq(operationalIntents.organizationId, alias))),
+              eq(operationalIntents.status, 'proposed')
+            )
+          ),
+        db
+          .select({ val: count() })
+          .from(operationalIntents)
+          .where(
+            and(
+              or(...orgAliases.map((alias) => eq(operationalIntents.organizationId, alias))),
+              or(
+                eq(operationalIntents.status, 'proposed'),
+                eq(operationalIntents.status, 'approved')
+              )
+            )
+          ),
+        db
+          .select({ val: count() })
+          .from(operationalIntents)
+          .where(
+            and(
+              or(...orgAliases.map((alias) => eq(operationalIntents.organizationId, alias))),
+              eq(operationalIntents.status, 'executed')
+            )
+          ),
+        db
+          .select({ val: count() })
+          .from(hermesConversationMessages)
+          .where(
+            or(...orgAliases.map((alias) => eq(hermesConversationMessages.organizationId, alias)))
+          ),
+        db
+          .select({ val: count() })
+          .from(hermesJourneys)
+          .where(
+            and(
+              or(...orgAliases.map((alias) => eq(hermesJourneys.organizationId, alias))),
+              eq(hermesJourneys.status, 'ACTIVE')
+            )
+          ),
+        db
+          .select({ val: count() })
+          .from(knowledgeSources)
+          .where(or(...orgAliases.map((alias) => eq(knowledgeSources.tenantId, alias)))),
+      ]);
 
     const response: ControlPlaneOverviewDTO = {
       id: `org_${project.slug}`,
@@ -95,15 +150,15 @@ export async function GET(req: NextRequest) {
       slug: project.slug,
       hasHermes: Boolean(hermesInstall),
       stats: {
-        totalInteractions: 0,
-        activeJourneys: 0,
+        totalInteractions: Number(interactionsRes?.[0]?.val ?? 0),
+        activeJourneys: Number(journeysRes?.[0]?.val ?? 0),
         governanceScore: 100,
-        knowledgeSourcesCount: 0,
+        knowledgeSourcesCount: Number(knowledgeRes?.[0]?.val ?? 0),
       },
       metrics: {
-        activeMissionsCount: 1,
-        pendingIntentsCount: pendingRes?.val ?? 0,
-        completedMissionsCount: 0,
+        activeMissionsCount: Number(activeMissionsRes?.[0]?.val ?? 0),
+        pendingIntentsCount: Number(pendingRes?.[0]?.val ?? 0),
+        completedMissionsCount: Number(completedMissionsRes?.[0]?.val ?? 0),
         riskScore: 0,
       },
     };
