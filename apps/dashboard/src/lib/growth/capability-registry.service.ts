@@ -245,7 +245,7 @@ export class CapabilityRegistryService {
 
     const profile: TenantGrowthProfileDTO = {
       organizationId: organizationId || `org_${cleanSlug}`,
-      organizationSlug: cleanSlug,
+      organizationSlug: project.slug || cleanSlug,
       planTier,
       status: (productRecord?.status?.toUpperCase() as any) || 'ACTIVE',
       capabilities,

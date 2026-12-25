@@ -59,7 +59,21 @@ export async function resolveGrowthActor(input: GrowthActorInput): Promise<Growt
     if (input.requestedSlug && !(await collaboratorBelongsToOrganization(collaboratorSession, input.requestedSlug))) {
       return null;
     }
-    const orgSlug = String(collaboratorSession.canonicalOrgId ?? "").replace(/^org_/, "");
+    // `canonicalOrgId` es el UUID canónico del proyecto (convención de
+    // nexus_collaborators), no el slug; resolverlo evita que los actores
+    // `tenant_user` queden fuera de las APIs de Growth que comparan por slug.
+    const canonicalOrgId = String(collaboratorSession.canonicalOrgId ?? "").trim();
+    if (!canonicalOrgId) return null;
+    let orgSlug: string;
+    try {
+      const org = await OrganizationSDK.resolve(canonicalOrgId.replace(/^org_/, ""));
+      orgSlug = org.slug;
+    } catch {
+      return null;
+    }
+    if (input.requestedSlug && orgSlug.toLowerCase() !== input.requestedSlug.toLowerCase()) {
+      return null;
+    }
     return {
       kind: "tenant_user",
       orgSlug,
