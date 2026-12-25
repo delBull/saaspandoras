@@ -17,7 +17,8 @@ import {
   nexusActionRequests,
   projectCollaborators,
 } from '@saasfly/db-core/schema';
-import { eq, and, sql } from "@saasfly/db-core";
+import { eq, and, or, sql } from "@saasfly/db-core";
+import { normalizeProductKey } from "../platform/product-catalog";
 
 export interface SetupChecklistItem {
   id: string;
@@ -98,9 +99,20 @@ export class SetupProgressService {
       .from(installedProducts)
       .where(eq(installedProducts.projectId, projectId));
 
-    const hermesProd = installed.find((p) => p.productFamily === 'HERMES');
-    const growthProd = installed.find((p) => p.productFamily === 'GROWTH_OS');
-    const rwaProd = installed.find((p) => p.productFamily === 'CAPITAL');
+    // Resolve by canonical product key first: HERMES y GROWTH_OS comparten
+    // productFamily 'GROWTH_OS' en el catálogo, así que la familia sola puede
+    // clasificar Hermes como Growth (o dejarlo como AVAILABLE).
+    const hermesProd = installed.find(
+      (p) => normalizeProductKey(p.product) === 'HERMES' || p.productFamily === 'HERMES'
+    );
+    const growthProd = installed.find(
+      (p) =>
+        normalizeProductKey(p.product) === 'GROWTH_OS' ||
+        (p.productFamily === 'GROWTH_OS' && normalizeProductKey(p.product) !== 'HERMES')
+    );
+    const rwaProd = installed.find(
+      (p) => normalizeProductKey(p.product) === 'TOKENIZATION' || p.productFamily === 'CAPITAL'
+    );
     const nftLabProd = installed.find((p) => p.product === 'NFT_LAB');
 
     // 3. Parallel Database Signals Gathering
@@ -109,7 +121,11 @@ export class SetupProgressService {
         .select({ count: sql<number>`count(*)::int` })
         .from(hermesKnowledge)
         .where(
-          eq(hermesKnowledge.organizationId, project.organizationId ?? '')
+          or(
+            eq(hermesKnowledge.organizationId, cleanSlug),
+            eq(hermesKnowledge.organizationId, project.organizationId ?? ''),
+            eq(hermesKnowledge.organizationId, `org_${cleanSlug}`)
+          )
         ),
       this.db
         .select({ count: sql<number>`count(*)::int` })
@@ -136,6 +152,23 @@ export class SetupProgressService {
       ? (project.extraConfig as Record<string, unknown>)
       : {};
 
+    const runtimeConfig = typeof project.tenantRuntimeConfig === 'object' && project.tenantRuntimeConfig !== null
+      ? (project.tenantRuntimeConfig as Record<string, unknown>)
+      : {};
+    const hermesInstalledConfig = typeof hermesProd?.config === 'object' && hermesProd.config !== null
+      ? (hermesProd.config as Record<string, unknown>)
+      : {};
+    // El config de aprovisionamiento trae email/companyName (metadatos), no una persona.
+    const hasPersonaConfig = Boolean(
+      hermesInstalledConfig.prompt ||
+        hermesInstalledConfig.persona ||
+        hermesInstalledConfig.brandVoice ||
+        runtimeConfig.tonePreset ||
+        runtimeConfig.language ||
+        runtimeConfig.maxResponseTokens ||
+        runtimeConfig.brandConfig
+    );
+
     // ── HERMES AI MODULE SETUP STATE ──
     const hermesChecklist: SetupChecklistItem[] = [
       {
@@ -158,7 +191,7 @@ export class SetupProgressService {
         id: 'hermes-persona',
         title: 'Business Persona & Prompt',
         description: 'Identidad corporativa y directivas operativas del agente.',
-        isCompleted: Boolean(hermesProd?.config && Object.keys(hermesProd.config).length > 1),
+        isCompleted: hasPersonaConfig,
         actionUrl: `/portal/${cleanSlug}/settings`,
         actionLabel: 'Configurar Persona',
       },
@@ -181,7 +214,7 @@ export class SetupProgressService {
 
     // Deterministic readiness rules:
     // Hermes: Ready if has knowledge vault docs OR persona prompt configured
-    const isHermesReady = hasKnowledge || Boolean(hermesProd?.config && Object.keys(hermesProd.config).length > 1);
+    const isHermesReady = hasKnowledge || hasPersonaConfig;
     // Growth OS: Ready if has leads in CRM OR email marketing sender/template OR Safe address
     const isGrowthReady = hasLeads || Boolean(extra.emailSenderConfigured || extra.resendDomainVerified || extra.safeAddress);
     // RWA: Ready if has valuation/targetAmount or contract or legal pack
