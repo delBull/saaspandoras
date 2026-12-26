@@ -46,6 +46,8 @@ import {
   connectTenantChannel,
   listTenantChannelsState,
   revokeTenantChannel,
+  rotateTenantChannel,
+  verifyTenantChannel,
 } from '@/lib/platform/tenant-channels';
 
 const ENVIRONMENTS: DevHubEnvironment[] = ['staging', 'production'];
@@ -992,6 +994,52 @@ export class DeveloperDomainService {
     await this.audit('CREDENTIAL_REVOKED', 'WARN', {
       action: 'TENANT_CHANNEL_REVOKED',
       integrationId: result.integrationId,
+      organizationId: this.context.organizationId,
+    });
+    return result;
+  }
+
+  async rotateTenantChannel(
+    integrationId: string,
+    input: {
+      credentials: unknown;
+      accountName?: unknown;
+      accountHandle?: unknown;
+      supportedCapabilities?: unknown;
+    },
+  ) {
+    const { entitlement } = await this.requireActiveDevAccess();
+    if (entitlement.capabilities.api_access === false) {
+      throw new Error('PLAN_LIMIT: Los canales requieren el paquete Developer activo.');
+    }
+    assertPortalPermission(this.context.permissions, 'channels.connect');
+    const rotated = await rotateTenantChannel({
+      canonicalOrgId: this.context.organizationId,
+      integrationId,
+      actorId: this.context.actorId,
+      ...input,
+    });
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'TENANT_CHANNEL_ROTATED',
+      channel: rotated.channel,
+      previousIntegrationId: integrationId,
+      integrationId: rotated.id,
+      organizationId: this.context.organizationId,
+    });
+    return rotated;
+  }
+
+  async verifyTenantChannel(integrationId: string) {
+    await this.requireActiveDevAccess();
+    assertPortalPermission(this.context.permissions, 'channels.write');
+    const result = await verifyTenantChannel({
+      canonicalOrgId: this.context.organizationId,
+      integrationId,
+    });
+    await this.audit(result.ok ? 'CREDENTIAL_ISSUED' : 'CREDENTIAL_REVOKED', result.ok ? 'INFO' : 'WARN', {
+      action: result.ok ? 'TENANT_CHANNEL_VERIFIED' : 'TENANT_CHANNEL_NEEDS_REAUTH',
+      channel: result.channel.channel,
+      integrationId,
       organizationId: this.context.organizationId,
     });
     return result;

@@ -11,18 +11,48 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 let inserted: any = null;
 
-vi.mock('@saasfly/db-core', () => ({
-  db: {
+vi.mock('@saasfly/db-core', () => {
+  const tx = {
+    update: () => ({
+      set: () => ({
+        where: () => ({
+          returning: async () => [],
+        }),
+      }),
+    }),
     insert: () => ({
       values: async (row: any) => {
         inserted = row;
       },
     }),
-    query: { tenantSocialIntegrations: { findFirst: async () => null } },
-  },
-  and: (...args: any[]) => args,
-  eq: (...args: any[]) => args,
-}));
+  };
+  return {
+    db: {
+      transaction: async (fn: any) => fn(tx),
+      insert: () => ({
+        values: async (row: any) => {
+          inserted = row;
+        },
+      }),
+      update: () => ({
+        set: () => ({
+          where: async () => undefined,
+        }),
+      }),
+      query: {
+        tenantSocialIntegrations: {
+          findFirst: async () => null,
+          findMany: async () => [],
+        },
+      },
+    },
+    and: (...args: any[]) => args,
+    eq: (...args: any[]) => args,
+    ne: (...args: any[]) => args,
+    desc: (...args: any[]) => args,
+    isNotNull: (...args: any[]) => args,
+  };
+});
 
 vi.mock('@saasfly/db-core/schema', () => ({
   tenantSocialIntegrations: { id: 'id', tenantId: 'tenant_id' },

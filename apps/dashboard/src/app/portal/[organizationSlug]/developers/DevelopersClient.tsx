@@ -31,10 +31,13 @@ import {
   revokeTenantA2AAgentAction,
   revokeTenantChannelAction,
   rotateTenantA2AAgentSecretAction,
+  rotateTenantChannelAction,
   testWebhookAction,
+  verifyTenantChannelAction,
 } from './actions';
 import Link from 'next/link';
 import type {
+  DevHubChannel,
   DevHubData,
   DevHubEnvironment,
   DevHubKey,
@@ -56,6 +59,34 @@ function statusTone(status: string): string {
       return 'border-white/10 bg-white/[0.03] text-zinc-300';
   }
 }
+
+const CHANNEL_STATUS_META: Record<string, { es: string; en: string; className: string }> = {
+  CONNECTED: {
+    es: 'Conectado',
+    en: 'Connected',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+  NEEDS_REAUTH: {
+    es: 'Requiere reconexión',
+    en: 'Needs re-auth',
+    className: 'border-rose-500/30 bg-rose-500/10 text-rose-200',
+  },
+  CONNECTING: {
+    es: 'Conectando',
+    en: 'Connecting',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-200',
+  },
+  ERROR: {
+    es: 'Error',
+    en: 'Error',
+    className: 'border-rose-500/30 bg-rose-500/10 text-rose-200',
+  },
+  REVOKED: {
+    es: 'Revocado',
+    en: 'Revoked',
+    className: 'border-zinc-500/30 bg-zinc-500/10 text-zinc-400',
+  },
+};
 
 function formatDate(value: string | null): string {
   if (!value) return '—';
@@ -98,6 +129,12 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
   const [newsletterApiKey, setNewsletterApiKey] = useState('');
   const [instagramUserId, setInstagramUserId] = useState('');
   const [instagramAccessToken, setInstagramAccessToken] = useState('');
+  const [rotationTarget, setRotationTarget] = useState<DevHubChannel | null>(null);
+  const [rotateTelegramToken, setRotateTelegramToken] = useState('');
+  const [rotateTelegramChatId, setRotateTelegramChatId] = useState('');
+  const [rotateNewsletterApiKey, setRotateNewsletterApiKey] = useState('');
+  const [rotateInstagramUserId, setRotateInstagramUserId] = useState('');
+  const [rotateInstagramAccessToken, setRotateInstagramAccessToken] = useState('');
 
   useEffect(() => {
     setUrlInput(hub.webhook?.callbackUrl ?? '');
@@ -234,6 +271,59 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
         setNewsletterApiKey('');
         setInstagramUserId('');
         setInstagramAccessToken('');
+      }
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleVerifyChannel(channel: DevHubChannel) {
+    setBusy(`channel-verify-${channel.id}`);
+    setFeedback(null);
+    try {
+      const result = await verifyTenantChannelAction(hub.organizationSlug, channel.id);
+      setFeedback({
+        tone: result.success ? 'ok' : 'error',
+        text:
+          result.message ??
+          result.error ??
+          tr('No se pudo verificar el canal.', 'Could not verify the channel.'),
+      });
+      // Refrescar siempre: si falló, el estado pudo pasar a NEEDS_REAUTH.
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function clearRotationFields() {
+    setRotateTelegramToken('');
+    setRotateTelegramChatId('');
+    setRotateNewsletterApiKey('');
+    setRotateInstagramUserId('');
+    setRotateInstagramAccessToken('');
+  }
+
+  async function handleRotateChannel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rotationTarget) return;
+    const channel = rotationTarget.channel;
+    const credentials =
+      channel === 'telegram'
+        ? { botToken: rotateTelegramToken, chatId: rotateTelegramChatId }
+        : channel === 'instagram'
+          ? { igUserId: rotateInstagramUserId, accessToken: rotateInstagramAccessToken }
+          : { apiKey: rotateNewsletterApiKey };
+    setBusy('channel-rotate');
+    setFeedback(null);
+    try {
+      const result = await rotateTenantChannelAction(hub.organizationSlug, rotationTarget.id, {
+        credentials,
+      });
+      if (result.success) {
+        clearRotationFields();
+        setRotationTarget(null);
       }
       handleResult(result);
     } finally {
@@ -1037,8 +1127,8 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                     {tr(
-                      'Conecta canales propios con credenciales cifradas en el vault (AES-256-GCM con AAD del tenant). El secreto nunca vuelve al navegador; sólo se muestra el fingerprint. Voz sigue con Whisper (sin cambios); X queda pendiente de OAuth.',
-                      'Connect your own channels with credentials encrypted in the vault (AES-256-GCM with tenant AAD). Secrets never return to the browser; only the fingerprint is shown. Voice stays on Whisper (unchanged); X is pending OAuth.',
+                      'Conecta canales propios con credenciales cifradas en el vault (AES-256-GCM con AAD del tenant). El secreto nunca vuelve al navegador; sólo se muestra el fingerprint. Si el proveedor rechaza el token, el canal pasa a NEEDS_REAUTH y debes rotar la credencial para reconectar. Voz sigue con Whisper (sin cambios); X queda pendiente de OAuth.',
+                      'Connect your own channels with credentials encrypted in the vault (AES-256-GCM with tenant AAD). Secrets never return to the browser; only the fingerprint is shown. If the provider rejects the token, the channel moves to NEEDS_REAUTH and you must rotate the credential to reconnect. Voice stays on Whisper (unchanged); X is pending OAuth.',
                     )}
                   </p>
                 </div>
@@ -1049,41 +1139,205 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {hub.channels.channels.map((channel) => (
-                      <div
-                        key={channel.id}
-                        className="rounded-xl border border-white/10 bg-black/30 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-white">{channel.accountName}</span>
-                            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] uppercase text-zinc-300">
-                              {channel.channel}
-                            </span>
-                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] uppercase text-emerald-300">
-                              {channel.status}
-                            </span>
-                          </div>
-                          <p className="mt-1 break-all font-mono text-[10px] text-zinc-500">
-                            {channel.accountHandle} · {tr('fingerprint', 'fingerprint')}{' '}
-                            {channel.credentialFingerprint ?? '—'} · {tr('verificado', 'verified')}{' '}
-                            {formatDate(channel.lastVerifiedAt)}
-                          </p>
-                          <p className="mt-1 font-mono text-[10px] text-zinc-600">
-                            {channel.supportedCapabilities.join(' · ')}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRevokeChannel(channel.id, `${channel.channel} ${channel.accountHandle}`)}
-                          disabled={busy === `channel-revoke-${channel.id}`}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/15 disabled:opacity-40 sm:self-center"
+                    {hub.channels.channels.map((channel) => {
+                      const meta = CHANNEL_STATUS_META[channel.status] ?? {
+                        es: channel.status,
+                        en: channel.status,
+                        className: 'border-white/10 bg-white/[0.03] text-zinc-300',
+                      };
+                      const rotateDisabled = busy !== null || channel.channel === 'x';
+                      return (
+                        <div
+                          key={channel.id}
+                          className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3"
                         >
-                          <Trash2 size={13} />
-                          {tr('Revocar', 'Revoke')}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-semibold text-white">{channel.accountName}</span>
+                                <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] uppercase text-zinc-300">
+                                  {channel.channel}
+                                </span>
+                                <span
+                                  className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${meta.className}`}
+                                >
+                                  {tr(meta.es, meta.en)}
+                                </span>
+                              </div>
+                              <p className="mt-1 break-all font-mono text-[10px] text-zinc-500">
+                                {channel.accountHandle} · {tr('fingerprint', 'fingerprint')}{' '}
+                                {channel.credentialFingerprint ?? '—'} · {tr('verificado', 'verified')}{' '}
+                                {formatDate(channel.lastVerifiedAt)}
+                              </p>
+                              <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                                {channel.supportedCapabilities.join(' · ')}
+                              </p>
+                              {channel.status === 'NEEDS_REAUTH' && (
+                                <p className="mt-2 text-[11px] text-rose-200">
+                                  {tr(
+                                    'El proveedor rechazó la credencial (token vencido o revocado). Rota la credencial para reconectar el canal.',
+                                    'The provider rejected the credential (expired or revoked token). Rotate the credential to reconnect the channel.',
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyChannel(channel)}
+                                disabled={busy === `channel-verify-${channel.id}` || channel.channel === 'x'}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-300 hover:bg-emerald-500/15 disabled:opacity-40"
+                              >
+                                <RefreshCw
+                                  size={13}
+                                  className={busy === `channel-verify-${channel.id}` ? 'animate-spin' : ''}
+                                />
+                                {tr('Verificar', 'Verify')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  clearRotationFields();
+                                  setRotationTarget(rotationTarget?.id === channel.id ? null : channel);
+                                  setFeedback(null);
+                                }}
+                                disabled={rotateDisabled}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/20 disabled:opacity-40"
+                              >
+                                <Key size={13} />
+                                {tr('Rotar', 'Rotate')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRevokeChannel(channel.id, `${channel.channel} ${channel.accountHandle}`)}
+                                disabled={busy === `channel-revoke-${channel.id}`}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/15 disabled:opacity-40"
+                              >
+                                <Trash2 size={13} />
+                                {tr('Revocar', 'Revoke')}
+                              </button>
+                            </div>
+                          </div>
+
+                          {rotationTarget?.id === channel.id && (
+                            <form
+                              onSubmit={handleRotateChannel}
+                              className="space-y-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-4"
+                            >
+                              <div>
+                                <p className="text-xs font-semibold text-amber-200">
+                                  {tr('Rotar credencial', 'Rotate credential')}
+                                </p>
+                                <p className="mt-1 text-[11px] text-zinc-400">
+                                  {tr(
+                                    'Se verifica contra el proveedor antes de guardar. Al confirmar, la credencial anterior se revoca y destruye criptográficamente y la nueva queda activa.',
+                                    'It is verified against the provider before saving. On confirm, the previous credential is revoked and cryptographically shredded and the new one becomes active.',
+                                  )}
+                                </p>
+                              </div>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                {channel.channel === 'telegram' && (
+                                  <>
+                                    <div>
+                                      <label htmlFor={`rotate-tg-token-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
+                                        {tr('Nuevo bot token', 'New bot token')}
+                                      </label>
+                                      <input
+                                        id={`rotate-tg-token-${channel.id}`}
+                                        required
+                                        type="password"
+                                        value={rotateTelegramToken}
+                                        onChange={(e) => setRotateTelegramToken(e.target.value)}
+                                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label htmlFor={`rotate-tg-chat-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
+                                        {tr('Chat ID', 'Chat ID')}
+                                      </label>
+                                      <input
+                                        id={`rotate-tg-chat-${channel.id}`}
+                                        required
+                                        value={rotateTelegramChatId}
+                                        onChange={(e) => setRotateTelegramChatId(e.target.value)}
+                                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
+                                      />
+                                    </div>
+                                  </>
+                                )}
+                                {channel.channel === 'newsletter' && (
+                                  <div className="sm:col-span-2">
+                                    <label htmlFor={`rotate-news-key-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
+                                      {tr('Nueva API key (Resend)', 'New API key (Resend)')}
+                                    </label>
+                                    <input
+                                      id={`rotate-news-key-${channel.id}`}
+                                      required
+                                      type="password"
+                                      value={rotateNewsletterApiKey}
+                                      onChange={(e) => setRotateNewsletterApiKey(e.target.value)}
+                                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
+                                    />
+                                  </div>
+                                )}
+                                {channel.channel === 'instagram' && (
+                                  <>
+                                    <div>
+                                      <label htmlFor={`rotate-ig-user-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
+                                        {tr('Instagram user ID', 'Instagram user ID')}
+                                      </label>
+                                      <input
+                                        id={`rotate-ig-user-${channel.id}`}
+                                        required
+                                        value={rotateInstagramUserId}
+                                        onChange={(e) => setRotateInstagramUserId(e.target.value)}
+                                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label htmlFor={`rotate-ig-token-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
+                                        {tr('Nuevo access token', 'New access token')}
+                                      </label>
+                                      <input
+                                        id={`rotate-ig-token-${channel.id}`}
+                                        required
+                                        type="password"
+                                        value={rotateInstagramAccessToken}
+                                        onChange={(e) => setRotateInstagramAccessToken(e.target.value)}
+                                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
+                                      />
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="submit"
+                                  disabled={busy === 'channel-rotate'}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-500/25 disabled:opacity-40"
+                                >
+                                  <Key size={13} />
+                                  {busy === 'channel-rotate'
+                                    ? tr('Verificando y rotando…', 'Verifying & rotating…')
+                                    : tr('Verificar y rotar', 'Verify & rotate')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRotationTarget(null);
+                                    clearRotationFields();
+                                  }}
+                                  disabled={busy === 'channel-rotate'}
+                                  className="inline-flex min-h-[40px] items-center rounded-xl border border-white/10 px-4 py-2 text-xs text-zinc-300 hover:bg-white/5 disabled:opacity-40"
+                                >
+                                  {tr('Cancelar', 'Cancel')}
+                                </button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -1098,8 +1352,8 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                   </h3>
                   <p className="mt-1 text-[11px] text-zinc-500">
                     {tr(
-                      'Telegram e Instagram se verifican contra el proveedor antes de guardar. Newsletter valida la API key; X se habilitará con OAuth.',
-                      'Telegram and Instagram are verified against the provider before saving. Newsletter validates the API key; X will be enabled with OAuth.',
+                      'Telegram e Instagram se verifican contra el proveedor antes de guardar; Newsletter valida la API key contra Resend. Si ya hay un canal activo del mismo tipo, conectar de nuevo lo reemplaza de forma atómica. X requiere OAuth (pendiente).',
+                      'Telegram and Instagram are verified against the provider before saving; Newsletter validates the API key against Resend. If the same channel type is already active, connecting again replaces it atomically. X requires OAuth (pending).',
                     )}
                   </p>
                 </div>

@@ -16,7 +16,7 @@
 import crypto from 'crypto';
 import { db } from '@saasfly/db-core';
 import { tenantSocialIntegrations, type TenantSocialIntegration } from '@saasfly/db-core/schema';
-import { eq, and, desc } from "@saasfly/db-core";
+import { eq, and, desc, ne, isNotNull } from "@saasfly/db-core";
 import { channelVaultAdapter } from './channel-vault.service';
 import type { ChannelType } from './channel-types';
 import { SecurityAuditLogger } from "../runtime/security-audit-logger";
@@ -82,6 +82,91 @@ export interface ConnectChannelInput {
   credentials: Record<string, unknown>;
   supportedCapabilities?: string[];
   metadata?: Record<string, unknown>;
+}
+
+export interface RotateChannelInput {
+  credentials: Record<string, unknown>;
+  accountName?: string;
+  accountHandle?: string;
+  supportedCapabilities?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+const FORBIDDEN_METADATA_KEYS = new Set([
+  'token', 'secret', 'key', 'password', 'bottoken', 'apikey',
+  'accesstoken', 'refreshtoken', 'privatekey', 'credentials', 'auth',
+]);
+
+function sanitizeChannelMetadata(
+  metadata: Record<string, unknown> | undefined,
+  channel: ChannelType,
+  credentials: Record<string, unknown>,
+): Record<string, unknown> {
+  const sanitizedMetadata: Record<string, unknown> = {};
+  if (metadata && typeof metadata === 'object') {
+    for (const [k, v] of Object.entries(metadata)) {
+      if (!FORBIDDEN_METADATA_KEYS.has(k.toLowerCase()) && typeof v !== 'function') {
+        sanitizedMetadata[k] = v;
+      }
+    }
+  }
+  // El webhook de Instagram identifica la cuenta por `entry[0].id`, así que el
+  // `igUserId` debe quedar en metadata (dato público de enrutamiento, no
+  // secreto) para resolver el tenant sin descifrar credenciales de todos.
+  if (channel === 'instagram') {
+    sanitizedMetadata.igUserId = String(credentials?.igUserId || '').trim();
+  }
+  return sanitizedMetadata;
+}
+
+/**
+ * Validaciones de forma por canal (no llamadas a red; la verificación contra
+ * el proveedor vive en la capa de portal que usa este servicio).
+ */
+function validateChannelCredentials(channel: ChannelType, credentials: Record<string, unknown>): 'CONNECTED' | 'CONNECTING' {
+  if (channel === 'telegram') {
+    const botToken = credentials?.botToken as string;
+    const chatId = credentials?.chatId as string;
+
+    if (!botToken || typeof botToken !== 'string') {
+      throw new Error('[TenantChannelService] Telegram botToken is required.');
+    }
+    if (!chatId || typeof chatId !== 'string') {
+      throw new Error('[TenantChannelService] Telegram chatId is required.');
+    }
+    if (!/^\d+:[A-Za-z0-9_-]{30,}$/.test(botToken.trim())) {
+      throw new Error('[TenantChannelService] Invalid Telegram botToken format.');
+    }
+    return 'CONNECTED';
+  }
+
+  if (channel === 'x') {
+    // OAuth pendiente (scaffold histórico): X permanece CONNECTING.
+    return 'CONNECTING';
+  }
+
+  if (channel === 'newsletter') {
+    const apiKey = credentials?.apiKey as string;
+    if (!apiKey || typeof apiKey !== 'string' || apiKey.trim().length < 8) {
+      throw new Error('[TenantChannelService] Newsletter API key is required and must be valid.');
+    }
+    return 'CONNECTED';
+  }
+
+  if (channel === 'instagram') {
+    const igUserId = String(credentials?.igUserId || '').trim();
+    const accessToken = String(credentials?.accessToken || '').trim();
+
+    if (!/^\d{5,}$/.test(igUserId)) {
+      throw new Error('[TenantChannelService] Instagram igUserId is required and must be numeric.');
+    }
+    if (accessToken.length < 20) {
+      throw new Error('[TenantChannelService] Instagram accessToken is required.');
+    }
+    return 'CONNECTED';
+  }
+
+  return 'CONNECTED';
 }
 
 export class TenantChannelService {
@@ -157,49 +242,7 @@ export class TenantChannelService {
     }
 
     // Channel-specific validations & status assignment
-    let initialStatus: 'CONNECTED' | 'CONNECTING' = 'CONNECTED';
-
-    if (input.channel === 'telegram') {
-      const botToken = input.credentials?.botToken as string;
-      const chatId = input.credentials?.chatId as string;
-
-      if (!botToken || typeof botToken !== 'string') {
-        throw new Error('[TenantChannelService] Telegram botToken is required.');
-      }
-      if (!chatId || typeof chatId !== 'string') {
-        throw new Error('[TenantChannelService] Telegram chatId is required.');
-      }
-
-      // Validate Telegram bot token format: \d+:[A-Za-z0-9_-]+
-      const telegramTokenRegex = /^\d+:[A-Za-z0-9_-]{30,}$/;
-      if (!telegramTokenRegex.test(botToken.trim())) {
-        throw new Error('[TenantChannelService] Invalid Telegram botToken format.');
-      }
-    } else if (input.channel === 'x') {
-      // Phase 1/2 OAuth scaffold: X remains in CONNECTING until PKCE token exchange is verified
-      initialStatus = 'CONNECTING';
-    } else if (input.channel === 'newsletter') {
-      const apiKey = input.credentials?.apiKey as string;
-      if (!apiKey || typeof apiKey !== 'string' || apiKey.trim().length < 8) {
-        throw new Error('[TenantChannelService] Newsletter API key is required and must be valid.');
-      }
-    } else if (input.channel === 'instagram') {
-      /**
-       * Instagram trabaja con cuenta profesional: `igUserId` es el id numérico
-       * de la cuenta (el que llega como `entry[0].id` en el webhook) y el token
-       * es de larga duración. El `apiBase` define el camino usado (Instagram
-       * Login → `graph.instagram.com`; Facebook Login → `graph.facebook.com`).
-       */
-      const igUserId = String(input.credentials?.igUserId || '').trim();
-      const accessToken = String(input.credentials?.accessToken || '').trim();
-
-      if (!/^\d{5,}$/.test(igUserId)) {
-        throw new Error('[TenantChannelService] Instagram igUserId is required and must be numeric.');
-      }
-      if (accessToken.length < 20) {
-        throw new Error('[TenantChannelService] Instagram accessToken is required.');
-      }
-    }
+    const initialStatus = validateChannelCredentials(input.channel, input.credentials ?? {});
 
     const integrationId = crypto.randomUUID();
     const supportedCapabilities = input.supportedCapabilities && input.supportedCapabilities.length > 0
@@ -208,27 +251,7 @@ export class TenantChannelService {
 
     // Strict metadata sanitization: metadata is for public display only (e.g. channel name, chat title).
     // Sensitive credentials MUST be placed in credentials, never metadata.
-    const forbiddenKeys = new Set([
-      'token', 'secret', 'key', 'password', 'bottoken', 'apikey',
-      'accesstoken', 'refreshtoken', 'privatekey', 'credentials', 'auth'
-    ]);
-    const sanitizedMetadata: Record<string, unknown> = {};
-    if (input.metadata && typeof input.metadata === 'object') {
-      for (const [k, v] of Object.entries(input.metadata)) {
-        if (!forbiddenKeys.has(k.toLowerCase()) && typeof v !== 'function') {
-          sanitizedMetadata[k] = v;
-        }
-      }
-    }
-
-    /**
-     * El webhook de Instagram identifica la cuenta por `entry[0].id`, así que el
-     * `igUserId` debe quedar en metadata (dato público de enrutamiento, no
-     * secreto) para resolver el tenant sin descifrar credenciales de todos.
-     */
-    if (input.channel === 'instagram') {
-      sanitizedMetadata.igUserId = String(input.credentials?.igUserId || '').trim();
-    }
+    const sanitizedMetadata = sanitizeChannelMetadata(input.metadata, input.channel, input.credentials ?? {});
 
     // Encrypt secrets using certified KnowledgeEnvelopeVault primitive
     const { encryptedArtifact, credentialFingerprint } = await channelVaultAdapter.encryptCredentials(
@@ -258,7 +281,52 @@ export class TenantChannelService {
       updatedAt: now,
     };
 
-    await db.insert(tenantSocialIntegrations).values(newRecord);
+    /**
+     * Una sola integración activa por tenant y canal: conectar de nuevo el mismo
+     * canal rota atómicamente (revoca + destruye la anterior e inserta la nueva).
+     */
+    const replacedIds = await db.transaction(async (tx) => {
+      const revoked = await tx
+        .update(tenantSocialIntegrations)
+        .set({
+          status: 'REVOKED',
+          encryptedPayload: null,
+          revokedAt: now,
+          revokedBy: actorId || 'portal_user',
+          updatedAt: now,
+        })
+        .where(and(
+          eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+          eq(tenantSocialIntegrations.channel, input.channel),
+          ne(tenantSocialIntegrations.status, 'REVOKED'),
+        ))
+        .returning({ id: tenantSocialIntegrations.id });
+
+      await tx.insert(tenantSocialIntegrations).values(newRecord);
+      return Array.isArray(revoked) ? revoked.map((row: { id: string }) => row.id) : [];
+    });
+
+    if (replacedIds.length > 0) {
+      try {
+        await SecurityAuditLogger.logEvent({
+          organizationId: canonicalOrgId,
+          actorId: actorId || 'portal_user',
+          eventType: 'CREDENTIAL_REVOKED',
+          severity: 'WARN',
+          policyDecision: 'ALLOW',
+          correlationId: `rotation_${integrationId}_${Date.now()}`,
+          artifactId: `channel_cred_${input.channel}_${integrationId}`,
+          metadata: {
+            channel: input.channel,
+            action: 'CHANNEL_REPLACED_ON_CONNECT',
+            replacedIntegrationIds: replacedIds,
+            integrationId,
+          },
+        });
+      } catch (auditErr) {
+        console.warn('[TenantChannelService] Security audit logging warning:', auditErr);
+      }
+    }
 
     return {
       id: integrationId,
@@ -273,6 +341,373 @@ export class TenantChannelService {
       createdAt: now.toISOString(),
       revokedAt: null,
     };
+  }
+
+  /**
+   * Rotación atómica: nueva credencial cifrada + REVOKED de la anterior (con
+   * destrucción criptográfica) + evento de auditoría. Falla cerrado si el
+   * canal no pertenece al tenant o ya fue revocado.
+   */
+  async rotateChannel(
+    canonicalOrgId: string,
+    integrationId: string,
+    actorId: string,
+    input: RotateChannelInput,
+  ): Promise<SanitizedChannelDTO> {
+    if (!canonicalOrgId || !integrationId) {
+      throw new Error('[TenantChannelService] canonicalOrgId and integrationId are required for rotation.');
+    }
+
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+
+    if (!existing) {
+      throw new Error(`[TenantChannelService] Integration '${integrationId}' not found for tenant.`);
+    }
+    if (existing.status === 'REVOKED') {
+      throw new Error('[TenantChannelService] Cannot rotate a REVOKED channel; connect a new channel.');
+    }
+
+    const channel = existing.channel as ChannelType;
+    const catalogItem = CHANNEL_CATALOG.find((c) => c.channel === channel);
+    if (!catalogItem) {
+      throw new Error(`[TenantChannelService] Unsupported channel: '${channel}'.`);
+    }
+
+    const credentials = input.credentials ?? {};
+    const initialStatus = validateChannelCredentials(channel, credentials);
+    if (initialStatus !== 'CONNECTED') {
+      throw new Error(`[TenantChannelService] Channel '${channel}' cannot be rotated in its current connection type.`);
+    }
+
+    const accountName = (input.accountName ?? existing.accountName ?? '').trim();
+    const accountHandle = (input.accountHandle ?? existing.accountHandle ?? '').trim();
+    if (!accountName || !accountHandle) {
+      throw new Error('[TenantChannelService] accountName and accountHandle are required for rotation.');
+    }
+
+    const newIntegrationId = crypto.randomUUID();
+    const supportedCapabilities =
+      input.supportedCapabilities && input.supportedCapabilities.length > 0
+        ? input.supportedCapabilities
+        : ((existing.supportedCapabilities as string[]) ?? catalogItem.defaultCapabilities);
+
+    const baseMetadata = sanitizeChannelMetadata(
+      existing.metadata as Record<string, unknown> | undefined,
+      channel,
+      credentials,
+    );
+    const extraMetadata = sanitizeChannelMetadata(input.metadata, channel, credentials);
+    const sanitizedMetadata: Record<string, unknown> = { ...baseMetadata, ...extraMetadata };
+    delete sanitizedMetadata.needsReauthAt;
+    delete sanitizedMetadata.needsReauthReason;
+
+    const { encryptedArtifact, credentialFingerprint } = await channelVaultAdapter.encryptCredentials(
+      canonicalOrgId,
+      newIntegrationId,
+      channel,
+      {
+        channel,
+        credentials,
+      },
+    );
+
+    const now = new Date();
+    const newRecord: typeof tenantSocialIntegrations.$inferInsert = {
+      id: newIntegrationId,
+      tenantId: canonicalOrgId,
+      channel,
+      accountName,
+      accountHandle,
+      status: 'CONNECTED',
+      supportedCapabilities,
+      encryptedPayload: encryptedArtifact,
+      credentialFingerprint,
+      metadata: sanitizedMetadata,
+      lastVerifiedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const revokedIds = await db.transaction(async (tx) => {
+      const revoked = await tx
+        .update(tenantSocialIntegrations)
+        .set({
+          status: 'REVOKED',
+          encryptedPayload: null,
+          revokedAt: now,
+          revokedBy: actorId || 'portal_user',
+          updatedAt: now,
+        })
+        .where(and(
+          eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+          eq(tenantSocialIntegrations.channel, channel),
+          ne(tenantSocialIntegrations.status, 'REVOKED'),
+        ))
+        .returning({ id: tenantSocialIntegrations.id });
+
+      await tx.insert(tenantSocialIntegrations).values(newRecord);
+      return Array.isArray(revoked) ? revoked.map((row: { id: string }) => row.id) : [];
+    });
+
+    try {
+      await SecurityAuditLogger.logEvent({
+        organizationId: canonicalOrgId,
+        actorId: actorId || 'portal_user',
+        eventType: 'CREDENTIAL_REVOKED',
+        severity: 'WARN',
+        policyDecision: 'ALLOW',
+        correlationId: `rotation_${newIntegrationId}_${Date.now()}`,
+        artifactId: `channel_cred_${channel}_${newIntegrationId}`,
+        metadata: {
+          channel,
+          action: 'CHANNEL_ROTATED',
+          previousIntegrationId: integrationId,
+          newIntegrationId,
+          revokedIntegrationIds: revokedIds,
+          accountHandle,
+        },
+      });
+      await SecurityAuditLogger.logEvent({
+        organizationId: canonicalOrgId,
+        actorId: actorId || 'portal_user',
+        eventType: 'CREDENTIAL_ISSUED',
+        severity: 'INFO',
+        policyDecision: 'ALLOW',
+        correlationId: `rotation_issued_${newIntegrationId}_${Date.now()}`,
+        artifactId: `channel_cred_${channel}_${newIntegrationId}`,
+        metadata: {
+          channel,
+          action: 'CHANNEL_ROTATED',
+          previousIntegrationId: integrationId,
+          newIntegrationId,
+          accountHandle,
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[TenantChannelService] Security audit logging warning:', auditErr);
+    }
+
+    return {
+      id: newIntegrationId,
+      channel,
+      accountName,
+      accountHandle,
+      status: 'CONNECTED',
+      supportedCapabilities,
+      credentialFingerprint,
+      metadata: sanitizedMetadata,
+      lastVerifiedAt: now.toISOString(),
+      createdAt: now.toISOString(),
+      revokedAt: null,
+    };
+  }
+
+  /** Lectura sanitizada de un canal del tenant (sin secretos). */
+  async getChannel(canonicalOrgId: string, integrationId: string): Promise<SanitizedChannelDTO | null> {
+    if (!canonicalOrgId || !integrationId) return null;
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+    return existing ? TenantChannelService.sanitizeRecord(existing) : null;
+  }
+
+  /**
+   * Credenciales descifradas para verificación server-side (nunca devolver al
+   * cliente). Exige ownership y material cifrado vigente.
+   */
+  async getDecryptedCredentialsForServer(
+    canonicalOrgId: string,
+    integrationId: string,
+  ): Promise<{ channel: SanitizedChannelDTO; credentials: Record<string, unknown> }> {
+    if (!canonicalOrgId || !integrationId) {
+      throw new Error('[TenantChannelService] canonicalOrgId and integrationId are required.');
+    }
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+    if (!existing) {
+      throw new Error(`[TenantChannelService] Integration '${integrationId}' not found for tenant.`);
+    }
+    if (existing.status === 'REVOKED' || !existing.encryptedPayload) {
+      throw new Error(
+        `[TenantChannelService] Channel '${integrationId}' has no encrypted credentials (status=${existing.status}).`,
+      );
+    }
+    const channel = existing.channel as ChannelType;
+    const decrypted = await channelVaultAdapter.decryptCredentials(
+      canonicalOrgId,
+      integrationId,
+      channel,
+      existing.encryptedPayload as any,
+    );
+    return {
+      channel: TenantChannelService.sanitizeRecord(existing),
+      credentials: (decrypted?.credentials ?? {}) as Record<string, unknown>,
+    };
+  }
+
+  /** Lista mínima de canales cifrados CONNECTED para verificación periódica. */
+  async listVerifiableChannels(limit = 20): Promise<Array<{ id: string; tenantId: string; channel: ChannelType }>> {
+    const capped = Math.min(50, Math.max(1, Math.floor(limit)));
+    const records = await db.query.tenantSocialIntegrations.findMany({
+      where: and(
+        eq(tenantSocialIntegrations.status, 'CONNECTED'),
+        isNotNull(tenantSocialIntegrations.encryptedPayload),
+      ),
+      limit: capped,
+    });
+    return records.map((record) => ({
+      id: record.id,
+      tenantId: record.tenantId,
+      channel: record.channel as ChannelType,
+    }));
+  }
+
+  /**
+   * Marca el canal como NEEDS_REAUTH (sin destruir la credencial cifrada) para
+   * que el Hub lo muestre y el publisher/webhook fallen con error explícito.
+   */
+  async markChannelNeedsReauth(
+    canonicalOrgId: string,
+    integrationId: string,
+    reason?: string,
+  ): Promise<SanitizedChannelDTO> {
+    if (!canonicalOrgId || !integrationId) {
+      throw new Error('[TenantChannelService] canonicalOrgId and integrationId are required.');
+    }
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+    if (!existing) {
+      throw new Error(`[TenantChannelService] Integration '${integrationId}' not found for tenant.`);
+    }
+    if (existing.status === 'REVOKED') {
+      return TenantChannelService.sanitizeRecord(existing);
+    }
+
+    const now = new Date();
+    const metadata = {
+      ...((existing.metadata as Record<string, unknown>) || {}),
+      needsReauthAt: now.toISOString(),
+      needsReauthReason: String(reason || 'PROVIDER_AUTH_INVALID').slice(0, 120),
+    };
+
+    await db
+      .update(tenantSocialIntegrations)
+      .set({
+        status: 'NEEDS_REAUTH',
+        metadata,
+        updatedAt: now,
+      })
+      .where(and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ));
+
+    try {
+      await SecurityAuditLogger.logEvent({
+        organizationId: canonicalOrgId,
+        actorId: 'system',
+        eventType: 'CREDENTIAL_REAUTH_REQUIRED',
+        severity: 'WARN',
+        policyDecision: 'ALLOW',
+        correlationId: `reauth_${integrationId}_${Date.now()}`,
+        artifactId: `channel_cred_${existing.channel}_${integrationId}`,
+        metadata: {
+          channel: existing.channel,
+          integrationId,
+          accountHandle: existing.accountHandle,
+          reason: metadata.needsReauthReason,
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[TenantChannelService] Security audit logging warning:', auditErr);
+    }
+
+    return TenantChannelService.sanitizeRecord({
+      ...existing,
+      status: 'NEEDS_REAUTH',
+      metadata,
+      updatedAt: now,
+    } as TenantSocialIntegration);
+  }
+
+  /** Confirma verificación exitosa contra el proveedor y limpia NEEDS_REAUTH. */
+  async markChannelConnected(canonicalOrgId: string, integrationId: string): Promise<SanitizedChannelDTO> {
+    if (!canonicalOrgId || !integrationId) {
+      throw new Error('[TenantChannelService] canonicalOrgId and integrationId are required.');
+    }
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+    if (!existing) {
+      throw new Error(`[TenantChannelService] Integration '${integrationId}' not found for tenant.`);
+    }
+    if (existing.status === 'REVOKED') {
+      throw new Error('[TenantChannelService] Cannot verify a REVOKED channel.');
+    }
+
+    const now = new Date();
+    const metadata = { ...((existing.metadata as Record<string, unknown>) || {}) };
+    delete metadata.needsReauthAt;
+    delete metadata.needsReauthReason;
+
+    await db
+      .update(tenantSocialIntegrations)
+      .set({
+        status: 'CONNECTED',
+        metadata,
+        lastVerifiedAt: now,
+        updatedAt: now,
+      })
+      .where(and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ));
+
+    try {
+      await SecurityAuditLogger.logEvent({
+        organizationId: canonicalOrgId,
+        actorId: 'system',
+        eventType: 'CREDENTIAL_VERIFIED',
+        severity: 'INFO',
+        policyDecision: 'ALLOW',
+        correlationId: `verify_${integrationId}_${Date.now()}`,
+        artifactId: `channel_cred_${existing.channel}_${integrationId}`,
+        metadata: {
+          channel: existing.channel,
+          integrationId,
+          accountHandle: existing.accountHandle,
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[TenantChannelService] Security audit logging warning:', auditErr);
+    }
+
+    return TenantChannelService.sanitizeRecord({
+      ...existing,
+      status: 'CONNECTED',
+      metadata,
+      lastVerifiedAt: now,
+      updatedAt: now,
+    } as TenantSocialIntegration);
   }
 
   /**

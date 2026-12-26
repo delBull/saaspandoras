@@ -62,6 +62,10 @@ export interface InstagramIdentity {
   /** Nombre de la variable usada (nunca el valor). */
   secretSource: string;
   isPlatform: boolean;
+  /** Integración del portal que respalda la cuenta (si existe). */
+  integrationId?: string | null;
+  /** True si la credencial cifrada fue rechazada y requiere rotación. */
+  needsReauth?: boolean;
 }
 
 // ─── Payload ────────────────────────────────────────────────────────────────
@@ -622,22 +626,25 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
   let tenant: ProjectRow | null = null;
   /** Id que usa la API de envío (graph.instagram.com/…/messages). */
   let sendIgUserId = '';
+  let integrationId: string | null = null;
+  let needsReauth = false;
 
-  // 1) Integración conectada desde el portal.
+  // 1) Integración conectada o que requiere reconexión desde el portal.
   try {
     const integrations = await db
       .select({
+        id: tenantSocialIntegrations.id,
         tenantId: tenantSocialIntegrations.tenantId,
+        status: tenantSocialIntegrations.status,
         metadata: tenantSocialIntegrations.metadata,
       })
       .from(tenantSocialIntegrations)
-      .where(and(
-        eq(tenantSocialIntegrations.channel, 'instagram'),
-        eq(tenantSocialIntegrations.status, 'CONNECTED'),
-      ))
+      .where(eq(tenantSocialIntegrations.channel, 'instagram'))
       .limit(100);
 
     for (const integration of integrations) {
+      const status = String(integration.status ?? 'CONNECTED');
+      if (status !== 'CONNECTED' && status !== 'NEEDS_REAUTH') continue;
       const meta = (integration.metadata as Record<string, unknown> | null) ?? {};
       const candidates = [meta.igUserId, meta.instagramBusinessId, meta.webhookIgUserId]
         .map((value) => String(value || '').trim())
@@ -645,6 +652,8 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
       if (!candidates.includes(id)) continue;
       tenant = byOrg.get(String(integration.tenantId)) ?? null;
       if (tenant) {
+        integrationId = String(integration.id ?? '') || null;
+        needsReauth = status === 'NEEDS_REAUTH';
         sendIgUserId = String(meta.igUserId || '').trim();
         break;
       }
@@ -716,6 +725,8 @@ export async function resolveInstagramIdentity(igUserId: string): Promise<Instag
     appSecret,
     secretSource: secretEnvName,
     isPlatform,
+    integrationId,
+    needsReauth,
   };
 }
 
@@ -754,11 +765,17 @@ export async function resolveCommunityWhatsAppNumber(tenantSlug: string): Promis
 
 /** Credenciales de envío del tenant: integración cifrada o entorno. */
 export async function resolveInstagramCredentials(
-  identity: Pick<InstagramIdentity, 'tenantSlug' | 'canonicalOrgId' | 'igUserId' | 'isPlatform' | 'apiBase'>,
-): Promise<{ igUserId: string; accessToken: string; apiBase: string } | null> {
+  identity: Pick<
+    InstagramIdentity,
+    'tenantSlug' | 'canonicalOrgId' | 'igUserId' | 'isPlatform' | 'apiBase' | 'needsReauth'
+  >,
+): Promise<{ igUserId: string; accessToken: string; apiBase: string; integrationId?: string | null } | null> {
   const { tenantSlug, canonicalOrgId, igUserId, isPlatform } = identity;
 
   if (canonicalOrgId) {
+    if (identity.needsReauth) {
+      return null;
+    }
     try {
       const [row] = await db
         .select({
@@ -790,11 +807,31 @@ export async function resolveInstagramCredentials(
             igUserId: String(creds.igUserId || igUserId),
             accessToken: token,
             apiBase: String(creds.apiBase || identity.apiBase || GRAPH).replace(/\/$/, ''),
+            integrationId: row.id,
           };
         }
       }
     } catch (err: any) {
       console.warn('[InstagramWebhook] Credenciales cifradas no disponibles:', err?.message || err);
+    }
+
+    // Si el canal fue revocado o requiere reconexión, no se cae en silencio al
+    // token de entorno: la capacidad queda apagada con error explícito.
+    try {
+      for (const status of ['NEEDS_REAUTH', 'REVOKED']) {
+        const rows = await db
+          .select({ id: tenantSocialIntegrations.id, status: tenantSocialIntegrations.status })
+          .from(tenantSocialIntegrations)
+          .where(and(
+            eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+            eq(tenantSocialIntegrations.channel, 'instagram'),
+            eq(tenantSocialIntegrations.status, status),
+          ))
+          .limit(1);
+        if (rows.some((row) => row.status === status)) return null;
+      }
+    } catch (err: any) {
+      console.warn('[InstagramWebhook] Estado de integración no disponible:', err?.message || err);
     }
   }
 
@@ -804,7 +841,7 @@ export async function resolveInstagramCredentials(
       : process.env[`META_IG_ACCESS_TOKEN_${envSuffix(tenantSlug)}`] || '',
   ).trim();
 
-  if (token) return { igUserId, accessToken: token, apiBase: identity.apiBase };
+  if (token) return { igUserId, accessToken: token, apiBase: identity.apiBase, integrationId: null };
 
   // Pandora's usa la Página de Facebook y el token de sistema; el mismo
   // resolvedor canónico del publicador deriva el page token y la cuenta IG.
@@ -846,6 +883,34 @@ async function claimEvent(input: {
   } catch (err: any) {
     console.warn('[InstagramWebhook] No se pudo reclamar el evento:', err?.message || err);
     return false;
+  }
+}
+
+function isInstagramAuthError(message: string): boolean {
+  return (
+    /Instagram( reply)? (401|403)\b/i.test(message) ||
+    /"code"\s*:\s*190\b/.test(message) ||
+    /OAuthException|Error validating access token/i.test(message)
+  );
+}
+
+async function markInstagramNeedsReauth(
+  identity: InstagramIdentity,
+  integrationId: string | null | undefined,
+  message: string,
+): Promise<void> {
+  if (!identity.canonicalOrgId || !integrationId) return;
+  try {
+    const { tenantChannelService } = await import(
+      '@saasfly/hermes-core/src/channels/tenant-channel.service'
+    );
+    await tenantChannelService.markChannelNeedsReauth(
+      identity.canonicalOrgId,
+      integrationId,
+      message.slice(0, 120),
+    );
+  } catch (err: any) {
+    console.warn('[InstagramWebhook] No se pudo marcar NEEDS_REAUTH:', err?.message || err);
   }
 }
 
@@ -980,7 +1045,13 @@ async function ackCommentPublicly(
     await finishEvent(claimKey, 'SENT', 'acuse público');
     return true;
   } catch (err: any) {
-    await finishEvent(claimKey, 'FAILED', err?.message);
+    const message = err?.message || 'error';
+    if (isInstagramAuthError(message)) {
+      await markInstagramNeedsReauth(identity, credentials.integrationId, message);
+      await finishEvent(claimKey, 'FAILED', `NEEDS_REAUTH: ${message}`);
+      return false;
+    }
+    await finishEvent(claimKey, 'FAILED', message);
     return false;
   }
 }
@@ -1006,10 +1077,15 @@ export async function handleInstagramEvent(input: {
   | 'SKIPPED_NO_KEYWORD'
   | 'SKIPPED_NO_CREDENTIALS'
   | 'SKIPPED_NO_DELIVERABLE'
+  | 'SKIPPED_NEEDS_REAUTH'
   | 'DUPLICATE'
   | 'FAILED'
 > {
   const { identity, event } = input;
+
+  if (identity.needsReauth) {
+    return 'SKIPPED_NEEDS_REAUTH';
+  }
 
   const rows = await loadProjects();
   const project = rows.find((row) => row.slug === identity.tenantSlug);
@@ -1126,7 +1202,13 @@ export async function handleInstagramEvent(input: {
     }
     return 'SENT';
   } catch (err: any) {
-    await finishEvent(event.externalId, 'FAILED', err?.message);
+    const message = err?.message || 'error';
+    if (isInstagramAuthError(message)) {
+      await markInstagramNeedsReauth(identity, credentials.integrationId, message);
+      await finishEvent(event.externalId, 'FAILED', `NEEDS_REAUTH: ${message}`);
+      return 'FAILED';
+    }
+    await finishEvent(event.externalId, 'FAILED', message);
     return 'FAILED';
   }
 }

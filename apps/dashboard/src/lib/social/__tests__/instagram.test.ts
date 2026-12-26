@@ -87,6 +87,7 @@ import {
   handleInstagramEvent,
   parseInstagramWebhook,
   resolveCommunityWhatsAppNumber,
+  resolveInstagramCredentials,
   resolveInstagramIdentity,
   verifyInstagramChallenge,
   type InstagramIdentity,
@@ -313,6 +314,45 @@ describe('resolveInstagramIdentity', () => {
     expect(identity?.tenantSlug).toBe('snarai');
 
     PROJECT_ROWS[0].extraConfig.community.igUserId = '17841400000000001';
+  });
+
+  it('resuelve por integración NEEDS_REAUTH y marca needsReauth', async () => {
+    delete process.env.META_IG_USER_ID_SNARAI;
+    PROJECT_ROWS[0].extraConfig.community.igUserId = '';
+    integrationRows = [
+      {
+        id: 'int-reauth',
+        status: 'NEEDS_REAUTH',
+        tenantId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+        metadata: { igUserId: '17841488888888888' },
+      },
+    ];
+
+    const identity = await resolveInstagramIdentity('17841488888888888');
+    expect(identity?.tenantSlug).toBe('snarai');
+    expect(identity?.needsReauth).toBe(true);
+    expect(identity?.integrationId).toBe('int-reauth');
+
+    PROJECT_ROWS[0].extraConfig.community.igUserId = '17841400000000001';
+  });
+
+  it('no cae al token de entorno si la integración está NEEDS_REAUTH', async () => {
+    integrationRows = [
+      {
+        id: 'int-reauth',
+        status: 'NEEDS_REAUTH',
+        tenantId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+        metadata: { igUserId: '17841400000000001' },
+      },
+    ];
+    const creds = await resolveInstagramCredentials({
+      tenantSlug: 'snarai',
+      canonicalOrgId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+      igUserId: '17841400000000001',
+      isPlatform: false,
+      apiBase: 'https://graph.instagram.com/v21.0',
+    });
+    expect(creds).toBeNull();
   });
 
   it('reconoce la cuenta de plataforma', async () => {
@@ -576,5 +616,27 @@ describe('handleInstagramEvent', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(String(updates.at(-1)?.set.detail)).toContain('429');
     expect(updates.at(-1)?.set.status).toBe('FAILED');
+  });
+
+  it('no intenta enviar si la identidad requiere reconexión (NEEDS_REAUTH)', async () => {
+    const outcome = await handleInstagramEvent({
+      identity: { ...IDENTITY, needsReauth: true, integrationId: 'int-reauth' },
+      event: COMMENT,
+    });
+    expect(outcome).toBe('SKIPPED_NEEDS_REAUTH');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('marca NEEDS_REAUTH explícito cuando Meta rechaza el token con 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"error":{"message":"Invalid token","code":190}}', { status: 401 })),
+    );
+
+    const outcome = await handleInstagramEvent({ identity: IDENTITY, event: COMMENT });
+    expect(outcome).toBe('FAILED');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(updates.at(-1)?.set.status).toBe('FAILED');
+    expect(String(updates.at(-1)?.set.detail)).toContain('NEEDS_REAUTH');
   });
 });

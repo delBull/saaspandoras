@@ -106,6 +106,21 @@ export async function POST(request: Request) {
     }
   }
 
+  // ── Canal que requiere reconexión: error explícito sin intentar DM ───────
+  if (identity.needsReauth) {
+    console.warn(
+      `[Instagram Webhook] Canal NEEDS_REAUTH para ${identity.tenantSlug} (ig=${identity.igUserId}); requiere rotar credencial.`,
+    );
+    return NextResponse.json({
+      received: true,
+      tenant: identity.tenantSlug,
+      events: events.length,
+      needsReauth: true,
+      error: 'NEEDS_REAUTH',
+      results: { SKIPPED_NEEDS_REAUTH: events.length },
+    });
+  }
+
   // ── Procesamiento ────────────────────────────────────────────────────────
   const results: Record<string, number> = {};
   for (const event of events) {

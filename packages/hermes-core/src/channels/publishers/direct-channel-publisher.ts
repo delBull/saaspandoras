@@ -29,6 +29,7 @@ import { db } from '@saasfly/db-core';
 import { tenantSocialIntegrations } from '@saasfly/db-core/schema';
 import { eq, and } from "@saasfly/db-core";
 import { channelVaultAdapter } from '../channel-vault.service';
+import { tenantChannelService } from '../tenant-channel.service';
 import type { ChannelType } from '../channel-types';
 import type {
   PublicationPayload,
@@ -257,6 +258,17 @@ export class DirectChannelPublisher {
     }
 
     // 3. Status Verification
+    if (record.status === 'NEEDS_REAUTH') {
+      return {
+        success: false,
+        channel,
+        idempotencyKey: payload.idempotencyKey,
+        errorCode: 'PROVIDER_AUTH_EXPIRED',
+        errorMessage:
+          'Channel requires re-authentication (NEEDS_REAUTH). Rotate credentials in Developer Hub.',
+        retryable: false,
+      };
+    }
     if (record.status !== 'CONNECTED') {
       return {
         success: false,
@@ -320,6 +332,26 @@ export class DirectChannelPublisher {
 
       // 6. Direct Provider Dispatch
       const receipt = await publisher.publish(decryptedCredentials, payload, publisherContext);
+
+      // Si el proveedor rechaza la credencial (401/403/190), el canal queda
+      // NEEDS_REAUTH visible en el Hub en vez de "parecer conectado".
+      if (
+        !receipt.success &&
+        (receipt.errorCode === 'PROVIDER_AUTH_INVALID' || receipt.errorCode === 'PROVIDER_AUTH_EXPIRED')
+      ) {
+        try {
+          await tenantChannelService.markChannelNeedsReauth(
+            canonicalOrgId,
+            integrationId,
+            receipt.errorCode,
+          );
+        } catch (reauthErr) {
+          console.warn(
+            '[DirectChannelPublisher] No se pudo marcar NEEDS_REAUTH:',
+            reauthErr instanceof Error ? reauthErr.message : reauthErr,
+          );
+        }
+      }
 
       // Record in local idempotency cache scoped by tenant
       this.idempotencyStore.set(scopedIdempotencyKey, receipt);

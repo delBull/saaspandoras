@@ -4,6 +4,8 @@ import {
   connectTenantChannel,
   listTenantChannelsState,
   revokeTenantChannel,
+  rotateTenantChannel,
+  verifyTenantChannel,
 } from '../tenant-channels';
 
 vi.mock('@saasfly/hermes-core', () => ({
@@ -11,6 +13,11 @@ vi.mock('@saasfly/hermes-core', () => ({
     listChannels: vi.fn(),
     connectChannel: vi.fn(),
     revokeChannel: vi.fn(),
+    getChannel: vi.fn(),
+    rotateChannel: vi.fn(),
+    getDecryptedCredentialsForServer: vi.fn(),
+    markChannelConnected: vi.fn(),
+    markChannelNeedsReauth: vi.fn(),
   },
 }));
 
@@ -71,8 +78,17 @@ describe('Canales sociales del tenant', () => {
     expect(tenantChannelService.connectChannel).not.toHaveBeenCalled();
   });
 
-  it('conecta newsletter y devuelve DTO sanitizado', async () => {
-    (tenantChannelService.connectChannel as any).mockResolvedValue({ ...baseDto, channel: 'newsletter' });
+  it('conecta newsletter verificando la API key contra Resend y devuelve DTO sanitizado', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [] }),
+    });
+    (tenantChannelService.connectChannel as any).mockResolvedValue({
+      ...baseDto,
+      channel: 'newsletter',
+      accountHandle: 'news@example.com',
+    });
     const result = await connectTenantChannel({
       canonicalOrgId: 'org-uuid',
       actorId: 'actor',
@@ -82,11 +98,49 @@ describe('Canales sociales del tenant', () => {
       credentials: { apiKey: 're_1234567890' },
     });
     expect(result.channel).toBe('newsletter');
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.resend.com/domains',
+      expect.objectContaining({ headers: { Authorization: 'Bearer re_1234567890' } }),
+    );
     expect(tenantChannelService.connectChannel).toHaveBeenCalledWith(
       'org-uuid',
       'actor',
       expect.objectContaining({ channel: 'newsletter', credentials: { apiKey: 're_1234567890' } }),
     );
+  });
+
+  it('rechaza una API key de Newsletter inválida (Resend 401) sin guardarla', async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: 'API key is invalid' }),
+    });
+    await expect(
+      connectTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        actorId: 'actor',
+        channel: 'newsletter',
+        accountName: 'Lista',
+        accountHandle: 'news@example.com',
+        credentials: { apiKey: 're_invalid_key' },
+      }),
+    ).rejects.toThrow('INVALID_CREDENTIALS');
+    expect(tenantChannelService.connectChannel).not.toHaveBeenCalled();
+  });
+
+  it('falla cerrado si Resend no responde al verificar Newsletter', async () => {
+    (global.fetch as any).mockRejectedValue(new Error('network'));
+    await expect(
+      connectTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        actorId: 'actor',
+        channel: 'newsletter',
+        accountName: 'Lista',
+        accountHandle: 'news@example.com',
+        credentials: { apiKey: 're_1234567890' },
+      }),
+    ).rejects.toThrow('PROVIDER_UNAVAILABLE');
+    expect(tenantChannelService.connectChannel).not.toHaveBeenCalled();
   });
 
   it('rechaza canales no soportados en esta fase (X) y valida integrationId', async () => {
@@ -104,5 +158,112 @@ describe('Canales sociales del tenant', () => {
       revokeTenantChannel({ canonicalOrgId: 'org-uuid', integrationId: 'bad id!', actorId: 'actor' }),
     ).rejects.toThrow('VALIDATION_ERROR');
     expect(tenantChannelService.revokeChannel).not.toHaveBeenCalled();
+  });
+
+  it('rota credenciales verificando primero contra el proveedor', async () => {
+    (tenantChannelService.getChannel as any).mockResolvedValue({
+      ...baseDto,
+      id: 'int-ig',
+      channel: 'instagram',
+      accountHandle: '@snarai',
+    });
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: '17841400000000001' }),
+    });
+    (tenantChannelService.rotateChannel as any).mockResolvedValue({
+      ...baseDto,
+      id: 'int-ig-new',
+      channel: 'instagram',
+      status: 'CONNECTED',
+      accountHandle: '@snarai',
+    });
+
+    const rotated = await rotateTenantChannel({
+      canonicalOrgId: 'org-uuid',
+      integrationId: 'int-ig',
+      actorId: 'actor',
+      credentials: { igUserId: '17841400000000001', accessToken: 'IGAA-token-largo-de-prueba' },
+    });
+
+    expect(rotated.id).toBe('int-ig-new');
+    expect(tenantChannelService.rotateChannel).toHaveBeenCalledWith(
+      'org-uuid',
+      'int-ig',
+      'actor',
+      expect.objectContaining({
+        credentials: { igUserId: '17841400000000001', accessToken: 'IGAA-token-largo-de-prueba' },
+        accountName: 'Canal',
+        accountHandle: '@snarai',
+      }),
+    );
+  });
+
+  it('no rota un canal inexistente para el tenant', async () => {
+    (tenantChannelService.getChannel as any).mockResolvedValue(null);
+    await expect(
+      rotateTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        integrationId: 'int-missing',
+        actorId: 'actor',
+        credentials: { apiKey: 're_1234567890' },
+      }),
+    ).rejects.toThrow('NOT_FOUND');
+    expect(tenantChannelService.rotateChannel).not.toHaveBeenCalled();
+  });
+
+  it('verifica un canal válido y lo marca CONNECTED', async () => {
+    (tenantChannelService.getDecryptedCredentialsForServer as any).mockResolvedValue({
+      channel: { ...baseDto, id: 'ch-1', channel: 'telegram' },
+      credentials: { botToken: '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', chatId: '-100123' },
+    });
+    (global.fetch as any).mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
+    (tenantChannelService.markChannelConnected as any).mockResolvedValue({
+      ...baseDto,
+      status: 'CONNECTED',
+    });
+
+    const result = await verifyTenantChannel({ canonicalOrgId: 'org-uuid', integrationId: 'ch-1' });
+    expect(result.ok).toBe(true);
+    expect(result.channel.status).toBe('CONNECTED');
+    expect(tenantChannelService.markChannelConnected).toHaveBeenCalledWith('org-uuid', 'ch-1');
+    expect(tenantChannelService.markChannelNeedsReauth).not.toHaveBeenCalled();
+  });
+
+  it('marca NEEDS_REAUTH cuando el proveedor rechaza la credencial', async () => {
+    (tenantChannelService.getDecryptedCredentialsForServer as any).mockResolvedValue({
+      channel: { ...baseDto, id: 'ch-1', channel: 'telegram' },
+      credentials: { botToken: '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', chatId: '-100123' },
+    });
+    (global.fetch as any).mockResolvedValue({ ok: false, status: 401, json: async () => ({ ok: false }) });
+    (tenantChannelService.markChannelNeedsReauth as any).mockResolvedValue({
+      ...baseDto,
+      status: 'NEEDS_REAUTH',
+    });
+
+    const result = await verifyTenantChannel({ canonicalOrgId: 'org-uuid', integrationId: 'ch-1' });
+    expect(result.ok).toBe(false);
+    expect(result.channel.status).toBe('NEEDS_REAUTH');
+    expect(result.detail).toContain('INVALID_CREDENTIALS');
+    expect(tenantChannelService.markChannelNeedsReauth).toHaveBeenCalledWith(
+      'org-uuid',
+      'ch-1',
+      expect.stringContaining('INVALID_CREDENTIALS'),
+    );
+    expect(tenantChannelService.markChannelConnected).not.toHaveBeenCalled();
+  });
+
+  it('no degrada el estado si el proveedor está caído al verificar', async () => {
+    (tenantChannelService.getDecryptedCredentialsForServer as any).mockResolvedValue({
+      channel: { ...baseDto, id: 'ch-1', channel: 'telegram' },
+      credentials: { botToken: '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', chatId: '-100123' },
+    });
+    (global.fetch as any).mockRejectedValue(new Error('network'));
+
+    await expect(
+      verifyTenantChannel({ canonicalOrgId: 'org-uuid', integrationId: 'ch-1' }),
+    ).rejects.toThrow('PROVIDER_UNAVAILABLE');
+    expect(tenantChannelService.markChannelNeedsReauth).not.toHaveBeenCalled();
   });
 });

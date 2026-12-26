@@ -131,6 +131,21 @@ describe('POST del webhook', () => {
     expect(handleInstagramEvent).not.toHaveBeenCalled();
   });
 
+  it('responde 200 con error explícito NEEDS_REAUTH sin invocar el handler', async () => {
+    resolveInstagramIdentity.mockResolvedValue({ ...identity, needsReauth: true });
+
+    const res = await post(COMMENT_BODY);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      received: true,
+      tenant: 'snarai',
+      needsReauth: true,
+      error: 'NEEDS_REAUTH',
+      results: { SKIPPED_NEEDS_REAUTH: 1 },
+    });
+    expect(handleInstagramEvent).not.toHaveBeenCalled();
+  });
+
   it('responde 200 sin procesar cuando la cuenta no tiene tenant', async () => {
     resolveInstagramIdentity.mockResolvedValue(null);
 

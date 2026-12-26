@@ -169,6 +169,60 @@ export async function revokeTenantChannelAction(
   }
 }
 
+export async function rotateTenantChannelAction(
+  organizationSlug: string,
+  integrationId: string,
+  input: {
+    credentials: Record<string, unknown>;
+    accountName?: string;
+    accountHandle?: string;
+    supportedCapabilities?: string[];
+  },
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'rotate-channel', 5);
+    if (limited) return limited;
+    const rotated = await service.rotateTenantChannel(integrationId, input);
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      message: `Credencial de ${rotated.channel} rotada. La anterior quedó revocada y destruida; la nueva ya está activa.`,
+    };
+  } catch (error) {
+    console.error('[developers] rotateTenantChannelAction falló:', error);
+    return fail(error);
+  }
+}
+
+export async function verifyTenantChannelAction(
+  organizationSlug: string,
+  integrationId: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'verify-channel', 10);
+    if (limited) return limited;
+    const result = await service.verifyTenantChannel(integrationId);
+    revalidate(organizationSlug);
+    if (!result.ok) {
+      return {
+        success: false,
+        error:
+          result.detail ??
+          'NEEDS_REAUTH: el proveedor rechazó la credencial. Rota el canal para reconectar.',
+      };
+    }
+    return {
+      success: true,
+      message: `Canal ${result.channel.channel} verificado contra el proveedor y activo.`,
+    };
+  } catch (error) {
+    console.error('[developers] verifyTenantChannelAction falló:', error);
+    return fail(error);
+  }
+}
+
 export async function createTenantA2AAgentAction(
   organizationSlug: string,
   input: {
