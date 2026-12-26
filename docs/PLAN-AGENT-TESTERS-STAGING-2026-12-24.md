@@ -99,3 +99,13 @@ Fecha: 2026-12-24. Estado: **plan y template listos, nada ejecutado todavía**.
   - Overlay “Gamification Debugger” visible en dev.
 - **Piloto móvil:** `tom` (iPhone SE/WebKit) no pudo cargar la app local por CSP `upgrade-insecure-requests` que fuerza HTTPS en `http://localhost:3210` y rompe assets; `arjun` (Galaxy Chromium) quedó esperando hidratación por lentitud del dev server. Se detuvieron sesiones y servidor.
 - **No se tocó producción, Railway, Vercel ni Neon.** La DB local quedó detenida; el siguiente paso es Railway con la cuenta/team correcta.
+
+## 9. Validación local de fixes Hermes (2026-12-25)
+
+- Rama local `main`, commits `4cdf766b` y `d4bd8619` (sin push ni deploy).
+- Staging local reutilizado: Postgres temporal en `127.0.0.1:55432` (`pandoras-agent-pg`), DB `pandoras_agent`, tenant `agent-test-my2gszzk`; app Next local en `http://localhost:3210` con env sanitizado y sin secretos de producción.
+- Corrección local de DB: se aplicaron `apps/dashboard/drizzle/0127_content_calendar.sql` y `0128_content_calendar_publish.sql` en la DB temporal porque faltaba `content_calendar_items` (el resto del esquema ya estaba).
+- Smoke local autenticado con magic-link dev: **19/19 páginas 200** en Hermes portal (overview, knowledge, policies, developers, settings, colaboradores, calendar, activity, addons, billing), Growth OS (pipeline, developer, email, approvals), RWA/ecosystem (root, capital, developers) y `/developers`, `/developers/docs`.
+- Validación Hermes con DB local: `InterlocutorResolver` con `tenantSlug=agent-test-my2gszzk` y teléfono del fundador devolvió `TENANT_OWNER` (`isTenantOwner=true`, `isPlatformBoss=false`, sin `governance.admin` ni `platform.decrees`); `CognitiveContextAdapter` marcó `isPlatformTenant=false` y aplicó restricciones `TENANT CHANNEL SCOPE` / `TENANT OWNER SCOPE`; `HermesPromptBuilder` no inyectó directiva suprema ni plano ejecutivo; `OperationalClaimGate` bloqueó la respuesta operativa fabricada y permitió la negativa honesta.
+- Tests: `snarai-whatsapp-tenant-scope.test.ts`, `snarai-transparency.test.ts`, `clearance-failclose.test.ts` → **31/31 passed**; suite previa de Hermes (43/43) y dashboard WhatsApp (9/9) en verde.
+- El servidor local y Postgres se detuvieron y los archivos `.env`/`.env.local` y la ruta temporal `[tenantSlug]` se restauraron. Sin cambios en producción, Railway, Vercel ni Neon.
