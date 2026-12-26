@@ -31,6 +31,14 @@ Commits de referencia: `43bb544a`, `34bb78b7`, `610eb2ea`.
 > - **3.2 Discord** sigue programado para verificación el lunes 28 dic 2026.
 > - **1.1–1.4, 2.2, 2.3** sin cambios (requieren pilotos, decisión de negocio o
 >   triggers no cumplidos; voz sigue en Whisper).
+> - **S'Narai producción (preparación 2026-12-26):** se provisionó
+>   `installed_products` `DEV_ACCESS` plan `enterprise` `active` (billingExempt,
+>   capabilities de `pandoras`) para `project_id=17`; con esto el Developer Hub
+>   de S'Narai queda operativo. El código `f1461a4b` migra automáticamente la
+>   fila legada `tsi_snarai_instagram` desde `META_IG_ACCESS_TOKEN_SNARAI` al
+>   vault (canal cifrado con el `HERMES_KMS_KEK` de producción) dentro de
+>   `/api/cron/channel-health`, previa verificación contra Instagram; queda
+>   **pendiente de deploy** y de disparar el cron para ejecutarla en producción.
 
 ---
 
