@@ -3,6 +3,35 @@
 Estado: documentado para ejecutar cuando estén las personas/decisiones requeridas.
 Commits de referencia: `43bb544a`, `34bb78b7`, `610eb2ea`.
 
+> **Actualización 2026-12-26 (lote de deploy `dpl_4tUy1NC8qxhLS2kGGYHTwBAwCYay`):**
+> - Se desplegaron también `53e3a7e6` (fixes portal/Growth), `51e73634` (secuencia
+>   automática de seguimientos del cerrador por WhatsApp + tablero `/closer`) y
+>   `3efa75f9` (Fase C de canales sociales).
+> - **2.1 Fase C implementada:** rotación atómica (nueva credencial cifrada +
+>   `REVOKED` con destrucción criptográfica de la anterior + auditoría), estado
+>   `NEEDS_REAUTH` (verificación manual, cron `/api/cron/channel-health` cada 6 h,
+>   publisher y webhook de Instagram con error explícito), verificación de
+>   Newsletter contra Resend (`GET /domains`) antes de guardar, y conectar de
+>   nuevo un canal reemplaza atómicamente al activo anterior. **Sigue pendiente:**
+>   X (requiere app OAuth/scopes; deshabilitado en el Hub) y credenciales SMTP
+>   directas (el publisher actual sólo habla Resend).
+> - **3.3 Limpieza ejecutada:** las dos `pk_` activas con permiso `deploy`
+>   (`Client: S'Narai (Public)` y `test-client`) quedaron con `permissions =
+>   ["read"]` (se removió `deploy`; `integrationGuard` sigue rechazando `pk_` en
+>   rutas server-side). `test-verification-client` (staging, `test-print`) no era
+>   `pk_` y no se tocó.
+> - **3.1 Smoke post-deploy (2026-12-26 17:00 CST):** health Hermes 200,
+>   `/portal/login` 200, `/portal/snarai/closer` y `/portal/snarai/developers`
+>   307 → login; `/api/cron/whatsapp-followups` sin auth 401 y ejecutado por
+>   Vercel Cron a las 17:00:35 con 200 (creó en producción
+>   `hermes_whatsapp_closer_leads` y `hermes_whatsapp_followups`, 0 filas);
+>   webhook WhatsApp GET verify 200 con token correcto y 403 con incorrecto;
+>   POST sin firma 401. El smoke autenticado del Developer Hub (sesión owner)
+>   sigue `NOT VERIFIED` porque requiere sesión real del usuario.
+> - **3.2 Discord** sigue programado para verificación el lunes 28 dic 2026.
+> - **1.1–1.4, 2.2, 2.3** sin cambios (requieren pilotos, decisión de negocio o
+>   triggers no cumplidos; voz sigue en Whisper).
+
 ---
 
 ## 1. Calidad / producto pendiente (requiere usuarios o decisión)
@@ -58,12 +87,18 @@ Telegram (`getMe`) / Instagram (Graph + fallback Instagram API) / Newsletter (fo
 API key), cifrado en vault AES-256-GCM con AAD del tenant y revocación con
 destrucción criptográfica.
 
-Pendiente:
-- **Rotación atómica de credenciales** y estado `NEEDS_REAUTH` cuando un token caduca
-  (requiere decidir UX de rotación y verificación periódica).
-- **Verificación de Newsletter contra proveedor** (Resend/SMTP) antes de guardar.
-- **X (Twitter)**: requiere app OAuth de X y decisión de scopes; hoy queda deshabilitado
-  en el Hub (no se ofrece conexión).
+Estado tras el lote `3efa75f9`:
+- **Rotación atómica de credenciales y `NEEDS_REAUTH`:** implementado (`rotateChannel`,
+  botón Rotar en el Hub con verificación previa, verificación manual + cron
+  `/api/cron/channel-health`, y estados explícitos en publisher y webhook IG).
+- **Verificación de Newsletter contra proveedor:** implementado contra Resend
+  (`GET https://api.resend.com/domains`, fail-closed). SMTP directo no está
+  soportado por el publisher actual.
+- **X (Twitter)**: sigue pendiente; requiere app OAuth de X y decisión de scopes;
+  deshabilitado en el Hub (no se ofrece conexión).
+- **Fase A (migrar fila manual de S'Narai):** el Hub ya permite rotar la fila
+  legada `tsi_snarai_instagram` para migrarla al vault; la rotación real la debe
+  ejecutar el owner con el token vigente (no se inventó credencial).
 
 ### 2.2 Voz — en pausa explícita
 

@@ -74,9 +74,12 @@ Producción (lectura, 2026-12-26):
   sobre `tenant_social_integrations` + `channelVaultAdapter` (AES-256-GCM con AAD del tenant):
   lista sanitizada, conexión de Telegram (getMe), Instagram (Graph API/Instagram API) y Newsletter
   (API key), revocación con destrucción criptográfica; secretos nunca vuelven al navegador.
-  Pendiente siguiente fase: rotación atómica con estado `NEEDS_REAUTH`, verificación de newsletter
-  contra proveedor y X (OAuth). **Voz:** se queda como está (Whisper); no se abre superficie de voz
-  ElevenLabs.
+  **Fase C implementada en `3efa75f9`:** rotación atómica con estado `NEEDS_REAUTH`,
+  verificación de newsletter contra Resend antes de guardar, verificación manual + cron
+  `/api/cron/channel-health`, y error explícito `NEEDS_REAUTH` en publisher/webhook de
+  Instagram. Sigue pendiente X (OAuth/scopes) y SMTP directo (el publisher habla Resend).
+  La fila legada `tsi_snarai_instagram` se migra al vault rotando desde el Hub con el token
+  vigente. **Voz:** se queda como está (Whisper); no se abre superficie de voz ElevenLabs.
 - **`/api/v1/hermes/settings` GET/DELETE** siguen existiendo por compatibilidad; POST está gateado
   por entitlement. Las tabs de API keys en Settings/Identity ya no emiten/revocan llaves: muestran
   un enlace al hub canónico `/portal/<slug>/developers`.
