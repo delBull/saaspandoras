@@ -313,8 +313,24 @@ export class WhatsAppDispatcher {
     const contactName = changes?.contacts?.[0]?.profile?.name || message.contactName || null;
     const phoneNumberId = changes?.metadata?.phone_number_id;
 
-    // ── 0.5. Cyber Security: Identity & Interlocutor Resolution ────────────────
+    // ── 0.5. Cyber Security: Strict Phone Registry Evaluation (Fail-Closed) ───
+    const target = await this.resolveTargetByPhoneNumberId(phoneNumberId);
+
+    if (!target) {
+      console.warn(`🔒 [WhatsAppDispatcher] REJECT: Incoming message from ${maskPhoneNumber(phone)} targeted UNRECOGNIZED PhoneID: ${phoneNumberId}`);
+      return {
+        status: 'unrecognized_phone_number',
+        handled: false,
+        target: 'unrecognized',
+      };
+    }
+
+    // ── 0.6. Cyber Security: Identity & Interlocutor Resolution ────────────────
+    // Tenant scope is derived exclusively from the receiving phone_number_id:
+    // Marco is FOUNDER_BOSS only on the platform/master channel; on a dedicated
+    // tenant channel (e.g. S'Narai) he is TENANT_OWNER of that tenant.
     const cleanPhone = phone.replace(/\D/g, '');
+    const channelTenantSlug = target.kind === 'TENANT' ? target.slug : 'pandoras';
     let resolvedRole = 'USER';
     let resolvedPermissions: string[] = [];
     let resolvedActorId = `wa_actor_${cleanPhone}`;
@@ -327,16 +343,25 @@ export class WhatsAppDispatcher {
         channel: 'whatsapp',
         phone: cleanPhone,
         nameHint: contactName || undefined,
+        tenantSlug: channelTenantSlug,
       });
 
       resolvedName = resolvedInterlocutor.name;
       resolvedActorId = resolvedInterlocutor.actorId;
-      resolvedRole = resolvedInterlocutor.isBoss ? 'OWNER' : (resolvedInterlocutor.role || 'USER');
-      resolvedPermissions = resolvedInterlocutor.isBoss 
-        ? ['governance.admin', 'knowledge.read', 'runtime.respond', 'platform.decrees']
-        : (resolvedInterlocutor.isCollaborator ? ['knowledge.read', 'runtime.respond'] : []);
+      resolvedRole = resolvedInterlocutor.isTenantOwner
+        ? 'TENANT_OWNER'
+        : resolvedInterlocutor.isBoss
+          ? 'OWNER'
+          : (resolvedInterlocutor.role || 'USER');
+      resolvedPermissions = resolvedInterlocutor.isTenantOwner
+        ? ['knowledge.read', 'runtime.respond', 'schedule.book', 'portal.view']
+        : resolvedInterlocutor.isBoss
+          ? ['governance.admin', 'knowledge.read', 'runtime.respond', 'platform.decrees']
+          : (resolvedInterlocutor.isCollaborator ? ['knowledge.read', 'runtime.respond'] : []);
 
-      console.log(`[WhatsAppDispatcher] 🛡️ Interlocutor Resolved: ${resolvedName} (${resolvedRole}) | Boss: ${resolvedInterlocutor.isBoss}`);
+      console.log(
+        `[WhatsAppDispatcher] 🛡️ Interlocutor Resolved: ${resolvedName} (${resolvedInterlocutor.role || resolvedRole}) | Boss: ${resolvedInterlocutor.isBoss} | TenantOwner: ${Boolean(resolvedInterlocutor.isTenantOwner)}`,
+      );
     } catch (err) {
       console.warn('[WhatsAppDispatcher] Error resolving identity:', err);
       resolvedInterlocutor = {
@@ -344,18 +369,6 @@ export class WhatsAppDispatcher {
         name: resolvedName,
         role: resolvedRole,
         actorId: resolvedActorId,
-      };
-    }
-
-    // ── 0.6. Cyber Security: Strict Phone Registry Evaluation (Fail-Closed) ───
-    const target = await this.resolveTargetByPhoneNumberId(phoneNumberId);
-
-    if (!target) {
-      console.warn(`🔒 [WhatsAppDispatcher] REJECT: Incoming message from ${maskPhoneNumber(phone)} targeted UNRECOGNIZED PhoneID: ${phoneNumberId}`);
-      return {
-        status: 'unrecognized_phone_number',
-        handled: false,
-        target: 'unrecognized',
       };
     }
 
@@ -540,9 +553,11 @@ export class WhatsAppDispatcher {
         const runtime = getDefaultRuntime();
         const conversationId = buildCanonicalWhatsAppConversationId(tenant.slug, phone);
 
-        const clearanceLevel1 = resolvedInterlocutor?.isBoss
-          ? 'CONFIDENTIAL'
-          : (resolvedInterlocutor?.isCollaborator ? 'TENANT_RESTRICTED' : 'PUBLIC');
+        const clearanceLevel1 = resolvedInterlocutor?.isTenantOwner
+          ? 'TENANT_RESTRICTED'
+          : resolvedInterlocutor?.isBoss
+            ? 'CONFIDENTIAL'
+            : (resolvedInterlocutor?.isCollaborator ? 'TENANT_RESTRICTED' : 'PUBLIC');
         let boundActorSession1;
         try {
           boundActorSession1 = await this.createVerifiedBoundSession(
@@ -622,6 +637,9 @@ export class WhatsAppDispatcher {
             identity: {
               name: resolvedName,
               isBoss: resolvedInterlocutor?.isBoss,
+              isTenantOwner: Boolean(resolvedInterlocutor?.isTenantOwner),
+              isPlatformBoss: Boolean(resolvedInterlocutor?.isPlatformBoss),
+              role: resolvedInterlocutor?.role,
               title: resolvedInterlocutor?.title,
               executivePrivilege: resolvedInterlocutor?.executivePrivilege,
             },
@@ -1356,6 +1374,9 @@ export class WhatsAppDispatcher {
           identity: {
             name: resolvedName,
             isBoss,
+            isTenantOwner: Boolean(resolvedInterlocutor?.isTenantOwner),
+            isPlatformBoss: Boolean(resolvedInterlocutor?.isPlatformBoss ?? isBoss),
+            role: resolvedInterlocutor?.role,
             title: resolvedInterlocutor?.title,
             executivePrivilege: Boolean(isBoss || resolvedInterlocutor?.executivePrivilege),
           },

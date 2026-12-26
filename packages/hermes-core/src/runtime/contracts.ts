@@ -241,6 +241,12 @@ export interface ReasoningContext {
     language?: string;
   };
   /**
+   * True when the current channel belongs to the platform/master scope
+   * (`pandoras`). False on dedicated tenant channels (e.g. `snarai`): platform
+   * executive directives must never bleed into a tenant conversation.
+   */
+  isPlatformTenant?: boolean;
+  /**
    * K27.1 Invariant: Set to true if the tenant has registered knowledge artifacts
    * but the IPFS/K25 vault was completely unreachable or compromised.
    */
@@ -253,6 +259,10 @@ export interface ReasoningContext {
     role?: string;
     actorId?: string;
     isBoss?: boolean;
+    /** True when the Boss/Founder is speaking inside a non-platform tenant channel. */
+    isTenantOwner?: boolean;
+    /** True only when the Boss/Founder is on the platform/master scope. */
+    isPlatformBoss?: boolean;
     founderExecutiveMode?: boolean;
     capabilities?: string[];
     title?: string;
@@ -397,6 +407,7 @@ export type PolicyViolationCode =
   | 'FORBIDDEN_FINANCIAL_PROMISE'
   | 'EPISTEMIC_MUTATION_TO_GUARANTEE'
   | 'UNSUPPORTED_CLAIM_COMPOSITION'
+  | 'UNSUPPORTED_OPERATIONAL_STATUS'
   | 'INCOMPLETE_CLAIM_PROVENANCE';
 
 export interface PolicyViolation {

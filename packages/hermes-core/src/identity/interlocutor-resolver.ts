@@ -51,6 +51,10 @@ export interface ResolvedInterlocutor {
   role: string;
   title?: string;
   actorId: string;
+  /** True when the Founder/Boss is identified as owner of the current tenant channel. */
+  isTenantOwner?: boolean;
+  /** True only for the platform/master Boss scope (never on dedicated tenant channels). */
+  isPlatformBoss?: boolean;
   phone?: string;
   telegramId?: string;
   walletAddress?: string;
@@ -100,6 +104,41 @@ function extractGrantedPermissions(perms: NexusPermissions | Record<string, any>
 
 function cleanDigits(phone?: string | null): string {
   return (phone || '').replace(/\D/g, '');
+}
+
+function normalizeTenantSlug(tenantSlug?: string | null): string {
+  return String(tenantSlug || '').trim().toLowerCase().replace(/^org_/, '');
+}
+
+function isPlatformTenant(tenantSlug?: string | null): boolean {
+  const clean = normalizeTenantSlug(tenantSlug);
+  return !clean || clean === 'pandoras' || clean === 'pandoras-core' || clean === 'master';
+}
+
+/**
+ * The same Founder identity is not the same authority scope everywhere:
+ * - On the platform/master channel Marco is FOUNDER_BOSS (executive directives apply).
+ * - On a dedicated tenant channel (e.g. S'Narai) he is the owner of THAT tenant only;
+ *   platform-wide directives/status must not leak into the tenant's Hermes.
+ */
+function scopeFounderForTenant(res: ResolvedInterlocutor, tenantSlug?: string | null): ResolvedInterlocutor {
+  if (isPlatformTenant(tenantSlug)) {
+    return { ...res, isPlatformBoss: Boolean(res.isBoss) };
+  }
+  if (!res.isBoss && res.role !== 'FOUNDER_BOSS') return res;
+  const clean = normalizeTenantSlug(tenantSlug);
+  return {
+    ...res,
+    isBoss: true,
+    role: 'TENANT_OWNER',
+    title: `Owner / Fundador del tenant ${clean}`,
+    executivePrivilege: false,
+    founderExecutiveMode: false,
+    isTenantOwner: true,
+    isPlatformBoss: false,
+    permissions: ['knowledge.read', 'runtime.respond', 'schedule.book', 'portal.view'],
+    tenantSlug: clean,
+  };
 }
 
 /**
@@ -327,22 +366,25 @@ export class InterlocutorResolver {
       telegramUsername: effectiveTgUsername,
     });
 
+    // Scope the Founder identity to the channel's tenant before enriching.
+    const scopedRes = scopeFounderForTenant(res, query.tenantSlug);
+
     // ── STEP FINAL: Enrich with Canonical Identity & Authoritative Tenant Context
-    res.canonicalIdentity = canonicalIdentity || undefined;
+    scopedRes.canonicalIdentity = canonicalIdentity || undefined;
     if (query.tenantSlug) {
       try {
         const { resolveTenantContext } = await import('./index');
-        const identityTarget = canonicalIdentity || res.actorId;
+        const identityTarget = canonicalIdentity || scopedRes.actorId;
         const tenantCtx = await resolveTenantContext(identityTarget, query.tenantSlug);
         if (tenantCtx) {
-          res.tenantContext = tenantCtx;
+          scopedRes.tenantContext = tenantCtx;
         }
       } catch (tErr) {
         console.warn('[InterlocutorResolver] Error resolving tenantContext:', tErr);
       }
     }
 
-    return res;
+    return scopedRes;
   }
 
   private static async resolveInternal(query: InterlocutorQuery): Promise<ResolvedInterlocutor> {

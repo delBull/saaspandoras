@@ -27,6 +27,7 @@ import {
 import { SecurityAuditLogger } from './security-audit-logger';
 import { SnaraiResponsePolicyGate } from './policy/snarai-response-policy-gate';
 import { TenantResponsePolicyGate } from './policy/tenant-response-policy';
+import { OperationalClaimGate } from './policy/operational-claim-gate';
 import { ClaimContractEngine } from '../knowledge/claim-contract-engine';
 
 export class DefaultRuntimePolicyValidator implements RuntimePolicyValidator {
@@ -48,9 +49,20 @@ export class DefaultRuntimePolicyValidator implements RuntimePolicyValidator {
           : 'TENANT_RESTRICTED';
 
     const identity = options?.controlPlaneContext?.identity || (options?.controlPlaneContext as any)?.interlocutor;
-    const isExecutive = options?.controlPlaneContext?.role === 'OWNER' || identity?.isBoss || identity?.executivePrivilege;
+    const interlocutorForPolicy = (options?.controlPlaneContext as any)?.interlocutor || identity;
+    const isTenantOwnerActor = Boolean(
+      interlocutorForPolicy?.isTenantOwner ||
+      String(interlocutorForPolicy?.role || '').toUpperCase() === 'TENANT_OWNER'
+    );
+    const platformScope = context.isPlatformTenant !== false;
+    const executiveActor = !isTenantOwnerActor && platformScope && (
+      options?.controlPlaneContext?.role === 'OWNER' ||
+      Boolean(interlocutorForPolicy?.isPlatformBoss) ||
+      Boolean(interlocutorForPolicy?.isBoss) ||
+      Boolean(identity?.executivePrivilege)
+    );
 
-    if (isExecutive) {
+    if (executiveActor) {
       // Executive Privilege overrides the channel's physical ceiling for this specific interaction
       defaultChannelMax = 'SECRET';
     }
@@ -269,6 +281,12 @@ export class DefaultRuntimePolicyValidator implements RuntimePolicyValidator {
           message: 'Output discloses CONFIDENTIAL holding documents or sensitive partner term sheets.',
         });
       }
+    }
+
+    // 13.5 Operational Claim Gate: live status/metrics/claims without verified telemetry
+    const operationalViolations = OperationalClaimGate.evaluate(output.content, context);
+    for (const v of operationalViolations) {
+      violations.push(v);
     }
 
     // 14. Milestone K25.5: Multi-Tenant Intelligence & Canonical Response Policy Gate

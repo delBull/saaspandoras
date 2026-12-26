@@ -94,7 +94,7 @@ export interface GovernedKnowledgeItem {
 // -------------------------------------
 // Governance Commands Context & Roles
 // -------------------------------------
-export type ControlPlaneRole = 'OWNER' | 'ADMIN' | 'OPERATOR' | 'VIEWER' | 'SYSTEM';
+export type ControlPlaneRole = 'OWNER' | 'TENANT_OWNER' | 'ADMIN' | 'OPERATOR' | 'VIEWER' | 'SYSTEM';
 
 export interface ControlPlaneContext {
   channel?: string;
@@ -109,6 +109,9 @@ export interface ControlPlaneContext {
     userId?: string;
     name?: string;
     isBoss?: boolean;
+    isTenantOwner?: boolean;
+    isPlatformBoss?: boolean;
+    role?: string;
     title?: string;
     executivePrivilege?: boolean;
     welcomeDirective?: string;

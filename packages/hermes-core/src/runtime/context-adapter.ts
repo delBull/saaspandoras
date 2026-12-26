@@ -42,6 +42,14 @@ import { HermesSoulRegistry } from "../soul/snarai-soul";
  * K11-A12: System/ADR-011 has maximum precedence.
  * K11-ARCH-06: Authority is not prompted.
  */
+function normalizeTenantScopeSlug(value?: unknown): string {
+  return String(value ?? '').trim().toLowerCase().replace(/^org_/, '');
+}
+
+function isPlatformTenantSlug(slug: string): boolean {
+  return slug === 'pandoras' || slug === 'pandoras-core' || slug === 'pandoras_core' || slug === 'master';
+}
+
 const ADR_011_SYSTEM_RULES: string[] = [
   'You are Hermes, an AI operating within the Pandoras Growth OS.',
   'You may reason over the Effective Cognitive Context, but you can never manufacture authority, bypass Governance, promote knowledge, override Tenant identity, or execute actions autonomously.',
@@ -70,6 +78,22 @@ export class CognitiveContextAdapter {
     const excludedKnowledgeReasons: RuntimeTrace['excludedKnowledgeReasons'] = [];
     const excludedAddonReasons: RuntimeTrace['excludedAddonReasons'] = [];
     const governanceRestrictions: string[] = [];
+
+    // Platform vs tenant scope. Must be resolved from the canonical project slug:
+    // external tenants carry a canonical UUID in core.tenantId, while their
+    // projectSlug (or the interlocutor's tenantSlug) is authoritative.
+    const coreScope = effectiveContext.core as any;
+    const scopeInterlocutor = (effectiveContext as any)?.interlocutor || coreScope?.interlocutor || coreScope?.identity;
+    const scopeSlug = normalizeTenantScopeSlug(
+      coreScope?.projectSlug || coreScope?.tenantId || scopeInterlocutor?.tenantSlug,
+    );
+    const isPlatformTenant = isPlatformTenantSlug(scopeSlug);
+    const isTenantOwnerActor = !isPlatformTenant && Boolean(
+      scopeInterlocutor?.isTenantOwner ||
+      scopeInterlocutor?.role === 'TENANT_OWNER' ||
+      scopeInterlocutor?.isBoss ||
+      scopeInterlocutor?.role === 'FOUNDER_BOSS'
+    );
 
     // -------------------------------------------------------------------------
     // 1. ACTIVE Knowledge — filter strictly (K11-A06, A07, A08)
@@ -118,20 +142,29 @@ export class CognitiveContextAdapter {
         // Canonical classification lattice (single source of truth — contracts.ts)
         const clearanceRank = CLASSIFICATION_LATTICE_RANK as Record<string, number>;
 
-        const isPlatformMasterScope = tenantId === 'pandoras' || tenantId === 'master';
+        const isPlatformMasterScope = isPlatformTenant;
         const hasGovernanceAdminCap = actorPermissions.includes('governance.admin') || actorPermissions.includes('claims.verify');
         const hasOperationalReadCap = actorPermissions.includes('knowledge.read') || actorPermissions.includes('runtime.respond');
 
         // Least-Privilege Lattice Resolution:
-        // - CONFIDENTIAL: ONLY platform master scope ('pandoras') with SUPER_ADMIN/OWNER role OR ADMIN with explicit governance capability, OR the Boss (Marco).
+        // - TENANT_RESTRICTED ceiling for a tenant owner speaking on a dedicated
+        //   tenant channel: ownership is scoped to that tenant, never platform-wide.
+        // - CONFIDENTIAL: ONLY platform master scope ('pandoras') with SUPER_ADMIN/OWNER role OR ADMIN with explicit governance capability, OR the platform Boss (Marco).
         // - INTERNAL_OPERATIONAL: Operators or Admins with operational read capabilities.
         // - TENANT_RESTRICTED: Authenticated tenant members/viewers.
         // - PUBLIC: All external leads and visitors.
         const rawInterlocutorCheck = (effectiveContext as any)?.interlocutor || (effectiveContext.core as any)?.interlocutor || (effectiveContext.core as any)?.identity;
-        const isBossActor = Boolean(rawInterlocutorCheck?.isBoss || rawInterlocutorCheck?.role === 'FOUNDER_BOSS' || actorRole === 'FOUNDER_BOSS');
+        const isBossActor = !isTenantOwnerActor && isPlatformTenant && Boolean(
+          rawInterlocutorCheck?.isPlatformBoss ||
+          rawInterlocutorCheck?.isBoss ||
+          rawInterlocutorCheck?.role === 'FOUNDER_BOSS' ||
+          actorRole === 'FOUNDER_BOSS'
+        );
 
         let maxClearanceLevel: string = 'PUBLIC';
-        if (isBossActor || (isPlatformMasterScope && (['SUPER_ADMIN', 'OWNER'].includes(actorRole) || (actorRole === 'ADMIN' && hasGovernanceAdminCap)))) {
+        if (isTenantOwnerActor) {
+          maxClearanceLevel = 'TENANT_RESTRICTED';
+        } else if (isBossActor || (isPlatformMasterScope && (['SUPER_ADMIN', 'OWNER'].includes(actorRole) || (actorRole === 'ADMIN' && hasGovernanceAdminCap)))) {
           maxClearanceLevel = 'CONFIDENTIAL';
         } else if (['SUPER_ADMIN', 'OWNER', 'ADMIN', 'OPERATOR', 'MARKETING'].includes(actorRole) && (isPlatformMasterScope || hasOperationalReadCap)) {
           maxClearanceLevel = 'INTERNAL_OPERATIONAL';
@@ -223,7 +256,18 @@ export class CognitiveContextAdapter {
 
     // Inyectar Capacidad Soberana de Agendado y Checkout (Agenda & Adquisición Soberana)
     const rawInterlocutorFinal = (effectiveContext as any)?.interlocutor || (effectiveContext.core as any)?.interlocutor;
-    const isBossFinal = Boolean(rawInterlocutorFinal?.isBoss || (effectiveContext.core as any)?.role === 'OWNER');
+    const isTenantOwnerFinal = !isPlatformTenant && Boolean(
+      rawInterlocutorFinal?.isTenantOwner ||
+      rawInterlocutorFinal?.role === 'TENANT_OWNER' ||
+      rawInterlocutorFinal?.isBoss ||
+      rawInterlocutorFinal?.role === 'FOUNDER_BOSS'
+    );
+    const isBossFinal = !isTenantOwnerFinal && isPlatformTenant && Boolean(
+      rawInterlocutorFinal?.isPlatformBoss ||
+      rawInterlocutorFinal?.isBoss ||
+      (effectiveContext.core as any)?.role === 'OWNER' ||
+      rawInterlocutorFinal?.role === 'FOUNDER_BOSS'
+    );
     const rawTenantId = ((effectiveContext.core as any)?.tenantId || 'pandoras').toLowerCase().replace(/^org_/, '');
     const isUuidTenant = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawTenantId);
     const scheduleSlug = (effectiveContext.core as any)?.projectSlug 
@@ -302,6 +346,17 @@ export class CognitiveContextAdapter {
       );
     }
 
+    if (!isPlatformTenant) {
+      governanceRestrictions.push(
+        `TENANT CHANNEL SCOPE: This conversation belongs to tenant "${scopeSlug || 'tenant'}". You are the dedicated Hermes agent of this tenant, not the corporate Hermes of Pandora's Growth OS. Never present platform-wide authority, platform metrics, or operational status from the platform or from another tenant.`
+      );
+    }
+    if (isTenantOwnerActor) {
+      governanceRestrictions.push(
+        `TENANT OWNER SCOPE: Marco is the owner/founder of tenant "${scopeSlug || 'tenant'}" only. Do not address him as "Jefe Supremo de Pandora's" or attribute platform-wide authority. Use only verified data available in this turn; if live operational data is not present, say so explicitly instead of inventing it.`
+      );
+    }
+
     // -------------------------------------------------------------------------
     // 5.5. Interlocutor Identity & Executive Privilege Resolution
     // -------------------------------------------------------------------------
@@ -311,19 +366,39 @@ export class CognitiveContextAdapter {
 
     let interlocutor: ReasoningContext['interlocutor'] = undefined;
     if (rawInterlocutor) {
+      const roleUpper = String(rawInterlocutor.role || '').toUpperCase();
+      const flagIsTenantOwner = !isPlatformTenant && Boolean(
+        rawInterlocutor.isTenantOwner ||
+        roleUpper === 'TENANT_OWNER' ||
+        rawInterlocutor.isBoss ||
+        roleUpper === 'FOUNDER_BOSS'
+      );
+      const flagIsPlatformBoss = !flagIsTenantOwner && isPlatformTenant && Boolean(
+        rawInterlocutor.isPlatformBoss ||
+        rawInterlocutor.isBoss ||
+        roleUpper === 'FOUNDER_BOSS'
+      );
       interlocutor = {
         name: rawInterlocutor.name,
-        role: rawInterlocutor.role,
+        role: flagIsTenantOwner && (roleUpper === 'FOUNDER_BOSS' || roleUpper === 'OWNER')
+          ? 'TENANT_OWNER'
+          : rawInterlocutor.role,
         actorId: rawInterlocutor.actorId || rawInterlocutor.identityId,
-        isBoss: Boolean(rawInterlocutor.isBoss || rawInterlocutor.role === 'FOUNDER_BOSS'),
-        title: rawInterlocutor.title,
-        executivePrivilege: Boolean(rawInterlocutor.executivePrivilege || rawInterlocutor.isBoss),
+        isBoss: flagIsTenantOwner ? true : Boolean(rawInterlocutor.isBoss || roleUpper === 'FOUNDER_BOSS'),
+        isTenantOwner: flagIsTenantOwner || undefined,
+        isPlatformBoss: flagIsPlatformBoss,
+        title: flagIsTenantOwner
+          ? (rawInterlocutor.title || `Owner / Fundador del tenant ${scopeSlug}`)
+          : rawInterlocutor.title,
+        executivePrivilege: flagIsTenantOwner
+          ? false
+          : Boolean(rawInterlocutor.executivePrivilege || rawInterlocutor.isBoss),
         welcomeDirective: rawInterlocutor.welcomeDirective,
         isVerified: Boolean(rawInterlocutor.isVerified || rawInterlocutor.isBoss),
         nameSource: rawInterlocutor.nameSource || (rawInterlocutor.isBoss ? 'VERIFIED' : undefined),
         selfDeclaredName: rawInterlocutor.selfDeclaredName,
         permissions: rawInterlocutor.permissions,
-        tenantSlug: rawInterlocutor.tenantSlug,
+        tenantSlug: rawInterlocutor.tenantSlug || (isPlatformTenant ? undefined : scopeSlug || undefined),
       };
     }
 
@@ -347,14 +422,22 @@ export class CognitiveContextAdapter {
     // -------------------------------------------------------------------------
     // 6. Assemble ReasoningContext
     // -------------------------------------------------------------------------
+    const effectiveSystemRules = isPlatformTenant
+      ? ADR_011_SYSTEM_RULES
+      : [
+          `You are Hermes, the dedicated AI agent for tenant "${tenantIdentity.organizationName}". Stay strictly within this tenant's identity, knowledge and governance.`,
+          ...ADR_011_SYSTEM_RULES.slice(1),
+        ];
+
     const reasoningContext: ReasoningContext = {
-      systemRules: ADR_011_SYSTEM_RULES,       // Highest authority — always present
+      systemRules: effectiveSystemRules,       // Highest authority — always present
       governanceRestrictions,
       tenantIdentity,
       activeKnowledge,
       canonicalMemory,
       activeCapabilities,
       styleOverlay,
+      isPlatformTenant,
       knowledgeUnavailable: Boolean(effectiveContext.knowledgeUnavailable),
       interlocutor,
       canonicalIdentity,

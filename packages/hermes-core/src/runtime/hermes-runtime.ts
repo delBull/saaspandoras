@@ -287,7 +287,8 @@ export class HermesRuntime implements HermesCognitiveRuntime {
         const filteredKnowledge = [];
         
         const rawInterlocutor = (controlPlaneContext as any).interlocutor || controlPlaneContext.identity;
-        const hasExecutivePrivilege = Boolean((rawInterlocutor as any)?.isBoss || (rawInterlocutor as any)?.executivePrivilege);
+        const hasExecutivePrivilege = !Boolean((rawInterlocutor as any)?.isTenantOwner) &&
+          Boolean((rawInterlocutor as any)?.isBoss || (rawInterlocutor as any)?.executivePrivilege);
 
         for (const k of effectiveContext.knowledge) {
           try {
@@ -527,7 +528,14 @@ export class HermesRuntime implements HermesCognitiveRuntime {
 
       // Step 3b: Pre-LLM Context Hygiene Validation (Phase 2.2 / 3.0 Gate T12)
       const actorRole = (controlPlaneContext as any)?.role || '';
-      const isBossOrOwner = Boolean(
+      const interlocutorHygiene = (controlPlaneContext as any)?.interlocutor || (controlPlaneContext as any)?.identity;
+      const isTenantOwnerHygiene = Boolean(
+        interlocutorHygiene?.isTenantOwner ||
+        String(interlocutorHygiene?.role || '').toUpperCase() === 'TENANT_OWNER' ||
+        actorRole === 'TENANT_OWNER'
+      );
+      // A tenant owner is NOT a platform founder: no platform CONFIDENTIAL/HQ scope.
+      const isBossOrOwner = !isTenantOwnerHygiene && Boolean(
         (controlPlaneContext as any)?.identity?.isBoss ||
         (controlPlaneContext as any)?.interlocutor?.isBoss ||
         actorRole === 'FOUNDER_BOSS' ||
@@ -1033,9 +1041,16 @@ export class HermesRuntime implements HermesCognitiveRuntime {
       // reporta el canal real en la auditoría (antes salía "unknown").
       const policyValidator = new DefaultRuntimePolicyValidator();
       const rawChannel = (input.controlPlaneContext as any)?.channel;
-      const isExecutiveOutput = Boolean(
-        (input.controlPlaneContext as any)?.interlocutor?.isBoss ||
-          (input.controlPlaneContext as any)?.identity?.isBoss ||
+      const outputInterlocutor = (input.controlPlaneContext as any)?.interlocutor || (input.controlPlaneContext as any)?.identity;
+      const isTenantOwnerOutput = Boolean(
+        outputInterlocutor?.isTenantOwner ||
+        String(outputInterlocutor?.role || '').toUpperCase() === 'TENANT_OWNER' ||
+        input.controlPlaneContext.role === 'TENANT_OWNER' ||
+        setup.reasoningContext.isPlatformTenant === false && Boolean(outputInterlocutor?.isBoss)
+      );
+      const isExecutiveOutput = !isTenantOwnerOutput && Boolean(
+        outputInterlocutor?.isBoss ||
+          outputInterlocutor?.isPlatformBoss ||
           input.controlPlaneContext.role === 'OWNER'
       );
       const channelMaxClassification = rawChannel
@@ -1080,12 +1095,15 @@ export class HermesRuntime implements HermesCognitiveRuntime {
         console.warn(`[HermesRuntime] POLICY BLOCKED: `, policyResult.violations);
         await this.traceRecorder.complete(traceHandle, { success: true, durationMs: Date.now() - start });
         const violationCodes = policyResult.violations.map(v => v.code);
+        const isOperationalClaimBlock = violationCodes.includes('UNSUPPORTED_OPERATIONAL_STATUS');
         const isClaimCoverageBlock = violationCodes.some(
           code => code === 'UNSUPPORTED_CLAIM_COMPOSITION' || code === 'EPISTEMIC_MUTATION_TO_GUARANTEE'
         );
-        const blockedContent = isClaimCoverageBlock
-          ? 'No puedo responderte con esa afirmación porque no está respaldada por el contrato de hechos vigente y no voy a inventarla. Si es un dato operativo o comercial, lo consulto por el canal autorizado (CRM/portal) o con el equipo.'
-          : 'No puedo compartir esa información en este canal porque excede las reglas de divulgación vigentes. Puedo ayudarte con información pública verificada o canalizarte con el equipo.';
+        const blockedContent = isOperationalClaimBlock
+          ? 'No tengo datos verificados en este turno sobre el estado operativo, métricas, disponibilidad o incidencias, así que no puedo confirmarlo ni inventarlo. Si quieres, puedo indicarte qué dato hace falta o revisarlo cuando haya una consulta verificada disponible.'
+          : isClaimCoverageBlock
+            ? 'No puedo responderte con esa afirmación porque no está respaldada por el contrato de hechos vigente y no voy a inventarla. Si es un dato operativo o comercial, lo consulto por el canal autorizado (CRM/portal) o con el equipo.'
+            : 'No puedo compartir esa información en este canal porque excede las reglas de divulgación vigentes. Puedo ayudarte con información pública verificada o canalizarte con el equipo.';
         return {
           responseId: `blocked_${crypto.randomUUID()}`,
           organizationId,
@@ -1360,9 +1378,16 @@ export class HermesRuntime implements HermesCognitiveRuntime {
 
         const fakeOutput = { content: accumulatedContent, meta: { provider: 'stream', model: '', promptTokens: 0, completionTokens: 0, durationMs: Date.now() - start } };
         const streamRawChannel = (input.controlPlaneContext as any)?.channel;
-        const streamIsExecutive = Boolean(
-          (input.controlPlaneContext as any)?.interlocutor?.isBoss ||
-            (input.controlPlaneContext as any)?.identity?.isBoss ||
+        const streamInterlocutor = (input.controlPlaneContext as any)?.interlocutor || (input.controlPlaneContext as any)?.identity;
+        const streamTenantOwner = Boolean(
+          streamInterlocutor?.isTenantOwner ||
+          String(streamInterlocutor?.role || '').toUpperCase() === 'TENANT_OWNER' ||
+          input.controlPlaneContext.role === 'TENANT_OWNER' ||
+          setup.reasoningContext.isPlatformTenant === false && Boolean(streamInterlocutor?.isBoss)
+        );
+        const streamIsExecutive = !streamTenantOwner && Boolean(
+          streamInterlocutor?.isBoss ||
+            streamInterlocutor?.isPlatformBoss ||
             input.controlPlaneContext.role === 'OWNER'
         );
         const streamChannelMax = streamRawChannel

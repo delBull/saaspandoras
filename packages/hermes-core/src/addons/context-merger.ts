@@ -24,6 +24,35 @@ import { SovereignIpfsAlerting } from '../knowledge/ipfs/ipfs-alerting';
  */
 const HYDRATABLE_KNOWLEDGE_TIERS = new Set(['PUBLIC', 'TENANT_RESTRICTED', 'INTERNAL_OPERATIONAL']);
 
+/**
+ * Fail-closed availability check for hydration:
+ * If the tenant has ACTIVE hydratable vault artifacts but none could be
+ * hydrated, and there is no substantive non-policy DB knowledge, the tenant
+ * knowledge must be marked unavailable so the runtime refuses material claims
+ * instead of answering from policy/empty rows only.
+ */
+export function computeKnowledgeUnavailable(params: {
+  hydratableRegistryCount: number;
+  hydratedCount: number;
+  unpurgedRecords: Array<{ content?: unknown; dimension?: unknown }>;
+  activePacks: Array<{ content?: unknown; dimension?: unknown; type?: unknown }>;
+}): boolean {
+  const hasUnpurgedNonPolicy = params.unpurgedRecords.some(
+    (r) =>
+      typeof r.content === 'string' &&
+      r.content.trim().length > 0 &&
+      String(r.dimension ?? '').toLowerCase() !== 'policy'
+  );
+  const hasActiveNonPolicy = params.activePacks.some(
+    (p) =>
+      typeof p.content === 'string' &&
+      p.content.trim().length > 0 &&
+      String(p.dimension ?? p.type ?? '').toLowerCase() !== 'policy'
+  );
+  const hasSubstantive = params.hydratedCount > 0 || hasUnpurgedNonPolicy || hasActiveNonPolicy;
+  return params.hydratableRegistryCount > 0 && !hasSubstantive;
+}
+
 
 export interface CoreSecurityContext {
   organizationId: string;
@@ -94,7 +123,12 @@ export class CognitiveContextBuilder {
       if (inputContext.permissions) (coreContext as any).permissions = inputContext.permissions;
       if (inputContext.identity) (coreContext as any).identity = inputContext.identity;
       if (inputContext.interlocutor) (coreContext as any).interlocutor = inputContext.interlocutor;
-      if (inputContext.identity?.isBoss || inputContext.interlocutor?.isBoss) {
+      const isTenantOwnerActor = Boolean(
+        inputContext.identity?.isTenantOwner || inputContext.interlocutor?.isTenantOwner
+      );
+      // Tenant owners do NOT inherit platform CONFIDENTIAL clearance; the
+      // adapter computes their ceiling from role + permissions within the tenant.
+      if (!isTenantOwnerActor && (inputContext.identity?.isBoss || inputContext.interlocutor?.isBoss)) {
         (coreContext as any).clearance = 'CONFIDENTIAL';
       }
     }
@@ -311,9 +345,16 @@ export class CognitiveContextBuilder {
     // en BD con contenido. Antes se reemplazaba uno por otro, así que hidratar el
     // vault habría ocultado los hechos operativos que ya funcionan.
     const unpurgedRecords = rawRecords.filter(
-      (r) => r.content !== null && r.content !== undefined && !hydratedArtifactIds.has(r.key),
+      (r) =>
+        typeof r.content === 'string' &&
+        r.content.trim().length > 0 &&
+        !hydratedArtifactIds.has(r.key),
     );
-    const hasSovereignRegistry = ipfsRecords.length > 0;
+    const hydratableRegistryRecords = ipfsRecords.filter(
+      (r) =>
+        r.governanceStatus === 'ACTIVE' &&
+        HYDRATABLE_KNOWLEDGE_TIERS.has(String(r.classification || '').toUpperCase()),
+    );
 
     const knowledgeRecords = mappedIpfsKnowledge.length > 0
       ? [...mappedIpfsKnowledge, ...unpurgedRecords]
@@ -331,13 +372,12 @@ export class CognitiveContextBuilder {
       ClaimContractEngine.getContract(resolvedSlug)
     );
 
-    const isKnowledgeUnavailable = Boolean(
-      hasSovereignRegistry && 
-      mappedIpfsKnowledge.length === 0 && 
-      unpurgedRecords.length === 0 && 
-      tenantKnowledge.activePacks.length === 0 && 
-      !hasActiveContract
-    );
+    const isKnowledgeUnavailable = computeKnowledgeUnavailable({
+      hydratableRegistryCount: hydratableRegistryRecords.length,
+      hydratedCount: mappedIpfsKnowledge.length,
+      unpurgedRecords: unpurgedRecords as unknown as Array<{ content?: unknown; dimension?: unknown }>,
+      activePacks: tenantKnowledge.activePacks as unknown as Array<{ content?: unknown; dimension?: unknown; type?: unknown }>,
+    });
     
     // 2. Fetch ALL Add-Ons for Tenant from the DB (to determine ACTIVE vs EXCLUDED)
     const records = await db
