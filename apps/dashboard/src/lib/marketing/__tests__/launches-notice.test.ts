@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   DISCORD_MESSAGE_BUDGET,
+  buildLaunchDiscordComponents,
   buildLaunchNotice,
   fitLaunchNotice,
+  launchAdminPath,
+  launchAdminUrl,
   launchMedia,
   splitDiscordText,
   toDiscordText,
@@ -115,5 +118,36 @@ describe("🖼️ Media y descripción en avisos de lanzamiento", () => {
     const chunks = splitDiscordText("a".repeat(4500));
     expect(chunks.every((chunk) => chunk.length <= DISCORD_MESSAGE_BUDGET)).toBe(true);
     expect(chunks.join("")).toBe("a".repeat(4500));
+  });
+
+  it("LN-08: el aviso incluye enlace directo al admin con el id del evento", () => {
+    const evt = event();
+    const text = buildLaunchNotice(evt, "24h");
+    expect(text).toContain(launchAdminPath(evt.id));
+    expect(text).toContain("Abrir en Admin");
+  });
+
+  it("LN-09: los botones de Discord abren admin y canal como enlaces externos", () => {
+    const evt = event();
+    const components = buildLaunchDiscordComponents(evt);
+    expect(components).toHaveLength(1);
+    const row = components[0]!;
+    expect(row.type).toBe(1);
+    const adminButton = row.components.find((button) => button.label === "Abrir en Admin");
+    expect(adminButton).toMatchObject({ type: 2, style: 5 });
+    expect(adminButton?.url).toBe(launchAdminUrl(evt.id));
+    expect(adminButton?.url.endsWith(launchAdminPath(evt.id))).toBe(true);
+    expect(row.components.find((button) => button.label === "Abrir canal")?.url).toBe(
+      "https://www.linkedin.com/feed/",
+    );
+    // Son enlaces (style 5): no llevan custom_id ni ejecutan nada en Discord.
+    expect(row.components.every((button) => !("custom_id" in button))).toBe(true);
+  });
+
+  it("LN-10: canal no http(s) no genera botón y otro tenant no enlaza al admin", () => {
+    expect(buildLaunchDiscordComponents(event({ url: null }))[0]?.components).toHaveLength(1);
+    expect(
+      buildLaunchDiscordComponents(event({ canonical_org_id: "otro-tenant", url: null })),
+    ).toEqual([]);
   });
 });

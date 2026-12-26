@@ -150,11 +150,20 @@ curl -s "$BASE/api/cron/launches?key=$CRON_SECRET&dry=1&at=2026-12-14T13:00:00Z"
 
 ## 4. Cómo se marca publicado
 
-Es una decisión humana; no hay automatismo. Tres vías, todas con
+Es una decisión humana; no hay automatismo. Cuatro vías, todas con
 `canonical_org_id` resuelto en servidor:
 
+**Admin (recomendada desde Discord/Telegram):** cada aviso incluye un enlace
+`Abrir en Admin` a `/admin/launch-events?event=<uuid>` (botón de enlace en
+Discord, link en Telegram). Abre el navegador externo del operador (Chrome si
+es el predeterminado), exige sesión de wallet con permiso `marketing.manage`,
+muestra copy/checklist y permite **Confirmar publicado** (con URL opcional) o
+**Saltar** con una nota. Los botones de Discord son `style: 5` (link): no usan
+interacciones ni autorizan por sí mismos; la autoridad se re-verifica en la
+Server Action con `getNexusAuthContext` + `resolveEffectivePermissions`.
+
 ```bash
-# CLI (preferida: deja el rastro en el shell del operador)
+# CLI (útil para scripts y emergencias)
 bun scripts/launch-events.ts publish "<uuid o título exacto>" "https://news.ycombinator.com/item?id=..."
 bun scripts/launch-events.ts skip    "<uuid o título exacto>" "se movió a enero"
 

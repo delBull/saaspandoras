@@ -392,6 +392,26 @@ export async function listUpcoming(orgId: string, days = 30): Promise<LaunchEven
 }
 
 /**
+ * Un evento por id, siempre acotado a la organización resuelta en servidor.
+ * Devuelve `null` si no existe o si el id es inválido.
+ */
+export async function getLaunchEvent(orgId: string, id: string): Promise<LaunchEvent | null> {
+  if (!isLaunchEventId(id)) return null;
+  await ensureLaunchSchema();
+  const db = sql();
+  const rows = await db<LaunchEvent[]>`
+    select id, canonical_org_id, kind, title,
+      channel, url, scheduled_at, status,
+      owner_collaborator_id, notes, payload
+    from launch_events
+    where canonical_org_id = ${orgId}
+      and id = ${id}::uuid
+    limit 1
+  `;
+  return rows[0] ?? null;
+}
+
+/**
  * Marca un evento como publicado, saltado o fallido. `idOrTitle` es un uuid o
  * el título exacto; el llamador debe pasar el `orgId` resuelto en servidor
  * (nunca el que manda el cliente).
@@ -513,6 +533,75 @@ function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
 
+/**
+ * Base pública del admin para los enlaces de los avisos. En producción debe
+ * resolver al dashboard público (no localhost): el botón de Discord abre el
+ * navegador externo del operador para iniciar sesión con wallet.
+ */
+export function launchAdminBaseUrl(): string {
+  const configured = (process.env.LAUNCH_ADMIN_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (configured && isHttpUrl(configured)) return configured;
+  return 'https://dash.pandoras.finance';
+}
+
+/** Ruta directa al evento en la consola admin (wallet login + confirmación). */
+export function launchAdminPath(eventId: string): string {
+  return `/admin/launch-events?event=${encodeURIComponent(eventId)}`;
+}
+
+export function launchAdminUrl(eventId: string): string {
+  return `${launchAdminBaseUrl()}${launchAdminPath(eventId)}`;
+}
+
+const LAUNCH_EVENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isLaunchEventId(value: unknown): value is string {
+  return typeof value === 'string' && LAUNCH_EVENT_ID_RE.test(value);
+}
+
+export type DiscordLinkButton = {
+  type: 2;
+  style: 5;
+  label: string;
+  url: string;
+};
+
+export type DiscordActionRow = {
+  type: 1;
+  components: DiscordLinkButton[];
+};
+
+/**
+ * Botones de enlace para el aviso de Discord. Son style 5 (link): no requieren
+ * endpoint de interacciones ni conceden autoridad. Abren el navegador externo
+ * (Chrome si es el predeterminado) en la consola admin, donde la sesión de
+ * wallet autoriza y confirma el estado real del evento.
+ */
+export function buildLaunchDiscordComponents(event: LaunchEvent): DiscordActionRow[] {
+  const buttons: DiscordLinkButton[] = [];
+  if (event.canonical_org_id === 'pandoras') {
+    buttons.push({
+      type: 2,
+      style: 5,
+      label: 'Abrir en Admin',
+      url: launchAdminUrl(event.id),
+    });
+  }
+  const channelUrl = typeof event.url === 'string' ? event.url.trim() : '';
+  if (channelUrl && isHttpUrl(channelUrl)) {
+    buttons.push({
+      type: 2,
+      style: 5,
+      label: 'Abrir canal',
+      url: channelUrl,
+    });
+  }
+  if (buttons.length === 0) return [];
+  return [{ type: 1, components: buttons }];
+}
+
 function normalizeLaunchMedia(value: unknown): LaunchMedia | null {
   if (typeof value === "string") {
     const raw = value.trim();
@@ -596,7 +685,7 @@ export function buildLaunchNotice(
     lines.push(
       `${escapeHtml(LAUNCH_KIND_LABELS[event.kind])} · ${escapeHtml(event.title)}`,
       `Pasó hace ${days >= 1 ? `${days} día${days === 1 ? "" : "s"}` : `${hours} h`} y sigue como <code>${event.status}</code>.`,
-      "Si ya salió, márcalo con <code>launch-events publish</code>; si se cayó, ponlo en <code>skipped</code> con una nota.",
+      "Si ya salió, confírmalo en el admin; si se cayó, márcalo como <code>skipped</code> con una nota.",
     );
   } else {
     lines.push(
@@ -646,6 +735,11 @@ export function buildLaunchNotice(
   }
 
   if (event.url) lines.push("", `<a href="${escapeHtml(event.url)}">Abrir el canal</a>`);
+  if (event.canonical_org_id === "pandoras") {
+    lines.push(
+      `<a href="${escapeHtml(launchAdminUrl(event.id))}">Abrir en Admin (confirmar publicado)</a>`,
+    );
+  }
   lines.push(`<code>${event.id}</code>`);
 
   return lines.join("\n");
@@ -717,6 +811,7 @@ export async function runLaunchReminders(
       orgId: event.canonical_org_id,
       ...fittedNotice,
       fullText: buildLaunchNotice(event, notice, { includeCopy: true }),
+      discordComponents: buildLaunchDiscordComponents(event),
     };
   });
 
@@ -757,7 +852,10 @@ export async function runLaunchReminders(
     // `notifyTenant` filtra por `canonical_org_id`: el aviso nunca cruza de
     // organización, aunque el evento sea del equipo central. Discord recibe
     // el aviso completo; Telegram recibe el texto ajustado a su límite.
-    const delivered = await notifyTenant(item.orgId, item.fullText, { telegramText: item.text });
+    const delivered = await notifyTenant(item.orgId, item.fullText, {
+      telegramText: item.text,
+      discordComponents: item.discordComponents,
+    });
     if (delivered === 0) {
       // Sin destinatario o proveedor caído: se libera el claim para que el
       // siguiente tick reintente.
@@ -795,7 +893,7 @@ export async function runLaunchReminders(
 export async function notifyTenant(
   orgId: string,
   text: string,
-  options: { telegramText?: string } = {},
+  options: { telegramText?: string; discordComponents?: DiscordActionRow[] } = {},
 ): Promise<number> {
   // El webhook de Discord es del canal de Pandora's: sólo se usa para eventos
   // de esa organización. Un evento de otro tenant no debe aparecer ahí; cae a
@@ -809,15 +907,35 @@ export async function notifyTenant(
     try {
       // Discord muestra el texto tal cual: el HTML del aviso se convierte y
       // se parte en mensajes ≤ 1990 caracteres para no cortar descripción,
-      // media, copy o checklist a mitad de línea.
+      // media, copy o checklist a mitad de línea. Los botones de enlace van
+      // solo en el último mensaje para no repetirlos entre fragmentos.
       const chunks = splitDiscordText(toDiscordText(text));
       let delivered = 0;
-      for (const chunk of chunks) {
-        const res = await fetch(webhook, {
+      for (let index = 0; index < chunks.length; index += 1) {
+        const chunk = chunks[index]!;
+        const components =
+          index === chunks.length - 1 && options.discordComponents?.length
+            ? options.discordComponents
+            : undefined;
+        let res = await fetch(webhook, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: chunk }),
+          body: JSON.stringify(components ? { content: chunk, components } : { content: chunk }),
         });
+        if (!res.ok && components) {
+          // Si el webhook rechaza componentes (p. ej. webhook con formato
+          // distinto), reintenta sin botones: los enlaces siguen en el texto.
+          console.warn(
+            "[launches] Discord rechazó los botones con",
+            res.status,
+            "· se reintenta sin componentes",
+          );
+          res = await fetch(webhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: chunk }),
+          });
+        }
         if (!res.ok) {
           console.warn("[launches] Discord respondió", res.status, "· se intenta Telegram");
           break;
