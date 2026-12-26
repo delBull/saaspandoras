@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
+import { PortalLanguageToggle, usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 const USED_EMAILS_KEY = 'hermes_used_emails';
 
@@ -16,6 +17,7 @@ export default function PortalLoginPage() {
 }
 
 function PortalLoginContent() {
+  const { tr } = usePortalI18n();
   const searchParams = useSearchParams();
   const returnPath = searchParams.get('return') || '';
   const token = searchParams.get('token');
@@ -88,7 +90,7 @@ function PortalLoginContent() {
             }
           }
 
-          throw new Error(data.error || 'Token inválido o expirado.');
+          throw new Error(data.error || tr('Token inválido o expirado.', 'Invalid or expired token.'));
         }
 
         const data = await res.json();
@@ -98,10 +100,10 @@ function PortalLoginContent() {
           // No se guarda el token en localStorage (evita exposición por XSS).
           window.location.href = await resolveTarget(data);
         } else {
-          throw new Error('No se recibió token de sesión válido.');
+          throw new Error(tr('No se recibió token de sesión válido.', 'No valid session token received.'));
         }
       } catch (err: any) {
-        setError(err.message || 'Error al autenticar con el enlace mágico.');
+        setError(err.message || tr('Error al autenticar con el enlace mágico.', 'Failed to authenticate with magic link.'));
         setLoading(false);
       }
     }
@@ -138,7 +140,7 @@ function PortalLoginContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
-      setError('Por favor ingresa un correo electrónico válido.');
+      setError(tr('Por favor ingresa un correo electrónico válido.', 'Please enter a valid email address.'));
       return;
     }
 
@@ -157,7 +159,7 @@ function PortalLoginContent() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Error al generar el enlace de acceso');
+        throw new Error(data.error || tr('Error al generar el enlace de acceso', 'Failed to generate access link'));
       }
 
       setSentSuccess(true);
@@ -166,7 +168,7 @@ function PortalLoginContent() {
         setGeneratedLink(data.magicLink);
       }
     } catch (err: any) {
-      setError(err.message || 'Ocurrió un error inesperado');
+      setError(err.message || tr('Ocurrió un error inesperado', 'An unexpected error occurred'));
     } finally {
       setLoading(false);
     }
@@ -174,6 +176,9 @@ function PortalLoginContent() {
 
   return (
     <div className="min-h-screen bg-[#08080C] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute top-4 right-4 z-20">
+        <PortalLanguageToggle />
+      </div>
       {/* Background Glow */}
       <div 
         className="absolute w-full max-w-[500px] h-[500px] top-[15%] left-1/2 -translate-x-1/2 pointer-events-none rounded-full blur-[100px]"
@@ -188,10 +193,13 @@ function PortalLoginContent() {
             <span className="text-white text-lg font-bold">H</span>
           </div>
           <h1 className="text-2xl font-bold mb-2 tracking-tight">
-            Acceso a tu Consola Hermes
+            {tr('Acceso a tu Consola Hermes', 'Access your Hermes Console')}
           </h1>
           <p className="text-sm text-white/60 leading-relaxed max-w-sm mx-auto">
-            Ingresa el correo electrónico asociado a tu cuenta de Hermes para recibir tu enlace mágico de acceso directo.
+            {tr(
+              'Ingresa el correo electrónico asociado a tu cuenta de Hermes para recibir tu enlace mágico de acceso directo.',
+              'Enter the email associated with your Hermes account to receive your direct magic access link.',
+            )}
           </p>
         </div>
 
@@ -200,10 +208,10 @@ function PortalLoginContent() {
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-5 text-center">
             <div className="text-3xl mb-2">📩</div>
             <div className="text-base font-bold text-emerald-400 mb-1.5">
-              ¡Enlace Mágico Enviado!
+              {tr('¡Enlace Mágico Enviado!', 'Magic Link Sent!')}
             </div>
             <div className="text-sm text-white/80 mb-4 leading-relaxed">
-              Hemos procesado el acceso para <strong className="text-white font-bold">{email}</strong>.
+              {tr('Hemos procesado el acceso para', 'We processed access for')} <strong className="text-white font-bold">{email}</strong>.
             </div>
 
             {generatedLink ? (
@@ -212,12 +220,15 @@ function PortalLoginContent() {
                   href={generatedLink}
                   className="flex items-center justify-center w-full min-h-[48px] bg-gradient-to-br from-violet-600 to-indigo-600 text-white font-bold text-sm px-4 rounded-xl shadow-[0_4px_18px_rgba(124,58,237,0.5)] hover:scale-[1.02] transition-transform"
                 >
-                  🚀 Entrar al Portal Ahora (Dev Mode)
+                  {tr('🚀 Entrar al Portal Ahora (Dev Mode)', '🚀 Enter Portal Now (Dev Mode)')}
                 </a>
               </div>
             ) : (
               <p className="text-xs text-white/50 mt-3 leading-relaxed">
-                Por seguridad, abre el enlace que enviamos a tu correo para iniciar sesión de forma segura.
+                {tr(
+                  'Por seguridad, abre el enlace que enviamos a tu correo para iniciar sesión de forma segura.',
+                  'For security, open the link we sent to your email to sign in safely.',
+                )}
               </p>
             )}
 
@@ -226,7 +237,7 @@ function PortalLoginContent() {
               onClick={() => { setSentSuccess(false); setGeneratedLink(null); }}
               className="mt-5 inline-flex min-h-[44px] items-center text-sm text-white/50 hover:text-white underline transition-colors"
             >
-              Usar otro correo
+              {tr('Usar otro correo', 'Use another email')}
             </button>
           </div>
         ) : (
@@ -250,7 +261,7 @@ function PortalLoginContent() {
 
             <div className="mb-5 relative" ref={wrapperRef}>
               <label htmlFor="portal-login-email" className="block text-sm font-semibold text-white/80 mb-2">
-                Correo Electrónico de Cliente
+                {tr('Correo Electrónico de Cliente', 'Client Email Address')}
               </label>
               <input
                 id="portal-login-email"
@@ -269,7 +280,7 @@ function PortalLoginContent() {
               {showSuggestions && suggestions.length > 0 && (
                 <div className="mt-2 bg-[#0C0C12] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-44 overflow-y-auto">
                   <div className="px-3.5 py-2 text-[11px] font-bold text-white/40 uppercase tracking-wider">
-                    Usados recientemente
+                    {tr('Usados recientemente', 'Recently used')}
                   </div>
                   {suggestions.map((sug) => (
                     <button
@@ -298,7 +309,9 @@ function PortalLoginContent() {
                   : 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-[0_4px_18px_rgba(124,58,237,0.45)] hover:shadow-[0_4px_24px_rgba(124,58,237,0.6)]'
               }`}
             >
-              {loading ? 'Generando Enlace...' : '✨ Enviar Magic Link de Acceso'}
+              {loading
+                ? tr('Generando Enlace...', 'Generating Link...')
+                : tr('✨ Enviar Magic Link de Acceso', '✨ Send Magic Access Link')}
             </button>
           </form>
         )}
@@ -306,7 +319,7 @@ function PortalLoginContent() {
         {/* Footer */}
         <div className="mt-6 text-center border-t border-white/10 pt-4">
           <span className="text-xs text-white/50 leading-relaxed">
-            ¿Solo usas Hermes OS? Sin descargas ni registros complejos.
+            {tr('¿Solo usas Hermes OS? Sin descargas ni registros complejos.', 'Only using Hermes OS? No downloads or complex signup.')}
           </span>
         </div>
       </div>

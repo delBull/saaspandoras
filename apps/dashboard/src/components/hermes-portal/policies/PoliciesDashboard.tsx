@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Shield, ShieldAlert, SlidersHorizontal, Lock, CheckCircle2, AlertTriangle, Save, AlertCircle, Maximize2, X } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface PolicyView {
   id: string;
@@ -18,6 +19,7 @@ interface PoliciesDashboardProps {
 }
 
 export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: PoliciesDashboardProps) {
+  const { tr } = usePortalI18n();
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [editingPolicy, setEditingPolicy] = useState<{ key: string, title: string, value: string } | null>(null);
@@ -29,9 +31,33 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
 
   const isSnarai = organizationSlug === 'snarai';
 
-  const [toneOfVoice, setToneOfVoice] = useState(getPolicyContent('tone_of_voice', isSnarai ? "Be extremely polite, formal, and professional. Always refer to the user with respect. Do not use slang or overly casual language." : "Be professional, concise, and helpful. Maintain a neutral and objective tone."));
-  const [bannedTopics, setBannedTopics] = useState(getPolicyContent('banned_topics', isSnarai ? "Do not discuss token price speculation, guarantee ROI, or mention other crypto projects. Do not give financial advice." : "Do not discuss politics, religion, or explicit content. Do not offer financial or legal advice."));
-  const [escalationRules, setEscalationRules] = useState(getPolicyContent('escalation_rules', isSnarai ? "Escalate to human if the user asks for specific financial advice, expresses frustration, or requests to buy tokens via OTC." : "Escalate to human if user asks for specific financial advice or gets angry."));
+  const [toneOfVoice, setToneOfVoice] = useState(getPolicyContent('tone_of_voice', isSnarai
+    ? tr(
+        'Sé extremadamente cortés, formal y profesional. Trata siempre al usuario con respeto. No uses jerga ni lenguaje demasiado informal.',
+        'Be extremely polite, formal, and professional. Always refer to the user with respect. Do not use slang or overly casual language.',
+      )
+    : tr(
+        'Sé profesional, conciso y útil. Mantén un tono neutral y objetivo.',
+        'Be professional, concise, and helpful. Maintain a neutral and objective tone.',
+      )));
+  const [bannedTopics, setBannedTopics] = useState(getPolicyContent('banned_topics', isSnarai
+    ? tr(
+        'No hables de especulación de precio, rendimiento garantizado ni otros proyectos cripto. No des asesoría financiera.',
+        'Do not discuss token price speculation, guarantee ROI, or mention other crypto projects. Do not give financial advice.',
+      )
+    : tr(
+        'No hables de política, religión ni contenido explícito. No ofrezcas asesoría financiera ni legal.',
+        'Do not discuss politics, religion, or explicit content. Do not offer financial or legal advice.',
+      )));
+  const [escalationRules, setEscalationRules] = useState(getPolicyContent('escalation_rules', isSnarai
+    ? tr(
+        'Escala a un humano si el usuario pide asesoría financiera específica, expresa frustración o solicita comprar tokens OTC.',
+        'Escalate to human if the user asks for specific financial advice, expresses frustration, or requests to buy tokens via OTC.',
+      )
+    : tr(
+        'Escala a un humano si el usuario pide asesoría financiera específica o se muestra molesto.',
+        'Escalate to human if user asks for specific financial advice or gets angry.',
+      )));
   const [safetyLevel, setSafetyLevel] = useState(getPolicyContent('safety_level', 'STRICT'));
 
   const handleSaveAll = async () => {
@@ -44,7 +70,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
       await onSavePolicy('escalation_rules', escalationRules);
       await onSavePolicy('safety_level', safetyLevel);
       
-      setSuccessMessage('Policies synchronized with Cognitive Engine.');
+      setSuccessMessage(tr('Políticas sincronizadas con el Motor Cognitivo.', 'Policies synchronized with Cognitive Engine.'));
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (error) {
       console.error(error);
@@ -76,11 +102,11 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
           className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white/60 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] rounded-xl transition-all border border-white/[0.06]"
         >
           <Maximize2 size={13} />
-          <span>Editar</span>
+          <span>{tr('Editar', 'Edit')}</span>
         </button>
       </div>
       <div className="bg-[#12121A] border border-white/5 rounded-xl p-4 text-xs text-white/80 max-h-[180px] overflow-y-auto whitespace-pre-wrap font-mono leading-relaxed">
-        {value || <span className="text-white/20 italic">No policy defined...</span>}
+        {value || <span className="text-white/20 italic">{tr('Sin política definida...', 'No policy defined...')}</span>}
       </div>
     </section>
   );
@@ -93,10 +119,13 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-3">
             <Shield className="w-7 h-7 sm:w-8 sm:h-8 text-rose-400 shrink-0" />
-            Cognitive Policies
+            {tr('Políticas Cognitivas', 'Cognitive Policies')}
           </h1>
           <p className="text-white/50 mt-2 max-w-2xl text-xs sm:text-sm leading-relaxed">
-            Define boundaries, safety guardrails, and behavioral rules for Hermes. These policies are injected directly into the agent's core memory context.
+            {tr(
+              'Define límites, barreras de seguridad y reglas de comportamiento para Hermes. Estas políticas se inyectan directamente en el contexto central del agente.',
+              "Define boundaries, safety guardrails, and behavioral rules for Hermes. These policies are injected directly into the agent's core memory context.",
+            )}
           </p>
         </div>
         <button 
@@ -109,7 +138,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
           ) : (
             <Save size={18} />
           )}
-          {isSaving ? 'Syncing...' : 'Deploy Policies'}
+          {isSaving ? tr('Sincronizando...', 'Syncing...') : tr('Desplegar Políticas', 'Deploy Policies')}
         </button>
       </div>
 
@@ -126,24 +155,24 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
         <div className="lg:col-span-2 space-y-6">
           
           {renderPolicyCard(
-            "Tone of Voice",
-            "Instructions on how Hermes should express itself.",
+            tr("Tono de Voz", "Tone of Voice"),
+            tr("Instrucciones sobre cómo debe expresarse Hermes.", "Instructions on how Hermes should express itself."),
             <SlidersHorizontal className="w-5 h-5 text-indigo-400" />,
             "tone_of_voice",
             toneOfVoice
           )}
 
           {renderPolicyCard(
-            "Banned Topics (Negative Constraints)",
-            "Subjects Hermes must outright refuse to discuss.",
+            tr("Temas Prohibidos (Restricciones Negativas)", "Banned Topics (Negative Constraints)"),
+            tr("Temas que Hermes debe rechazar por completo.", "Subjects Hermes must outright refuse to discuss."),
             <Lock className="w-5 h-5 text-rose-400" />,
             "banned_topics",
             bannedTopics
           )}
 
           {renderPolicyCard(
-            "Human Escalation Rules",
-            "When should Hermes trigger a hand-off to a human operator?",
+            tr("Reglas de Escalación Humana", "Human Escalation Rules"),
+            tr("¿Cuándo debe Hermes transferir a un operador humano?", "When should Hermes trigger a hand-off to a human operator?"),
             <AlertTriangle className="w-5 h-5 text-amber-400" />,
             "escalation_rules",
             escalationRules
@@ -155,9 +184,9 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
           <section className="bg-[#0C0C12] border border-white/[0.06] rounded-2xl p-6">
             <h2 className="text-lg font-medium text-white flex items-center gap-2 mb-1">
               <ShieldAlert className="w-5 h-5 text-emerald-400" />
-              Safety Level
+              {tr('Nivel de Seguridad', 'Safety Level')}
             </h2>
-            <p className="text-xs text-white/40 mb-6">Global guardrail strictness applied to the model.</p>
+            <p className="text-xs text-white/40 mb-6">{tr('Rigor global de las barreras aplicadas al modelo.', 'Global guardrail strictness applied to the model.')}</p>
             
             <div className="space-y-3">
               <label className={`flex items-start gap-3 p-4 rounded-xl cursor-pointer border transition-colors ${safetyLevel === 'STRICT' ? 'bg-rose-500/10 border-rose-500/30' : 'bg-transparent border-white/[0.06] hover:border-white/20'}`}>
@@ -170,8 +199,8 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                   className="mt-0.5 w-6 h-6 min-w-[24px] min-h-[24px] accent-rose-500"
                 />
                 <div>
-                  <div className="text-sm font-medium text-white">Strict (Recommended)</div>
-                  <div className="text-xs text-white/40 mt-1">Maximum protection against prompt injection and off-topic queries.</div>
+                  <div className="text-sm font-medium text-white">{tr('Estricto (Recomendado)', 'Strict (Recommended)')}</div>
+                  <div className="text-xs text-white/40 mt-1">{tr('Máxima protección contra inyección de prompts y consultas fuera de tema.', 'Maximum protection against prompt injection and off-topic queries.')}</div>
                 </div>
               </label>
 
@@ -185,8 +214,8 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                   className="mt-0.5 w-6 h-6 min-w-[24px] min-h-[24px] accent-rose-500"
                 />
                 <div>
-                  <div className="text-sm font-medium text-white">Balanced</div>
-                  <div className="text-xs text-white/40 mt-1">Allows casual chatter but blocks overt policy violations.</div>
+                  <div className="text-sm font-medium text-white">{tr('Balanceado', 'Balanced')}</div>
+                  <div className="text-xs text-white/40 mt-1">{tr('Permite conversación casual pero bloquea violaciones evidentes de políticas.', 'Allows casual chatter but blocks overt policy violations.')}</div>
                 </div>
               </label>
             </div>
@@ -195,7 +224,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
           <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-5 flex gap-3">
             <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
             <div className="text-xs text-rose-200/70 leading-relaxed">
-              <strong>Warning:</strong> Changes to Cognitive Policies take effect immediately across all active sessions. Existing conversations will adopt the new behavior on the next interaction.
+              <strong>{tr('Aviso:', 'Warning:')}</strong> {tr('Los cambios en las Políticas Cognitivas aplican de inmediato en todas las sesiones activas. Las conversaciones existentes adoptarán el nuevo comportamiento en la siguiente interacción.', 'Changes to Cognitive Policies take effect immediately across all active sessions. Existing conversations will adopt the new behavior on the next interaction.')}
             </div>
           </div>
         </div>
@@ -222,7 +251,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                 value={editingPolicy.value}
                 onChange={(e) => setEditingPolicy(prev => prev ? { ...prev, value: e.target.value } : null)}
                 className="w-full h-full bg-[#0C0C12] border border-white/10 rounded-xl p-6 text-sm text-white placeholder-white/20 focus:outline-none focus:border-rose-500/50 transition-colors resize-none font-mono"
-                placeholder="Enter policy details here..."
+                placeholder={tr('Escribe los detalles de la política aquí...', 'Enter policy details here...')}
               />
             </div>
             <div className="p-6 border-t border-white/[0.06] flex flex-col sm:flex-row sm:justify-end gap-3 bg-[#0C0C12]/50 rounded-b-2xl">
@@ -231,14 +260,14 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                 onClick={() => setEditingPolicy(null)}
                 className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl font-medium text-white/60 hover:text-white transition-colors"
               >
-                Cancel
+                {tr('Cancelar', 'Cancel')}
               </button>
               <button 
                 type="button"
                 onClick={handleSaveModal}
                 className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium transition-all shadow-lg shadow-rose-900/20"
               >
-                Done
+                {tr('Listo', 'Done')}
               </button>
             </div>
           </div>

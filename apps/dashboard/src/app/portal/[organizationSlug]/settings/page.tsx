@@ -54,10 +54,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ organ
         telegramUrl: data.settings.telegramUrl || '',
         logoUrl: portalCtx.organization.logoUrl || '',
         runtimeConfig: {
-          language: 'es',
-          tonePreset: 'institutional_concierge',
-          humanHandoffContact: '',
-          maxResponseTokens: 1024,
+          language: data.settings.language || 'es',
+          tonePreset: data.settings.tonePreset || 'institutional_concierge',
+          humanHandoffContact: data.settings.humanHandoffContact || '',
+          maxResponseTokens: data.settings.maxResponseTokens || 1024,
         },
         apiKeys: keys,
       };

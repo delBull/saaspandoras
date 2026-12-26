@@ -15,6 +15,7 @@ import type { PortalPermission } from '@saasfly/shared';
 import { tenantHasProduct } from '@saasfly/shared';
 import type { PortalOrganization } from '@saasfly/shared';
 import type { LucideIcon } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -37,6 +38,7 @@ import {
 
 interface NavItem {
   label: string;
+  labelEn?: string;
   href: string;
   icon: LucideIcon;
   requiredPermission: PortalPermission;
@@ -49,6 +51,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     label: 'Overview',
+    labelEn: 'Overview',
     href: '',
     icon: LayoutDashboard,
     requiredPermission: 'organization.read',
@@ -56,6 +59,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Demand & Distribution',
+    labelEn: 'Demand & Distribution',
     href: '/demand',
     icon: Sparkles,
     requiredPermission: 'organization.read',
@@ -64,6 +68,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Calendario',
+    labelEn: 'Calendar',
     href: '/calendar',
     icon: CalendarDays,
     requiredPermission: 'organization.read',
@@ -72,6 +77,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Engagement',
+    labelEn: 'Engagement',
     href: '/engagement',
     icon: MessageSquare,
     requiredPermission: 'organization.read',
@@ -80,6 +86,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Knowledge Base',
+    labelEn: 'Knowledge Base',
     href: '/knowledge',
     icon: BookOpen,
     requiredPermission: 'knowledge.read',
@@ -87,7 +94,8 @@ const NAV_ITEMS: NavItem[] = [
     requiredProducts: ['HERMES'],
   },
   {
-    label: 'Audience & Ops',
+    label: 'Audiencia & Ops',
+    labelEn: 'Audience & Ops',
     href: '/audience',
     icon: Users,
     requiredPermission: 'identity.read',
@@ -96,6 +104,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Growth OS',
+    labelEn: 'Growth OS',
     href: '/growth',
     icon: Target,
     requiredPermission: 'growth.market_attack',
@@ -105,6 +114,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Media Studio',
+    labelEn: 'Media Studio',
     href: '/media',
     icon: Sparkles,
     requiredPermission: 'organization.read',
@@ -113,6 +123,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'RWA / Tokenización',
+    labelEn: 'RWA / Tokenization',
     href: '/capital',
     icon: Landmark,
     requiredPermission: 'organization.read',
@@ -121,7 +132,8 @@ const NAV_ITEMS: NavItem[] = [
     requiredProducts: ['TOKENIZATION'],
   },
   {
-    label: 'Activity',
+    label: 'Actividad',
+    labelEn: 'Activity',
     href: '/activity',
     icon: Activity,
     requiredPermission: 'activity.read',
@@ -131,21 +143,24 @@ const NAV_ITEMS: NavItem[] = [
 
 const FOOTER_ITEMS: NavItem[] = [
   {
-    label: 'Settings',
+    label: 'Ajustes',
+    labelEn: 'Settings',
     href: '/settings',
     icon: Settings,
     requiredPermission: 'settings.read',
     section: 'footer',
   },
   {
-    label: 'Policies',
+    label: 'Políticas',
+    labelEn: 'Policies',
     href: '/policies',
     icon: Shield,
     requiredPermission: 'policies.read',
     section: 'footer',
   },
   {
-    label: 'Developers',
+    label: 'Desarrolladores',
+    labelEn: 'Developers',
     href: '/developers',
     icon: Code2,
     requiredPermission: 'developer.api',
@@ -153,6 +168,7 @@ const FOOTER_ITEMS: NavItem[] = [
   },
   {
     label: 'Plan y facturación',
+    labelEn: 'Plan & billing',
     href: '/billing',
     icon: CreditCard,
     requiredPermission: 'settings.read',
@@ -160,6 +176,7 @@ const FOOTER_ITEMS: NavItem[] = [
   },
   {
     label: 'Add-ons',
+    labelEn: 'Add-ons',
     href: '/addons',
     icon: Boxes,
     requiredPermission: 'organization.read',
@@ -188,7 +205,9 @@ export function PortalSidebar({
   installedProducts,
 }: PortalSidebarProps) {
   const pathname = usePathname();
+  const { tr } = usePortalI18n();
   const basePath = `/portal/${organizationSlug}`;
+  const labelOf = (item: NavItem) => tr(item.label, item.labelEn ?? item.label);
 
   // Sin lista (compatibilidad) se muestra todo; con lista, sólo lo instalado.
   const isVisible = (item: NavItem): boolean => {
@@ -218,14 +237,14 @@ export function PortalSidebar({
       <aside
         className="md:hidden flex flex-col w-[280px] h-full bg-[#0C0C12] border-r border-white/[0.08] text-white p-4 overflow-y-auto"
         role="navigation"
-        aria-label="Menú principal móvil"
+        aria-label={tr('Menú principal móvil', 'Mobile main menu')}
       >
         <div className="px-2 py-3 mb-4 border-b border-white/[0.08]">
           <Link
             href={`/ecosystem/${organizationSlug}`}
             onClick={onNavClick}
             className="flex items-center gap-3 group"
-            title="Regresar al Hub Central"
+            title={tr('Regresar al Hub Central', 'Back to Hub Central')}
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
               <span className="text-white text-xs font-bold">H</span>
@@ -254,7 +273,7 @@ export function PortalSidebar({
                                 ? 'text-purple-400 bg-purple-500/10 border border-purple-500/30 shadow-[0_0_12px_rgba(168,85,247,0.15)]' 
                                 : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
                         }`}
-                        title={collapsed ? (hasAccess ? item.label : `${item.label} (Bloqueado) - Adquiere este módulo`) : undefined}
+                        title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                     >
                         <div className="relative shrink-0">
                           <Icon className="w-5 h-5" />
@@ -263,10 +282,10 @@ export function PortalSidebar({
                           )}
                         </div>
                         {collapsed ? (
-                           <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 4)}</span>
+                           <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                         ) : (
                            <>
-                             <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{item.label}</span>
+                             <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
                              {!hasAccess && <Lock className="w-4 h-4 text-zinc-600 shrink-0" />}
                            </>
                         )}
@@ -296,7 +315,7 @@ export function PortalSidebar({
                                         ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.15)]' 
                                         : 'text-zinc-500 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
                                 }`}
-                                title={collapsed ? (hasAccess ? item.label : `${item.label} (Bloqueado) - Adquiere este módulo`) : undefined}
+                                title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                             >
                                 <div className="relative shrink-0">
                                   <Icon className="w-5 h-5" />
@@ -305,10 +324,10 @@ export function PortalSidebar({
                                   )}
                                 </div>
                                 {collapsed ? (
-                                   <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 4)}</span>
+                                   <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                                 ) : (
                                    <>
-                                     <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{item.label}</span>
+                                     <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
                                      {!hasAccess && <Lock className="w-4 h-4 text-zinc-600 shrink-0" />}
                                    </>
                                 )}
@@ -337,7 +356,7 @@ export function PortalSidebar({
                                 ? 'text-zinc-200 bg-white/10 border border-white/20' 
                                 : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
                         }`}
-                        title={collapsed ? (hasAccess ? item.label : `${item.label} (Bloqueado) - Adquiere este módulo`) : undefined}
+                        title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                     >
                         <div className="relative shrink-0">
                           <Icon className="w-4 h-4" />
@@ -346,10 +365,10 @@ export function PortalSidebar({
                           )}
                         </div>
                         {collapsed ? (
-                           <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 3)}</span>
+                           <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 3)}</span>
                         ) : (
                            <>
-                             <span className="text-[13px] font-medium tracking-wide opacity-90 flex-1 truncate">{item.label}</span>
+                             <span className="text-[13px] font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
                              {!hasAccess && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
                            </>
                         )}
@@ -365,7 +384,7 @@ export function PortalSidebar({
           <Link
             href={`/ecosystem/${organizationSlug}`}
             className={`flex items-center group transition-all ${collapsed ? 'justify-center' : 'gap-3 w-full'}`}
-            title="Regresar al Hub Central"
+            title={tr('Regresar al Hub Central', 'Back to Hub Central')}
           >
             <div className="w-8 h-8 shrink-0 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center shadow-lg text-purple-400 group-hover:scale-105 group-hover:ring-2 group-hover:ring-amber-500/50 transition-all">
               <span className="text-xs font-bold font-mono">H</span>
@@ -392,13 +411,13 @@ export function PortalSidebar({
                                 ? 'text-purple-400 bg-purple-500/10 border border-purple-500/30 shadow-[0_0_12px_rgba(168,85,247,0.15)]' 
                                 : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
                         }`}
-                        title={collapsed ? item.label : undefined}
+                        title={collapsed ? labelOf(item) : undefined}
                     >
                         <Icon className="w-5 h-5 shrink-0" />
                         {collapsed ? (
-                           <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 4)}</span>
+                           <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                         ) : (
-                           <span className="text-sm font-medium tracking-wide opacity-90">{item.label}</span>
+                           <span className="text-sm font-medium tracking-wide opacity-90">{labelOf(item)}</span>
                         )}
                     </Link>
                 );
@@ -426,13 +445,13 @@ export function PortalSidebar({
                                         ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.15)]' 
                                         : 'text-zinc-500 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
                                 }`}
-                                title={collapsed ? item.label : undefined}
+                                title={collapsed ? labelOf(item) : undefined}
                             >
                                 <Icon className="w-5 h-5 shrink-0" />
                                 {collapsed ? (
-                                   <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 4)}</span>
+                                   <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                                 ) : (
-                                   <span className="text-sm font-medium tracking-wide opacity-90">{item.label}</span>
+                                   <span className="text-sm font-medium tracking-wide opacity-90">{labelOf(item)}</span>
                                 )}
                             </Link>
                         );
@@ -455,13 +474,13 @@ export function PortalSidebar({
                                 ? 'text-zinc-200 bg-white/10 border border-white/20' 
                                 : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
                         }`}
-                        title={collapsed ? item.label : undefined}
+                        title={collapsed ? labelOf(item) : undefined}
                     >
                         <Icon className="w-4 h-4 shrink-0" />
                         {collapsed ? (
-                           <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{item.label.slice(0, 3)}</span>
+                           <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 3)}</span>
                         ) : (
-                           <span className="text-[13px] font-medium tracking-wide opacity-90">{item.label}</span>
+                           <span className="text-[13px] font-medium tracking-wide opacity-90">{labelOf(item)}</span>
                         )}
                     </Link>
                 );

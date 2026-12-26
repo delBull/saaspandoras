@@ -12,11 +12,26 @@ import {
   Key
 } from 'lucide-react';
 import Link from 'next/link';
+import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
+import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
 
 export default async function SovereignFinancePage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
   const orgId = `org_${slugId}`;
+
+  const gate = await checkGrowthPageAccess(slugId, 'growth.finance');
+  if (gate.status === 'locked') {
+    return <GrowthCapabilityLocked organizationSlug={slugId} capabilityLabel={gate.capabilityLabel} planTier={gate.planTier} />;
+  }
+  if (gate.status !== 'allowed') {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <p className="mt-2 text-sm text-zinc-400">Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.</p>
+      </div>
+    );
+  }
 
   let walletConfig: TenantWalletConfigDTO = {
     organizationId: orgId,

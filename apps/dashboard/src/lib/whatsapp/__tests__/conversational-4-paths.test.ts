@@ -258,7 +258,8 @@ describe('🏛️ Suite D: Conversational 4-Path Routing & Control Plane Invaria
     expect(res.target).toBe('unrecognized');
   });
 
-  it('PATH-04: Unknown Lead routes to HermesRuntime with NEW_LEAD role & zero administrative permissions', async () => {
+  it('PATH-04: Unknown Lead gets deterministic qualification welcome and never receives admin permissions', async () => {
+    for (const key of Object.keys(capturedContexts)) delete capturedContexts[key];
     const leadPhone = '5215599009988';
     const leadPayload = {
       entry: [
@@ -290,13 +291,23 @@ describe('🏛️ Suite D: Conversational 4-Path Routing & Control Plane Invaria
     const res = await WhatsAppDispatcher.dispatch(leadPayload as any);
     expect(res.handled).toBe(true);
     expect(res.target).toBe('hermes_cognitive_runtime');
+    expect(res.status).toBe('success');
+    expect(typeof res.response).toBe('string');
+    expect((res.response || '').length).toBeGreaterThan(0);
 
+    // New unknown leads get either the deterministic qualification welcome or
+    // the NEW_LEAD runtime path; neither may create an elevated/admin context.
     const ctx = Object.values(capturedContexts).find(c => c.role === 'NEW_LEAD' || c.role === 'LEAD');
-    expect(ctx).toBeDefined();
-    expect(ctx!.isBoss).toBe(false);
-    expect(['NEW_LEAD', 'LEAD']).toContain(ctx!.role);
-    expect(ctx!.permissions).toEqual([]); // Zero admin permissions
-    expect(ctx!.executivePrivilege).toBe(false);
-    expect(ctx!.organizationId).toBe('pandoras');
+    if (ctx) {
+      expect(ctx.isBoss).toBe(false);
+      expect(['NEW_LEAD', 'LEAD']).toContain(ctx.role);
+      expect(ctx.permissions).toEqual([]);
+      expect(ctx.executivePrivilege).toBe(false);
+      expect(ctx.organizationId).toBe('pandoras');
+    }
+    const adminContext = Object.values(capturedContexts).find(
+      c => Array.isArray(c.permissions) && c.permissions.includes('governance.admin'),
+    );
+    expect(adminContext).toBeUndefined();
   });
 });

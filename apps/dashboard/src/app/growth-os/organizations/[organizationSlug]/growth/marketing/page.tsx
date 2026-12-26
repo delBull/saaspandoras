@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { resolvePortalContext } from '@/lib/portal/resolve-portal-context';
+import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
+import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +33,19 @@ export default async function TenantMarketingPage({
       redirect(`/portal/login?return=/growth-os/organizations/${organizationSlug}/growth/marketing`);
     }
     redirect(`/portal/unauthorized?reason=${encodeURIComponent(code ?? 'UNKNOWN')}`);
+  }
+
+  const gate = await checkGrowthPageAccess(organizationSlug, 'growth.email');
+  if (gate.status === 'locked') {
+    return <GrowthCapabilityLocked organizationSlug={organizationSlug} capabilityLabel={gate.capabilityLabel} planTier={gate.planTier} />;
+  }
+  if (gate.status !== 'allowed') {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <p className="mt-2 text-sm text-zinc-400">Tu sesión no tiene acceso a <span className="font-mono">{organizationSlug}</span>.</p>
+      </div>
+    );
   }
 
   const sections = [

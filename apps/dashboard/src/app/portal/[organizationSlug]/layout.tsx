@@ -21,6 +21,8 @@ import { PortalAuthorizationError } from '@/lib/portal/portal-types';
 import { PortalShell } from '@/components/hermes-portal/PortalShell';
 import { recordPortalActivity } from '@/lib/portal/portal-activity';
 import { TourEngine } from '@/components/onboarding/TourEngine';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { PortalI18nProvider } from '@/components/i18n/PortalI18nProvider';
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -64,11 +66,15 @@ export default async function PortalLayout({ children, params }: PortalLayoutPro
     console.warn('[PortalLayout] Setup summary fetch notice:', err);
   }
 
+  const locale = await resolvePortalLocale(organizationSlug);
+
   return (
-    <TourEngine>
-      <PortalShell context={context} activeModules={activeModules}>
-        {children}
-      </PortalShell>
-    </TourEngine>
+    <PortalI18nProvider locale={locale}>
+      <TourEngine>
+        <PortalShell context={context} activeModules={activeModules}>
+          {children}
+        </PortalShell>
+      </TourEngine>
+    </PortalI18nProvider>
   );
 }

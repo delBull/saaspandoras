@@ -27,8 +27,8 @@ export function HermesTerminalBar({ sidebarCollapsed = true }: { sidebarCollapse
 
   return (
     <div className={`border-t border-white/10 bg-[#08080A] flex flex-col fixed bottom-0 right-0 z-40 text-[11px] font-mono text-zinc-500 transition-all duration-300 ${sidebarCollapsed ? 'left-0 md:left-16' : 'left-0 md:left-64'} ${isExpanded ? 'h-72' : 'h-10'}`}>
-        <div className="flex items-center justify-between px-2 sm:px-4 shrink-0 h-10 w-full bg-[#08080A] select-none">
-            <div className="flex items-center gap-1 sm:gap-4 h-full overflow-x-auto scrollbar-hide">
+        <div className="flex items-center justify-between gap-2 px-2 sm:px-4 shrink-0 h-10 w-full max-w-full bg-[#08080A] select-none overflow-hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4 h-full overflow-x-auto scrollbar-hide">
                 <button 
                   onClick={() => setIsExpanded(!isExpanded)}
                   className="flex items-center hover:text-zinc-300 transition-colors h-full px-2 border-b-2 border-transparent hover:border-zinc-500"
@@ -64,7 +64,7 @@ export function HermesTerminalBar({ sidebarCollapsed = true }: { sidebarCollapse
                 </button>
             </div>
 
-            <div className="flex items-center gap-4 text-zinc-600 text-[10px]">
+            <div className="hidden sm:flex shrink-0 items-center gap-4 text-zinc-500 text-[10px]">
                 <span className="hidden sm:inline-block font-mono text-zinc-500">KERNEL V9.0.0</span>
                 <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

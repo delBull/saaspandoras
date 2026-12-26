@@ -6,6 +6,8 @@ import {
   productDisplayName,
   type ProvisionableProduct,
 } from '@saasfly/shared';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 /**
  * Tira de productos del tenant en el hub (overview).
@@ -15,14 +17,14 @@ import {
  * sidebar: reutiliza el catálogo canónico para nombre y ruta.
  */
 
-const PRODUCT_BLURB: Record<ProvisionableProduct, string> = {
-  HERMES: 'Agentes, conocimiento y operación diaria.',
-  GROWTH_OS: 'Campañas, audiencias y contenido.',
-  TOKENIZATION: 'RWA: activos tokenizados, gobernanza y tesorería.',
-  MEDIA_CO: 'Producción y distribución de contenido.',
+const PRODUCT_BLURB: Record<ProvisionableProduct, { es: string; en: string }> = {
+  HERMES: { es: 'Agentes, conocimiento y operación diaria.', en: 'Agents, knowledge and daily operations.' },
+  GROWTH_OS: { es: 'Campañas, audiencias y contenido.', en: 'Campaigns, audiences and content.' },
+  TOKENIZATION: { es: 'RWA: activos tokenizados, gobernanza y tesorería.', en: 'RWA: tokenized assets, governance and treasury.' },
+  MEDIA_CO: { es: 'Producción y distribución de contenido.', en: 'Content production and distribution.' },
 };
 
-export function ProductEntryStrip({
+export async function ProductEntryStrip({
   organizationSlug,
   installedProducts,
   activeProduct,
@@ -31,6 +33,7 @@ export function ProductEntryStrip({
   installedProducts?: string[];
   activeProduct?: string | null;
 }) {
+  const locale = await resolvePortalLocale(organizationSlug);
   const products = Array.from(
     new Set(
       (installedProducts ?? [])
@@ -46,8 +49,8 @@ export function ProductEntryStrip({
   return (
     <section aria-label="Tus productos" className="mb-6">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">Tus productos</h2>
-        <span className="text-[11px] text-zinc-400">{products.length} instalado(s)</span>
+        <h2 className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">{pickPortalCopy(locale, 'Tus productos', 'Your products')}</h2>
+        <span className="text-[11px] text-zinc-400">{pickPortalCopy(locale, `${products.length} instalado(s)`, `${products.length} installed`)}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -71,9 +74,9 @@ export function ProductEntryStrip({
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{PRODUCT_BLURB[product]}</p>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{pickPortalCopy(locale, PRODUCT_BLURB[product].es, PRODUCT_BLURB[product].en)}</p>
               <p className="mt-3 text-[11px] text-zinc-400 group-hover:text-zinc-200">
-                Entrar →
+                {pickPortalCopy(locale, 'Entrar →', 'Open →')}
               </p>
             </Link>
           );

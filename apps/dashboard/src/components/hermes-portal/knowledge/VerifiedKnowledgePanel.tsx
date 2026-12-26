@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, AlertCircle, Check, X, FileCode, Tag, Hash, Lock, ChevronDown, ChevronUp } from 'lucide-react';
 import type { KnowledgeFactView } from '@saasfly/shared';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface VerifiedKnowledgePanelProps {
   facts?: KnowledgeFactView[];
@@ -9,6 +10,7 @@ interface VerifiedKnowledgePanelProps {
 }
 
 export function VerifiedKnowledgePanel({ facts = [], onApprove, onReject }: VerifiedKnowledgePanelProps) {
+  const { tr } = usePortalI18n();
   const activeFacts = facts.filter(f => f.status === 'ACTIVE');
   const pendingFacts = facts.filter(f => f.status === 'PENDING_REVIEW');
 
@@ -16,15 +18,15 @@ export function VerifiedKnowledgePanel({ facts = [], onApprove, onReject }: Veri
     <div className="flex flex-col border border-white/5 bg-white/[0.01] rounded-2xl p-4 sm:p-6 overflow-hidden max-w-full">
       <div className="mb-6 flex justify-between items-start">
         <div>
-          <h2 className="text-xl text-white/90 font-medium tracking-tight">VERIFIED KNOWLEDGE</h2>
-          <p className="text-white/50 text-sm mt-1">Facts and structured assertions Hermes can use with evidence.</p>
+          <h2 className="text-xl text-white/90 font-medium tracking-tight">{tr('CONOCIMIENTO VERIFICADO', 'VERIFIED KNOWLEDGE')}</h2>
+          <p className="text-white/50 text-sm mt-1">{tr('Hechos y aserciones estructuradas que Hermes puede usar con evidencia.', 'Facts and structured assertions Hermes can use with evidence.')}</p>
         </div>
       </div>
       
       <div className="flex flex-col gap-3 max-w-full">
         {facts.length === 0 && (
           <div className="text-white/40 text-sm py-4">
-            No knowledge facts found. Upload documents to extract facts.
+            {tr('No se encontraron hechos de conocimiento. Sube documentos para extraer hechos.', 'No knowledge facts found. Upload documents to extract facts.')}
           </div>
         )}
 
@@ -62,6 +64,7 @@ function FactCard({
 }) {
   const [expanded, setExpanded] = useState(false);
 
+  const { tr } = usePortalI18n();
   // Try parsing structured JSON
   let parsedJson: Record<string, any> | null = null;
   if (typeof fact.content === 'string' && (fact.content.trim().startsWith('{') || fact.content.trim().startsWith('{"'))) {
@@ -104,7 +107,7 @@ function FactCard({
             <div className={`text-[10px] font-mono uppercase tracking-wider ${
               isPending ? 'text-rose-400/80' : 'text-emerald-400/70'
             }`}>
-              Source: {fact.source || 'IPFS'} · {isPending ? 'Pending' : 'Verified'}
+              {tr('Fuente', 'Source')}: {fact.source || 'IPFS'} · {isPending ? tr('Pendiente', 'Pending') : tr('Verificado', 'Verified')}
             </div>
           </div>
 
@@ -113,7 +116,7 @@ function FactCard({
             <div className="bg-[#08080C] border border-white/5 rounded-lg p-3 space-y-2 text-xs">
               <div className="flex items-center gap-2 text-white/50 text-[11px] font-mono">
                 <FileCode size={13} className="text-emerald-400" />
-                <span>Structured Artifact Metadata</span>
+                <span>{tr('Metadatos del Artefacto Estructurado', 'Structured Artifact Metadata')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-white/80">
                 {Object.entries(parsedJson).map(([k, v]) => (
@@ -139,9 +142,9 @@ function FactCard({
                   className="mt-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
                 >
                   {expanded ? (
-                    <><span>Mostrar menos</span> <ChevronUp size={12} /></>
+                    <><span>{tr('Mostrar menos', 'Show less')}</span> <ChevronUp size={12} /></>
                   ) : (
-                    <><span>Ver texto completo</span> <ChevronDown size={12} /></>
+                    <><span>{tr('Ver texto completo', 'View full text')}</span> <ChevronDown size={12} /></>
                   )}
                 </button>
               )}
@@ -155,13 +158,13 @@ function FactCard({
                 onClick={onReject}
                 className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1 min-h-[36px]"
               >
-                <X className="w-3.5 h-3.5" /> Rechazar
+                <X className="w-3.5 h-3.5" /> {tr('Rechazar', 'Reject')}
               </button>
               <button 
                 onClick={onApprove}
                 className="px-3.5 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 min-h-[36px]"
               >
-                <Check className="w-3.5 h-3.5" /> Aprobar
+                <Check className="w-3.5 h-3.5" /> {tr('Aprobar', 'Approve')}
               </button>
             </div>
           )}

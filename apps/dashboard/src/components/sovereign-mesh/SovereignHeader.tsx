@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Layers, Bot, Rocket, Landmark, ShieldCheck, LogOut, Sliders, Lock, Sparkles } from 'lucide-react';
 import { DisplayControlsWidget } from '@pandoras/display-engine';
 import { TrialUpgradeModal } from '@/components/hermes-portal/trial/TrialUpgradeModal';
+import { PortalLanguageToggle, usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface SovereignHeaderProps {
   organization: { name: string };
@@ -18,6 +19,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
   const [displayControlsOpen, setDisplayControlsOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const displayControlsRef = useRef<HTMLDivElement>(null);
+  const { tr } = usePortalI18n();
 
   // Close display controls on click outside or escape key
   useEffect(() => {
@@ -117,7 +119,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
         <Link
           href={hubUrl}
           className="flex items-center gap-3 group transition-all"
-          title="Regresar al Hub Central"
+          title={tr('Regresar al Hub Central', 'Back to Hub Central')}
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-black font-black text-xs shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
             <Layers className="w-4 h-4 text-black" />
@@ -128,10 +130,10 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
                 {organization.name}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.2 bg-amber-500/10 text-amber-300 border border-amber-500/25 rounded-full uppercase group-hover:bg-amber-500/20 transition-all">
-                Hub Central
+                {tr('Hub Central', 'Hub Central')}
               </span>
             </div>
-            <p className="text-[10px] text-zinc-500 font-mono">Sovereign Mesh Orchestrator</p>
+            <p className="text-[10px] text-zinc-500 font-mono">{tr('Orquestador Sovereign Mesh', 'Sovereign Mesh Orchestrator')}</p>
           </div>
         </Link>
       )}
@@ -150,7 +152,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
           <button
             onClick={() => setUpgradeModalOpen(true)}
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent"
-            title="Hermes AI OS (No provisionado) - Clic para adquirir"
+            title={tr('Hermes AI OS (No provisionado) - Clic para adquirir', 'Hermes AI OS (not provisioned) - Click to purchase')}
           >
             <Bot className="w-4 h-4 text-zinc-500" />
             <span>Hermes AI</span>
@@ -172,7 +174,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
           <button
             onClick={() => setUpgradeModalOpen(true)}
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent"
-            title="Growth OS (No provisionado) - Clic para adquirir"
+            title={tr('Growth OS (No provisionado) - Clic para adquirir', 'Growth OS (not provisioned) - Click to purchase')}
           >
             <Rocket className="w-4 h-4 text-zinc-500" />
             <span>Growth OS</span>
@@ -188,7 +190,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold text-zinc-400 hover:text-indigo-300 hover:bg-indigo-500/10 border border-transparent hover:border-indigo-500/20"
             >
               <Landmark className="w-4 h-4 text-indigo-400" />
-              <span>RWA & Capital</span>
+              <span>{tr('RWA & Capital', 'RWA & Capital')}</span>
             </Link>
           </>
         )}
@@ -196,14 +198,15 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
 
       {/* Right User State */}
       <div className="flex items-center gap-2 sm:gap-3">
+        <PortalLanguageToggle />
         {/* Planes & Paquetes Button */}
         <button
           onClick={() => setUpgradeModalOpen(true)}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-500/10 to-amber-600/10 hover:from-amber-500/20 hover:to-amber-600/20 border border-amber-500/30 text-amber-300 hover:border-amber-500/50 transition-all shadow-sm shadow-amber-500/10"
-          title="Ver paquetes y actualizar plan"
+          title={tr('Ver paquetes y actualizar plan', 'View plans and upgrade')}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span className="hidden sm:inline">Planes</span>
+          <span className="hidden sm:inline">{tr('Planes', 'Plans')}</span>
         </button>
 
         {/* Sovereign Display Controls Trigger with Outside Click Dismiss */}
@@ -215,12 +218,12 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 shadow-lg shadow-amber-500/10'
                 : 'text-zinc-400 hover:text-white hover:bg-white/[0.06] border-white/10'
             }`}
-            title="Controles Visuales y Accesibilidad (Sovereign Display)"
-            aria-label="Controles Visuales y Accesibilidad"
+            title={tr('Controles Visuales y Accesibilidad (Sovereign Display)', 'Display & Accessibility Controls (Sovereign Display)')}
+            aria-label={tr('Controles Visuales y Accesibilidad', 'Display and Accessibility Controls')}
             aria-expanded={displayControlsOpen}
           >
             <Sliders className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline text-[11px] font-medium">Display</span>
+            <span className="hidden sm:inline text-[11px] font-medium">{tr('Display', 'Display')}</span>
           </button>
 
           {displayControlsOpen && (
@@ -232,12 +235,13 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
 
         <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 bg-white/[0.03] border border-white/10 rounded-xl text-xs font-mono text-zinc-300">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="text-[11px]">Sovereign Mode</span>
+          <span className="text-[11px]">{tr('Modo Soberano', 'Sovereign Mode')}</span>
         </div>
         <button
           onClick={handleLogout}
           className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-          title="Cerrar Sesión"
+          title={tr('Cerrar Sesión', 'Sign out')}
+          aria-label={tr('Cerrar Sesión', 'Sign out')}
         >
           <LogOut className="w-4 h-4" />
         </button>

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Brain, FileText, Globe, MessageCircle, Building2, ShieldAlert, ChevronDown, ChevronRight } from 'lucide-react';
 import type { KnowledgeSourceView } from '@saasfly/shared';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 const COLLAPSED_VISIBLE_COUNT = 4;
 
@@ -16,6 +17,7 @@ export function KnowledgeSourcesPanel({
   onViewSource?: (id: string) => void,
   onTeachClick: () => void
 }) {
+  const { tr } = usePortalI18n();
   const [expanded, setExpanded] = useState(true);
 
   useEffect(() => {
@@ -28,21 +30,21 @@ export function KnowledgeSourcesPanel({
   return (
     <div className="flex flex-col border border-white/5 bg-white/[0.01] rounded-2xl overflow-hidden">
       <div className="p-6 border-b border-white/5 flex items-center justify-between">
-        <h2 className="text-xl text-white/90 font-medium tracking-tight">KNOWLEDGE SOURCES</h2>
+        <h2 className="text-xl text-white/90 font-medium tracking-tight">{tr('FUENTES DE CONOCIMIENTO', 'KNOWLEDGE SOURCES')}</h2>
       </div>
 
       {sources.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <Brain className="w-12 h-12 text-white/20 mb-4" />
-          <h3 className="text-xl text-white/80 mb-2">Hermes is ready to learn</h3>
+          <h3 className="text-xl text-white/80 mb-2">{tr('Hermes está listo para aprender', 'Hermes is ready to learn')}</h3>
           <p className="text-white/50 max-w-md mb-6">
-            Your business knowledge is what allows Hermes to understand your customers, products, and operation.
+            {tr('El conocimiento de tu negocio permite que Hermes entienda a tus clientes, productos y operación.', 'Your business knowledge is what allows Hermes to understand your customers, products, and operation.')}
           </p>
           <button
             onClick={onTeachClick}
-            className="px-6 py-2 bg-white/10 hover:bg-white/15 text-white rounded-lg transition-colors"
+            className="px-6 py-2 bg-white/10 hover:bg-white/15 text-white rounded-lg transition-colors min-h-[44px]"
           >
-            Start Teaching
+            {tr('Empezar a enseñar', 'Start Teaching')}
           </button>
         </div>
       ) : (
@@ -57,7 +59,7 @@ export function KnowledgeSourcesPanel({
               onClick={() => setExpanded(!expanded)}
               aria-expanded={expanded}
             >
-              {expanded ? 'Mostrar menos' : `Ver todas las fuentes (${sources.length})`}
+              {expanded ? tr('Mostrar menos', 'Show less') : tr(`Ver todas las fuentes (${sources.length})`, `View all sources (${sources.length})`)}
               <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
             </button>
           )}
@@ -66,7 +68,7 @@ export function KnowledgeSourcesPanel({
             className="p-4 text-center text-sm text-white/40 hover:text-white/60 transition-colors bg-white/[0.01]"
             onClick={onTeachClick}
           >
-            View all →
+            {tr('Ver todas →', 'View all →')}
           </button>
         </div>
       )}
@@ -75,6 +77,7 @@ export function KnowledgeSourcesPanel({
 }
 
 function KnowledgeSourceRow({ source, onClick }: { source: KnowledgeSourceView, onClick: () => void }) {
+  const { tr } = usePortalI18n();
   const getIcon = () => {
     switch(source.type) {
       case 'DOCUMENT': return <FileText className="w-5 h-5" />;
@@ -92,7 +95,7 @@ function KnowledgeSourceRow({ source, onClick }: { source: KnowledgeSourceView, 
         return (
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            READY
+            {tr('LISTO', 'READY')}
           </div>
         );
       case 'PROCESSING':
@@ -100,14 +103,14 @@ function KnowledgeSourceRow({ source, onClick }: { source: KnowledgeSourceView, 
         return (
           <div className="flex items-center gap-2 text-amber-400 text-xs font-mono">
             <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            PROCESSING
+            {tr('PROCESANDO', 'PROCESSING')}
           </div>
         );
       case 'FAILED':
         return (
           <div className="flex items-center gap-2 text-rose-400 text-xs font-mono">
             <div className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-            ATTENTION REQUIRED
+            {tr('REQUIERE ATENCIÓN', 'ATTENTION REQUIRED')}
           </div>
         );
     }
@@ -135,7 +138,7 @@ function KnowledgeSourceRow({ source, onClick }: { source: KnowledgeSourceView, 
         <div className="text-right hidden sm:block">
           {getStatusDisplay()}
           <div className="text-white/30 text-xs mt-1">
-            Updated {source.lastUpdated ? new Date(source.lastUpdated).toLocaleDateString() : 'Just now'}
+            {tr('Actualizado', 'Updated')} {source.lastUpdated ? new Date(source.lastUpdated).toISOString().slice(0, 10) : tr('Ahora mismo', 'Just now')}
           </div>
         </div>
         <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/60 transition-colors shrink-0" />

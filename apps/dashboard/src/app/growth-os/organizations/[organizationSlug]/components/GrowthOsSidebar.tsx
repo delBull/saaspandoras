@@ -32,6 +32,7 @@ import {
   Code2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface GrowthOsSidebarProps {
   slugId: string;
@@ -42,6 +43,7 @@ interface GrowthOsSidebarProps {
 
 interface GrowthNavItem {
   label: string;
+  labelEn?: string;
   href: string;
   icon: React.ElementType;
   section: 'ops' | 'gov';
@@ -50,6 +52,8 @@ interface GrowthNavItem {
 
 export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enabledCapabilities = [] }: GrowthOsSidebarProps) {
   const pathname = usePathname();
+  const { tr } = usePortalI18n();
+  const labelOf = (item: GrowthNavItem) => tr(item.label, item.labelEn ?? item.label);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [loadingIntent, setLoadingIntent] = useState<string | null>(null);
@@ -70,12 +74,18 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       toast.info(
-        `"${label || 'Este módulo'}" no está incluido en tu plan actual. Registramos tu interés para el equipo.`,
+        tr(
+          `"${label || 'Este módulo'}" no está incluido en tu plan actual. Registramos tu interés para el equipo.`,
+          `"${label || 'This module'}" is not included in your current plan. We shared your interest with the team.`,
+        ),
       );
     } catch (error) {
       console.error('Failed to send upgrade intent', error);
       toast.error(
-        `"${label || 'Este módulo'}" no está disponible en tu plan actual. No se pudo registrar la solicitud.`,
+        tr(
+          `"${label || 'Este módulo'}" no está disponible en tu plan actual. No se pudo registrar la solicitud.`,
+          `"${label || 'This module'}" is not available in your current plan. We could not record your request.`,
+        ),
       );
     } finally {
       setTimeout(() => setLoadingIntent(null), 1000);
@@ -85,19 +95,19 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
   const basePath = `/growth-os/organizations/${slugId}`;
 
   const navItems: GrowthNavItem[] = [
-    { label: 'Overview', href: '', icon: LayoutDashboard, section: 'ops' },
-    { label: 'SMAV & Visibilidad', href: '/smav', icon: Compass, section: 'ops' },
-    { label: 'Growth Campaigns', href: '/growth/marketing', icon: BarChart2, section: 'ops', capability: 'growth.email' },
-    { label: 'Calendario', href: '/calendar', icon: CalendarDays, section: 'ops' },
-    { label: 'Mission Control', href: '/missions', icon: Target, section: 'ops' },
-    { label: 'Pipeline & CRM', href: '/pipeline', icon: Users, section: 'ops', capability: 'growth.crm' },
-    { label: 'Developer Hub', href: '/developer', icon: Code2, section: 'ops' },
-    { label: 'Aprobaciones', href: '/approvals', icon: ShieldCheck, section: 'gov' },
-    { label: 'Email Marketing', href: '/email', icon: Mail, section: 'ops', capability: 'growth.email' },
-    { label: 'NFT Lab & Passes', href: '/nft-lab', icon: Sparkles, section: 'ops', capability: 'growth.nft' },
-    { label: 'Pay & Finanzas', href: '/finance', icon: Wallet, section: 'ops', capability: 'growth.finance' },
-    { label: 'Governance Center', href: '/governance', icon: ShieldAlert, section: 'gov', capability: 'growth.governance' },
-    { label: 'Activity & Audit', href: '/activity', icon: Activity, section: 'gov', capability: 'growth.governance' },
+    { label: 'Overview', labelEn: 'Overview', href: '', icon: LayoutDashboard, section: 'ops' },
+    { label: 'SMAV & Visibilidad', labelEn: 'SMAV & Visibility', href: '/smav', icon: Compass, section: 'ops' },
+    { label: 'Campañas de Crecimiento', labelEn: 'Growth Campaigns', href: '/growth/marketing', icon: BarChart2, section: 'ops', capability: 'growth.email' },
+    { label: 'Calendario', labelEn: 'Calendar', href: '/calendar', icon: CalendarDays, section: 'ops' },
+    { label: 'Mission Control', labelEn: 'Mission Control', href: '/missions', icon: Target, section: 'ops' },
+    { label: 'Pipeline & CRM', labelEn: 'Pipeline & CRM', href: '/pipeline', icon: Users, section: 'ops', capability: 'growth.crm' },
+    { label: 'Developer Hub', labelEn: 'Developer Hub', href: '/developer', icon: Code2, section: 'ops' },
+    { label: 'Aprobaciones', labelEn: 'Approvals', href: '/approvals', icon: ShieldCheck, section: 'gov' },
+    { label: 'Email Marketing', labelEn: 'Email Marketing', href: '/email', icon: Mail, section: 'ops', capability: 'growth.email' },
+    { label: 'NFT Lab & Passes', labelEn: 'NFT Lab & Passes', href: '/nft-lab', icon: Sparkles, section: 'ops', capability: 'growth.nft' },
+    { label: 'Pay & Finanzas', labelEn: 'Pay & Finance', href: '/finance', icon: Wallet, section: 'ops', capability: 'growth.finance' },
+    { label: 'Governance Center', labelEn: 'Governance Center', href: '/governance', icon: ShieldAlert, section: 'gov', capability: 'growth.governance' },
+    { label: 'Activity & Audit', labelEn: 'Activity & Audit', href: '/activity', icon: Activity, section: 'gov', capability: 'growth.governance' },
   ];
 
   const hasAccess = (capability?: string) => {
@@ -129,7 +139,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
         <button
           onClick={() => setIsMobileOpen(true)}
           className="p-2 rounded-xl bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors border border-white/10"
-          aria-label="Abrir Menú"
+          aria-label={tr('Abrir Menú', 'Open Menu')}
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -143,7 +153,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
             type="button"
             className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity cursor-pointer border-0 w-full h-full text-left"
             onClick={() => setIsMobileOpen(false)}
-            aria-label="Cerrar navegación lateral"
+            aria-label={tr('Cerrar navegación lateral', 'Close side navigation')}
           />
 
           {/* Drawer Panel */}
@@ -166,7 +176,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
               <button
                 onClick={() => setIsMobileOpen(false)}
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
-                aria-label="Cerrar Menú"
+                aria-label={tr('Cerrar Menú', 'Close Menu')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -174,7 +184,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
 
             <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
               <div className="px-2 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
-                Operaciones
+                {tr('Operaciones', 'Operations')}
               </div>
               {opsItems.map((item) => {
                 const active = isActive(item.href);
@@ -186,7 +196,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     href={access ? `${basePath}${item.href}` : '#'}
                     onClick={(e) => {
                       if (!access) {
-                        void handleLockedClick(e, item.capability, item.label);
+                        void handleLockedClick(e, item.capability, labelOf(item));
                       } else {
                         setIsMobileOpen(false);
                       }
@@ -200,14 +210,14 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     }`}
                   >
                     <Icon className={`w-4 h-4 ${!access ? 'text-zinc-600' : active ? 'text-violet-400' : 'text-zinc-400'} shrink-0`} />
-                    <span className="truncate flex-1">{item.label}</span>
+                    <span className="truncate flex-1">{labelOf(item)}</span>
                     {!access && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
                   </Link>
                 );
               })}
 
               <div className="px-2 pt-4 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
-                Gobernanza & Auditoría
+{tr('Gobernanza & Auditoría', 'Governance & Audit')}
               </div>
               {govItems.map((item) => {
                 const active = isActive(item.href);
@@ -219,7 +229,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     href={access ? `${basePath}${item.href}` : '#'}
                     onClick={(e) => {
                       if (!access) {
-                        void handleLockedClick(e, item.capability, item.label);
+                        void handleLockedClick(e, item.capability, labelOf(item));
                       } else {
                         setIsMobileOpen(false);
                       }
@@ -233,7 +243,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     }`}
                   >
                     <Icon className={`w-4 h-4 ${!access ? 'text-zinc-600' : active ? 'text-violet-400' : 'text-zinc-400'} shrink-0`} />
-                    <span className="truncate flex-1">{item.label}</span>
+                    <span className="truncate flex-1">{labelOf(item)}</span>
                     {!access && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
                   </Link>
                 );
@@ -276,7 +286,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
         <nav className={`flex-1 py-4 space-y-1.5 overflow-y-auto w-full ${isCollapsed ? 'px-1 items-center' : 'px-3'}`}>
           {!isCollapsed && (
             <div className="px-2 pt-1 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
-              Operaciones
+              {tr('Operaciones', 'Operations')}
             </div>
           )}
           {opsItems.map((item) => {
@@ -289,10 +299,10 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                 href={access ? `${basePath}${item.href}` : '#'}
                 onClick={(e) => {
                   if (!access) {
-                    void handleLockedClick(e, item.capability, item.label);
+                    void handleLockedClick(e, item.capability, labelOf(item));
                   }
                 }}
-                title={isCollapsed ? (access ? item.label : `${item.label} (Locked)`) : undefined}
+                title={isCollapsed ? (access ? labelOf(item) : `${labelOf(item)} (Locked)`) : undefined}
                 className={`flex items-center ${
                   isCollapsed ? 'justify-center p-3 w-12 h-12 mx-auto' : 'gap-3 px-3 py-2.5'
                 } rounded-xl text-sm font-medium transition-all ${
@@ -309,7 +319,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     <Lock className="w-2.5 h-2.5 text-zinc-500 absolute -bottom-1 -right-1" />
                   )}
                 </div>
-                {!isCollapsed && <span className="truncate flex-1">{item.label}</span>}
+                {!isCollapsed && <span className="truncate flex-1">{labelOf(item)}</span>}
                 {!isCollapsed && !access && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
               </Link>
             );
@@ -330,10 +340,10 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                 href={access ? `${basePath}${item.href}` : '#'}
                 onClick={(e) => {
                   if (!access) {
-                    void handleLockedClick(e, item.capability, item.label);
+                    void handleLockedClick(e, item.capability, labelOf(item));
                   }
                 }}
-                title={isCollapsed ? (access ? item.label : `${item.label} (Locked)`) : undefined}
+                title={isCollapsed ? (access ? labelOf(item) : `${labelOf(item)} (Locked)`) : undefined}
                 className={`flex items-center ${
                   isCollapsed ? 'justify-center p-3 w-12 h-12 mx-auto' : 'gap-3 px-3 py-2.5'
                 } rounded-xl text-sm font-medium transition-all ${
@@ -350,7 +360,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     <Lock className="w-2.5 h-2.5 text-zinc-500 absolute -bottom-1 -right-1" />
                   )}
                 </div>
-                {!isCollapsed && <span className="truncate flex-1">{item.label}</span>}
+                {!isCollapsed && <span className="truncate flex-1">{labelOf(item)}</span>}
                 {!isCollapsed && !access && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
               </Link>
             );
@@ -365,12 +375,12 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center py-2.5' : 'justify-between px-3 py-2'
             } rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
-            title={isCollapsed ? 'Expandir barra lateral' : 'Comprimir barra lateral'}
-            aria-label={isCollapsed ? 'Expandir barra lateral' : 'Comprimir barra lateral'}
+            title={isCollapsed ? tr('Expandir barra lateral', 'Expand sidebar') : tr('Comprimir barra lateral', 'Collapse sidebar')}
+            aria-label={isCollapsed ? tr('Expandir barra lateral', 'Expand sidebar') : tr('Comprimir barra lateral', 'Collapse sidebar')}
           >
             {!isCollapsed && (
               <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
-                Comprimir
+                {tr('Comprimir', 'Collapse')}
               </span>
             )}
             <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-500 group-hover:text-white transition-all ${isCollapsed ? '' : 'ml-auto'}`}>

@@ -81,6 +81,10 @@ export async function GET(req: NextRequest) {
       twitterUrl: runtimeCfg.twitterUrl || '',
       linkedinUrl: runtimeCfg.linkedinUrl || '',
       contactEmail: runtimeCfg.contactEmail || '',
+      language: typeof runtimeCfg.language === 'string' ? runtimeCfg.language : 'es',
+      tonePreset: typeof runtimeCfg.tonePreset === 'string' ? runtimeCfg.tonePreset : 'institutional_concierge',
+      humanHandoffContact: typeof runtimeCfg.humanHandoffContact === 'string' ? runtimeCfg.humanHandoffContact : '',
+      maxResponseTokens: typeof runtimeCfg.maxResponseTokens === 'number' ? runtimeCfg.maxResponseTokens : 1024,
       channels: [
         {
           provider: 'telegram',

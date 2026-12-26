@@ -26,7 +26,7 @@ export default function DocsPage() {
           </div>
         </div>
         
-        <nav className="p-4 space-y-1 overflow-y-auto flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-hidden">
+        <nav className="p-4 space-y-1 md:overflow-y-auto flex flex-wrap md:flex-col gap-1">
           <SectionLink 
             id="auth" 
             title="Autenticación" 

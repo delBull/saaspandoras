@@ -65,16 +65,14 @@ describe('Hermes OS Milestone 9.0 — Operational Contracts & Production Readine
 
   describe('Suite B: Actor Identity Cryptographic Binding', () => {
     it('creates and verifies cryptographically signed session tokens', () => {
-      const proof: ActorBindingProof = {
+      // External SIWE proofs must use createBoundSessionAsync() with channel witness;
+      // internal sessions use the dedicated internal-system session API.
+      const session = ActorIdentityBindingService.createInternalSystemSession({
         actorId: '0x71C...BuyerWallet',
         tenantId: 'snarai',
-        authProvider: 'ETHEREUM_SIWE',
-        proofSignature: '0x_valid_siwe_sig',
-        issuedAt: Date.now(),
-        nonce: 'nonce_12345',
-      };
-
-      const session = ActorIdentityBindingService.createBoundSession(proof, 'CONFIDENTIAL', 3600);
+        clearanceLevel: 'CONFIDENTIAL',
+        ttlSeconds: 3600,
+      });
 
       expect(session.sessionToken.startsWith('hses_snarai_')).toBe(true);
       expect(session.clearanceLevel).toBe('CONFIDENTIAL');

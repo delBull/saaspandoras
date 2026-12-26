@@ -8,6 +8,8 @@ import { setupProgressService } from '@saasfly/shared';
 import { SimulationAlert } from '@/components/hermes-portal/SimulationAlert';
 import { DashboardProvider } from '@pandoras/display-engine';
 import '@pandoras/display-engine/styles.css';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { PortalI18nProvider } from '@/components/i18n/PortalI18nProvider';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +52,10 @@ export default async function EcosystemLayout({
     console.warn('[EcosystemLayout] Setup summary fetch notice:', err);
   }
 
+  const locale = await resolvePortalLocale(organizationSlug);
+
   return (
+    <PortalI18nProvider locale={locale}>
     <DashboardProvider>
       <div className="min-h-screen bg-[#060608] text-zinc-100 flex flex-col font-sans relative overflow-x-hidden selection:bg-amber-500/20 selection:text-amber-300">
         {/* Top Navbar */}
@@ -76,5 +81,6 @@ export default async function EcosystemLayout({
         <EcosystemFooter organization={context.organization} />
       </div>
     </DashboardProvider>
+    </PortalI18nProvider>
   );
 }

@@ -41,7 +41,7 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
       {/* Escala (Typography/Layout Scale) */}
       <div className="mb-4">
         <label className="block text-sm mb-1 text-[var(--display-text-muted)]">Tamaño de Texto</label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["100", "115", "130"] as SovereignDisplayScale[]).map(s => (
             <button 
               key={s}

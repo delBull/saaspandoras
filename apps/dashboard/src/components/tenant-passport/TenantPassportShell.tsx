@@ -38,7 +38,7 @@ export function TenantPassportShell({ organization, children }: TenantPassportSh
             )}
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold leading-tight">{display}</p>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">Tenant Passport</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-300">Tenant Passport</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -56,10 +56,10 @@ export function TenantPassportShell({ organization, children }: TenantPassportSh
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</div>
 
       <footer className="border-t border-white/5 py-6">
-        <p className="mx-auto max-w-6xl px-5 text-center text-xs text-zinc-600 sm:px-8">
+        <p className="mx-auto max-w-6xl px-5 text-center text-xs text-zinc-400 sm:px-8">
           Pandora&apos;s Sovereign Portal · Tu activos son solo lectura aquí · Acceso aislado a {display}
         </p>
       </footer>

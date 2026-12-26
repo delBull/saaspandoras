@@ -71,15 +71,15 @@ describe("@pandoras/display-engine — REAL Production DOM Mutation Engine", () 
     };
   });
 
-  it("invokes REAL applyProfileToDom: applies discrete scale 115% as 18.4px and 130% as 20.8px to html root", () => {
+  it("invokes REAL applyProfileToDom: applies discrete root font scale 115% / 130% / 100%", () => {
     applyProfileToDom({ ...DEFAULT_DISPLAY_PROFILE, scale: "115" }, mockHtml as any, mockBody as any);
-    expect(mockHtml.style.fontSize).toBe("18.4px");
+    expect(mockHtml.style.fontSize).toBe("115%");
 
     applyProfileToDom({ ...DEFAULT_DISPLAY_PROFILE, scale: "130" }, mockHtml as any, mockBody as any);
-    expect(mockHtml.style.fontSize).toBe("20.8px");
+    expect(mockHtml.style.fontSize).toBe("130%");
 
     applyProfileToDom({ ...DEFAULT_DISPLAY_PROFILE, scale: "100" }, mockHtml as any, mockBody as any);
-    expect(mockHtml.style.fontSize).toBe("");
+    expect(mockHtml.style.fontSize).toBe("100%");
   });
 
   it("invokes REAL applyProfileToDom: sets data-display-theme attribute on document root for CSS semantic tokens", () => {

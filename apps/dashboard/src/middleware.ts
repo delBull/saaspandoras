@@ -434,6 +434,34 @@ export function middleware(request: NextRequest) {
     ? "'self' https://*.thirdweb.com wss://*.thirdweb.com https://api.telegram.org https://dash.pandoras.finance https://app.pandoras.org https://blob.vercel-storage.com https://open.er-api.com wss://stream.binance.com:9443 https://bridge.thirdweb.com"
     : "'self' https://*.thirdweb.com wss://*.thirdweb.com https://api.telegram.org https://*.pandoras.finance https://*.pandoras.org https://blob.vercel-storage.com https://open.er-api.com wss://stream.binance.com:9443 https://bridge.thirdweb.com";
 
+  // Local/non-production hosts: override the enforced CSP from next.config.mjs
+  // without `upgrade-insecure-requests`, so WebKit/iPhone can load local HTTP.
+  // Production keeps the strict policy from next.config.mjs.
+  const isLocalHost =
+    host.startsWith('localhost') ||
+    host.startsWith('127.0.0.1') ||
+    host.startsWith('[::1]');
+  if (!isProduction || isLocalHost) {
+    response.headers.set(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.thirdweb.com https://cdn.jsdelivr.net https://8x8.vc https://*.8x8.vc https://meet.jit.si",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data: blob: https: ipfs:",
+        "media-src 'self' blob: data: https:",
+        "connect-src 'self' https: wss: data:",
+        "frame-src 'self' https://*.thirdweb.com https://*.pandoras.finance https://verify.walletconnect.org https://*.walletconnect.org https://8x8.vc https://*.8x8.vc https://meet.jit.si https://*.transak.com https://*.moonpay.com https://pay.coinbase.com https://ramp.stripe.com https://*.mercuryo.io https://*.banxa.com https://*.onramper.com",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
+      ].join('; '),
+    );
+  }
+
   response.headers.set(
     'Content-Security-Policy-Report-Only',
     [

@@ -26,6 +26,7 @@ import {
   Check
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface SecurityEventItem {
   id: string;
@@ -67,6 +68,7 @@ export function ActivityClient({
   securityEvents: SecurityEventItem[];
   addonAudits: AddonAuditEventItem[];
 }) {
+  const { tr } = usePortalI18n();
   const [activeTab, setActiveTab] = useState<'SECURITY_SPINE' | 'ADDON_AUDIT'>('SECURITY_SPINE');
   const [severityFilter, setSeverityFilter] = useState<'ALL' | 'INFO' | 'WARN' | 'CRITICAL'>('ALL');
   const [decisionFilter, setDecisionFilter] = useState<'ALL' | 'ALLOW' | 'DENY'>('ALL');
@@ -118,13 +120,13 @@ export function ActivityClient({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-white/5 pb-6">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-white tracking-tight">Event Spine & Activity Ledger</h1>
+            <h1 className="text-2xl font-bold text-white tracking-tight">{tr('Event Spine & Libro de Actividad', 'Event Spine & Activity Ledger')}</h1>
             <span className="text-xs bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-500/30">
               {organizationName}
             </span>
           </div>
           <p className="text-sm text-zinc-400">
-            Libro mayor inmutable con encadenamiento criptográfico de hash de decisiones, políticas y auditoría de Add-Ons.
+            {tr('Libro mayor inmutable con encadenamiento criptográfico de hash de decisiones, políticas y auditoría de Add-Ons.', 'Immutable ledger with cryptographic hash chaining of decisions, policies and Add-On audits.')}
           </p>
         </div>
 
@@ -133,7 +135,7 @@ export function ActivityClient({
           <div className="bg-[#0C0C12] border border-white/10 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-lg">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <div>
-              <div className="text-[10px] text-zinc-400 uppercase font-mono">Permitidos</div>
+              <div className="text-[10px] text-zinc-400 uppercase font-mono">{tr('Permitidos', 'Allowed')}</div>
               <div className="text-sm font-bold text-emerald-400">{passedCount}</div>
             </div>
           </div>
@@ -141,7 +143,7 @@ export function ActivityClient({
           <div className="bg-[#0C0C12] border border-white/10 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-lg">
             <ShieldAlert className="w-4 h-4 text-red-400" />
             <div>
-              <div className="text-[10px] text-zinc-400 uppercase font-mono">Bloqueados</div>
+              <div className="text-[10px] text-zinc-400 uppercase font-mono">{tr('Bloqueados', 'Blocked')}</div>
               <div className="text-sm font-bold text-red-400">{blockedCount}</div>
             </div>
           </div>
@@ -149,7 +151,7 @@ export function ActivityClient({
           <div className="bg-[#0C0C12] border border-white/10 rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-lg">
             <Hash className="w-4 h-4 text-purple-400" />
             <div>
-              <div className="text-[10px] text-zinc-400 uppercase font-mono">Secuencia</div>
+              <div className="text-[10px] text-zinc-400 uppercase font-mono">{tr('Secuencia', 'Sequence')}</div>
               <div className="text-sm font-bold text-purple-300 font-mono">#{latestSequence}</div>
             </div>
           </div>
@@ -169,7 +171,7 @@ export function ActivityClient({
             }`}
           >
             <Activity className="w-4 h-4 text-indigo-400" />
-            <span>Event Spine ({securityEvents.length})</span>
+            <span>{tr('Event Spine', 'Event Spine')} ({securityEvents.length})</span>
           </button>
 
           <button
@@ -181,7 +183,7 @@ export function ActivityClient({
             }`}
           >
             <Layers className="w-4 h-4 text-purple-400" />
-            <span>Add-On Audit ({addonAudits.length})</span>
+            <span>{tr('Auditoría Add-On', 'Add-On Audit')} ({addonAudits.length})</span>
           </button>
         </div>
 
@@ -190,7 +192,7 @@ export function ActivityClient({
           <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Buscar por tipo de evento, hash o actor..."
+            placeholder={tr('Buscar por tipo de evento, hash o actor...', 'Search by event type, hash or actor...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#0C0C12] border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500/50"
@@ -203,7 +205,7 @@ export function ActivityClient({
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400 mr-2 font-mono">
             <Filter size={13} />
-            <span>Filtros:</span>
+            <span>{tr('Filtros:', 'Filters:')}</span>
           </div>
 
           {(['ALL', 'CRITICAL', 'WARN', 'INFO'] as const).map((sev) => (
@@ -216,7 +218,7 @@ export function ActivityClient({
                   : 'bg-white/[0.02] text-zinc-400 hover:bg-white/[0.06] border border-transparent'
               }`}
             >
-              Severidad: {sev}
+              {tr('Severidad', 'Severity')}: {sev}
             </button>
           ))}
 

@@ -313,8 +313,8 @@ describe('Hermes Omnichannel Identity & Boss Executive Authority Suite', () => {
       const prompt = HermesPromptBuilder.build({ reasoningContext: investorContext });
       const systemMessages = prompt.messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
 
-      expect(systemMessages).toContain('POSTURA INVERSIONISTA VIP');
-      expect(systemMessages).toContain('guante blanco');
+      expect(systemMessages).toContain('POSTURA INVERSIONISTA / PARTICIPANTE');
+      expect(systemMessages).toContain('No prometas rendimientos, precios, montos, disponibilidad ni resultados');
       expect(systemMessages).toContain('Permisos Autorizados: portal.view, deal_room.view, schedule.book');
     });
 

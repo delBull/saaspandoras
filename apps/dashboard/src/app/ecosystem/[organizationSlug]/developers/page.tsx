@@ -6,6 +6,8 @@ import { DevelopersClient } from '@/app/portal/[organizationSlug]/developers/Dev
 import { Code2, KeyRound, ExternalLink, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { DevelopersIntroModal } from '@/components/ecosystem/DevelopersIntroModal';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function EcosystemDevelopersPage({ 
   params 
@@ -29,6 +31,8 @@ export default async function EcosystemDevelopersPage({
     console.warn('[EcosystemDevelopersPage] getKeys notice:', err);
   }
 
+  const locale = await resolvePortalLocale(organizationSlug);
+
   return (
     <div className="w-full space-y-8 animate-fadeIn relative">
       <DevelopersIntroModal />
@@ -38,15 +42,15 @@ export default async function EcosystemDevelopersPage({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wide">
-              Central Mesh Credentials
+              {pickPortalCopy(locale, 'Credenciales Central Mesh', 'Central Mesh Credentials')}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
             <KeyRound className="w-7 h-7 text-amber-400" />
-            Ecosystem Developer & API Hub
+            {pickPortalCopy(locale, 'Hub de Desarrolladores & API del Ecosistema', 'Ecosystem Developer & API Hub')}
           </h1>
           <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
-            Gestiona las credenciales de API para integrar {portalCtx.organization.name} con SDKs, webhooks de Telegram y aplicaciones externas.
+            {pickPortalCopy(locale, `Gestiona las credenciales de API para integrar ${portalCtx.organization.name} con SDKs, webhooks de Telegram y aplicaciones externas.`, `Manage API credentials to integrate ${portalCtx.organization.name} with SDKs, Telegram webhooks and external applications.`)}
           </p>
         </div>
 
@@ -57,7 +61,7 @@ export default async function EcosystemDevelopersPage({
             className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-mono text-zinc-300 transition-all hover:text-white"
           >
             <Code2 className="w-4 h-4 text-emerald-400" />
-            <span>Ver SDK Docs</span>
+            <span>{pickPortalCopy(locale, 'Ver SDK Docs', 'View SDK Docs')}</span>
             <ExternalLink className="w-3 h-3 text-zinc-500" />
           </Link>
         </div>

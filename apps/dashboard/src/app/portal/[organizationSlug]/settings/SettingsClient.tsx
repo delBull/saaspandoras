@@ -27,6 +27,8 @@ import {
 import { updateTenantSettingsAction, generateApiKeyAction, revokeApiKeyAction, TenantSettingsFormData } from './actions';
 import { DisplayControlsWidget } from '@pandoras/display-engine';
 import { toast } from 'sonner';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
+import { PORTAL_LOCALE_COOKIE, normalizePortalLocale } from '@/lib/i18n/portal';
 
 export interface ApiKeyItem {
   id: string;
@@ -62,6 +64,7 @@ export function SettingsClient({
   organizationSlug: string;
   initialData: TenantSettingsData;
 }) {
+  const { tr } = usePortalI18n();
   const [activeTab, setActiveTab] = useState<'GENERAL' | 'KERNEL' | 'API_KEYS' | 'VAULT' | 'DISPLAY'>('GENERAL');
   const [isPending, startTransition] = useTransition();
 
@@ -91,9 +94,13 @@ export function SettingsClient({
     startTransition(async () => {
       try {
         await updateTenantSettingsAction(organizationSlug, formData);
-        toast.success('Configuración guardada y sincronizada en el Kernel de Hermes.');
+        if (formData.language) {
+          const nextLocale = normalizePortalLocale(formData.language);
+          document.cookie = `${PORTAL_LOCALE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
+        }
+        toast.success(tr('Configuración guardada y sincronizada en el Kernel de Hermes.', 'Settings saved and synced with the Hermes Kernel.'));
       } catch (err: any) {
-        toast.error(err.message || 'Error al guardar configuración');
+        toast.error(err.message || tr('Error al guardar configuración', 'Failed to save settings'));
       }
     });
   };
@@ -152,13 +159,13 @@ export function SettingsClient({
       {/* Header */}
       <div className="border-b border-white/5 pb-6">
         <div className="flex flex-wrap items-center gap-3 mb-1">
-          <h1 className="text-2xl font-bold text-white tracking-tight">System Preferences & Tenant Kernel</h1>
+          <h1 className="text-2xl font-bold text-white tracking-tight">{tr('Preferencias del Sistema & Kernel del Tenant', 'System Preferences & Tenant Kernel')}</h1>
           <span className="max-w-full truncate text-xs bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-500/30">
             {organizationSlug}
           </span>
         </div>
         <p className="text-sm text-zinc-400">
-          Configuraciones generales, parámetros del modelo cognitivo Hermes, llaves de integración y bóveda soberana.
+          {tr('Configuraciones generales, parámetros del modelo cognitivo Hermes, llaves de integración y bóveda soberana.', 'General settings, Hermes cognitive model parameters, integration keys and sovereign vault.')}
         </p>
       </div>
 
@@ -166,11 +173,11 @@ export function SettingsClient({
       <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-white/5">
         {(
           [
-            { id: 'GENERAL', label: 'General & Whitelabel', icon: Globe },
-            { id: 'KERNEL', label: 'Hermes AI Kernel', icon: Cpu },
-            { id: 'API_KEYS', label: 'API Keys & Integraciones', icon: Key },
-            { id: 'VAULT', label: 'Bóveda Criptográfica', icon: Shield },
-            { id: 'DISPLAY', label: 'Lectura & Accesibilidad', icon: Eye },
+            { id: 'GENERAL', label: tr('General & Whitelabel', 'General & Whitelabel'), icon: Globe },
+            { id: 'KERNEL', label: tr('Kernel Hermes AI', 'Hermes AI Kernel'), icon: Cpu },
+            { id: 'API_KEYS', label: tr('API Keys & Integraciones', 'API Keys & Integrations'), icon: Key },
+            { id: 'VAULT', label: tr('Bóveda Criptográfica', 'Cryptographic Vault'), icon: Shield },
+            { id: 'DISPLAY', label: tr('Lectura & Accesibilidad', 'Reading & Accessibility'), icon: Eye },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -202,13 +209,13 @@ export function SettingsClient({
             className="space-y-6 bg-[#0C0C12] border border-white/5 p-6 rounded-2xl"
           >
             <div className="border-b border-white/5 pb-4">
-              <h2 className="text-base font-bold text-white">Identidad & Marca Whitelabel</h2>
-              <p className="text-xs text-zinc-400">Datos públicos de la organización visibles para clientes e inversores.</p>
+              <h2 className="text-base font-bold text-white">{tr('Identidad & Marca Whitelabel', 'Identity & Whitelabel Brand')}</h2>
+              <p className="text-xs text-zinc-400">{tr('Datos públicos de la organización visibles para clientes e inversores.', 'Public organization data visible to clients and investors.')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <label htmlFor="settings-title" className="text-xs font-medium text-zinc-300">Nombre del Proyecto / Organización</label>
+                <label htmlFor="settings-title" className="text-xs font-medium text-zinc-300">{tr('Nombre del Proyecto / Organización', 'Project / Organization Name')}</label>
                 <input
                   id="settings-title"
                   name="title"
@@ -221,7 +228,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-tagline" className="text-xs font-medium text-zinc-300">Tagline / Lema Institucional</label>
+                <label htmlFor="settings-tagline" className="text-xs font-medium text-zinc-300">{tr('Tagline / Lema Institucional', 'Tagline / Institutional Motto')}</label>
                 <input
                   id="settings-tagline"
                   name="tagline"
@@ -234,7 +241,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label htmlFor="settings-description" className="text-xs font-medium text-zinc-300">Descripción del Proyecto</label>
+                <label htmlFor="settings-description" className="text-xs font-medium text-zinc-300">{tr('Descripción del Proyecto', 'Project Description')}</label>
                 <textarea
                   id="settings-description"
                   name="description"
@@ -247,7 +254,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-website" className="text-xs font-medium text-zinc-300">Sitio Web Oficial</label>
+                <label htmlFor="settings-website" className="text-xs font-medium text-zinc-300">{tr('Sitio Web Oficial', 'Official Website')}</label>
                 <input
                   id="settings-website"
                   name="website"
@@ -260,7 +267,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-whatsapp" className="text-xs font-medium text-zinc-300">WhatsApp Oficial de Atención</label>
+                <label htmlFor="settings-whatsapp" className="text-xs font-medium text-zinc-300">{tr('WhatsApp Oficial de Atención', 'Official WhatsApp Support')}</label>
                 <input
                   id="settings-whatsapp"
                   name="whatsappPhone"
@@ -283,13 +290,13 @@ export function SettingsClient({
             className="space-y-6 bg-[#0C0C12] border border-white/5 p-6 rounded-2xl"
           >
             <div className="border-b border-white/5 pb-4">
-              <h2 className="text-base font-bold text-white">Parámetros del Kernel Hermes AI</h2>
-              <p className="text-xs text-zinc-400">Directivas de inferencia, límites de tokens y escalación humana.</p>
+              <h2 className="text-base font-bold text-white">{tr('Parámetros del Kernel Hermes AI', 'Hermes AI Kernel Parameters')}</h2>
+              <p className="text-xs text-zinc-400">{tr('Directivas de inferencia, límites de tokens y escalación humana.', 'Inference directives, token limits and human escalation.')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <label htmlFor="settings-language" className="text-xs font-medium text-zinc-300">Idioma Principal de Respuesta</label>
+                <label htmlFor="settings-language" className="text-xs font-medium text-zinc-300">{tr('Idioma Principal de Respuesta', 'Primary Response Language')}</label>
                 <select
                   id="settings-language"
                   name="language"
@@ -303,7 +310,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-tone" className="text-xs font-medium text-zinc-300">Preconfiguración de Tono Base</label>
+                <label htmlFor="settings-tone" className="text-xs font-medium text-zinc-300">{tr('Preconfiguración de Tono Base', 'Base Tone Preset')}</label>
                 <select
                   id="settings-tone"
                   name="tonePreset"
@@ -318,7 +325,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-handoff" className="text-xs font-medium text-zinc-300">Contacto para Human Gate / Escalación</label>
+                <label htmlFor="settings-handoff" className="text-xs font-medium text-zinc-300">{tr('Contacto para Human Gate / Escalación', 'Human Gate / Escalation Contact')}</label>
                 <input
                   id="settings-handoff"
                   name="humanHandoffContact"
@@ -334,7 +341,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="settings-max-tokens" className="text-xs font-medium text-zinc-300">Límite de Tokens por Respuesta</label>
+                <label htmlFor="settings-max-tokens" className="text-xs font-medium text-zinc-300">{tr('Límite de Tokens por Respuesta', 'Token Limit per Response')}</label>
                 <input
                   id="settings-max-tokens"
                   name="maxResponseTokens"
@@ -360,8 +367,8 @@ export function SettingsClient({
           >
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
               <div>
-                <h2 className="text-base font-bold text-white">Llaves de API & Webhooks</h2>
-                <p className="text-xs text-zinc-400">Credenciales para integrar Hermes OS en aplicaciones externas o widgets.</p>
+                <h2 className="text-base font-bold text-white">{tr('Llaves de API & Webhooks', 'API Keys & Webhooks')}</h2>
+                <p className="text-xs text-zinc-400">{tr('Credenciales para integrar Hermes OS en aplicaciones externas o widgets.', 'Credentials to integrate Hermes OS into external apps or widgets.')}</p>
               </div>
 
               <button
@@ -370,7 +377,7 @@ export function SettingsClient({
                 className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all flex items-center gap-1.5 shadow-lg shadow-indigo-600/20"
               >
                 <Plus size={14} />
-                <span>Generar API Key</span>
+                <span>{tr('Generar API Key', 'Generate API Key')}</span>
               </button>
             </div>
 
@@ -406,7 +413,7 @@ export function SettingsClient({
                       <div className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
                         <span>Fingerprint: {key.keyFingerprint}</span>
                         <span>·</span>
-                        <span>Creada: {new Date(key.createdAt).toISOString().slice(0, 10)}</span>
+                        <span>{tr('Creada:', 'Created:')} {new Date(key.createdAt).toISOString().slice(0, 10)}</span>
                       </div>
                     </div>
 
@@ -436,8 +443,8 @@ export function SettingsClient({
             className="space-y-6 bg-[#0C0C12] border border-white/5 p-6 rounded-2xl"
           >
             <div className="border-b border-white/5 pb-4">
-              <h2 className="text-base font-bold text-white">Sovereign Knowledge Vault & IPFS Anchor (K25)</h2>
-              <p className="text-xs text-zinc-400">Estado de soberanía criptográfica y gobernanza de datos.</p>
+              <h2 className="text-base font-bold text-white">{tr('Bóveda Sovereign Knowledge & Anclaje IPFS (K25)', 'Sovereign Knowledge Vault & IPFS Anchor (K25)')}</h2>
+              <p className="text-xs text-zinc-400">{tr('Estado de soberanía criptográfica y gobernanza de datos.', 'Cryptographic sovereignty status and data governance.')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -478,8 +485,8 @@ export function SettingsClient({
             className="space-y-6 bg-[#0C0C12] border border-white/5 p-6 rounded-2xl"
           >
             <div className="border-b border-white/5 pb-4">
-              <h2 className="text-base font-bold text-white">Sovereign Display Engine — Confort Visual & Accesibilidad</h2>
-              <p className="text-xs text-zinc-400">Personaliza la escala tipográfica, filtros de contraste y el seleccionador asistido para lectura de contratos y métricas.</p>
+              <h2 className="text-base font-bold text-white">{tr('Sovereign Display Engine — Confort Visual & Accesibilidad', 'Sovereign Display Engine — Visual Comfort & Accessibility')}</h2>
+              <p className="text-xs text-zinc-400">{tr('Personaliza la escala tipográfica, filtros de contraste y el seleccionador asistido para lectura de contratos y métricas.', 'Customize typography scale, contrast filters and assisted selector for reading contracts and metrics.')}</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -536,7 +543,7 @@ export function SettingsClient({
               className="px-6 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20 disabled:opacity-50"
             >
               {isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>Guardar Cambios</span>
+              <span>{tr('Guardar Cambios', 'Save Changes')}</span>
             </button>
           </div>
         )}
@@ -553,15 +560,16 @@ export function SettingsClient({
               className="bg-[#0C0C12] border border-white/10 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl"
             >
               <div>
-                <h3 className="text-base font-bold text-white">Generar Nueva Llave de API</h3>
-                <p className="text-xs text-zinc-400 mt-1">Crea una credencial para consumir el runtime de Hermes.</p>
+                <h3 className="text-base font-bold text-white">{tr('Generar Nueva Llave de API', 'Generate New API Key')}</h3>
+                <p className="text-xs text-zinc-400 mt-1">{tr('Crea una credencial para consumir el runtime de Hermes.', 'Create a credential to consume the Hermes runtime.')}</p>
               </div>
 
               {!generatedKey ? (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-300">Nombre de la Llave</label>
+                    <label htmlFor="settings-new-key-name" className="text-xs font-medium text-zinc-300">{tr('Nombre de la Llave', 'Key Name')}</label>
                     <input
+                      id="settings-new-key-name"
                       type="text"
                       value={newKeyName}
                       onChange={(e) => setNewKeyName(e.target.value)}

@@ -2,10 +2,25 @@ import { getPendingIntents, getTenantAutonomyAction } from '../actions';
 import GovernanceButtons from './components/GovernanceButtons';
 import AutonomyCard from './components/AutonomyCard';
 import { ShieldAlert, CheckCircle2, AlertCircle } from 'lucide-react';
+import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
+import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
 
 export default async function GovernanceCenterPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await Promise.resolve(params);
   const requestedOrganizationId = `org_${organizationSlug}`;
+
+  const gate = await checkGrowthPageAccess(organizationSlug, 'growth.governance');
+  if (gate.status === 'locked') {
+    return <GrowthCapabilityLocked organizationSlug={organizationSlug} capabilityLabel={gate.capabilityLabel} planTier={gate.planTier} />;
+  }
+  if (gate.status !== 'allowed') {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <p className="mt-2 text-sm text-zinc-400">Tu sesión no tiene acceso a <span className="font-mono">{organizationSlug}</span>.</p>
+      </div>
+    );
+  }
 
   const autonomy = await getTenantAutonomyAction(organizationSlug).catch(() => null);
   

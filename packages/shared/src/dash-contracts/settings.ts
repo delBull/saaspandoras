@@ -29,6 +29,10 @@ export interface TenantSettingsDataDTO {
   twitterUrl?: string;
   linkedinUrl?: string;
   contactEmail?: string;
+  language?: string;
+  tonePreset?: string;
+  humanHandoffContact?: string;
+  maxResponseTokens?: number;
   channels?: ChannelStatusDTO[];
 }
 

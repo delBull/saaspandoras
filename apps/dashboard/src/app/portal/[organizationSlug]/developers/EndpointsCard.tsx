@@ -43,7 +43,7 @@ const ENDPOINTS = [
 
 export function EndpointsCard({ organizationSlug = "{slug}" }: { organizationSlug?: string }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
+    <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-6 min-w-0 max-w-full overflow-hidden">
       <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-500">Developer Hub del tenant</p>
       <h2 className="mt-2 text-lg font-semibold text-white">Endpoints y conexión</h2>
       <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-zinc-400">
@@ -52,8 +52,8 @@ export function EndpointsCard({ organizationSlug = "{slug}" }: { organizationSlu
         Este hub es del cliente; el Developer Hub de Nexus es operación interna y no se comparte.
       </p>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-black/30 p-4">
+      <div className="mt-4 grid gap-3 md:grid-cols-2 min-w-0">
+        <div className="rounded-xl border border-white/10 bg-black/30 p-4 min-w-0">
           <p className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">Base y autenticación</p>
           <pre className="mt-2 overflow-x-auto text-[11px] leading-relaxed text-zinc-300"><code>{`Base URL:
 https://dash.pandoras.finance
@@ -61,7 +61,7 @@ https://dash.pandoras.finance
 Authorization: Bearer <tu_api_key>
 Content-Type: application/json`}</code></pre>
         </div>
-        <div className="rounded-xl border border-white/10 bg-black/30 p-4">
+        <div className="rounded-xl border border-white/10 bg-black/30 p-4 min-w-0">
           <p className="text-[10px] font-mono uppercase tracking-widest text-amber-300">Ejemplo rápido</p>
           <pre className="mt-2 overflow-x-auto text-[11px] leading-relaxed text-zinc-300"><code>{`curl -X GET \\
   "https://dash.pandoras.finance/api/v1/tenant/${organizationSlug}/media-assets" \\
@@ -73,8 +73,8 @@ Content-Type: application/json`}</code></pre>
         </div>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-white/10">
-        <table className="w-full text-left">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-white/10 max-w-full">
+        <table className="w-full min-w-[560px] text-left">
           <thead className="bg-white/[0.03] text-[10px] font-mono uppercase tracking-widest text-zinc-500">
             <tr>
               <th className="px-3 py-2">Método</th>

@@ -17,6 +17,8 @@ import { TrialReadinessBanner } from '@/components/ecosystem/TrialReadinessBanne
 import { DashboardProvider } from '@pandoras/display-engine';
 import '@pandoras/display-engine/styles.css';
 import { headers } from 'next/headers';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { PortalI18nProvider } from '@/components/i18n/PortalI18nProvider';
 
 export default async function ControlPlaneLayout({ 
   children, 
@@ -90,7 +92,10 @@ export default async function ControlPlaneLayout({
     console.warn('[ControlPlaneLayout] Setup summary fetch notice:', err);
   }
 
+  const locale = await resolvePortalLocale(slugId);
+
   return (
+    <PortalI18nProvider locale={locale}>
     <DashboardProvider>
       <div className="h-screen w-screen bg-[#050505] text-white flex flex-col font-sans overflow-hidden select-none">
         {/* Top Header Navbar */}
@@ -132,5 +137,6 @@ export default async function ControlPlaneLayout({
         <GrowthOsFooter slugId={slugId} />
       </div>
     </DashboardProvider>
+    </PortalI18nProvider>
   );
 }
