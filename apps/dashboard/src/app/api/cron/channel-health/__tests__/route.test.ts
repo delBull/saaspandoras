@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const listVerifiableChannels = vi.fn();
+const listLegacyChannelsForMigration = vi.fn();
 const verifyTenantChannel = vi.fn();
+const migrateLegacyChannelsFromEnv = vi.fn();
 
 vi.mock('@saasfly/hermes-core', () => ({
   tenantChannelService: {
     listVerifiableChannels: (...args: any[]) => listVerifiableChannels(...args),
+    listLegacyChannelsForMigration: (...args: any[]) => listLegacyChannelsForMigration(...args),
   },
 }));
 
 vi.mock('@/lib/platform/tenant-channels', () => ({
   verifyTenantChannel: (...args: any[]) => verifyTenantChannel(...args),
+  migrateLegacyChannelsFromEnv: (...args: any[]) => migrateLegacyChannelsFromEnv(...args),
 }));
 
 import { GET } from '../route';
@@ -25,6 +29,9 @@ describe('cron channel-health', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('CRON_SECRET', 'cron-secret-test');
+    listLegacyChannelsForMigration.mockResolvedValue([]);
+    migrateLegacyChannelsFromEnv.mockResolvedValue([]);
+    listVerifiableChannels.mockResolvedValue([]);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -83,6 +90,24 @@ describe('cron channel-health', () => {
     expect(verifyTenantChannel).toHaveBeenNthCalledWith(1, {
       canonicalOrgId: 'org-1',
       integrationId: 'ch-1',
+    });
+  });
+
+  it('migra filas legadas desde env en la corrida real y reporta el conteo', async () => {
+    migrateLegacyChannelsFromEnv.mockResolvedValue([
+      {
+        integrationId: 'tsi_snarai_instagram',
+        channel: 'instagram',
+        tenantSlug: 'snarai',
+        migrated: true,
+      },
+    ]);
+    const res = await GET(request(undefined, 'Bearer cron-secret-test'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      legacyMigrated: 1,
+      legacy: [{ integrationId: 'tsi_snarai_instagram', migrated: true }],
     });
   });
 });

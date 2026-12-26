@@ -52,6 +52,7 @@ vi.mock('@saasfly/db-core', () => {
     ne: (...args: any[]) => args,
     desc: (...args: any[]) => args,
     isNotNull: (...args: any[]) => args,
+    isNull: (...args: any[]) => args,
   };
 });
 
@@ -177,6 +178,47 @@ describe('canales · rotación atómica y NEEDS_REAUTH', () => {
     expect((dto.metadata as any).needsReauthAt).toBeUndefined();
     expect((dto.metadata as any).needsReauthReason).toBeUndefined();
     expect(dto.lastVerifiedAt).toBeTruthy();
+  });
+
+  it('migra una fila legada sin payload al vault conservando id y metadata', async () => {
+    existingRow = instagramRow({
+      id: 'tsi_snarai_instagram',
+      encryptedPayload: null,
+      credentialFingerprint: 'legacyfp',
+      metadata: { igUserId: '17841400000000001', source: 'manual-registration' },
+    });
+
+    const dto = await tenantChannelService.attachEncryptedCredentialToLegacyChannel(
+      ORG,
+      'tsi_snarai_instagram',
+      'system_env_migration',
+      { igUserId: '17841400000000001', accessToken: 'token-env-largo-de-prueba' },
+    );
+
+    expect(dto.id).toBe('tsi_snarai_instagram');
+    expect(dto.status).toBe('CONNECTED');
+    expect(dto.credentialFingerprint).toBe('rotatedfingerprint');
+    expect((dto.metadata as any).credentialSource).toBe('vault');
+    expect((dto.metadata as any).source).toBe('manual-registration');
+    const update = updates.at(-1);
+    expect(update?.set.encryptedPayload).toBeTruthy();
+    expect(update?.set.lastVerifiedAt).toBeInstanceOf(Date);
+  });
+
+  it('no sobrescribe una fila que ya está cifrada (idempotente)', async () => {
+    existingRow = instagramRow({
+      id: 'tsi_already_vault',
+      encryptedPayload: { artifact: 'existing' },
+      credentialFingerprint: 'existingfp',
+    });
+    const dto = await tenantChannelService.attachEncryptedCredentialToLegacyChannel(
+      ORG,
+      'tsi_already_vault',
+      'system_env_migration',
+      { igUserId: '17841400000000001', accessToken: 'token-env-largo-de-prueba' },
+    );
+    expect(dto.credentialFingerprint).toBe('existingfp');
+    expect(updates).toHaveLength(0);
   });
 
   it('exige ownership y payload cifrado para descifrar server-side', async () => {

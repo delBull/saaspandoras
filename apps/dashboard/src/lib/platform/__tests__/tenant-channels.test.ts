@@ -3,6 +3,7 @@ import { tenantChannelService } from '@saasfly/hermes-core';
 import {
   connectTenantChannel,
   listTenantChannelsState,
+  migrateLegacyChannelFromEnv,
   revokeTenantChannel,
   rotateTenantChannel,
   verifyTenantChannel,
@@ -18,6 +19,8 @@ vi.mock('@saasfly/hermes-core', () => ({
     getDecryptedCredentialsForServer: vi.fn(),
     markChannelConnected: vi.fn(),
     markChannelNeedsReauth: vi.fn(),
+    listLegacyChannelsForMigration: vi.fn(),
+    attachEncryptedCredentialToLegacyChannel: vi.fn(),
   },
 }));
 
@@ -42,6 +45,7 @@ describe('Canales sociales del tenant', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('lista canales sanitizados y excluye revocados', async () => {
@@ -252,6 +256,84 @@ describe('Canales sociales del tenant', () => {
       expect.stringContaining('INVALID_CREDENTIALS'),
     );
     expect(tenantChannelService.markChannelConnected).not.toHaveBeenCalled();
+  });
+
+  it('migra la fila legada de S-Narai desde env al vault tras verificar contra Instagram', async () => {
+    vi.stubEnv('META_IG_ACCESS_TOKEN_SNARAI', 'IGAA-token-env-largo-de-prueba');
+    vi.stubEnv('META_IG_USER_ID_SNARAI', '17841400000000001');
+    (tenantChannelService.getChannel as any).mockResolvedValue({
+      ...baseDto,
+      id: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      accountHandle: 'snaraibucerias',
+    });
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: '17841400000000001' }),
+    });
+    (tenantChannelService.attachEncryptedCredentialToLegacyChannel as any).mockResolvedValue({
+      ...baseDto,
+      id: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      status: 'CONNECTED',
+      credentialFingerprint: 'vaultfp',
+    });
+
+    const result = await migrateLegacyChannelFromEnv({
+      canonicalOrgId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+      tenantSlug: 'snarai',
+      integrationId: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      metadata: { igUserId: '17841400000000001', apiBase: 'https://graph.instagram.com/v21.0' },
+    });
+
+    expect(result.migrated).toBe(true);
+    expect(result.channel?.credentialFingerprint).toBe('vaultfp');
+    expect(tenantChannelService.attachEncryptedCredentialToLegacyChannel).toHaveBeenCalledWith(
+      '9079ecf5-2162-4078-bddf-66b607e2d32f',
+      'tsi_snarai_instagram',
+      'system_env_migration',
+      expect.objectContaining({
+        igUserId: '17841400000000001',
+        accessToken: 'IGAA-token-env-largo-de-prueba',
+      }),
+    );
+  });
+
+  it('no migra si falta el token de entorno o el proveedor rechaza', async () => {
+    (tenantChannelService.getChannel as any).mockResolvedValue({
+      ...baseDto,
+      id: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      status: 'CONNECTED',
+    });
+    vi.stubEnv('META_IG_ACCESS_TOKEN_SNARAI', '');
+    const missing = await migrateLegacyChannelFromEnv({
+      canonicalOrgId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+      tenantSlug: 'snarai',
+      integrationId: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      metadata: { igUserId: '17841400000000001' },
+    });
+    expect(missing).toMatchObject({ migrated: false, reason: 'ENV_NOT_CONFIGURED' });
+
+    vi.stubEnv('META_IG_ACCESS_TOKEN_SNARAI', 'IGAA-token-env-largo-de-prueba');
+    (global.fetch as any).mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { message: 'Invalid OAuth access token', code: 190 } }),
+    });
+    const rejected = await migrateLegacyChannelFromEnv({
+      canonicalOrgId: '9079ecf5-2162-4078-bddf-66b607e2d32f',
+      tenantSlug: 'snarai',
+      integrationId: 'tsi_snarai_instagram',
+      channel: 'instagram',
+      metadata: { igUserId: '17841400000000001' },
+    });
+    expect(rejected.migrated).toBe(false);
+    expect(rejected.reason).toContain('INVALID_CREDENTIALS');
+    expect(tenantChannelService.attachEncryptedCredentialToLegacyChannel).not.toHaveBeenCalled();
   });
 
   it('no degrada el estado si el proveedor está caído al verificar', async () => {

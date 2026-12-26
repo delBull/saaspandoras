@@ -51,6 +51,7 @@ vi.mock('@saasfly/db-core', () => {
     ne: (...args: any[]) => args,
     desc: (...args: any[]) => args,
     isNotNull: (...args: any[]) => args,
+    isNull: (...args: any[]) => args,
   };
 });
 

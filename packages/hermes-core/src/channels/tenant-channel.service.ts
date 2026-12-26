@@ -16,7 +16,7 @@
 import crypto from 'crypto';
 import { db } from '@saasfly/db-core';
 import { tenantSocialIntegrations, type TenantSocialIntegration } from '@saasfly/db-core/schema';
-import { eq, and, desc, ne, isNotNull } from "@saasfly/db-core";
+import { eq, and, desc, ne, isNotNull, isNull } from "@saasfly/db-core";
 import { channelVaultAdapter } from './channel-vault.service';
 import type { ChannelType } from './channel-types';
 import { SecurityAuditLogger } from "../runtime/security-audit-logger";
@@ -572,6 +572,125 @@ export class TenantChannelService {
       tenantId: record.tenantId,
       channel: record.channel as ChannelType,
     }));
+  }
+
+  /**
+   * Filas legadas CONNECTED sin payload cifrado (p. ej. `tsi_snarai_instagram`),
+   * candidatas a migrar desde env al vault en server-side.
+   */
+  async listLegacyChannelsForMigration(limit = 20): Promise<Array<{
+    id: string;
+    tenantId: string;
+    channel: ChannelType;
+    metadata: Record<string, unknown>;
+  }>> {
+    const capped = Math.min(50, Math.max(1, Math.floor(limit)));
+    const records = await db.query.tenantSocialIntegrations.findMany({
+      where: and(
+        eq(tenantSocialIntegrations.status, 'CONNECTED'),
+        isNull(tenantSocialIntegrations.encryptedPayload),
+      ),
+      limit: capped,
+    });
+    return records.map((record) => ({
+      id: record.id,
+      tenantId: record.tenantId,
+      channel: record.channel as ChannelType,
+      metadata: (record.metadata as Record<string, unknown>) || {},
+    }));
+  }
+
+  /**
+   * Migra una fila legada al vault sin cambiar su id ni su metadata de
+   * enrutamiento. Idempotente: si ya tiene payload cifrado no lo sobrescribe.
+   * Sólo debe llamarla código server-side que ya verificó la credencial de
+   * entorno contra el proveedor.
+   */
+  async attachEncryptedCredentialToLegacyChannel(
+    canonicalOrgId: string,
+    integrationId: string,
+    actorId: string,
+    credentials: Record<string, unknown>,
+  ): Promise<SanitizedChannelDTO> {
+    if (!canonicalOrgId || !integrationId) {
+      throw new Error('[TenantChannelService] canonicalOrgId and integrationId are required.');
+    }
+    const existing = await db.query.tenantSocialIntegrations.findFirst({
+      where: and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ),
+    });
+    if (!existing) {
+      throw new Error(`[TenantChannelService] Integration '${integrationId}' not found for tenant.`);
+    }
+    if (existing.status !== 'CONNECTED') {
+      throw new Error(`[TenantChannelService] Cannot migrate a channel in '${existing.status}' state.`);
+    }
+    if (existing.encryptedPayload) {
+      return TenantChannelService.sanitizeRecord(existing);
+    }
+
+    const channel = existing.channel as ChannelType;
+    const { encryptedArtifact, credentialFingerprint } = await channelVaultAdapter.encryptCredentials(
+      canonicalOrgId,
+      integrationId,
+      channel,
+      {
+        channel,
+        credentials,
+      },
+    );
+
+    const now = new Date();
+    const metadata: Record<string, unknown> = {
+      ...((existing.metadata as Record<string, unknown>) || {}),
+      credentialSource: 'vault',
+      migratedFromEnvAt: now.toISOString(),
+    };
+
+    await db
+      .update(tenantSocialIntegrations)
+      .set({
+        encryptedPayload: encryptedArtifact,
+        credentialFingerprint,
+        metadata,
+        lastVerifiedAt: now,
+        updatedAt: now,
+      })
+      .where(and(
+        eq(tenantSocialIntegrations.id, integrationId),
+        eq(tenantSocialIntegrations.tenantId, canonicalOrgId),
+      ));
+
+    try {
+      await SecurityAuditLogger.logEvent({
+        organizationId: canonicalOrgId,
+        actorId: actorId || 'system_env_migration',
+        eventType: 'CREDENTIAL_ISSUED',
+        severity: 'INFO',
+        policyDecision: 'ALLOW',
+        correlationId: `legacy_migration_${integrationId}_${Date.now()}`,
+        artifactId: `channel_cred_${channel}_${integrationId}`,
+        metadata: {
+          channel,
+          integrationId,
+          accountHandle: existing.accountHandle,
+          action: 'LEGACY_ENV_MIGRATED_TO_VAULT',
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[TenantChannelService] Security audit logging warning:', auditErr);
+    }
+
+    return TenantChannelService.sanitizeRecord({
+      ...existing,
+      encryptedPayload: encryptedArtifact,
+      credentialFingerprint,
+      metadata,
+      lastVerifiedAt: now,
+      updatedAt: now,
+    } as TenantSocialIntegration);
   }
 
   /**

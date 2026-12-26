@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { tenantChannelService } from '@saasfly/hermes-core';
-import { verifyTenantChannel } from '@/lib/platform/tenant-channels';
+import {
+  migrateLegacyChannelsFromEnv,
+  verifyTenantChannel,
+} from '@/lib/platform/tenant-channels';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +34,26 @@ export async function GET(req: Request) {
     const dryRun = url.searchParams.get('dry') === '1';
     const rawLimit = Number(url.searchParams.get('limit'));
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(50, Math.floor(rawLimit)) : 20;
+
+    let legacy: Array<{
+      integrationId: string;
+      channel: string;
+      tenantSlug: string;
+      migrated: boolean;
+      reason?: string;
+    }> = [];
+    if (dryRun) {
+      const legacyRows = await tenantChannelService.listLegacyChannelsForMigration(limit);
+      legacy = legacyRows.map((row) => ({
+        integrationId: row.id,
+        channel: row.channel,
+        tenantSlug: '',
+        migrated: false,
+        reason: 'DRY_RUN',
+      }));
+    } else {
+      legacy = await migrateLegacyChannelsFromEnv(limit);
+    }
 
     const channels = await tenantChannelService.listVerifiableChannels(limit);
     let verified = 0;
@@ -67,6 +90,26 @@ export async function GET(req: Request) {
       }
     }
 
+    const legacyMigrated = legacy.filter((item) => item.migrated).length;
+    console.log(
+      '[cron/channel-health]',
+      JSON.stringify({
+        dryRun,
+        checked: channels.length,
+        verified,
+        needsReauth,
+        unavailable,
+        legacyMigrated,
+        legacy: legacy.map((item) => ({
+          integrationId: item.integrationId,
+          channel: item.channel,
+          tenantSlug: item.tenantSlug,
+          migrated: item.migrated,
+          reason: item.reason,
+        })),
+      }),
+    );
+
     return NextResponse.json({
       ok: true,
       dryRun,
@@ -74,6 +117,8 @@ export async function GET(req: Request) {
       verified,
       needsReauth,
       unavailable,
+      legacyMigrated,
+      legacy,
       results,
     });
   } catch (error) {

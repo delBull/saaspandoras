@@ -45,9 +45,12 @@ async function verifyInstagramCredentials(igUserId: string, accessToken: string)
   if (accessToken.length < 20) {
     throw new Error('VALIDATION_ERROR: accessToken de Instagram inválido.');
   }
-  const hosts = ['graph.facebook.com', 'graph.instagram.com'];
+  // Un token de Facebook Login y uno de Instagram Login viven en hosts
+  // distintos: se prueban ambos antes de declarar credencial inválida. Un
+  // rechazo de auth en el primer host no debe impedir probar el segundo.
+  const hosts = ['graph.instagram.com', 'graph.facebook.com'];
   let lastError: string | null = null;
-  let sawNetworkError = false;
+  let sawResponse = false;
   for (const host of hosts) {
     const url = new URL(`https://${host}/v21.0/${encodeURIComponent(igUserId)}`);
     url.searchParams.set('fields', 'username,account_type');
@@ -58,22 +61,17 @@ async function verifyInstagramCredentials(igUserId: string, accessToken: string)
         signal: AbortSignal.timeout(8000),
       });
     } catch {
-      sawNetworkError = true;
       continue;
     }
+    sawResponse = true;
     const data = await res.json().catch(() => null);
     if (res.ok && data?.id) return;
     lastError = data?.error?.message ?? `HTTP ${res.status}`;
-    const errorCode = Number(data?.error?.code ?? 0);
-    if (res.status === 401 || res.status === 403 || errorCode === 190) {
-      throw new Error(`INVALID_CREDENTIALS: Instagram/Meta rechazó las credenciales (${lastError}).`);
-    }
-    sawNetworkError = false;
   }
-  if (sawNetworkError && !lastError) {
-    throw new Error('PROVIDER_UNAVAILABLE: Instagram/Meta no respondió; no se guardó la credencial.');
+  if (sawResponse) {
+    throw new Error(`INVALID_CREDENTIALS: Instagram/Meta rechazó las credenciales (${lastError ?? 'error'}).`);
   }
-  throw new Error(`INVALID_CREDENTIALS: Instagram/Meta rechazó las credenciales (${lastError ?? 'error'}).`);
+  throw new Error('PROVIDER_UNAVAILABLE: Instagram/Meta no respondió; no se guardó la credencial.');
 }
 
 /**
@@ -350,6 +348,160 @@ export async function verifyTenantChannel(input: {
     }
     throw error;
   }
+}
+
+function envSuffixForSlug(slug: string): string {
+  return String(slug || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9]/g, '_')
+    .toUpperCase();
+}
+
+/**
+ * Migra una fila legada CONNECTED sin payload cifrado (p. ej.
+ * `tsi_snarai_instagram`, hoy resuelta por `META_IG_ACCESS_TOKEN_SNARAI`) al
+ * vault del tenant. Verifica la credencial de entorno contra el proveedor antes
+ * de cifrarla; nunca inventa credenciales si el env no está configurado.
+ */
+export async function migrateLegacyChannelFromEnv(input: {
+  canonicalOrgId: string;
+  tenantSlug: string;
+  integrationId: string;
+  channel: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ migrated: boolean; reason?: string; channel?: DevHubChannel }> {
+  assertIntegrationId(input.integrationId);
+  if (!isConnectable(input.channel)) {
+    return { migrated: false, reason: 'UNSUPPORTED_CHANNEL' };
+  }
+  const channel = input.channel;
+  const existing = await tenantChannelService.getChannel(input.canonicalOrgId, input.integrationId);
+  if (!existing) return { migrated: false, reason: 'NOT_FOUND' };
+  if (existing.channel !== channel) return { migrated: false, reason: 'CHANNEL_MISMATCH' };
+  if (existing.status !== 'CONNECTED') return { migrated: false, reason: 'NOT_CONNECTED' };
+
+  const suffix = envSuffixForSlug(input.tenantSlug);
+  const metadata = input.metadata ?? {};
+  let credentials: Record<string, unknown>;
+
+  if (channel === 'instagram') {
+    const token = String(process.env[`META_IG_ACCESS_TOKEN_${suffix}`] || '').trim();
+    const igUserId = String(
+      process.env[`META_IG_USER_ID_${suffix}`] || metadata.igUserId || '',
+    ).trim();
+    const apiBase = String(
+      process.env[`META_IG_API_BASE_${suffix}`] ||
+        metadata.apiBase ||
+        'https://graph.instagram.com/v21.0',
+    ).trim();
+    if (!token || !igUserId) return { migrated: false, reason: 'ENV_NOT_CONFIGURED' };
+    try {
+      await verifyInstagramCredentials(igUserId, token);
+    } catch (error) {
+      return { migrated: false, reason: error instanceof Error ? error.message : 'VERIFY_FAILED' };
+    }
+    credentials = { igUserId, accessToken: token, apiBase };
+  } else if (channel === 'telegram') {
+    const token = String(
+      process.env[`TELEGRAM_BOT_TOKEN_${suffix}`] ||
+        process.env[`TELEGRAM_${suffix}_BOT_TOKEN`] ||
+        '',
+    ).trim();
+    const chatId = String(metadata.chatId || '').trim();
+    if (!token || !chatId) return { migrated: false, reason: 'ENV_NOT_CONFIGURED' };
+    try {
+      await verifyTelegramBotToken(token);
+    } catch (error) {
+      return { migrated: false, reason: error instanceof Error ? error.message : 'VERIFY_FAILED' };
+    }
+    credentials = { botToken: token, chatId };
+  } else {
+    return { migrated: false, reason: 'ENV_NOT_CONFIGURED' };
+  }
+
+  const migrated = await tenantChannelService.attachEncryptedCredentialToLegacyChannel(
+    input.canonicalOrgId,
+    input.integrationId,
+    'system_env_migration',
+    credentials,
+  );
+  return { migrated: true, channel: toDevHubChannel(migrated) };
+}
+
+/**
+ * Barrido de filas legadas para el cron de salud de canales. Resuelve el slug
+ * del tenant desde `projects` sólo si hay candidatas; nunca usa datos de
+ * cliente/payload como autoridad.
+ */
+export async function migrateLegacyChannelsFromEnv(
+  limit = 20,
+): Promise<
+  Array<{
+    integrationId: string;
+    channel: string;
+    tenantSlug: string;
+    migrated: boolean;
+    reason?: string;
+  }>
+> {
+  const legacy = await tenantChannelService.listLegacyChannelsForMigration(limit);
+  if (!legacy.length) return [];
+
+  const { db } = await import('@saasfly/db-core');
+  const { projects } = await import('@saasfly/db-core/schema');
+  const { inArray } = await import('@saasfly/db-core');
+
+  const orgIds = Array.from(new Set(legacy.map((row) => row.tenantId)));
+  const projectRows = await db
+    .select({ organizationId: projects.organizationId, slug: projects.slug })
+    .from(projects)
+    .where(inArray(projects.organizationId, orgIds));
+  const slugByOrg = new Map<string, string>();
+  for (const row of projectRows) {
+    if (row.organizationId && row.slug) slugByOrg.set(String(row.organizationId), String(row.slug));
+  }
+
+  const results: Array<{
+    integrationId: string;
+    channel: string;
+    tenantSlug: string;
+    migrated: boolean;
+    reason?: string;
+  }> = [];
+
+  for (const row of legacy) {
+    const slug = slugByOrg.get(String(row.tenantId));
+    if (!slug) {
+      results.push({
+        integrationId: row.id,
+        channel: row.channel,
+        tenantSlug: '',
+        migrated: false,
+        reason: 'TENANT_NOT_FOUND',
+      });
+      continue;
+    }
+    let outcome: { migrated: boolean; reason?: string };
+    try {
+      outcome = await migrateLegacyChannelFromEnv({
+        canonicalOrgId: row.tenantId,
+        tenantSlug: slug,
+        integrationId: row.id,
+        channel: row.channel,
+        metadata: row.metadata,
+      });
+    } catch (error) {
+      outcome = { migrated: false, reason: error instanceof Error ? error.message : 'error' };
+    }
+    results.push({
+      integrationId: row.id,
+      channel: row.channel,
+      tenantSlug: slug,
+      migrated: outcome.migrated,
+      ...(outcome.reason ? { reason: outcome.reason } : {}),
+    });
+  }
+  return results;
 }
 
 export async function revokeTenantChannel(input: {
