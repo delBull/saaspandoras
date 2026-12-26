@@ -56,7 +56,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
             eq(installedProducts.projectId, project.id),
             eq(installedProducts.productFamily, "DEVELOPER"),
             eq(installedProducts.product, "DEV_ACCESS"),
-            inArray(installedProducts.plan, ["starter", "growth", "enterprise"]),
+            inArray(installedProducts.plan, ["starter", "growth", "pro", "enterprise"]),
             inArray(installedProducts.status, ["trial", "active"])
         ),
         columns: { id: true, plan: true, status: true }

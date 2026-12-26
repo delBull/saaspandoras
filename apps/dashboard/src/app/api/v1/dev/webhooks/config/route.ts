@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { db } from "@saasfly/db-core";
 import { projects as projectsSchema, integrationClients } from "@saasfly/db-core";
-import { eq, and } from "@saasfly/db-core";
+import { eq, and, like, isNull } from "@saasfly/db-core";
 import { validateWebhookDestinationUrl } from "@/lib/integrations/url-validator";
 import { sealWebhookSecret } from "@/lib/integrations/webhook-secret";
 import crypto from "crypto";
@@ -71,13 +71,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Buscar cliente de integración activo para este proyecto
+    // 2. Buscar la llave SECRETA activa del entorno (el dispatcher y /webhooks/test
+    //    autentican con sk_; guardar el webhook en una pk_ dejaba eventos sin destino).
     const env = project.isSimulationMode ? "staging" : "production";
     const client = await db.query.integrationClients.findFirst({
       where: and(
         eq(integrationClients.projectId, project.id),
         eq(integrationClients.environment, env),
-        eq(integrationClients.isActive, true)
+        eq(integrationClients.isActive, true),
+        isNull(integrationClients.revokedAt),
+        like(integrationClients.keyFingerprint, "sk_%")
       ),
       columns: { id: true, callbackUrl: true, callbackSecretHash: true }
     });

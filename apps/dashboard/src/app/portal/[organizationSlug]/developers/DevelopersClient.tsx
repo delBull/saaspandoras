@@ -1,277 +1,968 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Plus, Key, Eye, Copy, CheckCircle2, Trash2, Webhook, Bot, Server, Link as LinkIcon, Shield } from 'lucide-react';
-import { generateKeyAction, revokeKeyAction } from './actions';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GlassCard } from '@/components/ui/glass-card';
-import { EndpointsCard } from './EndpointsCard';
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Key,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  Webhook,
+} from 'lucide-react';
 import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
+import { CopyButton } from '@/components/marketing/CopyButton';
+import { EndpointsCard } from './EndpointsCard';
+import {
+  activateProductionAction,
+  activateSandboxAction,
+  configureWebhookAction,
+  generateKeyAction,
+  revokeKeyAction,
+  testWebhookAction,
+} from './actions';
+import type {
+  DevHubData,
+  DevHubEnvironment,
+  DevHubKey,
+} from '@/lib/platform/developer-hub-types';
 
-type Tab = 'API_KEYS' | 'WEBHOOKS' | 'AGENT';
+type Tab = 'KEYS' | 'WEBHOOKS' | 'LOGS' | 'AGENT';
+type Feedback = { tone: 'ok' | 'error'; text: string };
+type SecretReveal = { title: string; value: string; hint: string } | null;
 
-export function DevelopersClient({ initialKeys, organizationSlug }: { initialKeys: any[], organizationSlug: string }) {
+function statusTone(status: string): string {
+  switch (status) {
+    case 'sent':
+      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
+    case 'pending':
+      return 'border-amber-500/30 bg-amber-500/10 text-amber-200';
+    case 'failed':
+      return 'border-rose-500/30 bg-rose-500/10 text-rose-200';
+    default:
+      return 'border-white/10 bg-white/[0.03] text-zinc-300';
+  }
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function planLabel(plan: string): string {
+  if (plan === 'sandbox') return 'Sandbox';
+  if (plan === 'starter') return 'Starter';
+  if (plan === 'growth') return 'Growth';
+  if (plan === 'enterprise') return 'Enterprise';
+  return '—';
+}
+
+export function DevelopersClient({ hub }: { hub: DevHubData }) {
   const router = useRouter();
   const { tr } = usePortalI18n();
-  const [activeTab, setActiveTab] = useState<Tab>('API_KEYS');
-  
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [newKeyData, setNewKeyData] = useState<{ rawSecret: string, name: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('KEYS');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [secretReveal, setSecretReveal] = useState<SecretReveal>(null);
 
-  const handleGenerate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsGenerating(true);
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get('name') as string;
-    const environment = formData.get('environment') as 'production' | 'staging';
-    
-    try {
-      const res: any = await generateKeyAction(organizationSlug, name, environment);
-      if (res.success) {
-        setNewKeyData({ rawSecret: res.rawSecret, name: res.client.name });
-        router.refresh();
-      } else {
-        alert(res.error || tr("No se pudo generar la llave", "Failed to generate key"));
+  const [keyName, setKeyName] = useState('');
+  const [keyEnv, setKeyEnv] = useState<DevHubEnvironment>('staging');
+  const [urlInput, setUrlInput] = useState(hub.webhook?.callbackUrl ?? '');
+
+  useEffect(() => {
+    setUrlInput(hub.webhook?.callbackUrl ?? '');
+  }, [hub.webhook?.callbackUrl]);
+
+  useEffect(() => {
+    if (hub.activeEnvironment === 'production' && !hub.entitlement.canUseLive) {
+      setKeyEnv('staging');
+    }
+  }, [hub.activeEnvironment, hub.entitlement.canUseLive]);
+
+  const entitlement = hub.entitlement;
+  const plan = planLabel(entitlement.plan);
+  const rawPlanNote =
+    entitlement.rawPlan && entitlement.rawPlan.toLowerCase() !== entitlement.plan
+      ? ` (${entitlement.rawPlan})`
+      : '';
+
+  const activeSecretInEnv = hub.keys.some(
+    (key) =>
+      key.isActive &&
+      key.keyType === 'secret' &&
+      key.environment === hub.activeEnvironment,
+  );
+  const activeKeys = hub.keys.filter((key) => key.isActive);
+  const revokedKeys = hub.keys.filter((key) => !key.isActive);
+
+  const handleResult = (
+    result: {
+      success: boolean;
+      error?: string;
+      message?: string;
+      rawSecret?: string;
+      webhookSecret?: string;
+    },
+    reveal?: { title: string; hint: string },
+  ) => {
+    if (result.success) {
+      const secret = result.rawSecret || result.webhookSecret;
+      if (secret && reveal) {
+        setSecretReveal({ title: reveal.title, value: secret, hint: reveal.hint });
       }
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const handleRevoke = async (id: string) => {
-    if (!confirm(tr("¿Seguro que quieres revocar esta llave de API? Las aplicaciones que la usen perderán acceso de inmediato.", "Are you sure you want to revoke this API key? Applications using it will immediately lose access."))) return;
-    
-    const res = await revokeKeyAction(organizationSlug, id);
-    if (res.success) {
+      setFeedback({
+        tone: 'ok',
+        text:
+          result.message ??
+          tr('Operación completada.', 'Operation completed.'),
+      });
       router.refresh();
+    } else {
+      setFeedback({
+        tone: 'error',
+        text:
+          result.error ??
+          tr('No se pudo completar la operación.', 'Could not complete the operation.'),
+      });
     }
   };
 
-  const copyToClipboard = () => {
-    if (newKeyData) {
-      navigator.clipboard.writeText(newKeyData.rawSecret);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  async function handleGenerateKey(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy('generate');
+    setFeedback(null);
+    try {
+      const result = await generateKeyAction(hub.organizationSlug, keyName, keyEnv);
+      if (result.success) setKeyName('');
+      handleResult(result, {
+        title: tr('Llave secreta creada', 'Secret key created'),
+        hint: tr(
+          'Copia la llave ahora. Por seguridad no volverá a mostrarse en texto plano.',
+          'Copy this key now. For security it will not be shown in plaintext again.',
+        ),
+      });
+    } finally {
+      setBusy(null);
     }
-  };
+  }
+
+  async function handleRevoke(key: DevHubKey) {
+    const ok = window.confirm(
+      tr(
+        `¿Revocar la llave «${key.name}»? Las aplicaciones que la usen perderán acceso de inmediato.`,
+        `Revoke key "${key.name}"? Applications using it will lose access immediately.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy(`revoke-${key.id}`);
+    setFeedback(null);
+    try {
+      const result = await revokeKeyAction(hub.organizationSlug, key.id);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleActivateSandbox() {
+    setBusy('sandbox');
+    setFeedback(null);
+    try {
+      const result = await activateSandboxAction(hub.organizationSlug);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleActivateProduction() {
+    const ok = window.confirm(
+      tr(
+        '¿Activar producción? Se emitirán llaves live (sk_live_/pk_live_) y el proyecto dejará de estar en simulación.',
+        'Activate production? Live keys (sk_live_/pk_live_) will be issued and the project will leave simulation mode.',
+      ),
+    );
+    if (!ok) return;
+    setBusy('live');
+    setFeedback(null);
+    try {
+      const result = await activateProductionAction(hub.organizationSlug);
+      handleResult(result, {
+        title: tr('Llave live creada', 'Live key created'),
+        hint: tr(
+          'Copia la llave secreta live ahora. No volverá a mostrarse.',
+          'Copy the live secret key now. It will not be shown again.',
+        ),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleSaveWebhook(rotateSecret: boolean) {
+    if (!hub.activeEnvironment) return;
+    if (rotateSecret) {
+      const ok = window.confirm(
+        tr(
+          '¿Rotar el secreto HMAC? Debes actualizar la firma en tu servidor receptor de inmediato.',
+          'Rotate the HMAC secret? You must update the signature in your receiver server immediately.',
+        ),
+      );
+      if (!ok) return;
+    }
+    const action = rotateSecret ? 'webhook-rotate' : 'webhook-save';
+    setBusy(action);
+    setFeedback(null);
+    try {
+      const result = await configureWebhookAction(
+        hub.organizationSlug,
+        hub.activeEnvironment,
+        urlInput,
+        rotateSecret,
+      );
+      handleResult(result, {
+        title: tr('Secreto HMAC generado', 'HMAC secret generated'),
+        hint: tr(
+          'Copia este secreto ahora. Lo necesitas para verificar la cabecera x-core-signature; no volverá a mostrarse.',
+          'Copy this secret now. You need it to verify the x-core-signature header; it will not be shown again.',
+        ),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleTestWebhook() {
+    setBusy('webhook-test');
+    setFeedback(null);
+    try {
+      const result = await testWebhookAction(hub.organizationSlug, hub.activeEnvironment);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const envSnippet = `# ${tr('Variables para tu backend (servidor)', 'Backend environment variables (server)')}
+PANDORAS_API_KEY=sk_${entitlement.canUseLive && !hub.isSimulationMode ? 'live' : 'test'}_<tu_llave>
+PANDORAS_BASE_URL=https://dash.pandoras.finance
+PANDORAS_TENANT=${hub.organizationSlug}
+PANDORAS_PROJECT_ID=${hub.projectId}`;
 
   return (
     <div className="space-y-6 min-w-0">
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('API_KEYS')}
-          className={`flex min-h-[44px] items-center gap-2 px-1 text-sm font-medium transition-colors ${activeTab === 'API_KEYS' ? 'text-white' : 'text-zinc-300 hover:text-white'}`}
-        >
-          <Key size={16} /> {tr('Llaves de API', 'API Keys')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('WEBHOOKS')}
-          className={`flex min-h-[44px] items-center gap-2 px-1 text-sm font-medium transition-colors ${activeTab === 'WEBHOOKS' ? 'text-white' : 'text-zinc-300 hover:text-white'}`}
-        >
-          <Webhook size={16} /> Webhooks
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('AGENT')}
-          className={`flex min-h-[44px] items-center gap-2 px-1 text-sm font-medium transition-colors ${activeTab === 'AGENT' ? 'text-white' : 'text-zinc-300 hover:text-white'}`}
-        >
-          <Bot size={16} /> {tr('Conecta tu Agente', 'Connect your Agent')}
-        </button>
-      </div>
-
-      {activeTab === 'API_KEYS' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 min-w-0">
-          {/* LEFT COL: Key List */}
-          <div className="md:col-span-2 space-y-4 min-w-0">
-            {initialKeys.length === 0 ? (
-              <div className="p-8 text-center border border-white/5 bg-white/[0.02] rounded-2xl flex flex-col items-center">
-                 <Key className="w-10 h-10 text-zinc-600 mb-4" />
-                 <p className="text-zinc-400 text-sm">{tr('No hay llaves de API. Genera una para integrar tus aplicaciones.', 'No API keys found. Generate one to integrate your applications.')}</p>
-              </div>
+      {/* Package status */}
+      <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-500">
+              {tr('Paquete DEV_ACCESS', 'DEV_ACCESS package')}
+            </p>
+            {entitlement.active ? (
+              <>
+                <h2 className="mt-1 text-lg font-semibold text-white">
+                  {tr('Plan activo', 'Active plan')}: {plan}
+                  <span className="font-normal text-zinc-500">{rawPlanNote}</span>
+                </h2>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {hub.isSimulationMode
+                    ? tr(
+                        'Entorno actual: simulación / sandbox.',
+                        'Current environment: simulation / sandbox.',
+                      )
+                    : tr('Entorno actual: producción / live.', 'Current environment: production / live.')}{' '}
+                  {entitlement.canUseLive
+                    ? tr(
+                        'Puedes emitir llaves live.',
+                        'You can issue live keys.',
+                      )
+                    : tr(
+                        'Las llaves live requieren un plan comercial Starter/Growth/Enterprise.',
+                        'Live keys require a commercial Starter/Growth/Enterprise plan.',
+                      )}
+                </p>
+              </>
             ) : (
-              initialKeys.map(k => (
-                <GlassCard key={k.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group min-w-0">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center border ${k.isActive ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
-                      <Key size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-white font-medium text-sm flex flex-wrap items-center gap-2">
-                        <span className="break-words">{k.name}</span>
-                        <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${k.environment === 'production' ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                          {k.environment}
-                        </span>
-                      </h2>
-                      <div className="text-xs text-zinc-500 font-mono mt-1 break-all">
-                        {k.keyFingerprint} • {tr('Creada', 'Created')} {new Date(k.createdAt).toISOString().slice(0, 10)}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {k.isActive && (
-                    <button 
-                      type="button"
-                      onClick={() => handleRevoke(k.id)}
-                      className="p-2 min-h-[44px] min-w-[44px] self-end sm:self-center text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors sm:opacity-0 sm:group-hover:opacity-100"
-                      title="Revoke Key"
-                      aria-label={`Revocar llave ${k.name}`}
-                    >
-                      <Trash2 size={16} />
-                    </button>
+              <>
+                <h2 className="mt-1 text-lg font-semibold text-white">
+                  {tr('El paquete Developer no está activo', 'The Developer package is not active')}
+                </h2>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
+                  {tr(
+                    'Activa DEV_ACCESS en sandbox para obtener llaves de prueba, webhooks, logs y consumo. Para producción se requiere plan comercial Starter ($99/mes), Growth ($199/mes) o Enterprise.',
+                    'Activate DEV_ACCESS in sandbox to get test keys, webhooks, logs and usage. Production requires a commercial Starter ($99/mo), Growth ($199/mo) or Enterprise plan.',
                   )}
-                </GlassCard>
-              ))
+                </p>
+              </>
             )}
           </div>
-
-          {/* RIGHT COL: Generate Form */}
-          <div className="min-w-0">
-            <GlassCard className="p-5">
-              <h2 className="text-sm font-semibold text-white mb-4">{tr('Generar Nueva Llave', 'Generate New Key')}</h2>
-              
-              {newKeyData ? (
-                 <div className="space-y-4">
-                   <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                     <p className="text-emerald-400 text-xs font-medium flex items-center gap-2 mb-2">
-                       <Eye size={14} /> {tr('Llave secreta generada correctamente', 'Secret generated successfully')}
-                     </p>
-                     <p className="text-zinc-400 text-xs mb-3">{tr('Copia tu llave de API ahora. No podrás volver a verla.', "Copy your API key now. You won't be able to see it again!")}</p>
-                     
-                     <div className="flex items-center gap-2">
-                        <input 
-                          readOnly 
-                          value={newKeyData.rawSecret} 
-                          aria-label="Llave secreta generada"
-                          className="bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs font-mono text-white flex-1 min-w-0"
-                        />
-                        <button type="button" onClick={copyToClipboard} aria-label="Copiar llave secreta" className="p-2 min-h-[44px] min-w-[44px] rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">
-                          {copied ? <CheckCircle2 size={16} className="text-emerald-400" /> : <Copy size={16} />}
-                        </button>
-                     </div>
-                   </div>
-                   
-                   <button 
-                     type="button"
-                     onClick={() => setNewKeyData(null)}
-                     className="w-full min-h-[44px] py-2.5 rounded-xl border border-white/10 text-white text-sm hover:bg-white/5 transition-colors"
-                   >
-                     {tr('Listo', 'Done')}
-                   </button>
-                 </div>
-              ) : (
-                <form onSubmit={handleGenerate} className="space-y-4">
-                  <div>
-                    <label htmlFor="developer-key-name" className="text-xs text-zinc-400 mb-1.5 block">{tr('Nombre de la Llave', 'Key Name')}</label>
-                    <input 
-                      id="developer-key-name"
-                      name="name" 
-                      required 
-                      placeholder={tr('ej. Backend de App Móvil', 'e.g. Mobile App Backend')}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500/50"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="developer-key-environment" className="text-xs text-zinc-400 mb-1.5 block">{tr('Entorno', 'Environment')}</label>
-                    <select 
-                      id="developer-key-environment"
-                      name="environment" 
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500/50"
-                    >
-                      <option value="staging">{tr('Staging (Pruebas)', 'Staging (Test)')}</option>
-                      <option value="production">{tr('Producción (Live)', 'Production (Live)')}</option>
-                    </select>
-                  </div>
-
-                  <button 
-                    disabled={isGenerating}
-                    type="submit" 
-                    className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-white text-black font-medium text-sm py-2.5 rounded-xl hover:bg-zinc-200 transition-colors disabled:opacity-50"
+          <div className="flex flex-wrap items-center gap-2">
+            {entitlement.active ? (
+              <>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
+                  {entitlement.status}
+                </span>
+                {entitlement.canUseLive && hub.isSimulationMode && (
+                  <button
+                    type="button"
+                    onClick={handleActivateProduction}
+                    disabled={busy === 'live'}
+                    className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
                   >
-                    {isGenerating ? tr('Generando...', 'Generating...') : (
-                      <>
-                        <Plus size={16} /> {tr('Crear Llave de API', 'Create API Key')}
-                      </>
-                    )}
+                    {busy === 'live'
+                      ? tr('Activando…', 'Activating…')
+                      : tr('Activar producción', 'Activate production')}
                   </button>
-                </form>
+                )}
+              </>
+            ) : hub.canManagePackage ? (
+              <button
+                type="button"
+                onClick={handleActivateSandbox}
+                disabled={busy === 'sandbox'}
+                className="rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-40"
+              >
+                {busy === 'sandbox'
+                  ? tr('Activando…', 'Activating…')
+                  : tr('Activar sandbox (gratis)', 'Activate sandbox (free)')}
+              </button>
+            ) : (
+              <span className="text-xs text-zinc-500">
+                {tr(
+                  'Sólo el owner de la organización puede activar el paquete.',
+                  'Only the organization owner can activate the package.',
+                )}
+              </span>
+            )}
+          </div>
+        </div>
+        {entitlement.active && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {Object.entries(entitlement.capabilities).map(([capability, enabled]) => (
+              <span
+                key={capability}
+                className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
+                  enabled
+                    ? 'border-emerald-500/25 bg-emerald-500/5 text-emerald-300'
+                    : 'border-white/10 bg-white/[0.02] text-zinc-600 line-through'
+                }`}
+              >
+                {capability}
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-xs ${
+            feedback.tone === 'error'
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+          }`}
+        >
+          {feedback.tone === 'error' ? (
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          ) : (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          )}
+          <span className="break-words">{feedback.text}</span>
+        </div>
+      )}
+
+      {entitlement.active && (
+        <>
+          {/* Tabs */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2">
+            {(
+              [
+                { id: 'KEYS', label: tr('Llaves de API', 'API Keys'), icon: Key },
+                { id: 'WEBHOOKS', label: 'Webhooks', icon: Webhook },
+                { id: 'LOGS', label: tr('Logs y consumo', 'Logs & usage'), icon: Activity },
+                { id: 'AGENT', label: tr('Conectar', 'Connect'), icon: Bot },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${
+                    activeTab === tab.id
+                      ? 'bg-white/10 text-white'
+                      : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <Icon size={16} /> {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === 'KEYS' && (
+            <div className="space-y-6">
+              {hub.errors.keys && (
+                <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                  UNAVAILABLE · {hub.errors.keys}
+                </div>
               )}
-            </GlassCard>
+
+              {hub.publicKey && (
+                <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-white">
+                        {tr('Llave pública de intake web', 'Web intake public key')}
+                      </h3>
+                      <p className="text-xs text-zinc-400">
+                        {tr(
+                          'Segura para el frontend. Se usa en el snippet de captura de leads.',
+                          'Safe for the frontend. Used by the lead capture snippet.',
+                        )}
+                      </p>
+                    </div>
+                    <CopyButton text={hub.publicKey} />
+                  </div>
+                  <input
+                    readOnly
+                    aria-label={tr('Llave pública', 'Public key')}
+                    value={hub.publicKey}
+                    className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-zinc-200"
+                  />
+                  {hub.errors.publicKey && (
+                    <p className="font-mono text-[11px] text-amber-300">
+                      {tr('Aviso', 'Notice')}: {hub.errors.publicKey}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-3 min-w-0">
+                <div className="space-y-4 md:col-span-2 min-w-0">
+                  {activeKeys.length === 0 ? (
+                    <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-8 text-center">
+                      <Key className="mx-auto mb-4 h-10 w-10 text-zinc-600" />
+                      <p className="text-sm text-zinc-400">
+                        {tr(
+                          'No hay llaves activas. Crea una llave secreta para integrar tu backend.',
+                          'No active keys. Create a secret key to integrate your backend.',
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    activeKeys.map((key) => (
+                      <div
+                        key={key.id}
+                        className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="break-words text-sm font-medium text-white">{key.name}</span>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${
+                                key.keyType === 'public'
+                                  ? 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                              }`}
+                            >
+                              {key.keyType === 'public'
+                                ? tr('Pública', 'Public')
+                                : tr('Secreta', 'Secret')}
+                            </span>
+                            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] uppercase text-zinc-300">
+                              {key.environment === 'production' ? 'Live' : 'Test'}
+                            </span>
+                          </div>
+                          <p className="mt-1 break-all font-mono text-[11px] text-zinc-500">
+                            {key.keyFingerprint} · {tr('Creada', 'Created')} {formatDate(key.createdAt)}
+                            {key.lastUsedAt
+                              ? ` · ${tr('Último uso', 'Last used')} ${formatDate(key.lastUsedAt)}`
+                              : ''}
+                          </p>
+                          {key.permissions.length > 0 && (
+                            <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                              {key.permissions.join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                        {key.keyType === 'secret' && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevoke(key)}
+                            disabled={busy === `revoke-${key.id}`}
+                            aria-label={`${tr('Revocar llave', 'Revoke key')} ${key.name}`}
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center self-end rounded-lg border border-rose-500/20 bg-rose-500/5 p-2 text-rose-300 hover:bg-rose-500/15 disabled:opacity-40 sm:self-center"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {revokedKeys.length > 0 && (
+                    <details className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                      <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 hover:text-zinc-300">
+                        {tr('Llaves revocadas', 'Revoked keys')} ({revokedKeys.length})
+                      </summary>
+                      <ul className="mt-3 space-y-2">
+                        {revokedKeys.map((key) => (
+                          <li key={key.id} className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+                            <span className="text-zinc-400">{key.name}</span>
+                            <span className="font-mono">{key.keyFingerprint}</span>
+                            <span>{key.environment}</span>
+                            <span>
+                              {tr('revocada', 'revoked')} {formatDate(key.revokedAt)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+                    <h3 className="text-sm font-semibold text-white">
+                      {tr('Generar llave secreta', 'Generate secret key')}
+                    </h3>
+                    <p className="mt-1 text-xs text-zinc-400">
+                      {tr(
+                        'Se muestra una sola vez. Úsala sólo en el servidor.',
+                        'Shown once. Use it server-side only.',
+                      )}
+                    </p>
+                    <form onSubmit={handleGenerateKey} className="mt-4 space-y-3">
+                      <div>
+                        <label htmlFor="developer-key-name" className="mb-1 block text-xs text-zinc-400">
+                          {tr('Nombre de la llave', 'Key name')}
+                        </label>
+                        <input
+                          id="developer-key-name"
+                          required
+                          minLength={2}
+                          maxLength={80}
+                          value={keyName}
+                          onChange={(e) => setKeyName(e.target.value)}
+                          placeholder={tr('ej. Backend de App Móvil', 'e.g. Mobile App Backend')}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-violet-500/50"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="developer-key-environment" className="mb-1 block text-xs text-zinc-400">
+                          {tr('Entorno', 'Environment')}
+                        </label>
+                        <select
+                          id="developer-key-environment"
+                          value={keyEnv}
+                          onChange={(e) => setKeyEnv(e.target.value as DevHubEnvironment)}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-violet-500/50"
+                        >
+                          <option value="staging">{tr('Staging (pruebas)', 'Staging (test)')}</option>
+                          <option value="production" disabled={!entitlement.canUseLive}>
+                            {tr('Producción (live)', 'Production (live)')}
+                            {!entitlement.canUseLive ? tr(' · requiere plan comercial', ' · commercial plan required') : ''}
+                          </option>
+                        </select>
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={busy === 'generate' || keyName.trim().length < 2}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-sm font-medium text-black transition-colors hover:bg-zinc-200 disabled:opacity-50"
+                      >
+                        <Plus size={16} />
+                        {busy === 'generate'
+                          ? tr('Generando…', 'Generating…')
+                          : tr('Crear llave de API', 'Create API key')}
+                      </button>
+                    </form>
+                  </section>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'WEBHOOKS' && (
+            <div className="space-y-4">
+              {entitlement.capabilities.webhooks === false ? (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-zinc-400">
+                  {tr(
+                    'Los webhooks no están incluidos en el plan actual.',
+                    'Webhooks are not included in the current plan.',
+                  )}
+                </div>
+              ) : !activeSecretInEnv ? (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 space-y-3">
+                  <p className="text-sm text-zinc-300">
+                    {tr(
+                      `Necesitas una llave secreta activa en ${hub.activeEnvironment === 'production' ? 'producción' : 'staging'} para configurar webhooks.`,
+                      `You need an active secret key in ${hub.activeEnvironment === 'production' ? 'production' : 'staging'} to configure webhooks.`,
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('KEYS')}
+                    className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-zinc-200 hover:bg-white/10"
+                  >
+                    {tr('Ir a llaves de API', 'Go to API keys')}
+                  </button>
+                </div>
+              ) : (
+                <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-white">
+                        {tr('Endpoint receptor de webhooks', 'Webhook receiver endpoint')}
+                      </h3>
+                      <p className="text-xs text-zinc-400">
+                        {tr(
+                          'Los eventos se firman con HMAC-SHA256 y se envían a esta URL.',
+                          'Events are signed with HMAC-SHA256 and delivered to this URL.',
+                        )}
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] uppercase text-zinc-300">
+                      {hub.activeEnvironment === 'production' ? 'Live' : 'Test'} · {hub.activeEnvironment}
+                    </span>
+                  </div>
+
+                  {hub.errors.webhook && (
+                    <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                      UNAVAILABLE · {hub.errors.webhook}
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="developer-webhook-url" className="mb-1 block text-xs text-zinc-400">
+                      {tr('URL de destino (https)', 'Destination URL (https)')}
+                    </label>
+                    <input
+                      id="developer-webhook-url"
+                      type="url"
+                      value={urlInput}
+                      onChange={(e) => setUrlInput(e.target.value)}
+                      placeholder="https://tu-servidor.com/webhooks/pandoras"
+                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                    />
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      {tr(
+                        'Sólo HTTPS en producción; no se permiten IPs privadas ni metadata (Anti-SSRF).',
+                        'HTTPS only in production; private IPs and metadata are blocked (Anti-SSRF).',
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveWebhook(false)}
+                      disabled={busy === 'webhook-save'}
+                      className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
+                    >
+                      {busy === 'webhook-save'
+                        ? tr('Guardando…', 'Saving…')
+                        : tr('Guardar URL', 'Save URL')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveWebhook(true)}
+                      disabled={busy === 'webhook-rotate'}
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-40"
+                    >
+                      <RefreshCw size={14} />
+                      {busy === 'webhook-rotate'
+                        ? tr('Rotando…', 'Rotating…')
+                        : tr('Rotar secreto HMAC', 'Rotate HMAC secret')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleTestWebhook}
+                      disabled={busy === 'webhook-test'}
+                      className="inline-flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200 hover:bg-sky-500/20 disabled:opacity-40"
+                    >
+                      <ShieldCheck size={14} />
+                      {busy === 'webhook-test'
+                        ? tr('Probando…', 'Testing…')
+                        : tr('Enviar ping firmado', 'Send signed ping')}
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-black/30 p-4 text-[11px] leading-relaxed text-zinc-400">
+                    <p className="font-mono uppercase tracking-widest text-zinc-500">
+                      {tr('Verificación de firma', 'Signature verification')}
+                    </p>
+                    <pre className="mt-2 overflow-x-auto text-[11px] text-zinc-300"><code>{`x-core-signature: sha256=HMAC_SHA256(<whsec_...>, rawRequestBody)
+x-core-event-id: <uuid>
+x-core-version: v1
+x-core-timestamp: <unix_seconds>`}</code></pre>
+                    <p className="mt-2">
+                      {tr(
+                        'Compara la firma en tiempo constante sobre el cuerpo crudo; no sobre JSON re-serializado.',
+                        'Compare the signature in constant time over the raw body, not re-serialized JSON.',
+                      )}
+                    </p>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'LOGS' && (
+            <div className="space-y-5">
+              {hub.errors.usage && (
+                <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                  UNAVAILABLE · {hub.errors.usage}
+                </div>
+              )}
+              {hub.usage ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                      {tr('Plan efectivo', 'Effective plan')}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-white">
+                      {planLabel(String(hub.usage.plan))}
+                    </p>
+                    <p className="font-mono text-[10px] text-zinc-500">
+                      {hub.usage.environment} · {plan}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                      {tr('Eventos del mes', 'Monthly events')}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-white">
+                      {hub.usage.monthlyEvents.used.toLocaleString()}
+                      <span className="text-sm font-normal text-zinc-400">
+                        {' '}
+                        /{' '}
+                        {hub.usage.monthlyEvents.limit < 0
+                          ? '∞'
+                          : hub.usage.monthlyEvents.limit.toLocaleString()}
+                      </span>
+                    </p>
+                    <p className="font-mono text-[10px] text-zinc-500">
+                      {tr('Reinicia', 'Resets')} {formatDate(hub.usage.monthlyEvents.resetDate)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                      {tr('Rate limit (minuto)', 'Rate limit (minute)')}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold text-white">
+                      {hub.usage.rateLimit.used.toLocaleString()}
+                      <span className="text-sm font-normal text-zinc-400">
+                        {' '}
+                        / {hub.usage.rateLimit.limit.toLocaleString()}
+                      </span>
+                    </p>
+                    <p className="font-mono text-[10px] text-zinc-500">
+                      {tr('Restante', 'Remaining')}: {hub.usage.rateLimit.remaining.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-zinc-400">
+                  {tr(
+                    `Sin llave secreta activa en ${hub.activeEnvironment}; no hay métricas de consumo para mostrar.`,
+                    `No active secret key in ${hub.activeEnvironment}; there are no usage metrics to show.`,
+                  )}
+                </div>
+              )}
+
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-white">
+                    {tr('Entregas recientes', 'Recent deliveries')}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => router.refresh()}
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10"
+                  >
+                    <RefreshCw size={13} /> {tr('Actualizar', 'Refresh')}
+                  </button>
+                </div>
+                {hub.errors.logs && (
+                  <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                    UNAVAILABLE · {hub.errors.logs}
+                  </div>
+                )}
+                {hub.logs.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    {tr(
+                      'Sin entregas registradas todavía. Envía un ping firmado desde Webhooks para probar la conectividad.',
+                      'No deliveries recorded yet. Send a signed ping from Webhooks to test connectivity.',
+                    )}
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[680px] text-left">
+                      <thead className="bg-white/[0.03] font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                        <tr>
+                          <th className="px-3 py-2">{tr('Evento', 'Event')}</th>
+                          <th className="px-3 py-2">{tr('Estado', 'Status')}</th>
+                          <th className="px-3 py-2">{tr('Intentos', 'Attempts')}</th>
+                          <th className="px-3 py-2">{tr('Llave', 'Key')}</th>
+                          <th className="px-3 py-2">{tr('Entorno', 'Env')}</th>
+                          <th className="px-3 py-2">{tr('Creado', 'Created')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {hub.logs.map((log) => (
+                          <tr key={log.id} className="text-[11px] text-zinc-300">
+                            <td className="px-3 py-2 font-mono text-[10px] text-zinc-200">{log.event}</td>
+                            <td className="px-3 py-2">
+                              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${statusTone(log.status)}`}>
+                                {log.status}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 font-mono">{log.attempts}</td>
+                            <td className="max-w-[180px] truncate px-3 py-2 text-zinc-400">{log.clientName}</td>
+                            <td className="px-3 py-2 font-mono text-[10px] text-zinc-500">{log.environment}</td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-zinc-500">
+                              {formatDate(log.createdAt)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'AGENT' && (
+            <div className="space-y-5">
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    {tr('Conectar tu agente o backend', 'Connect your agent or backend')}
+                  </h3>
+                  <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">
+                    {tr(
+                      'Tu agente usa la llave secreta desde su servidor: llama a la API y recibe eventos en el webhook. La identidad de agente A2A se activa por plan Enterprise y aprovisionamiento asistido; no se crea un agente interno de Nexus desde este hub.',
+                      'Your agent uses the secret key from its server: it calls the API and receives events via webhook. A2A agent identity requires the Enterprise plan and assisted provisioning; this hub does not create internal Nexus agents.',
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-black/40 p-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                      {tr('Variables de entorno', 'Environment variables')}
+                    </span>
+                    <CopyButton text={envSnippet} />
+                  </div>
+                  <pre className="overflow-x-auto text-[11px] leading-relaxed text-emerald-300"><code>{envSnippet}</code></pre>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      {tr('Snippet de captura web (widget)', 'Web intake snippet (widget)')}
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      {tr(
+                        'Usa la llave pública; no expongas la llave secreta en el navegador.',
+                        'Uses the public key; never expose the secret key in the browser.',
+                      )}
+                    </p>
+                  </div>
+                  {hub.widgetSnippet && <CopyButton text={hub.widgetSnippet} />}
+                </div>
+                {hub.widgetSnippet ? (
+                  <pre className="overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-4 text-[11px] leading-relaxed text-zinc-300"><code>{hub.widgetSnippet}</code></pre>
+                ) : (
+                  <p className="text-xs text-zinc-500">
+                    {tr(
+                      'La llave pública aún no está disponible.',
+                      'The public key is not available yet.',
+                    )}
+                  </p>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-white">A2A</h3>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${
+                      entitlement.capabilities.hermes_a2a
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : 'border-white/10 bg-white/[0.02] text-zinc-500'
+                    }`}
+                  >
+                    {entitlement.capabilities.hermes_a2a
+                      ? tr('Incluido en tu plan', 'Included in your plan')
+                      : tr('Requiere Enterprise', 'Requires Enterprise')}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-zinc-400">
+                  {entitlement.capabilities.hermes_a2a
+                    ? tr(
+                        'El contrato A2A está disponible en POST /api/v1/a2a/messages. El alta de una identidad de agente A2A para tu organización se coordina con el equipo de Pandora’s (firma EIP-191 + HMAC y scope por tenant).',
+                        'The A2A contract is available at POST /api/v1/a2a/messages. Provisioning an A2A agent identity for your organization is coordinated with the Pandora’s team (EIP-191 signature + HMAC and tenant scope).',
+                      )
+                    : tr(
+                        'La identidad A2A forma parte del plan Enterprise. Mientras tanto, integra tu agente con las llaves y webhooks de este hub.',
+                        'A2A identity is part of the Enterprise plan. In the meantime, integrate your agent with this hub’s keys and webhooks.',
+                      )}
+                </p>
+                <a
+                  href="/developers/docs"
+                  className="inline-flex text-xs text-emerald-300 underline decoration-emerald-300/40 underline-offset-2 hover:text-emerald-200"
+                >
+                  {tr('Ver documentación de la API', 'View API documentation')} →
+                </a>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+
+      <EndpointsCard organizationSlug={hub.organizationSlug} />
+
+      {secretReveal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={secretReveal.title}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-white/10 bg-[#0C0C12] p-6 shadow-2xl">
+            <h2 className="text-base font-semibold text-white">{secretReveal.title}</h2>
+            <p className="text-xs leading-relaxed text-amber-300">{secretReveal.hint}</p>
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/60 p-3">
+              <input
+                readOnly
+                aria-label={secretReveal.title}
+                value={secretReveal.value}
+                className="min-w-0 flex-1 bg-transparent font-mono text-xs text-emerald-300 outline-none"
+              />
+              <CopyButton text={secretReveal.value} />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSecretReveal(null)}
+              className="min-h-[44px] w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-white hover:bg-white/10"
+            >
+              {tr('Listo, ya lo guardé', 'Done, I saved it')}
+            </button>
           </div>
         </div>
       )}
-
-      {activeTab === 'WEBHOOKS' && (
-        <div className="space-y-4">
-          <GlassCard className="p-8 text-center flex flex-col items-center">
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
-              <Webhook size={24} />
-            </div>
-            <h3 className="text-white font-medium mb-2">Webhooks Event Subscription</h3>
-            <p className="text-sm text-zinc-400 max-w-md mx-auto mb-6">
-              Subscribe to Hermes OS events to receive real-time notifications about content approvals, scheduling status, and governance.
-            </p>
-            <button className="px-4 py-2 bg-white text-black rounded-lg text-sm font-medium hover:bg-zinc-200 transition-colors">
-              Add Endpoint
-            </button>
-            <div className="mt-4 text-xs font-mono text-zinc-600 uppercase tracking-wider">
-              WEBHOOKS DISPONIBLES SEGÚN EL ALCANCE ACORDADO
-            </div>
-          </GlassCard>
-        </div>
-      )}
-
-      {activeTab === 'AGENT' && (
-        <div className="space-y-4">
-          <GlassCard className="p-8 flex flex-col items-center text-center overflow-hidden relative">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 via-indigo-500 to-emerald-500"></div>
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 flex items-center justify-center mb-6 shadow-xl shadow-indigo-900/20 border border-indigo-500/30">
-              <Bot size={32} className="text-white" />
-            </div>
-            <h3 className="text-xl text-white font-bold mb-3 tracking-tight">Conecta tu Agente o Media Co.</h3>
-            <p className="text-sm text-zinc-400 max-w-lg mx-auto mb-8 leading-relaxed">
-              Permite que un agente externo (como Forge) interactúe con tu instancia de Hermes OS. 
-              El agente externo podrá leer tu calendario de contenido, proponer assets y ejecutar acciones aprobadas mediante el Soveriegn Knowledge Vault.
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl mb-8">
-              <div className="bg-black/40 border border-white/5 rounded-xl p-4 text-left">
-                <Server size={18} className="text-blue-400 mb-3" />
-                <h4 className="text-white text-sm font-medium mb-1">Aislamiento de Tenant</h4>
-                <p className="text-xs text-zinc-500">El agente solo operará dentro del scope criptográfico de esta organización.</p>
-              </div>
-              <div className="bg-black/40 border border-white/5 rounded-xl p-4 text-left">
-                <Shield size={18} className="text-emerald-400 mb-3" />
-                <h4 className="text-white text-sm font-medium mb-1">Server-to-Server</h4>
-                <p className="text-xs text-zinc-500">Autorización mediante EIP-712 sin exponer tokens de sesión al cliente.</p>
-              </div>
-              <div className="bg-black/40 border border-white/5 rounded-xl p-4 text-left">
-                <LinkIcon size={18} className="text-purple-400 mb-3" />
-                <h4 className="text-white text-sm font-medium mb-1">Content Sync</h4>
-                <p className="text-xs text-zinc-500">Eventos en tiempo real mediante callbacks directos al agente.</p>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-4">
-              <button className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-600/20 transition-all">
-                Vincular Agente Externo
-              </button>
-              <a href="/developers/docs" target="_blank" rel="noopener noreferrer" className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl text-sm font-medium transition-all border border-white/5">
-                Ver Documentación API
-              </a>
-            </div>
-            <div className="mt-6 text-xs font-mono text-zinc-600 uppercase tracking-wider">
-              AGENTES EXTERNOS Y WEBHOOKS SEGÚN EL ALCANCE ACORDADO
-            </div>
-          </GlassCard>
-        </div>
-      )}
-          <EndpointsCard organizationSlug={organizationSlug} />
     </div>
   );
 }
-

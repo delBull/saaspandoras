@@ -1,0 +1,82 @@
+# Auditoría Developer Hub del tenant (dash) — 2026-12-26
+
+Alcance: `/portal/[organizationSlug]/developers` (canónico), `/growth-os/organizations/[slug]/developer`,
+`/ecosystem/[slug]/developers`, `/developers`, `/developers/docs`, paquete `DEV_ACCESS`,
+entitlement, llaves, webhooks, logs y consumo. Sin tocar el Developer Hub interno de Nexus.
+
+## 1. Paquete existente
+
+`DEV_ACCESS` ya existe en `packages/shared/src/platform/product-registry.ts`:
+planes `sandbox` (trial), `starter` ($99/mes), `growth` ($199/mes), `enterprise` (custom);
+capacidades `api_access`, `webhooks`, `events_spine`, `leads_ingest`, `commerce_api` (growth+),
+`hermes_a2a` (enterprise); conectores `webhook_dispatcher`, `api_keys`, `crypto_gateway` (growth+).
+
+Producción (lectura, 2026-12-26):
+- `pandoras`: `DEV_ACCESS` enterprise active.
+- `coffree`: `DEV_ACCESS` **pro** active (plan legado).
+
+## 2. Hallazgos confirmados (y corregidos en esta iteración)
+
+| # | Hallazgo | Veredicto |
+|---|---|---|
+| 1 | `coffree` con `plan='pro'` quedaba bloqueado para llaves live porque los checks sólo aceptaban `starter/growth/enterprise`. `lib/billing/subscription.ts` ya mapeaba `pro→growth`. | Corregido con normalización única (`lib/platform/dev-access.ts`, `dev-access-plan.ts`). |
+| 2 | `DeveloperDomainService` no leía entitlement del paquete; cualquier owner/admin emitía `sk_test_` sin DEV_ACCESS instalado y sin separar entitlement de permiso de portal. | Corregido: `developer.api` + entitlement activo; live exige plan comercial activo. |
+| 3 | `/portal/[slug]/developers` tenía tabs Webhooks y Conectar con botones decorativos («Add Endpoint», «Vincular Agente Externo») sin handler ni backend portal-scoped. | Corregido: tabs funcionales con Server Actions portal-scoped (config webhook, rotar secreto, ping firmado, logs, consumo). Botones falsos eliminados. |
+| 4 | Webhooks no podía configurarse desde sesión de portal (la ruta `/api/v1/dev/webhooks/config` exige wallet) y seleccionaba el primer `integration_clients` activo, que podía ser una llave `pk_`; `/webhooks/test` y el dispatcher autentican con `sk_`. | Corregido: servicio/portal selecciona llaves secretas activas del entorno; ruta legacy filtra `sk_` y `revokedAt is null`; secreto HMAC compartido sellado por `client.id`. |
+| 5 | Logs y consumo sólo eran consultables vía API con `sk_` cruda (imposible desde la UI sin guardar el secreto en el navegador). | Corregido: `getLogs`/`getUsage` server-side por `projectId` del contexto autorizado; UI muestra entregas y cuota reales. |
+| 6 | Growth OS `/growth-os/.../developer` mostraba una llave secreta ficticia `sk_live_************************` y creaba la llave pública en cada GET. | Corregido: la ruta redirige al hub canónico del portal; el snippet real está en el hub. |
+| 7 | `/ecosystem/[slug]/developers` tragaba el error de permisos (`catch → keys=[]`), mostraba «sin llaves» a un viewer y permitía ver el hub sin gate de página. | Corregido: redirige al hub canónico con gate de portal. |
+| 8 | `/developers` público llamaba `/api/admin/projects`, `/api/admin/projects/[slug]/keys` y `/api/v1/webhooks/test` con la llave pública (`pk_`), que por contrato responde `FORBIDDEN_KEY_TYPE`; además enlazaba a `/nexus/checkout/new` inexistente y mostraba «API STATUS: OPERATIONAL» estático. | Corregido: landing pública real hacia `/developers/docs` y `/portal/login`, sin APIs admin ni secretos; docs actualizadas a endpoints/contratos reales. |
+| 9 | `/api/v1/hermes/settings` POST emitía llaves `sk_` sin verificar DEV_ACCESS ni plan comercial, y permitía pedir `hermes_a2a` sin entitlement. | Corregido: entitlement activo + plan live + filtro de `hermes_a2a` por capability. |
+| 10 | Consola admin de Growth `/api/admin/projects/[slug]/keys` no reconocía plan `pro`. | Corregido: `pro` incluido en el entitlement live. |
+| 11 | `EndpointsCard` listaba rutas de sesión de portal como si aceptaran API key (`/tenant/{slug}/media-assets`, `/notification-channels`, `/nexus/approvals`) y una ruta `/hermes/media/render` sólo portal; los docs públicos usaban `x-api-key: pk_grow_live_...` para REST. | Corregido: catálogo separado por auth (`sk_`, `pk_`, sesión de portal), capabilities y rutas reales. |
+
+## 3. Funcionalidad implementada
+
+- `src/lib/platform/dev-access.ts` + `dev-access-plan.ts`: resolución canónica del entitlement
+  DEV_ACCESS (estado, plan normalizado `pro→growth`, `canUseSandbox`, `canUseLive`, capabilities y
+  conectores).
+- `src/lib/platform/developers.service.ts`: servicio de dominio tenant-scoped:
+  - `getEntitlement`, `activateSandbox` (plan sandbox/trial gratis, sólo owner con `settings.write`),
+  - `getKeys` (públicas/secretas/legacy, sin secretos crudos), `ensurePublicKey`, `generateKey`
+    (validación de nombre, límite 12 llaves secretas activas por entorno, herencia de webhook,
+    transición a producción al emitir primera `sk_live_`),
+  - `activateProduction` (plan live requerido, `isSimulationMode=false`, llaves `sk_live_`/`pk_live_`),
+  - `revokeKey` (scoped a `projectId` del contexto),
+  - `getWebhookConfig`, `configureWebhook` (Anti-SSRF, HTTPS en producción, secreto `whsec_` cifrado
+    con `sealWebhookSecret` por `client.id`), `testWebhook` (ping firmado con `@pandoras/core-webhooks`),
+  - `getLogs` / `getUsage` reales por proyecto/entorno activo.
+- `src/app/portal/[organizationSlug]/developers/`: página SSR + cliente bilingüe ES/EN con estados
+  honestos (sin entitlement, errores por sección, sin llave secreta), modal bloqueante de secreto de
+  un solo uso, copiar snippet público, revocar, configurar/rotar webhook, ping, logs y cuota.
+- `src/app/portal/[organizationSlug]/developers/actions.ts`: Server Actions con
+  `resolvePortalContext` (sesión/colisión verificada) y re-validación en servicio.
+- Rutas históricas Growth/Ecosystem redirigen al hub canónico.
+- `/developers` y `/developers/docs` reescritos con contenido veraz.
+- Gate de entitlement en `/api/v1/hermes/settings` POST.
+
+## 4. Lo que NO se hizo / pendiente explícito
+
+- **Compra self-serve de plan comercial**: el hub permite activar sandbox (gratis) y muestra los
+  planes; no existe todavía un checkout tenant-facing para DEV_ACCESS Starter/Growth. La activación
+  comercial sigue siendo administrativa (o `dev/bootstrap` para workspace nuevo).
+- **A2A de agentes para tenants**: la identidad de agente A2A (`AgentAccessPanel`,
+  `A2AConnectionPanel`, `/api/nexus/agent/a2a`) es de Nexus (colaboradores internos) y no se
+  replicó. El hub muestra la capability `hermes_a2a` y el contrato, con aviso de aprovisionamiento
+  asistido para Enterprise.
+- **Canales/voz del documento `TENANT-DEVELOPER-HUB.md`** (conectar IG/WhatsApp/voz con vault):
+  sigue siendo especificación separada; no se abrió superficie de secretos de canales.
+- **`/api/v1/hermes/settings` GET/DELETE y tabs legacy de API keys en Settings/Identity** siguen
+  existiendo; ahora POST está gateado por entitlement. El hub canónico es `/portal/<slug>/developers`.
+- No se tocó la lógica de Nexus ni contratos de auth/pagos.
+
+## 5. Validación
+
+- `bunx vitest run src/lib/platform/__tests__/dev-access.test.ts src/app/api/v1/dev/__tests__/... src/app/api/v1/dev/webhooks/__tests__/config.test.ts` → 5 files / 22 tests passed.
+- `bunx tsc --noEmit` (`apps/dashboard`) → mismos errores preexistentes; 0 en archivos tocados.
+- `vercel build --prod` → Build completed successfully (12/12 tasks, 2m09s) al cierre de la iteración.
+- Smoke autenticado local (Next dev + Postgres staging local, tenant `agent-test-my2gszzk`):
+  `/portal/agent-test-my2gszzk/developers` HTTP 200, sin errores de página; generación de llave
+  `Smoke DevHub` por UI con modal de secreto de un solo uso, listado actualizado, tab Webhooks y
+  tab Logs/consumo con datos reales (Enterprise, 0/∞ eventos, rate limit 0/5000). Llave de prueba
+  eliminada de la DB local y entorno restaurado.

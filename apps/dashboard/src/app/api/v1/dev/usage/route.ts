@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { integrationGuard } from "@/lib/integrations/guard";
 import { QuotaMeteringService } from "@/lib/integrations/quota-metering";
+import { normalizeDevAccessPlanName } from "@/lib/platform/dev-access-plan";
 import { db } from "@saasfly/db-core";
 import { installedProducts } from "@saasfly/db-core";
 import { eq, and, inArray } from "@saasfly/db-core";
@@ -36,8 +37,9 @@ export async function GET(req: NextRequest) {
         ),
         columns: { plan: true },
       });
-      if (entitlement?.plan && ["starter", "growth", "enterprise"].includes(entitlement.plan)) {
-        plan = entitlement.plan as "starter" | "growth" | "enterprise";
+      const normalized = normalizeDevAccessPlanName(entitlement?.plan, Boolean(entitlement));
+      if (normalized === "starter" || normalized === "growth" || normalized === "enterprise") {
+        plan = normalized;
       }
     }
 

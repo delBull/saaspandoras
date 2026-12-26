@@ -1,6 +1,12 @@
 # Developer Hub por tenant (dash) — canales, llaves y voz
 
-**Estado:** especificación. No se implementa en esta tanda.
+**Estado:** hub de API keys / webhooks / logs / consumo **implementado** en
+`/portal/[organizationSlug]/developers` (ver `docs/DEVELOPER-HUB-AUDIT-2026-12-26.md`).
+La parte de canales sociales y voz (secciones 3–5) sigue siendo especificación.
+
+> Nota: este documento describe canales del tenant (IG/WhatsApp/voz). El
+> Developer Hub de API keys/webhooks del paquete `DEV_ACCESS` vive en el portal
+> y se auditó/cerró el 2026-12-26.
 **Se implementa junto con** `HERMES-MEDIA-STUDIO-TENANTS.md` y
 `HERMES-VOICE-TENANTS.md`.
 

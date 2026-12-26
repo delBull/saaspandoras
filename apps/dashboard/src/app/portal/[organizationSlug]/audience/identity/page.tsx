@@ -39,7 +39,7 @@ export default async function IdentityPage({ params }: IdentityPageProps) {
       apiKeys = settingsData.apiKeys.map(k => ({
         id: k.id,
         name: k.name,
-        environment: 'production',
+        environment: String(k.keyFingerprint || '').includes('_test_') ? 'staging' : 'production',
         keyFingerprint: k.keyFingerprint,
         createdAt: new Date(k.createdAt),
       }));

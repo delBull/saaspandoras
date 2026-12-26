@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
-import { projects as projectsSchema, installedProducts } from "@saasfly/db-core";
-import { eq, and, inArray } from "@saasfly/db-core";
+import { projects as projectsSchema } from "@saasfly/db-core";
+import { eq } from "@saasfly/db-core";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { IntegrationKeyService } from "@/lib/integrations/auth";
+import { resolveDevAccessEntitlement } from "@/lib/platform/dev-access";
 
 export const runtime = "nodejs";
 
@@ -61,20 +62,11 @@ export async function POST(req: NextRequest) {
     }
 
     // 0. Entitlement Gate (Dictamen: NO emitir sk_live_ sin entitlement comercial válido)
-    // Un plan comercial DEV_ACCESS (starter/growth/enterprise) en estado trial/active es requisito
-    // para la transición simulación → producción. El plan `sandbox` no habilita entorno live.
-    const entitlement = await db.query.installedProducts.findFirst({
-      where: and(
-        eq(installedProducts.projectId, project.id),
-        eq(installedProducts.productFamily, "DEVELOPER"),
-        eq(installedProducts.product, "DEV_ACCESS"),
-        inArray(installedProducts.plan, ["starter", "growth", "enterprise"]),
-        inArray(installedProducts.status, ["trial", "active"])
-      ),
-      columns: { id: true, plan: true, status: true },
-    });
+    // Un plan comercial DEV_ACCESS (starter/growth/pro legado/enterprise) activo es
+    // requisito para la transición simulación → producción. `sandbox` no habilita live.
+    const entitlement = await resolveDevAccessEntitlement(project.id);
 
-    if (!entitlement) {
+    if (!entitlement.canUseLive) {
       return NextResponse.json(
         {
           error: "PAYMENT_REQUIRED",
@@ -93,7 +85,7 @@ export async function POST(req: NextRequest) {
 
     // Resolver capabilities autorizadas según el plan comercial (product-registry)
     const basePermissions = ["read", "deploy", "events:write"];
-    if (entitlement.plan === "enterprise") {
+    if (entitlement.capabilities.hermes_a2a) {
       basePermissions.push("hermes_a2a");
     }
 

@@ -12,6 +12,7 @@ import { OrganizationSDK } from '@saasfly/shared';
 import { SessionTokenService } from '@saasfly/hermes-core';
 import { checkRateLimit, clientIpFromHeaders } from '@saasfly/hermes-core';
 import { resolveCanonicalAuthSession } from '@saasfly/hermes-core';
+import { resolveDevAccessEntitlement } from '@/lib/platform/dev-access';
 import type { GetSettingsResponseDTO, ApiKeyItemDTO, TenantSettingsDataDTO } from '@saasfly/shared';
 import crypto from 'crypto';
 
@@ -208,14 +209,6 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { name, permissions: requestedPermissions } = body;
-    // Allowlist server-side: el cliente no puede conceder permisos arbitrarios.
-    const ALLOWED_PERMISSIONS = new Set(['read', 'deploy', 'events:write', 'intake:write', 'analytics:read', 'hermes_a2a', 'demand.view', 'demand.plan', 'demand.approve', 'demand.distribute', 'hermes.chat', 'knowledge.read']);
-    const permissions = Array.isArray(requestedPermissions)
-      ? requestedPermissions.map((p: unknown) => String(p)).filter((p) => ALLOWED_PERMISSIONS.has(p))
-      : ['read', 'deploy', 'events:write'];
-    if (permissions.length === 0) {
-      return NextResponse.json({ code: 'VALIDATION_ERROR', message: 'No hay permisos válidos en la solicitud.' }, { status: 400 });
-    }
 
     const rows = await db.select().from(projects).where(buildProjectMatchCondition(auth.projectSlug, auth.canonicalOrgId)).limit(1);
     const project = rows[0];
@@ -223,7 +216,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ code: 'NOT_FOUND', message: 'Project not found' }, { status: 404 });
     }
 
+    // DEV_ACCESS es el único paquete que emite llaves de API. Sin entitlement
+    // activo no se permite crear credenciales (sandbox sí; live exige plan comercial).
+    const entitlement = await resolveDevAccessEntitlement(project.id);
+    if (!entitlement.active) {
+      return NextResponse.json(
+        { code: 'DEV_ACCESS_NOT_ACTIVE', message: 'Activa el paquete Developer (DEV_ACCESS) en el Developer Hub para emitir llaves.' },
+        { status: 403 },
+      );
+    }
     const environment = project.isSimulationMode ? 'staging' : 'production';
+    if (environment === 'production' && !entitlement.canUseLive) {
+      return NextResponse.json(
+        { code: 'PAYMENT_REQUIRED', message: 'La llave live requiere un plan comercial DEV_ACCESS activo (starter/growth/enterprise).' },
+        { status: 402 },
+      );
+    }
+
+    // Allowlist server-side: el cliente no puede conceder permisos arbitrarios.
+    const ALLOWED_PERMISSIONS = new Set(['read', 'deploy', 'events:write', 'intake:write', 'analytics:read', 'hermes_a2a', 'demand.view', 'demand.plan', 'demand.approve', 'demand.distribute', 'hermes.chat', 'knowledge.read']);
+    const permissions = (Array.isArray(requestedPermissions)
+      ? requestedPermissions.map((p: unknown) => String(p)).filter((p) => ALLOWED_PERMISSIONS.has(p))
+      : ['read', 'deploy', 'events:write']
+    ).filter((p: string) => p !== 'hermes_a2a' || entitlement.capabilities.hermes_a2a === true);
+    if (permissions.length === 0) {
+      return NextResponse.json({ code: 'VALIDATION_ERROR', message: 'No hay permisos válidos en la solicitud.' }, { status: 400 });
+    }
+    const cleanName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 80) : 'API Key de Integración';
+
     const envPrefix = environment === 'production' ? 'live' : 'test';
     const rawKeySecret = crypto.randomBytes(24).toString('hex');
     const apiKey = `sk_${envPrefix}_${rawKeySecret}`;
@@ -233,7 +253,7 @@ export async function POST(req: NextRequest) {
     const [inserted] = await db
       .insert(integrationClients)
       .values({
-        name: name || 'API Key de Integración',
+        name: cleanName,
         environment,
         projectId: project.id,
         apiKeyHash,
