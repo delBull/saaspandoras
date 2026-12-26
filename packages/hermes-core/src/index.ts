@@ -104,6 +104,7 @@ export * from './channels/omnichannel-gateway';
 export * from './channels/outbound-router';
 export * from './channels/publishers/direct-channel-publisher';
 export * from './channels/publishers/newsletter-publisher';
+export * from './channels/publishers/smtp-transport';
 export * from './channels/publishers/publisher.types';
 export * from './channels/publishers/telegram-publisher';
 export * from './channels/publishers/x-publisher';

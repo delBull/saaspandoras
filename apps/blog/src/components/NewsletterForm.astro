@@ -1,0 +1,177 @@
+---
+export interface Props {
+  lang: 'en' | 'es';
+  apiBase?: string;
+}
+
+const { lang } = Astro.props;
+const apiBase = (
+  Astro.props.apiBase ||
+  import.meta.env.PUBLIC_BLOG_API ||
+  'https://dash.pandoras.finance'
+).replace(/\/+$/, '');
+
+const copy =
+  lang === 'es'
+    ? {
+        title: 'Artículos nuevos por correo',
+        body: 'Un correo cuando se publique un artículo nuevo. Sin rastreadores ni cookies. Puedes darte de baja en cualquier momento.',
+        placeholder: 'tu@correo.com',
+        button: 'Suscribirme',
+        sending: 'Enviando…',
+        ok: 'Listo. Te suscribiste al newsletter.',
+        error: 'No se pudo registrar la suscripción. Intenta de nuevo.',
+      }
+    : {
+        title: 'New posts by email',
+        body: 'One email when a new article is published. No trackers or cookies. You can unsubscribe at any time.',
+        placeholder: 'you@email.com',
+        button: 'Subscribe',
+        sending: 'Sending…',
+        ok: 'Done. You are subscribed to the newsletter.',
+        error: 'Could not register the subscription. Please try again.',
+      };
+---
+
+<section class="newsletter" data-api-base={apiBase}>
+  <h2>{copy.title}</h2>
+  <p>{copy.body}</p>
+  <form class="newsletter-form" novalidate>
+    <label class="newsletter-label" for="newsletter-email">{copy.placeholder}</label>
+    <input
+      id="newsletter-email"
+      class="newsletter-email"
+      type="email"
+      name="email"
+      required
+      maxlength="254"
+      autocomplete="email"
+      placeholder={copy.placeholder}
+    />
+    <button class="newsletter-btn" type="submit">{copy.button}</button>
+  </form>
+  <p class="newsletter-status" role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  const copyByLang: Record<string, { sending: string; ok: string; error: string }> = {
+    es: {
+      sending: 'Enviando…',
+      ok: 'Listo. Te suscribiste al newsletter.',
+      error: 'No se pudo registrar la suscripción. Intenta de nuevo.',
+    },
+    en: {
+      sending: 'Sending…',
+      ok: 'Done. You are subscribed to the newsletter.',
+      error: 'Could not register the subscription. Please try again.',
+    },
+  };
+  const lang = document.documentElement.lang?.startsWith('es') ? 'es' : 'en';
+  const copy = copyByLang[lang]!;
+  document.querySelectorAll<HTMLElement>('.newsletter').forEach((section) => {
+    const form = section.querySelector<HTMLFormElement>('.newsletter-form');
+    const input = section.querySelector<HTMLInputElement>('.newsletter-email');
+    const status = section.querySelector<HTMLElement>('.newsletter-status');
+    const button = section.querySelector<HTMLButtonElement>('.newsletter-btn');
+    if (!form || !input || !status || !button) return;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = input.value.trim();
+      if (!email || !email.includes('@')) {
+        status.textContent = copy.error;
+        status.dataset.state = 'error';
+        return;
+      }
+      button.disabled = true;
+      status.textContent = copy.sending;
+      status.dataset.state = 'pending';
+      try {
+        const res = await fetch(`${section.dataset.apiBase}/api/newsletter/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, org: 'pandoras' }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        status.textContent = copy.ok;
+        status.dataset.state = 'ok';
+        form.reset();
+      } catch {
+        status.textContent = copy.error;
+        status.dataset.state = 'error';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .newsletter {
+    border: 1px solid var(--line, #1e1e2a);
+    background: var(--surface, #0f0f16);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin: 44px 0 0;
+  }
+  .newsletter h2 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+  }
+  .newsletter p {
+    margin: 0 0 16px;
+    color: var(--muted, #8a8a96);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .newsletter-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .newsletter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .newsletter-email {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line, #1e1e2a);
+    background: #09090d;
+    color: var(--ink, #e8e8ec);
+    font: inherit;
+    font-size: 15px;
+  }
+  .newsletter-btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 0;
+    background: var(--gold, #c5a059);
+    color: #0a151f;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .newsletter-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .newsletter-status {
+    margin: 12px 0 0;
+    min-height: 1.2em;
+    font-size: 13px;
+  }
+  .newsletter-status[data-state='ok'] {
+    color: #8fe3b0;
+  }
+  .newsletter-status[data-state='error'] {
+    color: #f2a5a5;
+  }
+</style>

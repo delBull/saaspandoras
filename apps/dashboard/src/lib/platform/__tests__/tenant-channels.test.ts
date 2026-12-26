@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { tenantChannelService } from '@saasfly/hermes-core';
+import { tenantChannelService, verifySmtpConnection } from '@saasfly/hermes-core';
 import {
   connectTenantChannel,
   listTenantChannelsState,
@@ -22,6 +22,7 @@ vi.mock('@saasfly/hermes-core', () => ({
     listLegacyChannelsForMigration: vi.fn(),
     attachEncryptedCredentialToLegacyChannel: vi.fn(),
   },
+  verifySmtpConnection: vi.fn(),
 }));
 
 const baseDto = {
@@ -42,6 +43,7 @@ describe('Canales sociales del tenant', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     global.fetch = vi.fn();
+    (verifySmtpConnection as any).mockResolvedValue(undefined);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -111,6 +113,103 @@ describe('Canales sociales del tenant', () => {
       'actor',
       expect.objectContaining({ channel: 'newsletter', credentials: { apiKey: 're_1234567890' } }),
     );
+  });
+
+  it('conecta newsletter por SMTP tras verificar handshake+AUTH y guarda credencial SMTP', async () => {
+    (tenantChannelService.connectChannel as any).mockResolvedValue({
+      ...baseDto,
+      channel: 'newsletter',
+      accountHandle: 'news@snarai.mx',
+    });
+    const result = await connectTenantChannel({
+      canonicalOrgId: 'org-uuid',
+      actorId: 'actor',
+      channel: 'newsletter',
+      accountName: 'Lista S-Narai',
+      accountHandle: 'news@snarai.mx',
+      credentials: {
+        provider: 'smtp',
+        host: 'smtp.snarai.mx',
+        port: 587,
+        secure: false,
+        username: 'news@snarai.mx',
+        password: 'secreto-smtp',
+        fromEmail: 'news@snarai.mx',
+        fromName: "S'Narai",
+      },
+    });
+    expect(result.channel).toBe('newsletter');
+    expect(verifySmtpConnection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'smtp',
+        host: 'smtp.snarai.mx',
+        port: 587,
+        secure: false,
+        username: 'news@snarai.mx',
+        fromEmail: 'news@snarai.mx',
+      }),
+      expect.objectContaining({ timeoutMs: 8000 }),
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(tenantChannelService.connectChannel).toHaveBeenCalledWith(
+      'org-uuid',
+      'actor',
+      expect.objectContaining({
+        channel: 'newsletter',
+        credentials: expect.objectContaining({
+          provider: 'smtp',
+          host: 'smtp.snarai.mx',
+          port: 587,
+          secure: false,
+          username: 'news@snarai.mx',
+          password: 'secreto-smtp',
+          fromEmail: 'news@snarai.mx',
+        }),
+      }),
+    );
+  });
+
+  it('rechaza SMTP con credenciales inválidas sin guardar y exige fromEmail', async () => {
+    (verifySmtpConnection as any).mockRejectedValue(
+      Object.assign(new Error('Credenciales SMTP rechazadas.'), { code: 'INVALID_CREDENTIALS' }),
+    );
+    await expect(
+      connectTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        actorId: 'actor',
+        channel: 'newsletter',
+        accountName: 'Lista',
+        accountHandle: 'news@snarai.mx',
+        credentials: {
+          provider: 'smtp',
+          host: 'smtp.snarai.mx',
+          port: 587,
+          secure: false,
+          username: 'news@snarai.mx',
+          password: 'mala',
+          fromEmail: 'news@snarai.mx',
+        },
+      }),
+    ).rejects.toThrow('INVALID_CREDENTIALS');
+    expect(tenantChannelService.connectChannel).not.toHaveBeenCalled();
+
+    await expect(
+      connectTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        actorId: 'actor',
+        channel: 'newsletter',
+        accountName: 'Lista',
+        accountHandle: 'news@snarai.mx',
+        credentials: {
+          provider: 'smtp',
+          host: 'smtp.snarai.mx',
+          port: 587,
+          username: 'news@snarai.mx',
+          password: 'secreto',
+          fromEmail: 'no-es-correo',
+        },
+      }),
+    ).rejects.toThrow('VALIDATION_ERROR');
   });
 
   it('rechaza una API key de Newsletter inválida (Resend 401) sin guardarla', async () => {
@@ -233,6 +332,35 @@ describe('Canales sociales del tenant', () => {
     expect(result.channel.status).toBe('CONNECTED');
     expect(tenantChannelService.markChannelConnected).toHaveBeenCalledWith('org-uuid', 'ch-1');
     expect(tenantChannelService.markChannelNeedsReauth).not.toHaveBeenCalled();
+  });
+
+  it('verifica un canal Newsletter SMTP guardado usando handshake+AUTH', async () => {
+    (tenantChannelService.getDecryptedCredentialsForServer as any).mockResolvedValue({
+      channel: { ...baseDto, id: 'ch-smtp', channel: 'newsletter' },
+      credentials: {
+        provider: 'smtp',
+        host: 'smtp.snarai.mx',
+        port: 465,
+        secure: true,
+        username: 'news@snarai.mx',
+        password: 'secreto-smtp',
+        fromEmail: 'news@snarai.mx',
+      },
+    });
+    (tenantChannelService.markChannelConnected as any).mockResolvedValue({
+      ...baseDto,
+      id: 'ch-smtp',
+      channel: 'newsletter',
+      status: 'CONNECTED',
+    });
+
+    const result = await verifyTenantChannel({ canonicalOrgId: 'org-uuid', integrationId: 'ch-smtp' });
+    expect(result.ok).toBe(true);
+    expect(verifySmtpConnection).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'smtp', host: 'smtp.snarai.mx', secure: true }),
+      expect.any(Object),
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('marca NEEDS_REAUTH cuando el proveedor rechaza la credencial', async () => {

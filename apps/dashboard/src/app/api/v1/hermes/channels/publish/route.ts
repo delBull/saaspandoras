@@ -74,6 +74,8 @@ export async function POST(req: NextRequest) {
       mediaUrls: payload.mediaUrls,
       contentType: payload.contentType || 'text',
       ctaUrl: payload.ctaUrl,
+      subject: typeof payload.subject === 'string' ? payload.subject : undefined,
+      ctaLabel: typeof payload.ctaLabel === 'string' ? payload.ctaLabel : undefined,
       idempotencyKey: payload.idempotencyKey,
     };
 

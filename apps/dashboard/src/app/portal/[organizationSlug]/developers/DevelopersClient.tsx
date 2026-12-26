@@ -103,6 +103,194 @@ function planLabel(plan: string): string {
   return '—';
 }
 
+type NewsletterFormState = {
+  provider: 'resend' | 'smtp';
+  apiKey: string;
+  fromEmail: string;
+  fromName: string;
+  host: string;
+  port: string;
+  secure: boolean;
+  username: string;
+  password: string;
+};
+
+const EMPTY_NEWSLETTER_FORM: NewsletterFormState = {
+  provider: 'resend',
+  apiKey: '',
+  fromEmail: '',
+  fromName: '',
+  host: '',
+  port: '587',
+  secure: false,
+  username: '',
+  password: '',
+};
+
+function newsletterCredentialsFrom(form: NewsletterFormState): Record<string, unknown> {
+  if (form.provider === 'smtp') {
+    return {
+      provider: 'smtp',
+      host: form.host,
+      port: Number(form.port),
+      secure: form.secure,
+      username: form.username,
+      password: form.password,
+      fromEmail: form.fromEmail,
+      fromName: form.fromName,
+    };
+  }
+  return {
+    provider: 'resend',
+    apiKey: form.apiKey,
+    fromEmail: form.fromEmail,
+    fromName: form.fromName,
+  };
+}
+
+function NewsletterCredentialFields({
+  idPrefix,
+  value,
+  onChange,
+  tr,
+}: {
+  idPrefix: string;
+  value: NewsletterFormState;
+  onChange: (patch: Partial<NewsletterFormState>) => void;
+  tr: (es: string, en: string) => string;
+}) {
+  const inputClass =
+    'w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50';
+  return (
+    <>
+      <div>
+        <label htmlFor={`${idPrefix}-provider`} className="mb-1 block text-xs text-zinc-400">
+          {tr('Proveedor de envío', 'Sending provider')}
+        </label>
+        <select
+          id={`${idPrefix}-provider`}
+          value={value.provider}
+          onChange={(e) => onChange({ provider: e.target.value as 'resend' | 'smtp' })}
+          className={inputClass}
+        >
+          <option value="resend">Resend (API key)</option>
+          <option value="smtp">SMTP</option>
+        </select>
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-from-email`} className="mb-1 block text-xs text-zinc-400">
+          {tr('Correo remitente (From)', 'From email')}
+        </label>
+        <input
+          id={`${idPrefix}-from-email`}
+          required
+          type="email"
+          value={value.fromEmail}
+          onChange={(e) => onChange({ fromEmail: e.target.value })}
+          placeholder="hola@tudominio.com"
+          className={inputClass}
+        />
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-from-name`} className="mb-1 block text-xs text-zinc-400">
+          {tr('Nombre remitente (opcional)', 'From name (optional)')}
+        </label>
+        <input
+          id={`${idPrefix}-from-name`}
+          value={value.fromName}
+          onChange={(e) => onChange({ fromName: e.target.value })}
+          className={inputClass}
+        />
+      </div>
+      {value.provider === 'resend' ? (
+        <div className="sm:col-span-2">
+          <label htmlFor={`${idPrefix}-api-key`} className="mb-1 block text-xs text-zinc-400">
+            {tr('API key de Resend', 'Resend API key')}
+          </label>
+          <input
+            id={`${idPrefix}-api-key`}
+            required
+            type="password"
+            value={value.apiKey}
+            onChange={(e) => onChange({ apiKey: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+      ) : (
+        <>
+          <div>
+            <label htmlFor={`${idPrefix}-smtp-host`} className="mb-1 block text-xs text-zinc-400">
+              {tr('Servidor SMTP', 'SMTP host')}
+            </label>
+            <input
+              id={`${idPrefix}-smtp-host`}
+              required
+              value={value.host}
+              onChange={(e) => onChange({ host: e.target.value })}
+              placeholder="smtp.tudominio.com"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-smtp-port`} className="mb-1 block text-xs text-zinc-400">
+              {tr('Puerto', 'Port')}
+            </label>
+            <input
+              id={`${idPrefix}-smtp-port`}
+              required
+              type="number"
+              min={1}
+              max={65535}
+              value={value.port}
+              onChange={(e) => onChange({ port: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-smtp-security`} className="mb-1 block text-xs text-zinc-400">
+              {tr('Seguridad', 'Security')}
+            </label>
+            <select
+              id={`${idPrefix}-smtp-security`}
+              value={value.secure ? 'tls' : 'starttls'}
+              onChange={(e) => onChange({ secure: e.target.value === 'tls' })}
+              className={inputClass}
+            >
+              <option value="starttls">{tr('STARTTLS (587/25)', 'STARTTLS (587/25)')}</option>
+              <option value="tls">{tr('TLS directo (465)', 'Direct TLS (465)')}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-smtp-user`} className="mb-1 block text-xs text-zinc-400">
+              {tr('Usuario SMTP', 'SMTP username')}
+            </label>
+            <input
+              id={`${idPrefix}-smtp-user`}
+              required
+              value={value.username}
+              onChange={(e) => onChange({ username: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-smtp-pass`} className="mb-1 block text-xs text-zinc-400">
+              {tr('Contraseña SMTP', 'SMTP password')}
+            </label>
+            <input
+              id={`${idPrefix}-smtp-pass`}
+              required
+              type="password"
+              value={value.password}
+              onChange={(e) => onChange({ password: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 export function DevelopersClient({ hub }: { hub: DevHubData }) {
   const router = useRouter();
   const { tr } = usePortalI18n();
@@ -126,13 +314,13 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
   const [channelAccountHandle, setChannelAccountHandle] = useState('');
   const [telegramToken, setTelegramToken] = useState('');
   const [telegramChatId, setTelegramChatId] = useState('');
-  const [newsletterApiKey, setNewsletterApiKey] = useState('');
+  const [newsletterForm, setNewsletterForm] = useState<NewsletterFormState>(EMPTY_NEWSLETTER_FORM);
   const [instagramUserId, setInstagramUserId] = useState('');
   const [instagramAccessToken, setInstagramAccessToken] = useState('');
   const [rotationTarget, setRotationTarget] = useState<DevHubChannel | null>(null);
   const [rotateTelegramToken, setRotateTelegramToken] = useState('');
   const [rotateTelegramChatId, setRotateTelegramChatId] = useState('');
-  const [rotateNewsletterApiKey, setRotateNewsletterApiKey] = useState('');
+  const [rotateNewsletterForm, setRotateNewsletterForm] = useState<NewsletterFormState>(EMPTY_NEWSLETTER_FORM);
   const [rotateInstagramUserId, setRotateInstagramUserId] = useState('');
   const [rotateInstagramAccessToken, setRotateInstagramAccessToken] = useState('');
 
@@ -253,7 +441,7 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
         ? { botToken: telegramToken, chatId: telegramChatId }
         : channelType === 'instagram'
           ? { igUserId: instagramUserId, accessToken: instagramAccessToken }
-          : { apiKey: newsletterApiKey };
+          : newsletterCredentialsFrom(newsletterForm);
     setBusy('channel-connect');
     setFeedback(null);
     try {
@@ -268,7 +456,7 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
         setChannelAccountHandle('');
         setTelegramToken('');
         setTelegramChatId('');
-        setNewsletterApiKey('');
+        setNewsletterForm(EMPTY_NEWSLETTER_FORM);
         setInstagramUserId('');
         setInstagramAccessToken('');
       }
@@ -300,7 +488,7 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
   function clearRotationFields() {
     setRotateTelegramToken('');
     setRotateTelegramChatId('');
-    setRotateNewsletterApiKey('');
+    setRotateNewsletterForm(EMPTY_NEWSLETTER_FORM);
     setRotateInstagramUserId('');
     setRotateInstagramAccessToken('');
   }
@@ -314,7 +502,7 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
         ? { botToken: rotateTelegramToken, chatId: rotateTelegramChatId }
         : channel === 'instagram'
           ? { igUserId: rotateInstagramUserId, accessToken: rotateInstagramAccessToken }
-          : { apiKey: rotateNewsletterApiKey };
+          : newsletterCredentialsFrom(rotateNewsletterForm);
     setBusy('channel-rotate');
     setFeedback(null);
     try {
@@ -1266,19 +1454,14 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                                   </>
                                 )}
                                 {channel.channel === 'newsletter' && (
-                                  <div className="sm:col-span-2">
-                                    <label htmlFor={`rotate-news-key-${channel.id}`} className="mb-1 block text-xs text-zinc-400">
-                                      {tr('Nueva API key (Resend)', 'New API key (Resend)')}
-                                    </label>
-                                    <input
-                                      id={`rotate-news-key-${channel.id}`}
-                                      required
-                                      type="password"
-                                      value={rotateNewsletterApiKey}
-                                      onChange={(e) => setRotateNewsletterApiKey(e.target.value)}
-                                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400/50"
-                                    />
-                                  </div>
+                                  <NewsletterCredentialFields
+                                    idPrefix={`rotate-news-${channel.id}`}
+                                    value={rotateNewsletterForm}
+                                    onChange={(patch) =>
+                                      setRotateNewsletterForm((prev) => ({ ...prev, ...patch }))
+                                    }
+                                    tr={tr}
+                                  />
                                 )}
                                 {channel.channel === 'instagram' && (
                                   <>
@@ -1352,8 +1535,8 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                   </h3>
                   <p className="mt-1 text-[11px] text-zinc-500">
                     {tr(
-                      'Telegram e Instagram se verifican contra el proveedor antes de guardar; Newsletter valida la API key contra Resend. Si ya hay un canal activo del mismo tipo, conectar de nuevo lo reemplaza de forma atómica. X requiere OAuth (pendiente).',
-                      'Telegram and Instagram are verified against the provider before saving; Newsletter validates the API key against Resend. If the same channel type is already active, connecting again replaces it atomically. X requires OAuth (pending).',
+                      'Telegram e Instagram se verifican contra el proveedor antes de guardar; Newsletter valida la API key contra Resend o el handshake+AUTH real si conectas por SMTP. Si ya hay un canal activo del mismo tipo, conectar de nuevo lo reemplaza de forma atómica. X requiere OAuth (pendiente).',
+                      'Telegram and Instagram are verified against the provider before saving; Newsletter validates the Resend API key or performs a real handshake+AUTH if you connect via SMTP. If the same channel type is already active, connecting again replaces it atomically. X requires OAuth (pending).',
                     )}
                   </p>
                 </div>
@@ -1428,19 +1611,12 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                     </>
                   )}
                   {channelType === 'newsletter' && (
-                    <div className="sm:col-span-2">
-                      <label htmlFor="channel-newsletter-key" className="mb-1 block text-xs text-zinc-400">
-                        API key (Resend/SMTP)
-                      </label>
-                      <input
-                        id="channel-newsletter-key"
-                        required
-                        type="password"
-                        value={newsletterApiKey}
-                        onChange={(e) => setNewsletterApiKey(e.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
-                      />
-                    </div>
+                    <NewsletterCredentialFields
+                      idPrefix="channel-newsletter"
+                      value={newsletterForm}
+                      onChange={(patch) => setNewsletterForm((prev) => ({ ...prev, ...patch }))}
+                      tr={tr}
+                    />
                   )}
                   {channelType === 'instagram' && (
                     <>

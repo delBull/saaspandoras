@@ -1,5 +1,7 @@
-import { tenantChannelService } from '@saasfly/hermes-core';
+import { tenantChannelService, verifySmtpConnection } from '@saasfly/hermes-core';
 import type { DevHubChannel, DevHubChannels } from '@/lib/platform/developer-hub-types';
+
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 
 const CONNECTABLE_CHANNELS = ['telegram', 'newsletter', 'instagram'] as const;
 type ConnectableChannel = (typeof CONNECTABLE_CHANNELS)[number];
@@ -108,7 +110,95 @@ async function verifyNewsletterApiKey(apiKey: string): Promise<void> {
   }
 }
 
-function normalizeAndVerifyInput(
+async function verifySmtpCredentials(raw: Record<string, unknown>): Promise<void> {
+  try {
+    await verifySmtpConnection(raw, { timeoutMs: 8000 });
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const message = error instanceof Error ? error.message : 'error SMTP';
+    if (code === 'VALIDATION_ERROR' || code === 'SMTP_SECURITY_ERROR') {
+      throw new Error(`VALIDATION_ERROR: ${message}`);
+    }
+    if (code === 'INVALID_CREDENTIALS') {
+      throw new Error(`INVALID_CREDENTIALS: ${message}`);
+    }
+    throw new Error(`PROVIDER_UNAVAILABLE: ${message}`);
+  }
+}
+
+/**
+ * Normaliza credenciales de Newsletter y las verifica antes de guardar:
+ *  - Resend: `apiKey` (`re_…`) contra `GET /domains`.
+ *  - SMTP: host/puerto/TLS/usuario/contraseña; handshake real + AUTH.
+ * `{ apiKey }` sin campos extra conserva exactamente la forma histórica.
+ */
+async function normalizeNewsletterCredentials(
+  raw: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const explicitProvider = String(raw.provider ?? '').trim().toLowerCase();
+  const hostRaw = String(raw.host ?? '').trim();
+  const looksSmtp = explicitProvider === 'smtp' || (explicitProvider !== 'resend' && hostRaw.length > 0);
+
+  const rawFromEmail = String(raw.fromEmail ?? '').trim().toLowerCase();
+  const rawFromName = String(raw.fromName ?? '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
+
+  if (looksSmtp) {
+    const host = hostRaw.toLowerCase();
+    if (!host) throw new Error('VALIDATION_ERROR: host SMTP es obligatorio.');
+    const rawPort = typeof raw.port === 'number' ? raw.port : Number(String(raw.port ?? '').trim());
+    if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
+      throw new Error('VALIDATION_ERROR: puerto SMTP inválido (1-65535).');
+    }
+    const secure =
+      raw.secure === true ||
+      String(raw.secure ?? '').toLowerCase() === 'true' ||
+      String(raw.secure ?? '') === '1' ||
+      (raw.secure === undefined && rawPort === 465);
+    const username = String(raw.username ?? '').trim();
+    const password = String(raw.password ?? '');
+    if (!username) throw new Error('VALIDATION_ERROR: usuario SMTP es obligatorio.');
+    if (!password) throw new Error('VALIDATION_ERROR: contraseña SMTP es obligatoria.');
+    if (!rawFromEmail || !EMAIL_RE.test(rawFromEmail)) {
+      throw new Error('VALIDATION_ERROR: fromEmail SMTP inválido.');
+    }
+    await verifySmtpCredentials({
+      provider: 'smtp',
+      host,
+      port: rawPort,
+      secure,
+      username,
+      password,
+      fromEmail: rawFromEmail,
+      ...(rawFromName ? { fromName: rawFromName } : {}),
+    });
+    return {
+      provider: 'smtp',
+      host,
+      port: rawPort,
+      secure,
+      username,
+      password,
+      fromEmail: rawFromEmail,
+      ...(rawFromName ? { fromName: rawFromName } : {}),
+    };
+  }
+
+  const apiKey = String(raw.apiKey ?? '').trim();
+  if (apiKey.length < 8) {
+    throw new Error('VALIDATION_ERROR: API key de Newsletter inválida.');
+  }
+  if (rawFromEmail && !EMAIL_RE.test(rawFromEmail)) {
+    throw new Error('VALIDATION_ERROR: fromEmail de Newsletter inválido.');
+  }
+  await verifyNewsletterApiKey(apiKey);
+  return {
+    apiKey,
+    ...(rawFromEmail ? { fromEmail: rawFromEmail } : {}),
+    ...(rawFromName ? { fromName: rawFromName } : {}),
+  };
+}
+
+async function normalizeAndVerifyInput(
   channel: ConnectableChannel,
   inputCredentials: Record<string, unknown>,
 ): Promise<{ credentials: Record<string, unknown>; metadata?: Record<string, unknown> }> {
@@ -116,27 +206,33 @@ function normalizeAndVerifyInput(
     const botToken = String(inputCredentials.botToken ?? '').trim();
     const chatId = String(inputCredentials.chatId ?? '').trim();
     if (!chatId) throw new Error('VALIDATION_ERROR: chatId de Telegram es obligatorio.');
-    return verifyTelegramBotToken(botToken).then(() => ({
-      credentials: { botToken, chatId },
-      metadata: { chatId },
-    }));
+    await verifyTelegramBotToken(botToken);
+    return { credentials: { botToken, chatId }, metadata: { chatId } };
   }
   if (channel === 'instagram') {
     const igUserId = String(inputCredentials.igUserId ?? '').trim();
     const accessToken = String(inputCredentials.accessToken ?? '').trim();
-    return verifyInstagramCredentials(igUserId, accessToken).then(() => {
-      const apiBase = String(inputCredentials.apiBase ?? '').trim();
-      return {
-        credentials: {
-          igUserId,
-          accessToken,
-          ...(apiBase ? { apiBase } : {}),
-        },
-      };
-    });
+    await verifyInstagramCredentials(igUserId, accessToken);
+    const apiBase = String(inputCredentials.apiBase ?? '').trim();
+    return {
+      credentials: {
+        igUserId,
+        accessToken,
+        ...(apiBase ? { apiBase } : {}),
+      },
+    };
   }
-  const apiKey = String(inputCredentials.apiKey ?? '').trim();
-  return verifyNewsletterApiKey(apiKey).then(() => ({ credentials: { apiKey } }));
+  const credentials = await normalizeNewsletterCredentials(inputCredentials);
+  const provider = credentials.provider === 'smtp' || typeof credentials.host === 'string' ? 'smtp' : 'resend';
+  return {
+    credentials,
+    metadata: {
+      provider,
+      ...(typeof credentials.fromEmail === 'string' && credentials.fromEmail
+        ? { fromEmail: credentials.fromEmail }
+        : {}),
+    },
+  };
 }
 
 export async function verifyChannelCredentials(

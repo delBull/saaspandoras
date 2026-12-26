@@ -28,10 +28,12 @@ import {
   type BlogPostStatus,
 } from '@/lib/blog/posts';
 import { BlogTranslationError, translateBlogPost } from '@/lib/blog/translate';
+import { sendBlogPostAsNewsletter } from '@/lib/newsletter/blog-bridge';
 
 export type BlogActionResult = {
   success: boolean;
   error?: string;
+  message?: string;
   postId?: string;
 };
 
@@ -251,6 +253,35 @@ export async function translatePostAction(
     }
     const message = error instanceof Error ? error.message : 'error';
     console.error('[admin/blog] translatePost', message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * Envía un post publicado como newsletter a los suscriptores con
+ * consentimiento activo, usando el canal Newsletter del tenant (Resend/SMTP).
+ * La acción no confía en el body para la org: siempre `pandoras` vía scope.
+ */
+export async function sendPostNewsletterAction(postId: string): Promise<BlogActionResult> {
+  const gate = await requireBlogActor();
+  if (!gate.ok) return { success: false, error: gate.error };
+  const parsedId = uuid.safeParse(postId);
+  if (!parsedId.success) return { success: false, error: 'Identificador de post inválido.' };
+
+  try {
+    const result = await sendBlogPostAsNewsletter({
+      orgSlug: gate.orgId,
+      postId: parsedId.data,
+      actor: gate.actor,
+    });
+    if (!result.success) {
+      return { success: false, error: result.error ?? 'No se pudo enviar la newsletter.' };
+    }
+    revalidatePath('/admin/blog');
+    return { success: true, message: result.message, postId: parsedId.data };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'error';
+    console.error('[admin/blog] sendPostNewsletter', message);
     return { success: false, error: message };
   }
 }

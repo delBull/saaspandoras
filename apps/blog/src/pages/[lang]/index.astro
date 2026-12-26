@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/inter';
+import NewsletterForm from '../../components/NewsletterForm.astro';
 import {
   SITE_URL,
   fetchLocalizedPosts,
@@ -131,6 +132,7 @@ const fecha = (d: string | null) => {
               {p.summary && <p>{p.summary}</p>}
             </div>
           ))}
+          <NewsletterForm lang={lang} />
           <footer>{copy.footer}</footer>
         </>
       ) : (

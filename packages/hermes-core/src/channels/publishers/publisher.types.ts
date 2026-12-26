@@ -17,6 +17,10 @@ export interface PublicationPayload {
   mediaUrls?: string[];
   contentType: PublicationContentType;
   ctaUrl?: string;
+  /** Asunto para canales de correo (newsletter). Opcional; otros canales lo ignoran. */
+  subject?: string;
+  /** Texto del botón CTA para newsletter. Opcional. */
+  ctaLabel?: string;
   idempotencyKey: string; // Mandatory for all publishers
 }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   createPostAction,
   deletePostAction,
+  sendPostNewsletterAction,
   setPostStatusAction,
   translatePostAction,
   updatePostAction,
@@ -84,7 +85,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
 
   const run = (
     key: string,
-    work: () => Promise<{ success: boolean; error?: string }>,
+    work: () => Promise<{ success: boolean; error?: string; message?: string }>,
     onSuccess?: () => void,
   ) => {
     setBusy(key);
@@ -97,7 +98,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
           return;
         }
         onSuccess?.();
-        setFeedback({ kind: 'ok', message: 'Listo.' });
+        setFeedback({ kind: 'ok', message: result.message ?? 'Listo.' });
         router.refresh();
       } catch (error) {
         setFeedback({
@@ -211,6 +212,14 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
     run(`delete-${post.id}`, () => deletePostAction(post.id), () => {
       if (editor.mode === 'edit' && editor.post.id === post.id) closeEditor();
     });
+  };
+
+  const sendNewsletter = (post: BlogPostRow) => {
+    const ok = window.confirm(
+      `¿Enviar "${post.title}" como newsletter a los suscriptores con consentimiento activo? Se enviará al idioma ${post.lang.toUpperCase()} y no se podrá reenviar automáticamente.`,
+    );
+    if (!ok) return;
+    run(`newsletter-${post.id}`, () => sendPostNewsletterAction(post.id));
   };
 
   return (
@@ -382,6 +391,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
           const statusBusy = isBusy && busy === `status-${post.id}`;
           const deleteBusy = isBusy && busy === `delete-${post.id}`;
           const translateBusy = isBusy && busy === `translate-${post.id}`;
+          const newsletterBusy = isBusy && busy === `newsletter-${post.id}`;
           return (
             <article
               key={post.id}
@@ -447,6 +457,16 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                       ? 'Despublicar'
                       : 'Publicar'}
                 </button>
+                {post.status === 'published' && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => sendNewsletter(post)}
+                    className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
+                  >
+                    {newsletterBusy ? 'Enviando…' : 'Enviar como newsletter'}
+                  </button>
+                )}
                 {!post.translated_auto && (
                   <button
                     type="button"
