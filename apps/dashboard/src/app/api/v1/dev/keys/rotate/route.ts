@@ -5,6 +5,7 @@ import { projects as projectsSchema } from "@saasfly/db-core";
 import { eq } from "@saasfly/db-core";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { IntegrationKeyService } from "@/lib/integrations/auth";
+import { resolveDevAccessEntitlement } from "@/lib/platform/dev-access";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "FORBIDDEN: No tienes permisos para rotar credenciales de esta organización." },
         { status: 403 }
+      );
+    }
+
+    // Gate de paquete: rotar credenciales sandbox exige DEV_ACCESS activo.
+    const entitlement = await resolveDevAccessEntitlement(project.id);
+    if (!entitlement.active) {
+      return NextResponse.json(
+        { error: "DEV_ACCESS_NOT_ACTIVE: activa el paquete Developer (DEV_ACCESS) para gestionar llaves." },
+        { status: 403 },
       );
     }
 

@@ -5,6 +5,7 @@ import { eq, and, isNull, like, inArray } from "@saasfly/db-core";
 import { getAuth, isAdmin } from "@saasfly/auth-sdk";
 import { headers } from "next/headers";
 import { IntegrationKeyService } from "@/lib/integrations/auth";
+import { resolveDevAccessEntitlement } from "@/lib/platform/dev-access";
 
 export const runtime = "nodejs";
 
@@ -152,21 +153,25 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
         const rotate = (new URL(_request.url)).searchParams.get("rotate") === "true";
         
         const env = (process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_APP_URL?.includes('staging')) ? 'staging' : 'production';
-    
-        // Comprobar si el tenant tiene entitlement Enterprise para conceder hermes_a2a
-        const entitlement = await db.query.installedProducts.findFirst({
-            where: and(
-                eq(installedProducts.projectId, project.id),
-                eq(installedProducts.productFamily, "DEVELOPER"),
-                eq(installedProducts.product, "DEV_ACCESS"),
-                eq(installedProducts.plan, "enterprise"),
-                inArray(installedProducts.status, ["trial", "active"])
-            ),
-            columns: { id: true, plan: true }
-        });
+
+        // Gate de paquete: no se emiten llaves sin DEV_ACCESS activo; live exige
+        // plan comercial activo (starter/growth/pro→growth/enterprise).
+        const entitlement = await resolveDevAccessEntitlement(project.id);
+        if (!entitlement.active) {
+            return NextResponse.json(
+                { message: "DEV_ACCESS_NOT_ACTIVE: activa el paquete Developer para emitir llaves." },
+                { status: 403 },
+            );
+        }
+        if (env === "production" && !entitlement.canUseLive) {
+            return NextResponse.json(
+                { message: "PAYMENT_REQUIRED: la llave live requiere plan comercial DEV_ACCESS activo." },
+                { status: 402 },
+            );
+        }
 
         const permissions = ["read", "deploy", "events:write"];
-        if (entitlement) {
+        if (entitlement.capabilities.hermes_a2a) {
             permissions.push("hermes_a2a");
         }
 

@@ -186,7 +186,7 @@ Content-Type: application/json`}</CodeBlock>
             <p className="text-sm leading-relaxed text-zinc-400">
               Configura la URL receptora desde el hub del portal (por entorno). El servidor valida
               anti-SSRF (sin IPs privadas/metadata; HTTPS en producción), firma cada entrega con
-              HMAC-SHA256 y reintenta con backoff exponencial hasta 5 intentos antes de DLQ.
+              HMAC-SHA256 y reintenta con backoff exponencial hasta 5 reintentos antes de DLQ.
             </p>
             <CodeBlock>{`POST <tu_callback_url>
 Content-Type: application/json

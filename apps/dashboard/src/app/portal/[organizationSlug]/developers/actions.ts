@@ -59,6 +59,26 @@ export async function revokeKeyAction(
   }
 }
 
+export async function ensurePublicKeyAction(
+  organizationSlug: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const result = await service.ensurePublicKey();
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      publicKey: result.key,
+      message: result.isNew
+        ? 'Llave pública generada para el snippet de intake web.'
+        : 'La llave pública ya existía; se reutiliza la existente.',
+    };
+  } catch (error) {
+    console.error('[developers] ensurePublicKeyAction falló:', error);
+    return fail(error);
+  }
+}
+
 export async function activateSandboxAction(
   organizationSlug: string,
 ): Promise<DevHubActionResult> {

@@ -77,13 +77,21 @@ function toIso(value: unknown): string | null {
  * - Los secretos (sk_, whsec_) se muestran una sola vez y nunca se leen de vuelta.
  */
 export class DeveloperDomainService {
+  private projectPromise: Promise<{
+    id: number;
+    slug: string;
+    title: string;
+    isSimulationMode: boolean;
+  }> | null = null;
+  private entitlementPromise: Promise<DevAccessEntitlement> | null = null;
+
   constructor(private context: PortalTenantContext) {
     if (!context.organizationId) {
       throw new Error('DeveloperDomainService requires a valid organizationId in context');
     }
   }
 
-  private async getProject(): Promise<{
+  private async loadProject(): Promise<{
     id: number;
     slug: string;
     title: string;
@@ -108,20 +116,61 @@ export class DeveloperDomainService {
     };
   }
 
+  private getProject() {
+    if (!this.projectPromise) this.projectPromise = this.loadProject();
+    return this.projectPromise;
+  }
+
   /** Entitlement del paquete DEV_ACCESS (sólo requiere permiso developer.api). */
   async getEntitlement(): Promise<DevAccessEntitlement> {
     assertPortalPermission(this.context.permissions, 'developer.api');
-    const project = await this.getProject();
-    return resolveDevAccessEntitlement(project.id);
+    if (!this.entitlementPromise) {
+      this.entitlementPromise = this.getProject().then((project) =>
+        resolveDevAccessEntitlement(project.id),
+      );
+    }
+    return this.entitlementPromise;
+  }
+
+  private async audit(
+    eventType: 'CREDENTIAL_ISSUED' | 'CREDENTIAL_REVOKED',
+    severity: 'INFO' | 'WARN',
+    metadata: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      const { SecurityAuditLogger } = await import('@saasfly/hermes-core');
+      await SecurityAuditLogger.logEvent({
+        organizationId: this.context.organizationId,
+        eventType,
+        severity,
+        policyDecision: 'ALLOW',
+        correlationId: `devhub_${eventType}_${Date.now()}`,
+        metadata,
+      });
+    } catch (error) {
+      // La auditoría es defensa en profundidad: su fallo no revierte la
+      // operación ya persistida, pero se registra para vigilancia.
+      console.error(
+        '[developers] No se pudo escribir evento de auditoría:',
+        error instanceof Error ? error.message : error,
+      );
+    }
   }
 
   private async requireActiveDevAccess(): Promise<{
-    project: Awaited<ReturnType<DeveloperDomainService['getProject']>>;
+    project: {
+      id: number;
+      slug: string;
+      title: string;
+      isSimulationMode: boolean;
+    };
     entitlement: DevAccessEntitlement;
   }> {
     assertPortalPermission(this.context.permissions, 'developer.api');
-    const project = await this.getProject();
-    const entitlement = await resolveDevAccessEntitlement(project.id);
+    const [project, entitlement] = await Promise.all([
+      this.getProject(),
+      this.getEntitlement(),
+    ]);
     if (!entitlement.active) {
       throw new Error(
         'DEV_ACCESS_NOT_ACTIVE: El paquete Developer no está activo para esta organización.',
@@ -207,7 +256,32 @@ export class DeveloperDomainService {
   }
 
   /**
-   * Garantiza la llave pública de intake web del tenant y devuelve el snippet.
+   * Lee la llave pública de intake web existente sin escribir en GET.
+   * Devuelve `null` si el tenant todavía no la generó (el hub ofrece crearla).
+   */
+  async getPublicKeyInfo(): Promise<string | null> {
+    const { project } = await this.requireActiveDevAccess();
+    const env: DevHubEnvironment = project.isSimulationMode ? 'staging' : 'production';
+    const rows = await db
+      .select({ keyFingerprint: integrationClients.keyFingerprint })
+      .from(integrationClients)
+      .where(
+        and(
+          eq(integrationClients.projectId, project.id),
+          eq(integrationClients.environment, env),
+          eq(integrationClients.isActive, true),
+          isNull(integrationClients.revokedAt),
+          like(integrationClients.keyFingerprint, 'pk_%'),
+        ),
+      )
+      .orderBy(desc(integrationClients.createdAt))
+      .limit(1);
+    return rows[0]?.keyFingerprint ?? null;
+  }
+
+  /**
+   * Garantiza la llave pública de intake web del tenant (acción explícita del
+   * operador; para `pk_` el fingerprint guarda la llave completa).
    */
   async ensurePublicKey(): Promise<{ key: string; isNew: boolean }> {
     const { project } = await this.requireActiveDevAccess();
@@ -218,6 +292,12 @@ export class DeveloperDomainService {
       `Website Intake (${project.title})`,
       'public',
     );
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'PUBLIC_KEY_ENSURED',
+      keyId: result.id,
+      fingerprint: result.fingerprint,
+      environment: env,
+    });
     return { key: result.key || result.fingerprint, isNew: Boolean(result.isNew) };
   }
 
@@ -242,6 +322,9 @@ export class DeveloperDomainService {
       throw new Error(
         'PAYMENT_REQUIRED: La llave live requiere un plan comercial DEV_ACCESS activo (starter/growth/enterprise).',
       );
+    }
+    if (environment === 'production' && project.isSimulationMode) {
+      assertPortalPermission(this.context.permissions, 'settings.write');
     }
 
     const activeSecrets = await this.getActiveSecretClients(project.id, environment);
@@ -294,18 +377,27 @@ export class DeveloperDomainService {
       throw new Error('Failed to create key: insert did not return record.');
     }
 
-    // Heredar URL + secreto de webhook sin exponer el secreto previo.
+    // Heredar URL + secreto de webhook sin exponer el secreto previo. Un fallo
+    // al heredar no debe perder la llave recién creada (el secreto sólo se
+    // muestra en esta respuesta): se registra y el tenant reconfigura webhook.
     const inherited = existingWebhook[0];
     if (inherited?.callbackUrl && inherited.callbackSecretHash) {
-      const rawWebhookSecret = await openWebhookSecret(inherited.callbackSecretHash, {
-        id: inherited.id,
-      });
-      if (rawWebhookSecret) {
-        const sealed = await sealWebhookSecret(rawWebhookSecret, { id: client.id });
-        await db
-          .update(integrationClients)
-          .set({ callbackUrl: inherited.callbackUrl, callbackSecretHash: sealed })
-          .where(eq(integrationClients.id, client.id));
+      try {
+        const rawWebhookSecret = await openWebhookSecret(inherited.callbackSecretHash, {
+          id: inherited.id,
+        });
+        if (rawWebhookSecret) {
+          const sealed = await sealWebhookSecret(rawWebhookSecret, { id: client.id });
+          await db
+            .update(integrationClients)
+            .set({ callbackUrl: inherited.callbackUrl, callbackSecretHash: sealed })
+            .where(eq(integrationClients.id, client.id));
+        }
+      } catch (error) {
+        console.error(
+          '[developers] No se pudo heredar la configuración de webhook:',
+          error instanceof Error ? error.message : error,
+        );
       }
     }
 
@@ -314,7 +406,17 @@ export class DeveloperDomainService {
         .update(projects)
         .set({ isSimulationMode: false })
         .where(eq(projects.id, project.id));
+      this.projectPromise = null;
     }
+
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'API_KEY_GENERATED',
+      keyId: client.id,
+      keyFingerprint,
+      name,
+      environment,
+      permissions,
+    });
 
     return {
       success: true,
@@ -352,12 +454,14 @@ export class DeveloperDomainService {
         'PAYMENT_REQUIRED: Activar producción requiere un plan comercial DEV_ACCESS activo (starter/growth/enterprise).',
       );
     }
+    assertPortalPermission(this.context.permissions, 'settings.write');
 
     if (project.isSimulationMode) {
       await db
         .update(projects)
         .set({ isSimulationMode: false })
         .where(eq(projects.id, project.id));
+      this.projectPromise = null;
     }
 
     const permissions = ['read', 'deploy', 'events:write'];
@@ -377,6 +481,14 @@ export class DeveloperDomainService {
       'public',
       { forceRotate: false },
     );
+
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: secretResult.isNew ? 'ACTIVATE_PRODUCTION' : 'LIVE_ACTIVATED',
+      environment: 'production',
+      secretKeyId: secretResult.id,
+      secretIsNew: Boolean(secretResult.isNew),
+      publicKeyId: publicResult.id,
+    });
 
     return {
       environment: 'production',
@@ -407,6 +519,10 @@ export class DeveloperDomainService {
       .returning({ id: integrationClients.id });
 
     if (!updated) throw new Error('NOT_FOUND: Llave no encontrada en esta organización.');
+    await this.audit('CREDENTIAL_REVOKED', 'WARN', {
+      action: 'API_KEY_REVOKED',
+      keyId: updated.id,
+    });
     return { success: true };
   }
 
@@ -499,6 +615,14 @@ export class DeveloperDomainService {
         .set(update)
         .where(eq(integrationClients.id, client.id));
     }
+
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: rawSecret ? 'WEBHOOK_SECRET_ROTATED' : 'WEBHOOK_URL_UPDATED',
+      environment,
+      callbackUrl,
+      clientsUpdated: clients.length,
+      secretRotated: Boolean(rawSecret),
+    });
 
     return {
       success: true,
@@ -669,7 +793,9 @@ export class DeveloperDomainService {
       })
       .onConflictDoNothing();
 
-    return resolveDevAccessEntitlement(project.id);
+    const updated = await resolveDevAccessEntitlement(project.id);
+    this.entitlementPromise = Promise.resolve(updated);
+    return updated;
   }
 
   /**
@@ -704,37 +830,37 @@ export class DeveloperDomainService {
 
     if (!entitlement.active) return data;
 
-    try {
-      data.keys = await this.getKeys();
-    } catch (error) {
-      errors.keys = errorMessage(error);
+    // Las secciones son independientes y comparten el caché de proyecto/
+    // entitlement del servicio: se cargan en paralelo para no sumar latencias.
+    const [keysRes, publicKeyRes, webhookRes, logsRes, usageRes] = await Promise.allSettled([
+      this.getKeys(),
+      this.getPublicKeyInfo(),
+      this.getWebhookConfig(activeEnvironment),
+      this.getLogs(30),
+      this.getUsage(activeEnvironment),
+    ]);
+
+    if (keysRes.status === 'fulfilled') data.keys = keysRes.value;
+    else errors.keys = errorMessage(keysRes.reason);
+
+    if (publicKeyRes.status === 'fulfilled') {
+      const publicKey = publicKeyRes.value;
+      data.publicKey = publicKey;
+      data.widgetSnippet = publicKey
+        ? `<script>\n  window.PandorasConfig = {\n    projectId: '${project.id}',\n    apiKey: '${publicKey}'\n  };\n</script>\n<script src="https://${getDashboardDomain()}/js/hermes-intake.js" async></script>`
+        : null;
+    } else {
+      errors.publicKey = errorMessage(publicKeyRes.reason);
     }
 
-    try {
-      const publicKey = await this.ensurePublicKey();
-      data.publicKey = publicKey.key;
-      data.widgetSnippet = `<script>\n  window.PandorasConfig = {\n    projectId: '${project.id}',\n    apiKey: '${publicKey.key}'\n  };\n</script>\n<script src="https://${getDashboardDomain()}/js/hermes-intake.js" async></script>`;
-    } catch (error) {
-      errors.publicKey = errorMessage(error);
-    }
+    if (webhookRes.status === 'fulfilled') data.webhook = webhookRes.value;
+    else errors.webhook = errorMessage(webhookRes.reason);
 
-    try {
-      data.webhook = await this.getWebhookConfig(activeEnvironment);
-    } catch (error) {
-      errors.webhook = errorMessage(error);
-    }
+    if (logsRes.status === 'fulfilled') data.logs = logsRes.value;
+    else errors.logs = errorMessage(logsRes.reason);
 
-    try {
-      data.logs = await this.getLogs(30);
-    } catch (error) {
-      errors.logs = errorMessage(error);
-    }
-
-    try {
-      data.usage = await this.getUsage(activeEnvironment);
-    } catch (error) {
-      errors.usage = errorMessage(error);
-    }
+    if (usageRes.status === 'fulfilled') data.usage = usageRes.value;
+    else errors.usage = errorMessage(usageRes.reason);
 
     return data;
   }

@@ -21,6 +21,7 @@ import {
   activateProductionAction,
   activateSandboxAction,
   configureWebhookAction,
+  ensurePublicKeyAction,
   generateKeyAction,
   revokeKeyAction,
   testWebhookAction,
@@ -181,6 +182,17 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
     }
   }
 
+  async function handleEnsurePublicKey() {
+    setBusy('public-key');
+    setFeedback(null);
+    try {
+      const result = await ensurePublicKeyAction(hub.organizationSlug);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handleActivateProduction() {
     const ok = window.confirm(
       tr(
@@ -278,10 +290,12 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                       )
                     : tr('Entorno actual: producción / live.', 'Current environment: production / live.')}{' '}
                   {entitlement.canUseLive
-                    ? tr(
-                        'Puedes emitir llaves live.',
-                        'You can issue live keys.',
-                      )
+                    ? hub.isSimulationMode && !hub.canManagePackage
+                      ? tr(
+                          'La activación de producción requiere al owner de la organización.',
+                          'Production activation requires the organization owner.',
+                        )
+                      : tr('Puedes emitir llaves live.', 'You can issue live keys.')
                     : tr(
                         'Las llaves live requieren un plan comercial Starter/Growth/Enterprise.',
                         'Live keys require a commercial Starter/Growth/Enterprise plan.',
@@ -294,10 +308,15 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                   {tr('El paquete Developer no está activo', 'The Developer package is not active')}
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
-                  {tr(
-                    'Activa DEV_ACCESS en sandbox para obtener llaves de prueba, webhooks, logs y consumo. Para producción se requiere plan comercial Starter ($99/mes), Growth ($199/mes) o Enterprise.',
-                    'Activate DEV_ACCESS in sandbox to get test keys, webhooks, logs and usage. Production requires a commercial Starter ($99/mo), Growth ($199/mo) or Enterprise plan.',
-                  )}
+                  {entitlement.installed
+                    ? tr(
+                        `Estado del paquete: ${entitlement.status}. Contacta a Pandora’s para reactivarlo.`,
+                        `Package status: ${entitlement.status}. Contact Pandora’s to reactivate it.`,
+                      )
+                    : tr(
+                        'Activa DEV_ACCESS en sandbox para obtener llaves de prueba, webhooks, logs y consumo. Para producción se requiere plan comercial Starter ($99/mes), Growth ($199/mes) o Enterprise.',
+                        'Activate DEV_ACCESS in sandbox to get test keys, webhooks, logs and usage. Production requires a commercial Starter ($99/mo), Growth ($199/mo) or Enterprise plan.',
+                      )}
                 </p>
               </>
             )}
@@ -308,7 +327,7 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
                   {entitlement.status}
                 </span>
-                {entitlement.canUseLive && hub.isSimulationMode && (
+                {entitlement.canUseLive && hub.isSimulationMode && hub.canManagePackage && (
                   <button
                     type="button"
                     onClick={handleActivateProduction}
@@ -321,7 +340,7 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                   </button>
                 )}
               </>
-            ) : hub.canManagePackage ? (
+            ) : !entitlement.installed && hub.canManagePackage ? (
               <button
                 type="button"
                 onClick={handleActivateSandbox}
@@ -332,14 +351,14 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                   ? tr('Activando…', 'Activating…')
                   : tr('Activar sandbox (gratis)', 'Activate sandbox (free)')}
               </button>
-            ) : (
+            ) : !entitlement.installed ? (
               <span className="text-xs text-zinc-500">
                 {tr(
                   'Sólo el owner de la organización puede activar el paquete.',
                   'Only the organization owner can activate the package.',
                 )}
               </span>
-            )}
+            ) : null}
           </div>
         </div>
         {entitlement.active && (
@@ -416,35 +435,55 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                 </div>
               )}
 
-              {hub.publicKey && (
-                <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-semibold text-white">
-                        {tr('Llave pública de intake web', 'Web intake public key')}
-                      </h3>
-                      <p className="text-xs text-zinc-400">
-                        {tr(
-                          'Segura para el frontend. Se usa en el snippet de captura de leads.',
-                          'Safe for the frontend. Used by the lead capture snippet.',
-                        )}
-                      </p>
-                    </div>
-                    <CopyButton text={hub.publicKey} />
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      {tr('Llave pública de intake web', 'Web intake public key')}
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      {tr(
+                        'Segura para el frontend. Se usa en el snippet de captura de leads.',
+                        'Safe for the frontend. Used by the lead capture snippet.',
+                      )}
+                    </p>
                   </div>
+                  {hub.publicKey ? (
+                    <CopyButton text={hub.publicKey} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEnsurePublicKey}
+                      disabled={busy === 'public-key'}
+                      className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20 disabled:opacity-40"
+                    >
+                      {busy === 'public-key'
+                        ? tr('Generando…', 'Generating…')
+                        : tr('Generar llave pública', 'Generate public key')}
+                    </button>
+                  )}
+                </div>
+                {hub.publicKey ? (
                   <input
                     readOnly
                     aria-label={tr('Llave pública', 'Public key')}
                     value={hub.publicKey}
                     className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-zinc-200"
                   />
-                  {hub.errors.publicKey && (
-                    <p className="font-mono text-[11px] text-amber-300">
-                      {tr('Aviso', 'Notice')}: {hub.errors.publicKey}
-                    </p>
-                  )}
-                </section>
-              )}
+                ) : (
+                  <p className="text-xs text-zinc-500">
+                    {tr(
+                      'Aún no se ha generado la llave pública de intake para este entorno.',
+                      'The web intake public key has not been generated for this environment yet.',
+                    )}
+                  </p>
+                )}
+                {hub.errors.publicKey && (
+                  <p className="font-mono text-[11px] text-amber-300">
+                    {tr('Aviso', 'Notice')}: {hub.errors.publicKey}
+                  </p>
+                )}
+              </section>
 
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3 min-w-0">
                 <div className="space-y-4 md:col-span-2 min-w-0">
@@ -568,9 +607,19 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                           className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-violet-500/50"
                         >
                           <option value="staging">{tr('Staging (pruebas)', 'Staging (test)')}</option>
-                          <option value="production" disabled={!entitlement.canUseLive}>
+                          <option
+                            value="production"
+                            disabled={
+                              !entitlement.canUseLive ||
+                              (hub.isSimulationMode && !hub.canManagePackage)
+                            }
+                          >
                             {tr('Producción (live)', 'Production (live)')}
-                            {!entitlement.canUseLive ? tr(' · requiere plan comercial', ' · commercial plan required') : ''}
+                            {!entitlement.canUseLive
+                              ? tr(' · requiere plan comercial', ' · commercial plan required')
+                              : hub.isSimulationMode && !hub.canManagePackage
+                                ? tr(' · requiere owner', ' · owner required')
+                                : ''}
                           </option>
                         </select>
                       </div>
@@ -887,8 +936,8 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                 ) : (
                   <p className="text-xs text-zinc-500">
                     {tr(
-                      'La llave pública aún no está disponible.',
-                      'The public key is not available yet.',
+                      'Genera la llave pública en la pestaña Llaves de API para obtener el snippet.',
+                      'Generate the public key in the API Keys tab to get the snippet.',
                     )}
                   </p>
                 )}

@@ -21,6 +21,9 @@ vi.mock("@saasfly/db-core", () => ({
       integrationClients: {
         findFirst: vi.fn(),
       },
+      installedProducts: {
+        findFirst: vi.fn(),
+      },
     },
     update: vi.fn().mockReturnValue({
       set: vi.fn().mockReturnValue({
@@ -35,7 +38,9 @@ vi.mock("@saasfly/db-core", () => ({
   },
   projects: { id: "id", slug: "slug" },
   integrationClients: { id: "id", projectId: "projectId" },
+  installedProducts: { projectId: "projectId", productFamily: "productFamily", product: "product" },
   eq: vi.fn((a, b) => ({ a, b })),
+  and: vi.fn((...args) => ({ and: args })),
 }));
 
 vi.mock("@saasfly/shared", () => {
@@ -55,7 +60,23 @@ vi.mock("@saasfly/shared", () => {
       };
     }
   }
-  return { TenantProvisioningService: MockTenantProvisioningService };
+  return {
+    TenantProvisioningService: MockTenantProvisioningService,
+    PRODUCT_REGISTRY: { DEV_ACCESS: { capabilities: {}, connectors: {}, portalModules: [], pricing: {} } },
+    getDefaultCapabilities: (_product: string, plan: string) => ({
+      api_access: true,
+      webhooks: true,
+      events_spine: true,
+      leads_ingest: true,
+      commerce_api: ["growth", "enterprise"].includes(plan),
+      hermes_a2a: plan === "enterprise",
+    }),
+    getDefaultConnectors: () => ({
+      webhook_dispatcher: true,
+      api_keys: true,
+      crypto_gateway: false,
+    }),
+  };
 });
 
 vi.mock("@/lib/integrations/auth", () => ({
@@ -144,6 +165,38 @@ describe("Sandbox Provisioning & Dev Console APIs (Phase 2)", () => {
   });
 
   describe("POST /api/v1/dev/keys/rotate", () => {
+    beforeEach(() => {
+      (db.query.installedProducts.findFirst as any).mockResolvedValue({
+        plan: "sandbox",
+        status: "trial",
+        capabilities: {},
+      });
+    });
+
+    it("bloquea rotación sin entitlement DEV_ACCESS activo con 403", async () => {
+      const owner = "0xlegitowner000000000000000000000000000000";
+      (getAuth as any).mockResolvedValue({ session: { address: owner } });
+      (db.query.projects.findFirst as any).mockResolvedValue({
+        id: 101,
+        slug: "acme-corp",
+        title: "Acme Corp",
+        applicantWalletAddress: owner,
+      });
+      (db.query.installedProducts.findFirst as any).mockResolvedValue(null);
+      (IntegrationKeyService.ensureKeyForProject as any).mockReset();
+
+      const req = new NextRequest("http://localhost:3000/api/v1/dev/keys/rotate", {
+        method: "POST",
+        body: JSON.stringify({ slug: "acme-corp" }),
+      });
+
+      const res = await rotatePost(req);
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error).toContain("DEV_ACCESS_NOT_ACTIVE");
+      expect(IntegrationKeyService.ensureKeyForProject).not.toHaveBeenCalled();
+    });
+
     it("bloquea rotación de credenciales a identidades ajenas con 403", async () => {
       (getAuth as any).mockResolvedValue({
         session: { address: "0xhacker0000000000000000000000000000000000" },

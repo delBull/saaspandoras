@@ -72,11 +72,32 @@ Producción (lectura, 2026-12-26):
 
 ## 5. Validación
 
-- `bunx vitest run src/lib/platform/__tests__/dev-access.test.ts src/app/api/v1/dev/__tests__/... src/app/api/v1/dev/webhooks/__tests__/config.test.ts` → 5 files / 22 tests passed.
-- `bunx tsc --noEmit` (`apps/dashboard`) → mismos errores preexistentes; 0 en archivos tocados.
-- `vercel build --prod` → Build completed successfully (12/12 tasks, 2m09s) al cierre de la iteración.
+- `bunx vitest run` (dev-access + developers-service + dev routes + webhooks config + launches) → 8 files / 44 tests passed.
+- `bunx tsc --noEmit` (`apps/dashboard`) → 26 errores preexistentes; 0 en archivos tocados.
+- `vercel build --prod` → Build completed successfully (12/12 tasks, 2m32s) en la revisión pre-deploy.
 - Smoke autenticado local (Next dev + Postgres staging local, tenant `agent-test-my2gszzk`):
   `/portal/agent-test-my2gszzk/developers` HTTP 200, sin errores de página; generación de llave
   `Smoke DevHub` por UI con modal de secreto de un solo uso, listado actualizado, tab Webhooks y
   tab Logs/consumo con datos reales (Enterprise, 0/∞ eventos, rate limit 0/5000). Llave de prueba
   eliminada de la DB local y entorno restaurado.
+
+## 6. Revisión pre-deploy (auditoría de seguridad, eficiencia y funcionamiento)
+
+Hallazgos adicionales de la revisión del diff y correcciones aplicadas antes de deploy:
+
+| Área | Hallazgo | Corrección |
+|---|---|---|
+| Seguridad / side effects | `getHubData()` creaba una `pk_` en cada GET (write-on-GET y potencial carrera de llaves públicas duplicadas). | `getPublicKeyInfo()` sólo lee; la llave pública se crea con acción explícita `ensurePublicKeyAction` y botón en UI. |
+| Seguridad / autoridad | La transición simulación→producción (y emitir la primera `sk_live_`) podía hacerla un `admin` de portal sin ser owner. | `activateProduction` y la primera llave live en simulación exigen `settings.write` (owner). En proyecto ya live, `developer.api` puede crear llaves adicionales. |
+| Seguridad / entitlement | `/api/v1/dev/keys/rotate` y `POST /api/admin/projects/[slug]/keys` emitían/rotaban llaves sin entitlement DEV_ACCESS (bypass de paquete). | Ambos exigen DEV_ACCESS activo; admin keys exige plan live en producción. Tests actualizados. |
+| Seguridad / secretos | Si fallaba la herencia del secreto HMAC al crear una llave nueva, el insert ya se había hecho y se perdía el raw secret sin devolverlo. | La herencia es no-fatal con log; la llave nueva siempre devuelve su secreto una vez. |
+| Auditoría | El hub no registraba eventos de ciclo de vida de credenciales. | `SecurityAuditLogger` best-effort en alta de llave pública/secreta, activación live, revoke y configuración/rotación de webhook (sin secretos en metadata). |
+| Funcionalidad | Tenant con DEV_ACCESS `suspended`/`churned` veía botón «Activar sandbox» que no hacía nada. | UI muestra estado y pide reactivación; sólo ofrece sandbox si el paquete no está instalado. |
+| Eficiencia | Cada sección del hub resolvía de nuevo proyecto + entitlement y las cargas eran secuenciales (~14 queries). | Caché por instancia de servicio (proyecto/entitlement) con invalidación tras mutaciones + `Promise.allSettled` para las secciones independientes. |
+| Tests | Seguridad del servicio sin cobertura directa. | `developers-service.test.ts`: 5 pruebas de permiso, PAYMENT_REQUIRED, owner-only en live, activateProduction y revoke inválido. |
+
+Riesgos residuales aceptados (documentados, no bloquean deploy):
+- `configureWebhookAction` actualiza varios clientes secuencialmente (no transacción); si falla a mitad queda configuración parcial y el siguiente intento la corrige.
+- Las acciones de creación de llaves/webhooks no tienen rate-limit propio; están protegidas por sesión de portal, permiso, entitlement y tope de 12 llaves secretas activas por entorno.
+- `/api/v1/dev/webhooks/config` legacy (wallet owner) conserva su contrato y tests; no es la ruta del hub.
+- La compra self-serve de planes comerciales y la identidad A2A de tenants siguen pendientes (sección 4).
