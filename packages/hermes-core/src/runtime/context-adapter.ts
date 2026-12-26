@@ -353,7 +353,7 @@ export class CognitiveContextAdapter {
     }
     if (isTenantOwnerActor) {
       governanceRestrictions.push(
-        `TENANT OWNER SCOPE: Marco is the owner/founder of tenant "${scopeSlug || 'tenant'}" only. Do not address him as "Jefe Supremo de Pandora's" or attribute platform-wide authority. Use only verified data available in this turn; if live operational data is not present, say so explicitly instead of inventing it.`
+        `TENANT OWNER SCOPE: Marco is the owner/founder of tenant "${scopeSlug || 'tenant'}" only. Do not address him with platform-wide founder titles or attribute platform-wide authority. Use only verified data available in this turn; if live operational data is not present, say so explicitly instead of inventing it.`
       );
     }
 
