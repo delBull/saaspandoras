@@ -3,10 +3,16 @@ import {CalendarBoard} from '@/components/content/CalendarBoard';
 import {listXQueue} from '@/lib/content/x-queue';
 import {listPublications} from '@/lib/content/publications';
 import {ApprovalList} from '@/components/content/ApprovalList';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
-export const metadata: Metadata = {
-  title: 'Calendario de contenido',
-};
+export async function generateMetadata({ params }: { params: Promise<{organizationSlug: string}> }): Promise<Metadata> {
+  const { organizationSlug } = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
+  return {
+    title: pickPortalCopy(locale, 'Calendario de contenido', 'Content calendar'),
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +29,7 @@ export default async function GrowthCalendarPage({
   params: Promise<{organizationSlug: string}>;
 }) {
   const {organizationSlug} = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
   const xQueue = await listXQueue(organizationSlug);
   const publications = await listPublications(organizationSlug);
 
@@ -35,8 +42,8 @@ export default async function GrowthCalendarPage({
       {xQueue.length > 0 ? (
         <section className="rounded-2xl border border-white/10 bg-black/40 p-6">
           <header className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm uppercase tracking-[0.3em] text-[#C5A059]">X · próximas piezas</h2>
-            <span className="text-xs text-white/40">{xQueue.length} en cola</span>
+            <h2 className="text-sm uppercase tracking-[0.3em] text-[#C5A059]">{pickPortalCopy(locale, 'X · próximas piezas', 'X · upcoming pieces')}</h2>
+            <span className="text-xs text-white/40">{pickPortalCopy(locale, `${xQueue.length} en cola`, `${xQueue.length} queued`)}</span>
           </header>
           <ul className="space-y-3">
             {xQueue.map((item) => (
@@ -63,7 +70,7 @@ export default async function GrowthCalendarPage({
                 >
                   {item.status}
                 </span>
-                {item.image_url ? <span className="text-xs text-emerald-300">tarjeta</span> : null}
+                {item.image_url ? <span className="text-xs text-emerald-300">{pickPortalCopy(locale, 'tarjeta', 'card')}</span> : null}
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
  * Avisos in-app del tenant (trial/gracias, aprobaciones, sistema).
@@ -28,6 +29,7 @@ const STYLES: Record<string, string> = {
 };
 
 export function TenantNotificationsBanner({ organizationSlug }: { organizationSlug: string }) {
+  const { tr } = usePortalI18n();
   const [items, setItems] = useState<Notification[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
@@ -70,18 +72,20 @@ export function TenantNotificationsBanner({ organizationSlug }: { organizationSl
           <p className="mt-0.5 text-xs leading-relaxed opacity-90">{headline.body}</p>
           {headline.link && (
             <a href={headline.link} className="mt-2 inline-block text-xs font-semibold underline underline-offset-2">
-              Ver detalles →
+              {tr('Ver detalles →', 'View details →')}
             </a>
           )}
           {rest.length > 0 && (
-            <p className="mt-2 text-[11px] opacity-70">+{rest.length} aviso(s) más en tu bandeja.</p>
+            <p className="mt-2 text-[11px] opacity-70">
+              {tr(`+${rest.length} aviso(s) más en tu bandeja.`, `+${rest.length} more notification(s) in your inbox.`)}
+            </p>
           )}
         </div>
         <button
           type="button"
           onClick={() => void dismiss(headline.id)}
           className="shrink-0 rounded-full border border-white/20 px-2 py-0.5 text-[11px] opacity-80 hover:opacity-100"
-          aria-label="Marcar como leído"
+          aria-label={tr('Marcar como leído', 'Mark as read')}
         >
           ✓
         </button>

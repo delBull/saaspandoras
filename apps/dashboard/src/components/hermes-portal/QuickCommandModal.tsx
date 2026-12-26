@@ -9,6 +9,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 import {
   Search,
   LayoutDashboard,
@@ -53,6 +54,7 @@ export function QuickCommandModal({
   organizationName,
 }: QuickCommandModalProps) {
   const router = useRouter();
+  const { tr } = usePortalI18n();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,11 +67,25 @@ export function QuickCommandModal({
     }
   }, [isOpen]);
 
+  const categoryLabel = (category: CommandItem['category']) => {
+    switch (category) {
+      case 'Navegación':
+        return tr('Navegación', 'Navigation');
+      case 'Acciones Rápidas':
+        return tr('Acciones Rápidas', 'Quick Actions');
+      case 'Conexiones':
+        return tr('Conexiones', 'Connections');
+      case 'Sistema':
+      default:
+        return tr('Sistema', 'System');
+    }
+  };
+
   const commands: CommandItem[] = [
     // ── NAVEGACIÓN ──
     {
       id: 'nav-overview',
-      title: 'Ir a Overview & Hermes Intelligence',
+      title: tr('Ir a Overview & Hermes Intelligence', 'Go to Overview & Hermes Intelligence'),
       category: 'Navegación',
       icon: LayoutDashboard,
       shortcut: 'G O',
@@ -77,16 +93,16 @@ export function QuickCommandModal({
     },
     {
       id: 'nav-knowledge',
-      title: 'Ir a Bóveda de Conocimiento (KNOW)',
+      title: tr('Ir a Bóveda de Conocimiento (KNOW)', 'Go to Knowledge Vault (KNOW)'),
       category: 'Navegación',
       icon: BookOpen,
       shortcut: 'G K',
       action: () => router.push(`/portal/${organizationSlug}/knowledge`),
-      badge: '21 Hechos',
+      badge: tr('21 Hechos', '21 Facts'),
     },
     {
       id: 'nav-channels',
-      title: 'Ir a Canales & Escalación Humana',
+      title: tr('Ir a Canales & Escalación Humana', 'Go to Channels & Human Escalation'),
       category: 'Navegación',
       icon: Plug,
       shortcut: 'G C',
@@ -94,7 +110,7 @@ export function QuickCommandModal({
     },
     {
       id: 'nav-journeys',
-      title: 'Ir a Journeys & Embudos de Prospección',
+      title: tr('Ir a Journeys & Embudos de Prospección', 'Go to Journeys & Prospecting Funnels'),
       category: 'Navegación',
       icon: GitBranch,
       shortcut: 'G J',
@@ -102,7 +118,7 @@ export function QuickCommandModal({
     },
     {
       id: 'nav-conversations',
-      title: 'Ir a Conversaciones en Vivo',
+      title: tr('Ir a Conversaciones en Vivo', 'Go to Live Conversations'),
       category: 'Navegación',
       icon: MessageSquare,
       shortcut: 'G M',
@@ -110,35 +126,35 @@ export function QuickCommandModal({
     },
     {
       id: 'nav-identity',
-      title: 'Ir a Identidad y Tono del Asesor',
+      title: tr('Ir a Identidad y Tono del Asesor', 'Go to Advisor Identity & Tone'),
       category: 'Navegación',
       icon: Fingerprint,
       action: () => router.push(`/portal/${organizationSlug}/identity`),
     },
     {
       id: 'nav-policies',
-      title: 'Ir a Políticas Institucionales',
+      title: tr('Ir a Políticas Institucionales', 'Go to Institutional Policies'),
       category: 'Navegación',
       icon: Shield,
       action: () => router.push(`/portal/${organizationSlug}/policies`),
     },
     {
       id: 'nav-activity',
-      title: 'Ir a Registro de Actividad y Logs',
+      title: tr('Ir a Registro de Actividad y Logs', 'Go to Activity Log & Logs'),
       category: 'Navegación',
       icon: Activity,
       action: () => router.push(`/portal/${organizationSlug}/activity`),
     },
     {
       id: 'nav-addons',
-      title: 'Ir a Catálogo de Add-Ons',
+      title: tr('Ir a Catálogo de Add-Ons', 'Go to Add-Ons Catalog'),
       category: 'Navegación',
       icon: Boxes,
       action: () => router.push(`/portal/${organizationSlug}/addons`),
     },
     {
       id: 'nav-settings',
-      title: 'Ir a Ajustes del Sistema',
+      title: tr('Ir a Ajustes del Sistema', 'Go to System Settings'),
       category: 'Navegación',
       icon: Settings,
       shortcut: 'G S',
@@ -148,7 +164,7 @@ export function QuickCommandModal({
     // ── ACCIONES RÁPIDAS & TESTS ──
     {
       id: 'action-test-telegram',
-      title: 'Probar Conexión Telegram Bot (@snaraiassit_bot)',
+      title: tr('Probar Conexión Telegram Bot (@snaraiassit_bot)', 'Test Telegram Bot Connection (@snaraiassit_bot)'),
       category: 'Conexiones',
       icon: Send,
       action: () => router.push(`/portal/${organizationSlug}/channels`),
@@ -156,7 +172,7 @@ export function QuickCommandModal({
     },
     {
       id: 'action-test-whatsapp',
-      title: 'Probar Conexión WhatsApp Business Cloud',
+      title: tr('Probar Conexión WhatsApp Business Cloud', 'Test WhatsApp Business Cloud Connection'),
       category: 'Conexiones',
       icon: MessageCircle,
       action: () => router.push(`/portal/${organizationSlug}/channels`),
@@ -164,15 +180,15 @@ export function QuickCommandModal({
     },
     {
       id: 'action-open-telegram-bot',
-      title: 'Abrir Bot Oficial de S\'Narai en Telegram',
+      title: tr('Abrir Bot Oficial de S\'Narai en Telegram', 'Open Official S\'Narai Bot on Telegram'),
       category: 'Acciones Rápidas',
       icon: ExternalLink,
       action: () => window.open(`https://t.me/${process.env.NEXT_PUBLIC_ASSISTANT_BOT_USERNAME || 'snaraiassit_bot'}`, '_blank'),
-      badge: 'Externo',
+      badge: tr('Externo', 'External'),
     },
     {
       id: 'action-open-portal',
-      title: 'Abrir Mi Portal S\'Narai (Experiencia Inversionista)',
+      title: tr('Abrir Mi Portal S\'Narai (Experiencia Inversionista)', 'Open My S\'Narai Portal (Investor Experience)'),
       category: 'Acciones Rápidas',
       icon: Sparkles,
       action: () => window.open('https://snarai.com/portal', '_blank'),
@@ -182,7 +198,7 @@ export function QuickCommandModal({
     // ── SISTEMA ──
     {
       id: 'sys-signout',
-      title: 'Cerrar Sesión de Operador',
+      title: tr('Cerrar Sesión de Operador', 'Sign Out Operator Session'),
       category: 'Sistema',
       icon: LogOut,
       shortcut: '⇧ ⌥ Q',
@@ -198,6 +214,7 @@ export function QuickCommandModal({
     if (!term) return true;
     return (
       cmd.title.toLowerCase().includes(term) ||
+      categoryLabel(cmd.category).toLowerCase().includes(term) ||
       cmd.category.toLowerCase().includes(term) ||
       (cmd.badge && cmd.badge.toLowerCase().includes(term))
     );
@@ -240,7 +257,10 @@ export function QuickCommandModal({
           <input
             ref={inputRef}
             type="text"
-            placeholder="Escribe un comando o busca una sección (ej. marketing, channels, journeys)..."
+            placeholder={tr(
+              'Escribe un comando o busca una sección (ej. marketing, channels, journeys)...',
+              'Type a command or search a section (e.g. marketing, channels, journeys)...'
+            )}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -266,7 +286,7 @@ export function QuickCommandModal({
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {filteredCommands.length === 0 ? (
             <div className="py-12 text-center text-neutral-500 text-xs">
-              No se encontraron comandos que coincidan con &ldquo;{query}&rdquo;
+              {tr('No se encontraron comandos que coincidan con', 'No commands found matching')} &ldquo;{query}&rdquo;
             </div>
           ) : (
             filteredCommands.map((cmd, idx) => {
@@ -301,7 +321,7 @@ export function QuickCommandModal({
                         )}
                       </div>
                       <div className="text-[10px] text-neutral-500">
-                        {cmd.category}
+                        {categoryLabel(cmd.category)}
                       </div>
                     </div>
                   </div>
@@ -320,9 +340,9 @@ export function QuickCommandModal({
         {/* Footer info */}
         <div className="px-4 py-2 bg-[#09090E] border-t border-white/[0.06] flex items-center justify-between text-[11px] text-neutral-500">
           <div className="flex items-center gap-3">
-            <span>↑↓ Navegar</span>
-            <span>↵ Seleccionar</span>
-            <span>ESC Cerrar</span>
+            <span>↑↓ {tr('Navegar', 'Navigate')}</span>
+            <span>↵ {tr('Seleccionar', 'Select')}</span>
+            <span>ESC {tr('Cerrar', 'Close')}</span>
           </div>
           <div className="font-mono text-[10px] text-indigo-400/80">
             {organizationName} • Hermes OS

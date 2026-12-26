@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface CreditTopupModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export function CreditTopupModal({
   defaultSandbox = true,
   onSuccess,
 }: CreditTopupModalProps) {
+  const { tr } = usePortalI18n();
   const [selectedAmount, setSelectedAmount] = useState<number>(10);
   const [customAmount, setCustomAmount] = useState<string>('');
   const [isSandbox, setIsSandbox] = useState<boolean>(defaultSandbox);
@@ -72,7 +74,7 @@ export function CreditTopupModal({
     if (!isValidAmount) return;
     const hash = (opts?.txHash ?? txHash).trim();
     if (!isSandbox && !/^0x[a-fA-F0-9]{64}$/.test(hash)) {
-      setStatus({ ok: false, message: 'Falta el txHash (0x + 64 caracteres) del pago on-chain.' });
+      setStatus({ ok: false, message: tr('Falta el txHash (0x + 64 caracteres) del pago on-chain.', 'Missing the txHash (0x + 64 characters) of the on-chain payment.') });
       return;
     }
     setProcessing(true);
@@ -99,12 +101,18 @@ export function CreditTopupModal({
         // Verificado on-chain pero NO acreditado: requiere aprobación de un admin.
         setStatus({
           ok: true,
-          message: `⏳ Pago de $${Number(data.amountUsd ?? activeAmount).toFixed(2)} verificado on-chain. Queda pendiente de aprobación; el saldo se acredita al autorizarse.`,
+          message: tr(
+            `⏳ Pago de $${Number(data.amountUsd ?? activeAmount).toFixed(2)} verificado on-chain. Queda pendiente de aprobación; el saldo se acredita al autorizarse.`,
+            `⏳ Payment of $${Number(data.amountUsd ?? activeAmount).toFixed(2)} verified on-chain. It is pending approval; the balance is credited once authorized.`
+          ),
         });
       } else if (res.ok && data.ok) {
         setStatus({
           ok: true,
-          message: `✅ Recarga de $${activeAmount.toFixed(2)} USD acreditada exitosamente.`,
+          message: tr(
+            `✅ Recarga de $${activeAmount.toFixed(2)} USD acreditada exitosamente.`,
+            `✅ Top-up of $${activeAmount.toFixed(2)} USD credited successfully.`
+          ),
         });
         if (onSuccess) {
           onSuccess();
@@ -116,13 +124,13 @@ export function CreditTopupModal({
       } else {
         setStatus({
           ok: false,
-          message: data.error || 'Error al procesar la recarga con Thirdweb Pay.',
+          message: data.error || tr('Error al procesar la recarga con Thirdweb Pay.', 'Error processing the top-up with Thirdweb Pay.'),
         });
       }
     } catch (err: any) {
       setStatus({
         ok: false,
-        message: err?.message || 'Error de conexión con el servicio de facturación.',
+        message: err?.message || tr('Error de conexión con el servicio de facturación.', 'Connection error with the billing service.'),
       });
     } finally {
       setProcessing(false);
@@ -138,11 +146,14 @@ export function CreditTopupModal({
               <Coins className="w-5 h-5" />
             </div>
             <DialogTitle className="text-lg font-bold text-white">
-              Recargar Créditos de Cómputo
+              {tr('Recargar Créditos de Cómputo', 'Top Up Compute Credits')}
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-zinc-400">
-            Transferencia USDC en Base a la treasury de Pandora's. El saldo se acredita al verificarse el pago.
+            {tr(
+              "Transferencia USDC en Base a la treasury de Pandora's. El saldo se acredita al verificarse el pago.",
+              "USDC transfer on Base to Pandora's treasury. The balance is credited once the payment is verified."
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,7 +161,7 @@ export function CreditTopupModal({
           {/* Selector de Destino: Sandbox vs Producción */}
           <div className="space-y-2">
             <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              Destino de los Créditos
+              {tr('Destino de los Créditos', 'Credits Destination')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -164,9 +175,9 @@ export function CreditTopupModal({
               >
                 <div className="flex items-center gap-1.5 font-bold text-xs">
                   <FlaskConical className="w-4 h-4 text-amber-400" />
-                  <span>Sandbox (Pruebas)</span>
+                  <span>{tr('Sandbox (Pruebas)', 'Sandbox (Testing)')}</span>
                 </div>
-                <p className="text-[10px] text-zinc-400 mt-1">Aislado de producción y métricas oficiales</p>
+                <p className="text-[10px] text-zinc-400 mt-1">{tr('Aislado de producción y métricas oficiales', 'Isolated from production and official metrics')}</p>
               </button>
 
               <button
@@ -180,9 +191,9 @@ export function CreditTopupModal({
               >
                 <div className="flex items-center gap-1.5 font-bold text-xs">
                   <Cpu className="w-4 h-4 text-emerald-400" />
-                  <span>Producción</span>
+                  <span>{tr('Producción', 'Production')}</span>
                 </div>
-                <p className="text-[10px] text-zinc-400 mt-1">Para campañas vivas y media oficial</p>
+                <p className="text-[10px] text-zinc-400 mt-1">{tr('Para campañas vivas y media oficial', 'For live campaigns and official media')}</p>
               </button>
             </div>
           </div>
@@ -190,7 +201,10 @@ export function CreditTopupModal({
           {/* Selector de Monto */}
           <div className="space-y-2">
             <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              {`Monto a Recargar (Mínimo $${minTopupUsd.toFixed(2)} USD)`}
+              {tr(
+                `Monto a Recargar (Mínimo $${minTopupUsd.toFixed(2)} USD)`,
+                `Top-up Amount (Minimum $${minTopupUsd.toFixed(2)} USD)`
+              )}
             </label>
             <div className="grid grid-cols-5 gap-1.5">
               {PRESET_AMOUNTS.map(amt => (
@@ -217,7 +231,7 @@ export function CreditTopupModal({
                 type="number"
                 min="5"
                 step="1"
-                placeholder="O ingresa un monto personalizado (ej. $15)"
+                placeholder={tr('O ingresa un monto personalizado (ej. $15)', 'Or enter a custom amount (e.g. $15)')}
                 value={customAmount}
                 onChange={e => setCustomAmount(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500"
@@ -235,7 +249,7 @@ export function CreditTopupModal({
                   method === 'card' ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40' : 'text-zinc-400'
                 }`}
               >
-                Tarjeta / Apple Pay
+                {tr('Tarjeta / Apple Pay', 'Card / Apple Pay')}
               </button>
               <button
                 type="button"
@@ -244,7 +258,7 @@ export function CreditTopupModal({
                   method === 'crypto' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40' : 'text-zinc-400'
                 }`}
               >
-                USDC (transferencia)
+                {tr('USDC (transferencia)', 'USDC (transfer)')}
               </button>
             </div>
           )}
@@ -268,12 +282,18 @@ export function CreditTopupModal({
                 />
               ) : (
                 <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                  Tesorería no configurada en el servidor: la recarga con tarjeta está deshabilitada.
+                  {tr(
+                    'Tesorería no configurada en el servidor: la recarga con tarjeta está deshabilitada.',
+                    'Treasury not configured on the server: card top-up is disabled.'
+                  )}
                 </p>
               )}
               <p className="text-[10px] leading-relaxed text-zinc-500">
-                El pago se convierte a <strong>USDC en Base</strong> y llega a la treasury. Acreditamos el importe
-                que se verifica on-chain; un administrador lo autoriza.
+                {tr('El pago se convierte a', 'The payment is converted to')} <strong>{tr('USDC en Base', 'USDC on Base')}</strong>{' '}
+                {tr(
+                  'y llega a la treasury. Acreditamos el importe que se verifica on-chain; un administrador lo autoriza.',
+                  'and reaches the treasury. We credit the amount verified on-chain; an administrator authorizes it.'
+                )}
               </p>
             </div>
           )}
@@ -282,17 +302,17 @@ export function CreditTopupModal({
           {!isSandbox && method === 'crypto' && (
             <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
               <p className="text-[11px] leading-relaxed text-emerald-200">
-                Transfiere{' '}
-                <strong>${isValidAmount ? activeAmount.toFixed(2) : '0.00'} USDC</strong> en Base a la wallet de
-                tesorería y pega el hash:
+                {tr('Transfiere', 'Transfer')}{' '}
+                <strong>${isValidAmount ? activeAmount.toFixed(2) : '0.00'} USDC</strong>{' '}
+                {tr('en Base a la wallet de tesorería y pega el hash:', 'on Base to the treasury wallet and paste the hash:')}
               </p>
               <p className="break-all rounded-lg bg-zinc-950/70 border border-emerald-500/20 px-2 py-1.5 font-mono text-[10px] text-emerald-100">
-                {treasury?.treasury ?? 'Tesorería no configurada — contacta a soporte'}
+                {treasury?.treasury ?? tr('Tesorería no configurada — contacta a soporte', 'Treasury not configured — contact support')}
               </p>
               <input
                 value={txHash}
                 onChange={(e) => setTxHash(e.target.value)}
-                placeholder="0x… (txHash del pago)"
+                placeholder={tr('0x… (txHash del pago)', '0x… (payment txHash)')}
                 spellCheck={false}
                 className={`w-full px-3 py-2 rounded-lg bg-zinc-950/80 border font-mono text-[11px] text-white placeholder-zinc-600 focus:outline-none ${
                   txHash && !/^0x[a-fA-F0-9]{64}$/.test(txHash.trim())
@@ -301,7 +321,10 @@ export function CreditTopupModal({
                 }`}
               />
               <p className="text-[10px] leading-relaxed text-emerald-200/60">
-                El saldo se acredita cuando el pago se verifica on-chain. Un txHash sólo puede usarse una vez.
+                {tr(
+                  'El saldo se acredita cuando el pago se verifica on-chain. Un txHash sólo puede usarse una vez.',
+                  'The balance is credited when the payment is verified on-chain. A txHash can only be used once.'
+                )}
               </p>
             </div>
           )}
@@ -309,18 +332,18 @@ export function CreditTopupModal({
           {/* Resumen de Cómputo Estimado */}
           <div className="p-3.5 rounded-xl bg-zinc-900/40 border border-zinc-800/80 text-xs space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Total a Pagar:</span>
+              <span className="text-zinc-400">{tr('Total a Pagar:', 'Total to Pay:')}</span>
               <strong className="text-white font-mono text-sm">${isValidAmount ? activeAmount.toFixed(2) : '0.00'} USD</strong>
             </div>
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span>Capacidad Estimada (~$0.027/img):</span>
+              <span>{tr('Capacidad Estimada (~$0.027/img):', 'Estimated Capacity (~$0.027/img):')}</span>
               <span className="font-mono text-purple-300 font-medium">
-                ~{isValidAmount ? Math.floor(activeAmount / 0.027) : 0} imágenes
+                ~{isValidAmount ? Math.floor(activeAmount / 0.027) : 0} {tr('imágenes', 'images')}
               </span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-zinc-500 font-mono">
-              <span>Garantía Serverless:</span>
-              <span className="text-emerald-400">Scale-to-Zero Activo</span>
+              <span>{tr('Garantía Serverless:', 'Serverless Guarantee:')}</span>
+              <span className="text-emerald-400">{tr('Scale-to-Zero Activo', 'Scale-to-Zero Active')}</span>
             </div>
           </div>
 
@@ -351,14 +374,20 @@ export function CreditTopupModal({
             {processing ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                Procesando con Thirdweb Pay...
+                {tr('Procesando con Thirdweb Pay...', 'Processing with Thirdweb Pay...')}
               </>
             ) : (
               <>
                 <CreditCard className="w-4 h-4" />
                 {isSandbox
-                  ? `Acreditar saldo de prueba ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`
-                  : `Verificar pago y acreditar ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`}
+                  ? tr(
+                      `Acreditar saldo de prueba ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`,
+                      `Credit test balance ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`
+                    )
+                  : tr(
+                      `Verificar pago y acreditar ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`,
+                      `Verify payment and credit ($${isValidAmount ? activeAmount.toFixed(2) : '0.00'})`
+                    )}
               </>
             )}
           </Button>

@@ -5,9 +5,12 @@ import { ContentDomainService } from '@/lib/academy/content.service';
 import { GlassCard } from '@/components/ui/glass-card';
 import { GraduationCap, PlayCircle, Clock, BookOpen, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function PortalContentPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
   
   // 1. Verify auth context
   const portalCtx = await tryResolvePortalContext(organizationSlug);
@@ -29,10 +32,10 @@ export default async function PortalContentPage({ params }: { params: Promise<{ 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-3">
-            <GraduationCap className="w-8 h-8 text-rose-400" /> Academy & Content
+            <GraduationCap className="w-8 h-8 text-rose-400" /> {pickPortalCopy(locale, 'Academy & Content', 'Academy & Content')}
           </h1>
           <p className="text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-            Gestiona el contenido educativo, cursos de onboarding y la base de conocimiento para {portalCtx.organization.name}.
+            {pickPortalCopy(locale, `Gestiona el contenido educativo, cursos de onboarding y la base de conocimiento para ${portalCtx.organization.name}.`, `Manage educational content, onboarding courses and the knowledge base for ${portalCtx.organization.name}.`)}
           </p>
         </div>
       </div>
@@ -44,9 +47,9 @@ export default async function PortalContentPage({ params }: { params: Promise<{ 
                <div className="w-20 h-20 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 relative z-10 shadow-lg">
                  <AlertCircle className="w-10 h-10 text-zinc-600" />
                </div>
-               <h3 className="text-xl font-black text-white mb-3 tracking-tight relative z-10">Sin Cursos Disponibles</h3>
+               <h3 className="text-xl font-black text-white mb-3 tracking-tight relative z-10">{pickPortalCopy(locale, 'Sin Cursos Disponibles', 'No Courses Available')}</h3>
                <p className="text-sm text-zinc-400 max-w-md leading-relaxed relative z-10">
-                  No has creado ningún curso todavía. El contenido de la Academia te ayuda a educar a tu audiencia y retener prospectos de alto valor.
+                  {pickPortalCopy(locale, 'No has creado ningún curso todavía. El contenido de la Academia te ayuda a educar a tu audiencia y retener prospectos de alto valor.', 'You have not created any courses yet. Academy content helps you educate your audience and retain high-value prospects.')}
                </p>
             </div>
          ) : (
@@ -69,18 +72,18 @@ export default async function PortalContentPage({ params }: { params: Promise<{ 
                   <div className="p-6 flex-1 flex flex-col relative z-10">
                      <h3 className="text-lg font-black text-white line-clamp-1 mb-2 tracking-tight">{course.title}</h3>
                      <p className="text-sm text-zinc-400 line-clamp-2 mb-6 flex-1 leading-relaxed">
-                        {course.description || 'Sin descripción proporcionada.'}
+                        {course.description || pickPortalCopy(locale, 'Sin descripción proporcionada.', 'No description provided.')}
                      </p>
                      
                      <div className="flex items-center justify-between mt-auto">
                         <span className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-lg shadow-sm ${
                            course.isActive ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
                         }`}>
-                           {course.isActive ? 'Publicado' : 'Borrador'}
+                           {course.isActive ? pickPortalCopy(locale, 'Publicado', 'Published') : pickPortalCopy(locale, 'Borrador', 'Draft')}
                         </span>
                         
                         <button className="flex items-center gap-2 text-sm font-bold text-rose-400 hover:text-rose-300 transition-colors bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 rounded-xl border border-rose-500/20">
-                           <PlayCircle size={16} /> Preview
+                           <PlayCircle size={16} /> {pickPortalCopy(locale, 'Preview', 'Preview')}
                         </button>
                      </div>
                   </div>

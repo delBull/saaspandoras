@@ -12,6 +12,7 @@ import {
   Info,
   Radio
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface Operator {
   id: string;
@@ -27,6 +28,7 @@ interface TelegramOperatorLinkCardProps {
 }
 
 export function TelegramOperatorLinkCard({ organizationSlug, organizationName }: TelegramOperatorLinkCardProps) {
+  const { tr } = usePortalI18n();
   const [operators, setOperators] = useState<Operator[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -62,7 +64,10 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
     // y jamás matchearían el sender id numérico de Telegram.
     if (!/^\d{3,20}$/.test(cleanInput)) {
       setStatusMsg({
-        text: 'Ingresa el ID numérico de Telegram (obténlo con @userinfobot). Los @usuario no son válidos.',
+        text: tr(
+          'Ingresa el ID numérico de Telegram (obténlo con @userinfobot). Los @usuario no son válidos.',
+          'Enter the numeric Telegram ID (get it with @userinfobot). @usernames are not valid.'
+        ),
         type: 'error',
       });
       return;
@@ -77,13 +82,13 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
         body: JSON.stringify({ telegramId: cleanInput }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al vincular operador');
+      if (!res.ok) throw new Error(data.error || tr('Error al vincular operador', 'Error linking operator'));
 
-      setStatusMsg({ text: `Operador ${cleanInput} vinculado con éxito.`, type: 'success' });
+      setStatusMsg({ text: tr(`Operador ${cleanInput} vinculado con éxito.`, `Operator ${cleanInput} linked successfully.`), type: 'success' });
       setInputVal('');
       await fetchOperators();
     } catch (err: any) {
-      setStatusMsg({ text: err.message || 'Error al vincular', type: 'error' });
+      setStatusMsg({ text: err.message || tr('Error al vincular', 'Error linking'), type: 'error' });
     } finally {
       setAdding(false);
     }
@@ -98,12 +103,12 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
         { method: 'DELETE' }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al desvincular');
+      if (!res.ok) throw new Error(data.error || tr('Error al desvincular', 'Error unlinking'));
 
-      setStatusMsg({ text: 'Operador desvinculado correctamente.', type: 'success' });
+      setStatusMsg({ text: tr('Operador desvinculado correctamente.', 'Operator unlinked successfully.'), type: 'success' });
       await fetchOperators();
     } catch (err: any) {
-      setStatusMsg({ text: err.message || 'Error al desvincular', type: 'error' });
+      setStatusMsg({ text: err.message || tr('Error al desvincular', 'Error unlinking'), type: 'error' });
     } finally {
       setRemovingId(null);
     }
@@ -125,14 +130,14 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-white tracking-tight">Operadores de Telegram (Hermes OS)</h3>
+              <h3 className="text-sm font-semibold text-white tracking-tight">{tr('Operadores de Telegram (Hermes OS)', 'Telegram Operators (Hermes OS)')}</h3>
               <span className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 border border-blue-500/30 text-blue-300">
                 <Radio className="w-2.5 h-2.5 animate-pulse text-blue-400" />
-                Command Center
+                {tr('Command Center', 'Command Center')}
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 truncate">
-              Notificaciones proactivas, escalación humana y Mini App para <strong className="text-zinc-200">{organizationName}</strong>
+              {tr('Notificaciones proactivas, escalación humana y Mini App para', 'Proactive notifications, human escalation and Mini App for')} <strong className="text-zinc-200">{organizationName}</strong>
             </p>
           </div>
         </div>
@@ -145,7 +150,7 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
           className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-200 text-xs font-mono transition-all shrink-0 hover:brightness-110 active:scale-95 shadow-sm"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>Abrir @{botUsername}</span>
+          <span>{tr('Abrir', 'Open')} @{botUsername}</span>
           <ExternalLink className="w-3 h-3 opacity-60" />
         </a>
       </div>
@@ -154,7 +159,17 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
       <div className="mb-4 p-3 rounded-xl border border-white/[0.08] bg-white/[0.02] flex items-start gap-2.5">
         <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
         <p className="text-[11px] text-zinc-400 leading-relaxed">
-          <strong className="text-zinc-200">Acceso de Operador:</strong> Vincula tu Telegram personal para recibir alertas de fallos K26, descubrimientos KNOW y operar la Mini App de este tenant. <span className="text-zinc-500">No interfiere con los bots comerciales de atención a clientes (Canales).</span>
+          <strong className="text-zinc-200">{tr('Acceso de Operador:', 'Operator Access:')}</strong>{' '}
+          {tr(
+            'Vincula tu Telegram personal para recibir alertas de fallos K26, descubrimientos KNOW y operar la Mini App de este tenant.',
+            'Link your personal Telegram to receive K26 failure alerts, KNOW discoveries and operate this tenant Mini App.'
+          )}{' '}
+          <span className="text-zinc-500">
+            {tr(
+              'No interfiere con los bots comerciales de atención a clientes (Canales).',
+              'It does not interfere with customer service commercial bots (Channels).'
+            )}
+          </span>
         </p>
       </div>
 
@@ -163,7 +178,10 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
         <div className="relative flex-1 w-full">
           <input
             type="text"
-            placeholder="Telegram ID numérico (ej: 123456789 — consíguelo con @userinfobot)"
+            placeholder={tr(
+              'Telegram ID numérico (ej: 123456789 — consíguelo con @userinfobot)',
+              'Numeric Telegram ID (e.g.: 123456789 — get it with @userinfobot)'
+            )}
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             disabled={adding}
@@ -178,12 +196,12 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
           {adding ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Vinculando...</span>
+              <span>{tr('Vinculando...', 'Linking...')}</span>
             </>
           ) : (
             <>
               <Plus className="w-3.5 h-3.5" />
-              <span>Vincular Operador</span>
+              <span>{tr('Vincular Operador', 'Link Operator')}</span>
             </>
           )}
         </button>
@@ -206,18 +224,18 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
       {/* Active Operators List */}
       <div>
         <h4 className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 mb-2">
-          Operadores Activos ({operators.length})
+          {tr('Operadores Activos', 'Active Operators')} ({operators.length})
         </h4>
 
         {loading ? (
           <div className="flex items-center gap-2 py-3 text-xs font-mono text-zinc-500">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
-            <span>Cargando operadores...</span>
+            <span>{tr('Cargando operadores...', 'Loading operators...')}</span>
           </div>
         ) : operators.length === 0 ? (
           <div className="py-4 text-center border border-dashed border-white/10 rounded-xl bg-black/20">
-            <p className="text-xs text-zinc-500 font-mono">No hay operadores de Telegram vinculados a este tenant.</p>
-            <p className="text-[11px] text-zinc-600 mt-0.5">Agrega tu ID o usuario para recibir alertas y activar la Mini App.</p>
+            <p className="text-xs text-zinc-500 font-mono">{tr('No hay operadores de Telegram vinculados a este tenant.', 'No Telegram operators linked to this tenant.')}</p>
+            <p className="text-[11px] text-zinc-600 mt-0.5">{tr('Agrega tu ID o usuario para recibir alertas y activar la Mini App.', 'Add your ID or username to receive alerts and enable the Mini App.')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -238,13 +256,13 @@ export function TelegramOperatorLinkCard({ organizationSlug, organizationName }:
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                    ACTIVO
+                    {tr('ACTIVO', 'ACTIVE')}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleRemoveOperator(op.id)}
                     disabled={removingId === op.id}
-                    title="Desvincular operador"
+                    title={tr('Desvincular operador', 'Unlink operator')}
                     className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                   >
                     {removingId === op.id ? (

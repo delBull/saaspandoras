@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Rocket, Layers, Bot, Landmark, LogOut } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface GrowthOsHeaderProps {
   slugId: string;
@@ -10,6 +11,7 @@ interface GrowthOsHeaderProps {
 }
 
 export function GrowthOsHeader({ slugId, orgName }: GrowthOsHeaderProps) {
+  const { tr } = usePortalI18n();
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
@@ -69,40 +71,40 @@ export function GrowthOsHeader({ slugId, orgName }: GrowthOsHeaderProps) {
         <Link
           href={`/ecosystem/${slugId}`}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all text-[11px] font-medium"
-          title="Ecosystem Hub Central"
+          title={tr('Ecosystem Hub Central', 'Central Ecosystem Hub')}
         >
           <Layers className="w-3.5 h-3.5 text-amber-400" />
-          <span>Ecosystem Hub</span>
+          <span>{tr('Ecosystem Hub', 'Ecosystem Hub')}</span>
         </Link>
         <div className="h-3 w-px bg-white/10" />
         <Link
           href={`/portal/${slugId}`}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-emerald-300 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all text-[11px] font-medium"
-          title="Hermes AI OS"
+          title={tr('Hermes AI OS', 'Hermes AI OS')}
         >
           <Bot className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Hermes AI</span>
+          <span>{tr('Hermes AI', 'Hermes AI')}</span>
         </Link>
         <div className="h-3 w-px bg-white/10" />
         <Link
           href={`/profile/projects/${slugId}/manage`}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-indigo-300 hover:bg-indigo-500/10 border border-transparent hover:border-indigo-500/20 transition-all text-[11px] font-medium"
-          title="Protocol Tokenomics & Capital"
+          title={tr('Protocol Tokenomics & Capital', 'Protocol Tokenomics & Capital')}
         >
           <Landmark className="w-3.5 h-3.5 text-indigo-400" />
-          <span>Tokenomics</span>
+          <span>{tr('Tokenomics', 'Tokenomics')}</span>
         </Link>
       </div>
 
       {/* Right User State & Logout */}
       <div className="flex items-center gap-2.5">
         <div className="px-2 py-0.5 bg-violet-500/10 border border-violet-500/20 rounded-lg text-violet-300 text-[10px] font-mono">
-          ⚡ ACQUISITION ACTIVE
+          {tr('⚡ ADQUISICIÓN ACTIVA', '⚡ ACQUISITION ACTIVE')}
         </div>
         <button
           onClick={handleLogout}
           className="p-1.5 rounded-lg text-white/30 hover:text-white/80 hover:bg-white/[0.06] transition-all cursor-pointer"
-          title="Cerrar Sesión"
+          title={tr('Cerrar Sesión', 'Log Out')}
         >
           <LogOut size={14} />
         </button>

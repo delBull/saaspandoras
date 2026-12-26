@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { LucideIcon, Sparkles } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface HermesModulePlaceholderProps {
   title: string;
@@ -11,6 +12,7 @@ interface HermesModulePlaceholderProps {
 }
 
 export function HermesModulePlaceholder({ title, description, icon: Icon, features = [] }: HermesModulePlaceholderProps) {
+  const { tr } = usePortalI18n();
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] text-center p-6 animate-in fade-in duration-700">
       <div className="relative group mb-8">
@@ -19,7 +21,7 @@ export function HermesModulePlaceholder({ title, description, icon: Icon, featur
           <Icon className="w-10 h-10 text-purple-400 opacity-80" />
           <div className="absolute -bottom-2 -right-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] font-mono px-2 py-0.5 rounded-full flex items-center gap-1 backdrop-blur-sm">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            INITIALIZING
+            {tr('INITIALIZING', 'INITIALIZING')}
           </div>
         </div>
       </div>
@@ -32,7 +34,7 @@ export function HermesModulePlaceholder({ title, description, icon: Icon, featur
       {features.length > 0 && (
         <div className="bg-[#0C0C12] border border-white/5 rounded-2xl p-6 text-left max-w-md w-full shadow-lg">
           <div className="flex items-center gap-2 text-xs font-mono text-purple-400 uppercase tracking-wider mb-4 border-b border-white/5 pb-2">
-            <Sparkles size={14} /> Capability Matrix
+            <Sparkles size={14} /> {tr('Capability Matrix', 'Capability Matrix')}
           </div>
           <ul className="space-y-3">
             {features.map((feat, i) => (

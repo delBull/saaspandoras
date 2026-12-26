@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { TenantLeadDTO } from '@saasfly/shared';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
  * Controles de seguimiento del lead.
@@ -27,6 +28,7 @@ export function LeadControls({
   /** Un usuario de tenant con rol `viewer` sólo lee. */
   canEdit?: boolean;
 }) {
+  const { tr } = usePortalI18n();
   const router = useRouter();
   const [stage, setStage] = useState(lead.stage);
   const [consent, setConsent] = useState(Boolean(lead.consent));
@@ -58,8 +60,8 @@ export function LeadControls({
         }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message ?? data?.code ?? 'No se pudo guardar');
-      setMessage('Guardado');
+      if (!res.ok) throw new Error(data?.message ?? data?.code ?? tr('No se pudo guardar', 'Could not save'));
+      setMessage(tr('Guardado', 'Saved'));
       router.refresh();
     } catch (error) {
       setMessage((error as Error).message);
@@ -83,11 +85,11 @@ export function LeadControls({
         }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message ?? data?.code ?? 'No se pudo enviar a Hermes');
+      if (!res.ok) throw new Error(data?.message ?? data?.code ?? tr('No se pudo enviar a Hermes', 'Could not send to Hermes'));
       setMessage(
         data?.outreach?.deduplicated
-          ? 'Hermes ya había iniciado el contacto con este lead'
-          : 'Hermes inició el contacto',
+          ? tr('Hermes ya había iniciado el contacto con este lead', 'Hermes had already initiated contact with this lead')
+          : tr('Hermes inició el contacto', 'Hermes initiated contact'),
       );
       router.refresh();
     } catch (error) {
@@ -114,8 +116,8 @@ export function LeadControls({
         }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message ?? data?.code ?? 'No se pudo mover');
-      setMessage(`En el pod ${data?.pod ?? podCode}`);
+      if (!res.ok) throw new Error(data?.message ?? data?.code ?? tr('No se pudo mover', 'Could not move'));
+      setMessage(tr(`En el pod ${data?.pod ?? podCode}`, `In pod ${data?.pod ?? podCode}`));
       router.refresh();
     } catch (error) {
       setMessage((error as Error).message);
@@ -127,11 +129,11 @@ export function LeadControls({
   return (
     <details className="mt-2 rounded-xl border border-white/10 bg-black/30">
       <summary className="cursor-pointer select-none px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-        Seguimiento
+        {tr('Seguimiento', 'Follow-up')}
       </summary>
       <div className="grid gap-3 p-3 sm:grid-cols-2">
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Etapa
+          {tr('Etapa', 'Stage')}
           <select
             disabled={!canEdit} value={stage}
             onChange={(e) => setStage(e.target.value as typeof stage)}
@@ -144,13 +146,13 @@ export function LeadControls({
         </label>
 
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Responsable
+          {tr('Responsable', 'Owner')}
           <select
             disabled={!canEdit} value={owner}
             onChange={(e) => setOwner(e.target.value)}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white"
           >
-            <option value="">Sin asignar</option>
+            <option value="">{tr('Sin asignar', 'Unassigned')}</option>
             {collaborators.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
@@ -158,17 +160,17 @@ export function LeadControls({
         </label>
 
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Próximo paso
+          {tr('Próximo paso', 'Next step')}
           <input
             disabled={!canEdit} value={nextStep}
             onChange={(e) => setNextStep(e.target.value)}
-            placeholder="Llamar, mandar sala, agendar…"
+            placeholder={tr('Llamar, mandar sala, agendar…', 'Call, send room, schedule…')}
             className="mt-1 w-full rounded-lg border border-white/10 bg-black/50 px-2 py-1.5 text-[12px] text-white placeholder:text-zinc-600"
           />
         </label>
 
         <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Para cuándo
+          {tr('Para cuándo', 'Due date')}
           <input
             type="date"
             disabled={!canEdit} value={dueAt}
@@ -178,7 +180,7 @@ export function LeadControls({
         </label>
 
         <label className="sm:col-span-2 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Notas
+          {tr('Notas', 'Notes')}
           <textarea
             disabled={!canEdit} value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -189,12 +191,12 @@ export function LeadControls({
 
         <label className="flex items-center gap-2 text-[12px] text-zinc-300">
           <input type="checkbox" disabled={!canEdit} checked={consent} onChange={(e) => setConsent(e.target.checked)} className="accent-emerald-500" />
-          Tiene consentimiento para contacto
+          {tr('Tiene consentimiento para contacto', 'Has consent for contact')}
         </label>
 
         {(!lead.consent || !lead.phone) && (
           <p className="sm:col-span-2 text-[11px] text-amber-300/80">
-            Para enviar a Hermes guarda primero consentimiento y teléfono del lead.
+            {tr('Para enviar a Hermes guarda primero consentimiento y teléfono del lead.', 'To send to Hermes, first save the lead\'s consent and phone number.')}
           </p>
         )}
 
@@ -204,9 +206,9 @@ export function LeadControls({
             onClick={launchHermes}
             disabled={saving || !canEdit || !lead.consent || !lead.phone}
             className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] text-indigo-200 disabled:opacity-50"
-            title={!lead.consent || !lead.phone ? 'Guarda consentimiento y teléfono primero' : 'Solicitar a Hermes iniciar el contacto'}
+            title={!lead.consent || !lead.phone ? tr('Guarda consentimiento y teléfono primero', 'Save consent and phone first') : tr('Solicitar a Hermes iniciar el contacto', 'Ask Hermes to initiate contact')}
           >
-            Enviar a Hermes
+            {tr('Enviar a Hermes', 'Send to Hermes')}
           </button>
           <select
             value={podCode}
@@ -223,7 +225,7 @@ export function LeadControls({
             disabled={saving || !podCode || !canEdit}
             className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[11px] text-violet-200 disabled:opacity-50"
           >
-            Mover a pod
+            {tr('Mover a pod', 'Move to pod')}
           </button>
           <button
             type="button"
@@ -231,7 +233,7 @@ export function LeadControls({
             disabled={saving || !canEdit}
             className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] text-emerald-200 disabled:opacity-50"
           >
-            {saving ? 'Guardando…' : 'Guardar'}
+            {saving ? tr('Guardando…', 'Saving…') : tr('Guardar', 'Save')}
           </button>
         </div>
 

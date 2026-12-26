@@ -19,6 +19,7 @@ import { TransactionButton, useActiveAccount } from "thirdweb/react";
 import { prepareContractCall, getContract, defineChain } from "thirdweb";
 import { client } from "@saasfly/shared/thirdweb-client";
 import { toast } from "sonner";
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface ProjectState {
     id: number;
@@ -47,6 +48,7 @@ interface ProjectState {
 }
 
 export default function ManagedPortalView({ slug }: { slug: string }) {
+    const { tr } = usePortalI18n();
     const account = useActiveAccount();
     const [state, setState] = useState<ProjectState | null>(null);
     const [loading, setLoading] = useState(true);
@@ -78,8 +80,8 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                     <Wallet size={40} />
                 </div>
                 <div className="space-y-2">
-                    <h2 className="text-xl font-bold text-white">Conecta tu Wallet</h2>
-                    <p className="text-sm text-zinc-500">Inicia sesión con la wallet donde tienes tus activos para ver tu portal personalizado.</p>
+                    <h2 className="text-xl font-bold text-white">{tr("Conecta tu Wallet", "Connect your Wallet")}</h2>
+                    <p className="text-sm text-zinc-500">{tr("Inicia sesión con la wallet donde tienes tus activos para ver tu portal personalizado.", "Sign in with the wallet that holds your assets to view your personalized portal.")}</p>
                 </div>
             </div>
         );
@@ -89,7 +91,7 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
                 <Loader2 className="w-8 h-8 text-yellow-500 animate-spin" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Sincronizando con Pandoras OS...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{tr("Sincronizando con Pandoras OS...", "Syncing with Pandoras OS...")}</p>
             </div>
         );
     }
@@ -99,9 +101,9 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
             {/* Header / Tabs */}
             <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-zinc-800 p-4">
                 <div className="flex items-center justify-around">
-                    <TabButton active={activeTab === 'inicio'} onClick={() => setActiveTab('inicio')} label="Inicio" />
+                    <TabButton active={activeTab === 'inicio'} onClick={() => setActiveTab('inicio')} label={tr("Inicio", "Home")} />
                     <TabButton active={activeTab === 'dao'} onClick={() => setActiveTab('dao')} label="DAO" />
-                    <TabButton active={activeTab === 'docs'} onClick={() => setActiveTab('docs')} label="Docs" />
+                    <TabButton active={activeTab === 'docs'} onClick={() => setActiveTab('docs')} label={tr("Docs", "Docs")} />
                 </div>
             </header>
 
@@ -112,19 +114,19 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                             {/* Asset Card */}
                             <div className="bg-zinc-900 p-6 rounded-[2rem] border border-zinc-800 shadow-2xl space-y-6">
                                 <div className="space-y-1">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500">Mi Posición</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-yellow-500">{tr("Mi Posición", "My Position")}</p>
                                     <h2 className="text-4xl font-bold tracking-tighter">
-                                        {state?.userBalance || 0} <span className="text-xl text-zinc-500 font-medium italic">Títulos</span>
+                                        {state?.userBalance || 0} <span className="text-xl text-zinc-500 font-medium italic">{tr("Títulos", "Units")}</span>
                                     </h2>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="bg-black/40 p-4 rounded-2xl border border-white/5">
-                                        <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Acumulado</p>
+                                        <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{tr("Acumulado", "Accrued")}</p>
                                         <p className="text-sm font-bold font-mono text-white">{state?.userRewards || '0.00'} USDC</p>
                                     </div>
                                     <div className="bg-black/40 p-4 rounded-2xl border border-white/5">
-                                        <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-1">Voto</p>
+                                        <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-1">{tr("Voto", "Vote")}</p>
                                         <p className="text-sm font-bold font-mono text-white">{state?.userVotingPower || 0} VP</p>
                                     </div>
                                 </div>
@@ -141,12 +143,12 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                                             params: []
                                         })}
                                         onTransactionConfirmed={() => {
-                                            toast.success("¡Utilidades reclamadas!");
+                                            toast.success(tr("¡Utilidades reclamadas!", "Rewards claimed!"));
                                             fetchState();
                                         }}
                                         className="!w-full !py-4 !bg-yellow-500 !text-black !rounded-2xl !font-black !uppercase !tracking-widest !text-xs !shadow-xl !shadow-yellow-900/20"
                                     >
-                                        Reclamar Utilidades <Coins size={14} className="ml-2" />
+                                        {tr("Reclamar Utilidades", "Claim Rewards")} <Coins size={14} className="ml-2" />
                                     </TransactionButton>
                                 )}
                             </div>
@@ -154,11 +156,11 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                             {/* Project Stats */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="bg-zinc-900 p-5 rounded-3xl border border-zinc-800">
-                                    <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-3">TVL Proyecto</p>
+                                    <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-3">{tr("TVL Proyecto", "Project TVL")}</p>
                                     <p className="text-lg font-bold font-mono text-white/90">{state?.treasuryDisplay || '0.00 USDC'}</p>
                                 </div>
                                 <div className="bg-zinc-900 p-5 rounded-3xl border border-zinc-800">
-                                    <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-3">APY Objetivo</p>
+                                    <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest mb-3">{tr("APY Objetivo", "Target APY")}</p>
                                     <p className="text-lg font-bold font-mono text-emerald-400">{state?.metadata?.estimatedApy || '0.0%'}</p>
                                 </div>
                             </div>
@@ -170,7 +172,7 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                             <div className="bg-zinc-900 p-6 rounded-[2rem] border border-zinc-800">
                                 <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                     <Vote size={18} className="text-yellow-500" />
-                                    Gobernanza Activa
+                                    {tr("Gobernanza Activa", "Active Governance")}
                                 </h3>
                                 
                                 <div className="space-y-4">
@@ -191,7 +193,7 @@ export default function ManagedPortalView({ slug }: { slug: string }) {
                                             <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center mx-auto text-zinc-600">
                                                 <Lock size={20} />
                                             </div>
-                                            <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">No hay votaciones en curso</p>
+                                            <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">{tr("No hay votaciones en curso", "No active votes")}</p>
                                         </div>
                                     )}
                                 </div>

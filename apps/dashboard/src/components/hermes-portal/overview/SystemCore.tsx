@@ -23,6 +23,7 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface SystemCoreProps {
   status: HermesSystemStatus;
@@ -34,6 +35,7 @@ interface SystemCoreProps {
 }
 
 export function SystemCore({ status, organization }: SystemCoreProps) {
+  const { tr } = usePortalI18n();
   const orgSlug = organization.slug || organization.id;
 
   const nodes = [
@@ -43,7 +45,7 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
       icon: Fingerprint, 
       state: status.identity || 'READY', 
       href: `/portal/${orgSlug}/identity`,
-      desc: 'Tono & Persona Institucional'
+      desc: tr('Tono & Persona Institucional', 'Institutional Tone & Persona')
     },
     { 
       id: 'knowledge', 
@@ -51,7 +53,7 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
       icon: BookOpen, 
       state: status.knowledge || 'READY', 
       href: `/portal/${orgSlug}/knowledge`,
-      desc: 'Bóveda Soberana & 21 Hechos'
+      desc: tr('Bóveda Soberana & 21 Hechos', 'Sovereign Vault & 21 Facts')
     },
     { 
       id: 'channels', 
@@ -67,7 +69,7 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
       icon: GitBranch, 
       state: status.journeys || 'READY', 
       href: `/portal/${orgSlug}/journeys`,
-      desc: 'Flujos & Embudos de Prospección'
+      desc: tr('Flujos & Embudos de Prospección', 'Prospecting Flows & Funnels')
     },
     { 
       id: 'governance', 
@@ -75,7 +77,7 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
       icon: Shield, 
       state: status.governance || 'READY', 
       href: `/portal/${orgSlug}/policies`,
-      desc: 'Políticas & Temas Prohibidos'
+      desc: tr('Políticas & Temas Prohibidos', 'Policies & Prohibited Topics')
     },
     { 
       id: 'execution', 
@@ -92,16 +94,16 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
   const hasWarningOrPending = nodes.some(n => ['WARNING', 'DEGRADED', 'NOT_CONFIGURED', 'PENDING'].includes(n.state));
   const isHealthy = !hasError && !hasWarningOrPending;
 
-  let overallText = 'HEALTHY • OPERATING NORMALLY';
+  let overallText = tr('HEALTHY • OPERATING NORMALLY', 'HEALTHY • OPERATING NORMALLY');
   let overallBadgeColor = 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400';
   let overallDotColor = 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]';
 
   if (hasError) {
-    overallText = 'SYSTEM ERROR • ATTENTION REQUIRED';
+    overallText = tr('SYSTEM ERROR • ATTENTION REQUIRED', 'SYSTEM ERROR • ATTENTION REQUIRED');
     overallBadgeColor = 'bg-rose-500/10 border-rose-500/30 text-rose-400';
     overallDotColor = 'bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.8)]';
   } else if (hasWarningOrPending) {
-    overallText = 'CONFIGURING • PENDING INJECTION';
+    overallText = tr('CONFIGURING • PENDING INJECTION', 'CONFIGURING • PENDING INJECTION');
     overallBadgeColor = 'bg-amber-500/10 border-amber-500/30 text-amber-400';
     overallDotColor = 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]';
   }
@@ -124,12 +126,15 @@ export function SystemCore({ status, organization }: SystemCoreProps) {
         <div className="flex items-center gap-2 mb-1.5">
           <Sparkles size={14} className="text-indigo-400" />
           <h2 className="text-white font-bold tracking-[0.25em] text-xs uppercase">
-            HERMES COGNITIVE OS
+            {tr('HERMES COGNITIVE OS', 'HERMES COGNITIVE OS')}
           </h2>
         </div>
 
         <p className="text-white/60 text-xs sm:text-sm mb-4">
-          Your cognitive operating system is {isHealthy ? 'fully active and synchronized' : 'online with configuration notices'}.
+          {tr(
+            `Your cognitive operating system is ${isHealthy ? 'fully active and synchronized' : 'online with configuration notices'}.`,
+            `Your cognitive operating system is ${isHealthy ? 'fully active and synchronized' : 'online with configuration notices'}.`
+          )}
         </p>
 
         {/* Global Status Pill */}

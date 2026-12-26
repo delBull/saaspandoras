@@ -12,6 +12,7 @@ import { BusinessContextPanel } from './BusinessContextPanel';
 import { VerifiedKnowledgePanel } from './VerifiedKnowledgePanel';
 import { TeachHermesDialog } from './TeachHermesDialog';
 import { KnowledgeAdvancedPanel } from './KnowledgeAdvancedPanel';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface KnowledgeDashboardProps {
   overview: KnowledgeOverviewView;
@@ -22,14 +23,16 @@ interface KnowledgeDashboardProps {
   onRejectFact?: (factId: string) => void;
 }
 
-export function KnowledgeDashboard({ overview, organizationName = 'your organization', onAddKnowledge, onViewSource, onApproveFact, onRejectFact }: KnowledgeDashboardProps) {
+export function KnowledgeDashboard({ overview, organizationName, onAddKnowledge, onViewSource, onApproveFact, onRejectFact }: KnowledgeDashboardProps) {
+  const { tr } = usePortalI18n();
+  const resolvedOrganizationName = organizationName ?? tr('tu organización', 'your organization');
   const [showTeachModal, setShowTeachModal] = useState(false);
 
   return (
     <div className="flex flex-col gap-8 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
       {/* Header */}
       <KnowledgeHeader 
-        organizationName={organizationName}
+        organizationName={resolvedOrganizationName}
         onTeachClick={() => setShowTeachModal(true)} 
       />
 
@@ -67,7 +70,7 @@ export function KnowledgeDashboard({ overview, organizationName = 'your organiza
             onClose={() => setShowTeachModal(false)} 
             onSelect={async (payload) => {
               if (!onAddKnowledge) {
-                throw new Error('La ingesta de conocimiento no está habilitada en esta vista.');
+                throw new Error(tr('La ingesta de conocimiento no está habilitada en esta vista.', 'Knowledge ingestion is not enabled in this view.'));
               }
               const result = await onAddKnowledge(payload);
               // A 200 with success:false must never be reported as a successful ingestion.
@@ -77,7 +80,7 @@ export function KnowledgeDashboard({ overview, organizationName = 'your organiza
                 'success' in result &&
                 (result as { success?: boolean }).success === false
               ) {
-                throw new Error('La API de conocimiento rechazó la ingesta (success: false).');
+                throw new Error(tr('La API de conocimiento rechazó la ingesta (success: false).', 'The knowledge API rejected the ingestion (success: false).'));
               }
               return result;
             }}

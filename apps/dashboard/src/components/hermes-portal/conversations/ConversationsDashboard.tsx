@@ -13,6 +13,7 @@ import {
   resumeHermesControl 
 } from '@/app/portal/[organizationSlug]/audience/conversations/actions';
 import { CognitiveProfileWidget } from '@/components/hermes/CognitiveProfileWidget';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface ConversationView {
   id: string;
@@ -40,6 +41,7 @@ interface ConversationsDashboardProps {
 }
 
 export function ConversationsDashboard({ conversations: initialConversations, organizationSlug, onSelectConversation }: ConversationsDashboardProps) {
+  const { tr } = usePortalI18n();
   const [conversations, setConversations] = useState<ConversationView[]>(initialConversations);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageView[]>([]);
@@ -186,12 +188,12 @@ export function ConversationsDashboard({ conversations: initialConversations, or
           <div className="flex items-center justify-between">
             <h2 className="text-white font-medium flex items-center gap-2">
               <MessageSquare size={18} className="text-indigo-400" />
-              Operator Inbox & Memory
+              {tr('Bandeja de Operador y Memoria', 'Operator Inbox & Memory')}
             </h2>
             {escalatedCount > 0 && (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
                 <AlertTriangle size={10} />
-                {escalatedCount} Needs Human
+                {escalatedCount} {tr('Requieren humano', 'Needs Human')}
               </span>
             )}
           </div>
@@ -214,7 +216,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
               </span>
               <span className="flex items-center gap-1 text-[10px] text-white/40">
                 <BarChart2 size={10} />
-                {metrics.openQueue} en cola
+                {metrics.openQueue} {tr('en cola', 'in queue')}
               </span>
               <span className="flex items-center gap-1 text-[10px] text-white/40">
                 <Clock size={10} />
@@ -222,7 +224,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
               </span>
               {metrics.avgResolutionMs != null && (
                 <span className="text-[10px] text-white/30">
-                  ~{Math.round(metrics.avgResolutionMs / 60000)}min avg
+                  ~{Math.round(metrics.avgResolutionMs / 60000)}min {tr('prom.', 'avg')}
                 </span>
               )}
             </div>
@@ -236,7 +238,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                 filterTab === 'ALL' ? 'bg-white/10 text-white shadow-sm' : 'text-white/40 hover:text-white/70'
               }`}
             >
-              All ({conversations.length})
+              {tr('Todas', 'All')} ({conversations.length})
             </button>
             <button 
               onClick={() => setFilterTab('ESCALATED')}
@@ -244,7 +246,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                 filterTab === 'ESCALATED' ? 'bg-amber-500/20 text-amber-300 shadow-sm border border-amber-500/30' : 'text-white/40 hover:text-white/70'
               }`}
             >
-              Escalated ({escalatedCount})
+              {tr('Escaladas', 'Escalated')} ({escalatedCount})
             </button>
             <button 
               onClick={() => setFilterTab('AUTONOMOUS')}
@@ -252,7 +254,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                 filterTab === 'AUTONOMOUS' ? 'bg-emerald-500/20 text-emerald-300 shadow-sm border border-emerald-500/30' : 'text-white/40 hover:text-white/70'
               }`}
             >
-              AI Active
+              {tr('IA Activa', 'AI Active')}
             </button>
           </div>
           
@@ -260,7 +262,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
             <input 
               type="text"
-              placeholder="Search by Wallet or Session ID..."
+              placeholder={tr('Buscar por Wallet o ID de Sesión...', 'Search by Wallet or Session ID...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#12121A] border border-white/10 rounded-xl pl-9 pr-4 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-indigo-500/50 transition-colors"
@@ -273,7 +275,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
           {filteredConversations.length === 0 ? (
             <div className="text-center p-6 text-white/30 text-sm mt-10">
               <MessageSquare className="w-8 h-8 mx-auto mb-3 opacity-20" />
-              <p>No conversations found in this filter</p>
+              <p>{tr('No se encontraron conversaciones en este filtro', 'No conversations found in this filter')}</p>
             </div>
           ) : (
             filteredConversations.map(conv => {
@@ -303,11 +305,11 @@ export function ConversationsDashboard({ conversations: initialConversations, or
 
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="text-sm text-white/90 font-medium truncate">
-                      Session {conv.conversationId.slice(0, 8)}
+                      {tr('Sesión', 'Session')} {conv.conversationId.slice(0, 8)}
                     </div>
                     {isEscalated ? (
                       <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
-                        HUMAN
+                        {tr('HUMANO', 'HUMAN')}
                       </span>
                     ) : (
                       <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
@@ -318,9 +320,9 @@ export function ConversationsDashboard({ conversations: initialConversations, or
 
                   <div className="text-xs text-white/50 line-clamp-2 leading-relaxed">
                     {isEscalated && conv.escalationReason ? (
-                      <span className="text-amber-300/80 font-medium">⚠️ Escalated: {conv.escalationReason}</span>
+                      <span className="text-amber-300/80 font-medium">⚠️ {tr('Escalada', 'Escalated')}: {conv.escalationReason}</span>
                     ) : (
-                      conv.preview || 'Tap to inspect conversation...'
+                      conv.preview || tr('Toca para inspeccionar la conversación...', 'Tap to inspect conversation...')
                     )}
                   </div>
                 </button>
@@ -345,17 +347,17 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                   {activeConv?.status === 'PAUSED_HUMAN' ? <UserCheck size={14} /> : <User size={14} />}
                 </div>
                 <div>
-                  <div className="text-sm font-medium text-white/90">Session: {activeConvId}</div>
+                  <div className="text-sm font-medium text-white/90">{tr('Sesión', 'Session')}: {activeConvId}</div>
                   <div className="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 mt-0.5">
                     {activeConv?.status === 'PAUSED_HUMAN' ? (
                       <span className="text-amber-400 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                        Human Operator Active (Hermes Paused)
+                        {tr('Operador Humano Activo (Hermes Pausado)', 'Human Operator Active (Hermes Paused)')}
                       </span>
                     ) : (
                       <span className="text-emerald-400/80 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Autonomous AI Managing Session
+                        {tr('IA Autónoma Gestionando la Sesión', 'Autonomous AI Managing Session')}
                       </span>
                     )}
                   </div>
@@ -371,7 +373,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                   <button
                     onClick={() => setShowSopDrawer(true)}
                     className="flex items-center gap-1.5 px-3 py-2 bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-                    title="Ver Nexus SOP & Base de Conocimiento"
+                    title={tr('Ver Nexus SOP & Base de Conocimiento', 'View Nexus SOP & Knowledge Base')}
                   >
                     <BookOpen size={14} className="text-purple-400" />
                     <span className="hidden sm:inline">SOP Nexus</span>
@@ -384,7 +386,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                     className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-emerald-600/20 cursor-pointer"
                   >
                     <RefreshCw size={14} className={isPending ? 'animate-spin' : ''} />
-                    Devolver Control a Hermes (Reanudar)
+                    {tr('Devolver Control a Hermes (Reanudar)', 'Return Control to Hermes (Resume)')}
                   </button>
                 ) : (
                   <button 
@@ -393,7 +395,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                     className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-bold transition-all cursor-pointer"
                   >
                     <ShieldAlert size={14} />
-                    Intervenir (Takeover Humano)
+                    {tr('Intervenir (Takeover Humano)', 'Intervene (Human Takeover)')}
                   </button>
                 )}
                 </div>
@@ -405,7 +407,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
               <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 flex items-center justify-between text-xs text-amber-200">
                 <div className="flex items-center gap-2 font-medium">
                   <AlertTriangle size={14} className="text-amber-400 shrink-0" />
-                  <span>Esta conversación está en modo humano ({activeConv.escalationReason || 'Intervención manual'}). Hermes no responderá hasta que se devuelva el control.</span>
+                  <span>{tr('Esta conversación está en modo humano', 'This conversation is in human mode')} ({activeConv.escalationReason || tr('Intervención manual', 'Manual intervention')}). {tr('Hermes no responderá hasta que se devuelva el control.', 'Hermes will not respond until control is returned.')}</span>
                 </div>
               </div>
             )}
@@ -418,7 +420,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                 </div>
               ) : messages.length === 0 ? (
                 <div className="text-center p-6 text-white/30 text-sm mt-20">
-                  No messages in this session yet.
+                  {tr('Aún no hay mensajes en esta sesión.', 'No messages in this session yet.')}
                 </div>
               ) : (
                 messages.map(msg => {
@@ -440,12 +442,12 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                         {isOperator && (
                           <div className="text-[10px] font-black tracking-widest text-purple-400 uppercase mb-1.5 flex items-center gap-1.5">
                             <UserCheck size={12} />
-                            OPERADOR HUMANO
+                            {tr('OPERADOR HUMANO', 'HUMAN OPERATOR')}
                           </div>
                         )}
                         {isActivity ? (
                           <>
-                            <div className="text-[10px] font-bold tracking-widest text-emerald-400/80 uppercase mb-2">RUNTIME SYSTEM LOG</div>
+                            <div className="text-[10px] font-bold tracking-widest text-emerald-400/80 uppercase mb-2">{tr('REGISTRO DEL SISTEMA (RUNTIME)', 'RUNTIME SYSTEM LOG')}</div>
                             <div className="text-sm font-mono opacity-80">{msg.content}</div>
                           </>
                         ) : (
@@ -466,7 +468,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
               <div className="p-4 bg-[#0C0C12] border-t border-white/[0.06] flex items-center gap-3">
                 <input 
                   type="text"
-                  placeholder="Escribe una respuesta como operador humano..."
+                  placeholder={tr('Escribe una respuesta como operador humano...', 'Write a reply as a human operator...')}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   onKeyDown={(e) => {
@@ -483,20 +485,20 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                   className="px-6 py-3 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-purple-600/20"
                 >
                   <Send size={14} />
-                  Enviar
+                  {tr('Enviar', 'Send')}
                 </button>
               </div>
             ) : (
               <div className="p-4 bg-[#0C0C12] border-t border-white/[0.06] text-center text-xs text-white/40 font-mono flex items-center justify-between px-6">
                 <div className="flex items-center gap-2">
                   <Zap size={14} className="text-indigo-400" />
-                  Hermes gestiona autónomamente esta sesión bajo sus políticas y contratos.
+                  {tr('Hermes gestiona autónomamente esta sesión bajo sus políticas y contratos.', 'Hermes autonomously manages this session under its policies and contracts.')}
                 </div>
                 <button 
                   onClick={handleTakeover}
                   className="text-amber-400 hover:text-amber-300 text-xs font-bold underline cursor-pointer"
                 >
-                  Intervenir
+                  {tr('Intervenir', 'Intervene')}
                 </button>
               </div>
             )}
@@ -504,9 +506,9 @@ export function ConversationsDashboard({ conversations: initialConversations, or
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-white/20 p-8">
             <MessageSquare size={48} className="mb-4 opacity-20" />
-            <h3 className="text-xl font-medium text-white/40 mb-2">Selecciona una Conversación</h3>
+            <h3 className="text-xl font-medium text-white/40 mb-2">{tr('Selecciona una Conversación', 'Select a Conversation')}</h3>
             <p className="text-sm text-center max-w-sm leading-relaxed">
-              Elige una sesión de la barra lateral para inspeccionar el historial en vivo o intervenir como operador humano.
+              {tr('Elige una sesión de la barra lateral para inspeccionar el historial en vivo o intervenir como operador humano.', 'Choose a session from the sidebar to inspect the live history or intervene as a human operator.')}
             </p>
           </div>
         )}
@@ -525,7 +527,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
             <div className="p-5 border-b border-white/10 flex items-center justify-between bg-[#12121a]">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-purple-400" />
-                <h2 className="text-sm font-semibold text-white">Nexus Base de Conocimiento</h2>
+                <h2 className="text-sm font-semibold text-white">{tr('Nexus Base de Conocimiento', 'Nexus Knowledge Base')}</h2>
               </div>
               <button 
                 onClick={() => setShowSopDrawer(false)} 
@@ -536,18 +538,18 @@ export function ConversationsDashboard({ conversations: initialConversations, or
             </div>
             <div className="p-6 overflow-y-auto text-sm text-zinc-300 space-y-6 flex-1">
               <div>
-                <h3 className="text-white font-medium text-sm mb-1">Procedimiento de Operador Sugerido</h3>
+                <h3 className="text-white font-medium text-sm mb-1">{tr('Procedimiento de Operador Sugerido', 'Suggested Operator Procedure')}</h3>
                 <p className="text-xs text-zinc-400">
-                  Contexto de la sesión activa: <span className="font-mono text-purple-300">{activeConvId || 'Ninguna seleccionada'}</span>
+                  {tr('Contexto de la sesión activa:', 'Active session context:')} <span className="font-mono text-purple-300">{activeConvId || tr('Ninguna seleccionada', 'None selected')}</span>
                   {activeConv?.escalationReason && (
-                    <span className="block mt-1 text-amber-300">Razón: {activeConv.escalationReason}</span>
+                    <span className="block mt-1 text-amber-300">{tr('Razón:', 'Reason:')} {activeConv.escalationReason}</span>
                   )}
                 </p>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2">
-                <p className="text-xs text-zinc-400">Consultando Nexus en tiempo real para el tenant actual...</p>
+                <p className="text-xs text-zinc-400">{tr('Consultando Nexus en tiempo real para el tenant actual...', 'Querying Nexus in real time for the current tenant...')}</p>
                 <p className="text-xs italic text-zinc-500">
-                  [Nexus Knowledge Mesh activo: Los manuales y SOPs de soporte se indexan automáticamente desde la documentación del proyecto.]
+                  {tr('[Nexus Knowledge Mesh activo: Los manuales y SOPs de soporte se indexan automáticamente desde la documentación del proyecto.]', '[Nexus Knowledge Mesh active: Support manuals and SOPs are automatically indexed from the project documentation.]')}
                 </p>
               </div>
               <a 
@@ -557,7 +559,7 @@ export function ConversationsDashboard({ conversations: initialConversations, or
                 className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 font-medium text-xs transition-all text-center"
               >
                 <BookOpen className="w-4 h-4" />
-                Abrir Nexus Knowledge Mesh
+                {tr('Abrir Nexus Knowledge Mesh', 'Open Nexus Knowledge Mesh')}
               </a>
             </div>
           </motion.div>

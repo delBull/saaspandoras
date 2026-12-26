@@ -13,13 +13,8 @@ import { Users, DollarSign, Tag, ArrowRight, Activity } from 'lucide-react';
 import { NewLeadModal } from './NewLeadModal';
 import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
 import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
-
-const VERTICAL_FILTERS: Array<{ key: PipelineVerticalFilter; label: string }> = [
-  { key: 'all', label: 'Todos' },
-  { key: 'hermes', label: 'Hermes' },
-  { key: 'growth', label: 'Growth' },
-  { key: 'rwa', label: 'RWA' },
-];
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function PipelinePage({
   params,
@@ -35,6 +30,13 @@ export default async function PipelinePage({
     ? resolvedSearch.vertical[0]
     : resolvedSearch.vertical;
   const verticalFilter = normalizeVerticalFilter(verticalParam);
+  const locale = await resolvePortalLocale(slugId);
+  const VERTICAL_FILTERS: Array<{ key: PipelineVerticalFilter; label: string }> = [
+    { key: 'all', label: pickPortalCopy(locale, 'Todos', 'All') },
+    { key: 'hermes', label: 'Hermes' },
+    { key: 'growth', label: 'Growth' },
+    { key: 'rwa', label: 'RWA' },
+  ];
 
   const gate = await checkGrowthPageAccess(slugId, 'growth.crm');
   if (gate.status === 'locked') {
@@ -49,9 +51,9 @@ export default async function PipelinePage({
   if (gate.status !== 'allowed') {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <h1 className="text-lg font-bold text-white">{pickPortalCopy(locale, 'Sin acceso a esta organización', 'No access to this organization')}</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.
+          {pickPortalCopy(locale, 'Tu sesión no tiene acceso a', 'Your session does not have access to')} <span className="font-mono">{slugId}</span>.
         </p>
       </div>
     );
@@ -70,9 +72,9 @@ export default async function PipelinePage({
   if (!actorCanSee) {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
+        <h1 className="text-lg font-bold text-white">{pickPortalCopy(locale, 'Sin acceso a esta organización', 'No access to this organization')}</h1>
         <p className="mt-2 text-sm text-zinc-400">
-          Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.
+          {pickPortalCopy(locale, 'Tu sesión no tiene acceso a', 'Your session does not have access to')} <span className="font-mono">{slugId}</span>.
         </p>
       </div>
     );
@@ -101,10 +103,10 @@ export default async function PipelinePage({
         <div>
           <h1 className="text-3xl font-black text-white flex items-center gap-3 tracking-tight">
             <Users className="w-8 h-8 text-indigo-400" />
-            Pipeline & CRM Soberano
+            {pickPortalCopy(locale, 'Pipeline & CRM Soberano', 'Sovereign Pipeline & CRM')}
           </h1>
           <p className="text-zinc-400 text-sm mt-2 max-w-2xl leading-relaxed">
-            Gestión y cualificación de inversionistas y prospectos para {slugId.toUpperCase()}.
+            {pickPortalCopy(locale, `Gestión y cualificación de inversionistas y prospectos para ${slugId.toUpperCase()}.`, `Investor and prospect management and qualification for ${slugId.toUpperCase()}.`)}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -114,7 +116,7 @@ export default async function PipelinePage({
 
       {/* Filtro por vertical (mismo CRM, sin pipelines paralelos) */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Vertical</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">{pickPortalCopy(locale, 'Vertical', 'Vertical')}</span>
         {VERTICAL_FILTERS.map((option) => {
           const active = verticalFilter === option.key;
           const href =
@@ -157,10 +159,10 @@ export default async function PipelinePage({
         <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/5 rounded-full blur-3xl pointer-events-none" />
         <div className="p-6 border-b border-white/5 flex items-center justify-between relative z-10">
           <h2 className="font-black text-white text-lg tracking-tight">
-            Prospectos Activos ({pipelineData.leads.length}
+            {pickPortalCopy(locale, 'Prospectos Activos', 'Active Prospects')} ({pipelineData.leads.length}
             {verticalFilter !== 'all' ? ` · ${verticalFilter.toUpperCase()}` : ''})
           </h2>
-          <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider font-mono bg-white/5 px-3 py-1 rounded-md border border-white/10">Sincronizado con Hermes Relational Mesh</span>
+          <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider font-mono bg-white/5 px-3 py-1 rounded-md border border-white/10">{pickPortalCopy(locale, 'Sincronizado con Hermes Relational Mesh', 'Synced with Hermes Relational Mesh')}</span>
         </div>
 
         {pipelineData.leads.length === 0 ? (
@@ -168,9 +170,9 @@ export default async function PipelinePage({
             <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 shadow-lg">
               <Users className="w-8 h-8 text-zinc-600" />
             </div>
-            <p className="text-xl font-black text-white mb-2 tracking-tight">Sin prospectos activos en el pipeline</p>
+            <p className="text-xl font-black text-white mb-2 tracking-tight">{pickPortalCopy(locale, 'Sin prospectos activos en el pipeline', 'No active prospects in the pipeline')}</p>
             <p className="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-              Las conversaciones inteligentes de Hermes y los formularios de captura calificarán y sincronizarán prospectos en tiempo real.
+              {pickPortalCopy(locale, 'Las conversaciones inteligentes de Hermes y los formularios de captura calificarán y sincronizarán prospectos en tiempo real.', 'Hermes smart conversations and capture forms will qualify and sync prospects in real time.')}
             </p>
           </div>
         ) : (
@@ -188,7 +190,7 @@ export default async function PipelinePage({
                   <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 font-mono">
                     {lead.email && <span className="bg-white/5 px-2 py-0.5 rounded border border-white/10">{lead.email}</span>}
                     {lead.phone && <span className="bg-white/5 px-2 py-0.5 rounded border border-white/10">{lead.phone}</span>}
-                    <span className="text-zinc-400 uppercase">Origen: {lead.source}</span>
+                    <span className="text-zinc-400 uppercase">{pickPortalCopy(locale, 'Origen:', 'Source:')} {lead.source}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {lead.vertical && (
@@ -210,7 +212,7 @@ export default async function PipelinePage({
                       {lead.stage}
                     </span>
                     {lead.ownerName && (
-                      <span className="text-[10px] font-mono text-zinc-400 mt-1 block">Resp. {lead.ownerName}</span>
+                      <span className="text-[10px] font-mono text-zinc-400 mt-1 block">{pickPortalCopy(locale, 'Resp.', 'Owner')} {lead.ownerName}</span>
                     )}
                     {lead.nextStep && (
                       <span className="text-[10px] font-mono text-amber-300/80 mt-1 block max-w-[180px] truncate">

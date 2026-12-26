@@ -9,6 +9,7 @@
 
 import React from 'react';
 import { GitBranch, MessageSquare, Shield, Plug } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface OverviewMetricsProps {
   metrics: {
@@ -20,11 +21,12 @@ interface OverviewMetricsProps {
 }
 
 export function OverviewMetrics({ metrics }: OverviewMetricsProps) {
+  const { tr } = usePortalI18n();
   const items = [
-    { id: 'journeys', label: 'Active Journeys', value: metrics.activeJourneys, icon: GitBranch },
-    { id: 'conversations', label: 'Conversations', value: metrics.activeConversations, icon: MessageSquare },
-    { id: 'decisions', label: 'Pending Decisions', value: metrics.pendingDecisions, icon: Shield },
-    { id: 'channels', label: 'Connected Channels', value: metrics.connectedChannels, icon: Plug },
+    { id: 'journeys', label: tr('Active Journeys', 'Active Journeys'), value: metrics.activeJourneys, icon: GitBranch },
+    { id: 'conversations', label: tr('Conversations', 'Conversations'), value: metrics.activeConversations, icon: MessageSquare },
+    { id: 'decisions', label: tr('Pending Decisions', 'Pending Decisions'), value: metrics.pendingDecisions, icon: Shield },
+    { id: 'channels', label: tr('Connected Channels', 'Connected Channels'), value: metrics.connectedChannels, icon: Plug },
   ].filter(item => typeof item.value === 'number');
 
   if (items.length === 0) return null;

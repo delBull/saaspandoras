@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Brain } from 'lucide-react';
 import { HermesIntelligencePanel } from './overview/HermesIntelligencePanel';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface HermesAmbientDrawerProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ interface HermesAmbientDrawerProps {
 }
 
 export function HermesAmbientDrawer({ isOpen, onClose, organizationSlug, organizationName }: HermesAmbientDrawerProps) {
+  const { tr } = usePortalI18n();
   // Mobile-only drag-to-dismiss (bottom-sheet handle). Presentation state only.
   const [dragY, setDragY] = useState(0);
   const dragStartY = useRef<number | null>(null);
@@ -76,7 +78,7 @@ export function HermesAmbientDrawer({ isOpen, onClose, organizationSlug, organiz
       <div 
         role="dialog"
         aria-modal="true"
-        aria-label="Hermes Copilot"
+        aria-label={tr('Hermes Copilot', 'Hermes Copilot')}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
         className="fixed top-0 right-0 h-[100dvh] w-full sm:w-[450px] md:w-[500px] max-sm:top-auto max-sm:bottom-0 max-sm:h-[92dvh] max-sm:rounded-t-2xl max-sm:border-t max-sm:border-white/[0.12] bg-[#12121A] border-l border-white/[0.08] shadow-2xl z-[99999] flex flex-col transform transition-transform animate-in slide-in-from-right max-sm:slide-in-from-bottom duration-300 ease-out max-sm:pb-[env(safe-area-inset-bottom)]"
       >

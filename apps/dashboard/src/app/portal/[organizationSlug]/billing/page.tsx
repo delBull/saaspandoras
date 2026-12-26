@@ -4,6 +4,8 @@ import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { getOrCreateSubscription } from '@/lib/billing/subscription';
 import { resolveTreasuryWallet } from '@/lib/payments/treasury';
 import { SubscriptionCheckout } from '@/components/portal/SubscriptionCheckout';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,17 +24,20 @@ export default async function PortalBillingPage({
   const ctx = await tryResolvePortalContext(organizationSlug);
   if (!ctx) notFound();
 
+  const locale = await resolvePortalLocale(organizationSlug);
+  const copy = (es: string, en: string) => pickPortalCopy(locale, es, en);
+
   const tenantId = ctx.organization.slug;
   const plan = await getOrCreateSubscription(tenantId);
   const treasury = resolveTreasuryWallet();
 
   const statusLabel =
     plan?.state.status === 'active'
-      ? 'Activo'
+      ? copy('Activo', 'Active')
       : plan?.state.status === 'grace'
-        ? 'En gracia'
+        ? copy('En gracia', 'In grace period')
         : plan?.state.status === 'suspended'
-          ? 'Suspendido (solo lectura)'
+          ? copy('Suspendido (solo lectura)', 'Suspended (read-only)')
           : plan?.state.status ?? '—';
 
   const statusTone =
@@ -45,30 +50,33 @@ export default async function PortalBillingPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-white">Plan y facturación</h1>
+        <h1 className="text-2xl font-semibold text-white">{copy('Plan y facturación', 'Plan & billing')}</h1>
         <p className="text-sm text-zinc-400">
-          Acceso mensual a los productos instalados. Los créditos de media se compran aparte.
+          {copy(
+            'Acceso mensual a los productos instalados. Los créditos de media se compran aparte.',
+            'Monthly access to installed products. Media credits are purchased separately.',
+          )}
         </p>
       </header>
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">Plan mensual</p>
-            <p className="text-2xl font-semibold text-white">${(plan?.amountUsd ?? 0).toFixed(2)} <span className="text-sm font-normal text-zinc-400">USD / mes</span></p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">{copy('Plan mensual', 'Monthly plan')}</p>
+            <p className="text-2xl font-semibold text-white">${(plan?.amountUsd ?? 0).toFixed(2)} <span className="text-sm font-normal text-zinc-400">{copy('USD / mes', 'USD / month')}</span></p>
           </div>
           <span className={`rounded-full border px-3 py-1 text-xs ${statusTone}`}>{statusLabel}</span>
         </div>
 
         <div className="text-xs text-zinc-400">
           {plan?.state.status === 'active' && plan.currentPeriodEnd && (
-            <>Próximo cargo: <strong className="text-zinc-200">{new Date(plan.currentPeriodEnd).toLocaleDateString('es')}</strong> ({plan.state.daysToCharge} día(s)).</>
+            <>{copy('Próximo cargo:', 'Next charge:')} <strong className="text-zinc-200">{new Date(plan.currentPeriodEnd).toLocaleDateString(locale)}</strong> ({plan.state.daysToCharge} {copy('día(s).', 'day(s).')})</>
           )}
           {plan?.state.status === 'grace' && plan.graceEndsAt && (
-            <>Periodo de gracia: <strong className="text-amber-200">{plan.state.graceDaysLeft} día(s)</strong> antes de solo lectura (hasta {new Date(plan.graceEndsAt).toLocaleDateString('es')}).</>
+            <>{copy('Periodo de gracia:', 'Grace period:')} <strong className="text-amber-200">{plan.state.graceDaysLeft} {copy('día(s)', 'day(s)')}</strong> {copy('antes de solo lectura (hasta', 'before read-only (until')} {new Date(plan.graceEndsAt).toLocaleDateString(locale)}).</>
           )}
           {plan?.state.status === 'suspended' && (
-            <>Cuenta en <strong className="text-rose-200">solo lectura</strong>. Tus datos se conservan; paga el plan para reactivar.</>
+            <>{copy('Cuenta en', 'Account in')} <strong className="text-rose-200">{copy('solo lectura', 'read-only')}</strong>. {copy('Tus datos se conservan; paga el plan para reactivar.', 'Your data is preserved; pay the plan to reactivate.')}</>
           )}
         </div>
 
@@ -87,7 +95,7 @@ export default async function PortalBillingPage({
       </section>
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-        <h2 className="text-sm font-medium text-white">Pagar el plan (30 días)</h2>
+        <h2 className="text-sm font-medium text-white">{copy('Pagar el plan (30 días)', 'Pay the plan (30 days)')}</h2>
         <SubscriptionCheckout
           tenantId={tenantId}
           amountUsd={plan?.amountUsd ?? 0}

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { toggleAddOnAction } from './actions';
 import { toast } from 'sonner';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface AddOnItem {
   id: string;
@@ -41,6 +42,7 @@ export function AddonsClient({
   organizationName: string;
   initialAddons: AddOnItem[];
 }) {
+  const { tr } = usePortalI18n();
   const [addons, setAddons] = useState<AddOnItem[]>(initialAddons);
   const [filter, setFilter] = useState<'ALL' | 'VIP' | 'STRATEGY' | 'CHANNELS'>('ALL');
   const [isPending, startTransition] = useTransition();
@@ -71,11 +73,14 @@ export function AddonsClient({
         );
         toast.success(
           targetState
-            ? `Add-On "${addon.name}" activado en producción para ${organizationName}.`
-            : `Add-On "${addon.name}" desactivado.`
+            ? tr(
+                `Add-On "${addon.name}" activado en producción para ${organizationName}.`,
+                `Add-On "${addon.name}" activated in production for ${organizationName}.`,
+              )
+            : tr(`Add-On "${addon.name}" desactivado.`, `Add-On "${addon.name}" deactivated.`),
         );
       } catch (err: any) {
-        toast.error(err.message || 'Error al modificar estado del Add-On');
+        toast.error(err.message || tr('Error al modificar estado del Add-On', 'Error updating Add-On status'));
       } finally {
         setTogglingId(null);
       }
@@ -96,13 +101,18 @@ export function AddonsClient({
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-white/5 pb-6">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-white tracking-tight">Add-ons & Cognitive Strategies</h1>
+            <h1 className="text-2xl font-bold text-white tracking-tight">
+              {tr('Add-ons & Cognitive Strategies', 'Add-ons & Cognitive Strategies')}
+            </h1>
             <span className="text-xs bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-500/30">
               {organizationName}
             </span>
           </div>
           <p className="text-sm text-zinc-400">
-            Estrategias especializadas, journeys VIP y extensiones modulares para tu instancia de Hermes OS.
+            {tr(
+              'Estrategias especializadas, journeys VIP y extensiones modulares para tu instancia de Hermes OS.',
+              'Specialized strategies, VIP journeys and modular extensions for your Hermes OS instance.',
+            )}
           </p>
         </div>
 
@@ -111,7 +121,7 @@ export function AddonsClient({
           <div className="bg-[#0C0C12] border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-lg">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <div>
-              <div className="text-xs text-zinc-400 uppercase font-mono">Activos</div>
+              <div className="text-xs text-zinc-400 uppercase font-mono">{tr('Activos', 'Active')}</div>
               <div className="text-lg font-bold text-white">{activeCount} / {addons.length}</div>
             </div>
           </div>
@@ -119,7 +129,7 @@ export function AddonsClient({
           <div className="bg-[#0C0C12] border border-white/10 rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-lg">
             <Layers className="w-4 h-4 text-purple-400" />
             <div>
-              <div className="text-xs text-zinc-400 uppercase font-mono">Capacidades</div>
+              <div className="text-xs text-zinc-400 uppercase font-mono">{tr('Capacidades', 'Capabilities')}</div>
               <div className="text-lg font-bold text-purple-300">{totalCapabilities}</div>
             </div>
           </div>
@@ -130,10 +140,10 @@ export function AddonsClient({
       <div className="flex items-center gap-2 overflow-x-auto pb-2">
         {(
           [
-            { id: 'ALL', label: 'Todos los Módulos' },
-            { id: 'VIP', label: 'Familia & Red Cálida (VIP)' },
-            { id: 'STRATEGY', label: 'Estrategias Patrimoniales' },
-            { id: 'CHANNELS', label: 'Canales & Core' },
+            { id: 'ALL', label: tr('Todos los Módulos', 'All Modules') },
+            { id: 'VIP', label: tr('Familia & Red Cálida (VIP)', 'Family & Warm Network (VIP)') },
+            { id: 'STRATEGY', label: tr('Estrategias Patrimoniales', 'Wealth Strategies') },
+            { id: 'CHANNELS', label: tr('Canales & Core', 'Channels & Core') },
           ] as const
         ).map((tab) => (
           <button
@@ -199,7 +209,7 @@ export function AddonsClient({
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
-                    {isActive ? 'ACTIVO' : 'DISPONIBLE'}
+                    {isActive ? tr('ACTIVO', 'ACTIVE') : tr('DISPONIBLE', 'AVAILABLE')}
                   </span>
                 </div>
 
@@ -210,7 +220,7 @@ export function AddonsClient({
                   <div className="space-y-2 pt-2 border-t border-white/5">
                     <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
                       <Sparkles size={12} className="text-purple-400" />
-                      <span>Capacidades Integradas ({addon.capabilities.length})</span>
+                      <span>{tr('Capacidades Integradas', 'Integrated Capabilities')} ({addon.capabilities.length})</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {addon.capabilities.map((cap) => (
@@ -233,11 +243,11 @@ export function AddonsClient({
                 <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-400">
                   {addon.requiresHumanApproval ? (
                     <span className="flex items-center gap-1 text-amber-400/90">
-                      <ShieldCheck size={12} /> Human Gate
+                      <ShieldCheck size={12} /> {tr('Human Gate', 'Human Gate')}
                     </span>
                   ) : (
                     <span className="flex items-center gap-1 text-emerald-400/80">
-                      <ShieldCheck size={12} /> Auto-Governed
+                      <ShieldCheck size={12} /> {tr('Auto-Governed', 'Auto-Governed')}
                     </span>
                   )}
                   <span>·</span>
@@ -260,7 +270,7 @@ export function AddonsClient({
                   ) : (
                     <CheckCircle2 size={13} />
                   )}
-                  <span>{isActive ? 'Desactivar' : 'Activar 1-Clic'}</span>
+                  <span>{isActive ? tr('Desactivar', 'Deactivate') : tr('Activar 1-Clic', 'Activate 1-Click')}</span>
                 </button>
               </div>
             </motion.div>

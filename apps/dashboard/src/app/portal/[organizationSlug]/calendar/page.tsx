@@ -1,10 +1,20 @@
 import type {Metadata} from 'next';
 import {CalendarBoard} from '@/components/content/CalendarBoard';
 import {LaunchAgenda} from '@/components/marketing/LaunchAgenda';
+import {resolvePortalLocale} from '@/lib/i18n/portal-locale.server';
+import {pickPortalCopy} from '@/lib/i18n/portal';
 
-export const metadata: Metadata = {
-  title: 'Calendario de contenido',
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{organizationSlug: string}>;
+}): Promise<Metadata> {
+  const {organizationSlug} = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
+  return {
+    title: pickPortalCopy(locale, 'Calendario de contenido', 'Content calendar'),
+  };
+}
 
 export const dynamic = 'force-dynamic';
 

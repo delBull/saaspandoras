@@ -20,6 +20,7 @@ import { HermesFloatingGuide } from '@/components/guides/HermesFloatingGuide';
 import type { EcosystemTourRole } from '@/lib/guides/ecosystem-guides.data';
 import { getStationsForTenantVertical, type TenantVertical } from '@/lib/guides/tenant-vertical-guides.data';
 import type { TenantExperienceContext } from '@/lib/mesh/tenant-experience-context';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export type StepTier = 'REQUIRED' | 'RECOMMENDED' | 'OPTIONAL';
 
@@ -58,6 +59,7 @@ export function SetupCompletionWidget({
   tenantRole?: string;
   actorId?: string;
 }) {
+  const { tr } = usePortalI18n();
   const normalizedRole: EcosystemTourRole = (
     tenantRole?.toUpperCase() === 'OWNER' || tenantRole?.toUpperCase() === 'ADMIN'
       ? 'ADMIN'
@@ -109,72 +111,72 @@ export function SetupCompletionWidget({
 
   const allSuites: SuiteMission[] = [
     {
-      name: 'Activar Hermes',
+      name: tr('Activar Hermes', 'Activate Hermes'),
       short: 'Hermes AI',
       icon: Bot,
       percentage: hermesPercentage,
       color: 'emerald',
       primaryHref: `/portal/${organizationSlug}`,
-      actionCta: 'Comenzar con Hermes →',
+      actionCta: tr('Comenzar con Hermes →', 'Get started with Hermes →'),
       steps: [
         {
           id: 'h_discovery',
-          label: 'Cuéntale a Hermes sobre tu negocio',
+          label: tr('Cuéntale a Hermes sobre tu negocio', 'Tell Hermes about your business'),
           tier: 'REQUIRED',
           done: isHermesPersonaDone,
           href: `/portal/${organizationSlug}`,
-          actionText: 'Conversar con Hermes',
+          actionText: tr('Conversar con Hermes', 'Talk to Hermes'),
         },
         {
           id: 'h_vault',
-          label: 'Haz que Hermes conozca tu negocio',
+          label: tr('Haz que Hermes conozca tu negocio', 'Let Hermes get to know your business'),
           tier: 'RECOMMENDED',
           done: isHermesVaultDone,
           href: `/portal/${organizationSlug}/knowledge`,
-          actionText: 'Subir Conocimiento',
+          actionText: tr('Subir Conocimiento', 'Upload Knowledge'),
         },
         {
           id: 'h_channels',
-          label: 'Conecta tu canal (Telegram / Widget)',
+          label: tr('Conecta tu canal (Telegram / Widget)', 'Connect your channel (Telegram / Widget)'),
           tier: 'OPTIONAL',
           done: isHermesChannelsDone,
           href: `/portal/${organizationSlug}/audience/channels`,
-          actionText: 'Conectar Canal',
+          actionText: tr('Conectar Canal', 'Connect Channel'),
         },
       ],
     },
     {
-      name: 'Activar Growth OS',
+      name: tr('Activar Growth OS', 'Activate Growth OS'),
       short: 'Growth OS',
       icon: Rocket,
       percentage: growthPercentage,
       color: 'violet',
       primaryHref: `/growth-os/organizations/${organizationSlug}`,
-      actionCta: 'Configurar Growth →',
+      actionCta: tr('Configurar Growth →', 'Configure Growth →'),
       steps: [
         {
           id: 'g_pipeline',
-          label: 'Define tu pipeline de prospectos',
+          label: tr('Define tu pipeline de prospectos', 'Define your prospect pipeline'),
           tier: 'REQUIRED',
           done: isGrowthPipelineDone,
           href: `/growth-os/organizations/${organizationSlug}/pipeline`,
-          actionText: 'Configurar Pipeline',
+          actionText: tr('Configurar Pipeline', 'Configure Pipeline'),
         },
         {
           id: 'g_campaign',
-          label: 'Crea tu primera campaña o difusión',
+          label: tr('Crea tu primera campaña o difusión', 'Create your first campaign or broadcast'),
           tier: 'RECOMMENDED',
           done: isGrowthCampaignDone,
           href: `/growth-os/organizations/${organizationSlug}/email`,
-          actionText: 'Lanzar Campaña',
+          actionText: tr('Lanzar Campaña', 'Launch Campaign'),
         },
         {
           id: 'g_treasury',
-          label: 'Configura tu tesorería Safe soberana',
+          label: tr('Configura tu tesorería Safe soberana', 'Set up your sovereign Safe treasury'),
           tier: 'OPTIONAL',
           done: isGrowthTreasuryDone,
           href: `/growth-os/organizations/${organizationSlug}/finance`,
-          actionText: 'Vincular Safe',
+          actionText: tr('Vincular Safe', 'Link Safe'),
         },
       ],
     },
@@ -234,7 +236,7 @@ export function SetupCompletionWidget({
     if (isDone) {
       return (
         <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          COMPLETADO
+          {tr('COMPLETADO', 'COMPLETED')}
         </span>
       );
     }
@@ -242,19 +244,19 @@ export function SetupCompletionWidget({
       case 'REQUIRED':
         return (
           <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            PASO INICIAL
+            {tr('PASO INICIAL', 'FIRST STEP')}
           </span>
         );
       case 'RECOMMENDED':
         return (
           <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            SIGUIENTE
+            {tr('SIGUIENTE', 'NEXT')}
           </span>
         );
       case 'OPTIONAL':
         return (
           <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10">
-            OPCIONAL
+            {tr('OPCIONAL', 'OPTIONAL')}
           </span>
         );
     }
@@ -282,21 +284,27 @@ export function SetupCompletionWidget({
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Ecosystem Readiness & Setup Missions
+                  {tr('Ecosystem Readiness & Setup Missions', 'Ecosystem Readiness & Setup Missions')}
                 </span>
-                <span className="text-zinc-500 text-xs">· Onboarding Asistido</span>
+                <span className="text-zinc-500 text-xs">· {tr('Onboarding Asistido', 'Assisted Onboarding')}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {experienceContext && experienceContext.experienceMode !== 'COMMERCIAL_FIRST'
                   ? experienceContext.heroTitle
-                  : `Tu ecosistema ${organizationName} está listo. Ahora vamos a configurarlo juntos.`}
+                  : tr(
+                      `Tu ecosistema ${organizationName} está listo. Ahora vamos a configurarlo juntos.`,
+                      `Your ${organizationName} ecosystem is ready. Now let's set it up together.`
+                    )}
               </h3>
               <p className="text-xs text-zinc-400 max-w-2xl leading-relaxed mt-1">
                 {experienceContext && experienceContext.experienceMode !== 'COMMERCIAL_FIRST'
                   ? experienceContext.heroSubtitle
                   : (
                     <>
-                      Completa los pasos sugeridos para comenzar a operar. Puedes avanzar a tu propio ritmo o dejar que Hermes te acompañe en cada paso.
+                      {tr(
+                        'Completa los pasos sugeridos para comenzar a operar. Puedes avanzar a tu propio ritmo o dejar que Hermes te acompañe en cada paso.',
+                        'Complete the suggested steps to start operating. You can move at your own pace or let Hermes accompany you at every step.'
+                      )}
                     </>
                   )}
               </p>
@@ -309,11 +317,11 @@ export function SetupCompletionWidget({
               className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black text-xs font-bold font-mono flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition-all hover:scale-[1.02]"
             >
               <Compass className="w-4 h-4 text-black" />
-              <span>🧭 Iniciar Guía con Hermes</span>
+              <span>🧭 {tr('Iniciar Guía con Hermes', 'Start Guide with Hermes')}</span>
             </button>
             <div className="flex items-center gap-3 bg-white/[0.03] border border-white/10 p-2.5 px-4 rounded-xl shrink-0">
               <div className="text-right">
-                <div className="text-[10px] font-mono text-zinc-400 uppercase">Readiness</div>
+                <div className="text-[10px] font-mono text-zinc-400 uppercase">{tr('Readiness', 'Readiness')}</div>
                 <div className="text-xl font-black font-mono text-white">{totalPercentage}%</div>
               </div>
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500/20 to-emerald-500/20 border border-indigo-500/30 flex items-center justify-center text-emerald-300">
@@ -343,28 +351,34 @@ export function SetupCompletionWidget({
                       : 'bg-amber-500/10 border-amber-500/20 text-amber-300'
                   }`}>
                     {initialSummary.trialStatus === 'ACTIVE'
-                      ? '● Prueba de 3 Días Activa (72 Horas)'
+                      ? tr('● Prueba de 3 Días Activa (72 Horas)', '● 3-Day Trial Active (72 Hours)')
                       : initialSummary.isReadyToActivate
-                      ? '★ Lista para Activar (Sin Costo de Configuración)'
-                      : '⏳ Inyección de Información en Curso'}
+                      ? tr('★ Lista para Activar (Sin Costo de Configuración)', '★ Ready to Activate (No Setup Cost)')
+                      : tr('⏳ Inyección de Información en Curso', '⏳ Information Injection in Progress')}
                   </span>
-                  <span className="text-zinc-500 text-xs font-mono">· Sovereign Free Trial</span>
+                  <span className="text-zinc-500 text-xs font-mono">· {tr('Sovereign Free Trial', 'Sovereign Free Trial')}</span>
                 </div>
 
                 <h4 className="text-base sm:text-lg font-bold text-white tracking-tight">
                   {initialSummary.trialStatus === 'ACTIVE'
-                    ? 'Tu prueba gratuita de 3 días está corriendo'
+                    ? tr('Tu prueba gratuita de 3 días está corriendo', 'Your 3-day free trial is running')
                     : initialSummary.isReadyToActivate
-                    ? '¡Tu organización cuenta con información suficiente para comenzar!'
-                    : 'Configura tus herramientas y documentos a tu ritmo antes de iniciar'}
+                    ? tr('¡Tu organización cuenta con información suficiente para comenzar!', 'Your organization has enough information to get started!')
+                    : tr('Configura tus herramientas y documentos a tu ritmo antes de iniciar', 'Set up your tools and documents at your own pace before starting')}
                 </h4>
 
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   {initialSummary.trialStatus === 'ACTIVE'
-                    ? 'Tienes acceso activo a tus verticales provisionadas. El tiempo de 72 horas expira al concluir los 3 días.'
+                    ? tr(
+                        'Tienes acceso activo a tus verticales provisionadas. El tiempo de 72 horas expira al concluir los 3 días.',
+                        'You have active access to your provisioned verticals. The 72-hour timer expires at the end of the 3 days.'
+                      )
                     : (
                       <>
-                        <strong className="text-zinc-200">El tiempo de los 3 días NO corre</strong> mientras inyectas documentos o configuras prospectos (sin costo ni consumo de recursos). Una vez que hagas clic en <span className="text-emerald-300 font-semibold">&quot;Activar Prueba Gratuita&quot;</span>, comenzará formalmente el contador de 72 horas.
+                        <strong className="text-zinc-200">{tr('El tiempo de los 3 días NO corre', 'The 3-day timer does NOT run')}</strong>{' '}
+                        {tr('mientras inyectas documentos o configuras prospectos (sin costo ni consumo de recursos). Una vez que hagas clic en', 'while you inject documents or configure prospects (no cost or resource consumption). Once you click')}{' '}
+                        <span className="text-emerald-300 font-semibold">{tr('"Activar Prueba Gratuita"', '"Activate Free Trial"')}</span>
+                        {tr(', comenzará formalmente el contador de 72 horas.', ', the 72-hour countdown will formally begin.')}
                       </>
                     )}
                 </p>
@@ -375,13 +389,16 @@ export function SetupCompletionWidget({
                 {initialSummary.trialStatus === 'ACTIVE' ? (
                   <div className="px-4 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-mono font-bold flex items-center gap-2">
                     <Clock className="w-4 h-4 text-purple-400 animate-pulse" />
-                    <span>Prueba en Curso (72h)</span>
+                    <span>{tr('Prueba en Curso (72h)', 'Trial in Progress (72h)')}</span>
                   </div>
                 ) : (
                   <button
                     onClick={async () => {
                       if (!initialSummary.isReadyToActivate) {
-                        alert('Para activar la prueba necesitas ingresar al menos 1 documento en Hermes o un prospecto en Growth OS.');
+                        alert(tr(
+                          'Para activar la prueba necesitas ingresar al menos 1 documento en Hermes o un prospecto en Growth OS.',
+                          'To activate the trial you need to add at least 1 document in Hermes or a prospect in Growth OS.'
+                        ));
                         return;
                       }
                       try {
@@ -391,13 +408,13 @@ export function SetupCompletionWidget({
                         });
                         const data = (await res.json()) as { ok?: boolean; message?: string };
                         if (res.ok && data.ok) {
-                          alert('¡Prueba gratuita de 3 días activada con éxito!');
+                          alert(tr('¡Prueba gratuita de 3 días activada con éxito!', '3-day free trial successfully activated!'));
                           window.location.reload();
                         } else {
-                          alert(data.message ?? 'No fue posible activar la prueba.');
+                          alert(data.message ?? tr('No fue posible activar la prueba.', 'The trial could not be activated.'));
                         }
                       } catch (err: unknown) {
-                        const errMsg = err instanceof Error ? err.message : 'Error al conectar con el servidor.';
+                        const errMsg = err instanceof Error ? err.message : tr('Error al conectar con el servidor.', 'Error connecting to the server.');
                         alert(errMsg);
                       }
                     }}
@@ -411,8 +428,8 @@ export function SetupCompletionWidget({
                     <Sparkles className="w-4 h-4" />
                     <span>
                       {initialSummary.isReadyToActivate
-                        ? 'Activar Prueba Gratuita (3 Días)'
-                        : 'Completa Requisitos para Activar'}
+                        ? tr('Activar Prueba Gratuita (3 Días)', 'Activate Free Trial (3 Days)')
+                        : tr('Completa Requisitos para Activar', 'Complete Requirements to Activate')}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -426,7 +443,7 @@ export function SetupCompletionWidget({
         {experienceContext && experienceContext.recommendedActions.length > 0 && (
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 font-bold mr-1">
-              Siguientes Pasos Sugeridos:
+              {tr('Siguientes Pasos Sugeridos:', 'Suggested Next Steps:')}
             </span>
             {experienceContext.recommendedActions
               .sort((a, _b) => (a.priority === 'HIGH' ? -1 : 1))
@@ -462,10 +479,13 @@ export function SetupCompletionWidget({
                 <Compass className="w-6 h-6" />
               </div>
               <h4 className="text-lg font-bold text-white tracking-tight">
-                Aún no tienes herramientas activadas
+                {tr('Aún no tienes herramientas activadas', 'You do not have any tools activated yet')}
               </h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Selecciona la primera capacidad con la que deseas comenzar para tu organización. Puedes activar tu motor comercial o tu cerrador de ventas asistido por IA.
+                {tr(
+                  'Selecciona la primera capacidad con la que deseas comenzar para tu organización. Puedes activar tu motor comercial o tu cerrador de ventas asistido por IA.',
+                  'Select the first capability you want to start with for your organization. You can activate your commercial engine or your AI-assisted sales closer.'
+                )}
               </p>
             </div>
 
@@ -473,16 +493,19 @@ export function SetupCompletionWidget({
               <div className="p-4 rounded-xl bg-white/[0.02] border border-violet-500/20 space-y-3">
                 <div className="flex items-center gap-2 text-violet-400 font-bold text-sm">
                   <Rocket className="w-4 h-4" />
-                  <span>Growth OS (Motor Comercial)</span>
+                  <span>{tr('Growth OS (Motor Comercial)', 'Growth OS (Commercial Engine)')}</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Gestión de pipeline, captación de prospectos y control de operaciones comerciales.
+                  {tr(
+                    'Gestión de pipeline, captación de prospectos y control de operaciones comerciales.',
+                    'Pipeline management, prospect acquisition, and commercial operations control.'
+                  )}
                 </p>
                 <Link
                   href={`/growth-os/organizations/${organizationSlug}`}
                   className="inline-flex items-center gap-2 text-xs font-mono font-bold text-violet-400 hover:text-violet-300"
                 >
-                  <span>Configurar Growth OS</span>
+                  <span>{tr('Configurar Growth OS', 'Configure Growth OS')}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -490,16 +513,19 @@ export function SetupCompletionWidget({
               <div className="p-4 rounded-xl bg-white/[0.02] border border-emerald-500/20 space-y-3">
                 <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
                   <Bot className="w-4 h-4" />
-                  <span>Hermes AI (Cerrador 24/7)</span>
+                  <span>{tr('Hermes AI (Cerrador 24/7)', 'Hermes AI (24/7 Closer)')}</span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Agente autónomo para atención, calificación y cierre en canales conversacionales.
+                  {tr(
+                    'Agente autónomo para atención, calificación y cierre en canales conversacionales.',
+                    'Autonomous agent for support, qualification, and closing on conversational channels.'
+                  )}
                 </p>
                 <Link
                   href={`/portal/${organizationSlug}`}
                   className="inline-flex items-center gap-2 text-xs font-mono font-bold text-emerald-400 hover:text-emerald-300"
                 >
-                  <span>Iniciar con Hermes</span>
+                  <span>{tr('Iniciar con Hermes', 'Start with Hermes')}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -552,8 +578,8 @@ export function SetupCompletionWidget({
                         />
                       </div>
                       <div className="flex justify-between text-[10px] font-mono text-zinc-500">
-                        <span>3 pasos recomendados</span>
-                        <span>{suite.steps.filter((s) => s.done).length} de {suite.steps.length} completados</span>
+                        <span>{tr('3 pasos recomendados', '3 recommended steps')}</span>
+                        <span>{tr(`${suite.steps.filter((s) => s.done).length} de ${suite.steps.length} completados`, `${suite.steps.filter((s) => s.done).length} of ${suite.steps.length} completed`)}</span>
                       </div>
                     </div>
 
@@ -611,22 +637,25 @@ export function SetupCompletionWidget({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
-                Oportunidad de Expansión
+                {tr('Oportunidad de Expansión', 'Expansion Opportunity')}
               </span>
-              <span className="text-xs text-zinc-400 font-medium">· Bóveda de Activos & RWA</span>
+              <span className="text-xs text-zinc-400 font-medium">· {tr('Bóveda de Activos & RWA', 'Asset Vault & RWA')}</span>
             </div>
             <h4 className="text-sm font-bold text-white">
-              ¿Listo para tokenizar activos reales o levantar capital institucional?
+              {tr('¿Listo para tokenizar activos reales o levantar capital institucional?', 'Ready to tokenize real assets or raise institutional capital?')}
             </h4>
             <p className="text-xs text-zinc-400 max-w-2xl leading-relaxed">
-              Pandoras permite estructurar vehículos fiduciarios, smart contracts y emisión de certificados on-chain cuando tu empresa lo requiera.
+              {tr(
+                'Pandoras permite estructurar vehículos fiduciarios, smart contracts y emisión de certificados on-chain cuando tu empresa lo requiera.',
+                'Pandoras lets you structure trust vehicles, smart contracts, and on-chain certificate issuance whenever your company requires it.'
+              )}
             </p>
           </div>
           <Link
             href={`/ecosystem/${organizationSlug}/capital`}
             className="shrink-0 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-bold flex items-center gap-2 transition-all"
           >
-            <span>Explorar RWA & Capital</span>
+            <span>{tr('Explorar RWA & Capital', 'Explore RWA & Capital')}</span>
             <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
@@ -640,7 +669,7 @@ export function SetupCompletionWidget({
         onClose={() => setIsTourOpen(false)}
         role={normalizedRole}
         operatorContext={{
-          name: actorId?.startsWith('wallet_') ? `${actorId.slice(7, 13)}...` : (actorId ?? 'Operador'),
+          name: actorId?.startsWith('wallet_') ? `${actorId.slice(7, 13)}...` : (actorId ?? tr('Operador', 'Operator')),
           email: '',
           role: normalizedRole,
         }}

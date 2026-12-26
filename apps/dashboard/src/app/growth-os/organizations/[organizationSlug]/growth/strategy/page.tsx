@@ -6,9 +6,12 @@ import { GlassCard } from '@/components/ui/glass-card';
 import { Compass, BookOpen, AlertCircle, CalendarDays, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function PortalStrategyPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
   
   // 1. Verify auth context
   const portalCtx = await tryResolvePortalContext(organizationSlug);
@@ -33,10 +36,10 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
         <div>
           <h1 className="text-3xl font-black text-white tracking-tight flex items-center gap-3">
             <Compass className="w-8 h-8 text-blue-400" />
-            Estrategia de Crecimiento
+            {pickPortalCopy(locale, 'Estrategia de Crecimiento', 'Growth Strategy')}
           </h1>
           <p className="text-zinc-400 text-sm mt-2 max-w-2xl leading-relaxed">
-            Arquitectura global del ecosistema, planes de monetización y documentación estratégica de {portalCtx.organization.name}.
+            {pickPortalCopy(locale, `Arquitectura global del ecosistema, planes de monetización y documentación estratégica de ${portalCtx.organization.name}.`, `Global ecosystem architecture, monetization plans and strategic documentation for ${portalCtx.organization.name}.`)}
           </p>
         </div>
       </div>
@@ -45,13 +48,13 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
          {/* Navigation / TOC */}
          <div className="col-span-1 space-y-3">
            <button className="w-full flex items-center gap-3 px-4 py-3 bg-blue-500/10 border border-blue-500/30 text-blue-400 rounded-2xl text-sm font-bold shadow-[inset_0_0_0_1px_rgba(59,130,246,0.1)] transition-all">
-             <BookOpen size={18} /> Arquitectura del Ecosistema
+             <BookOpen size={18} /> {pickPortalCopy(locale, 'Arquitectura del Ecosistema', 'Ecosystem Architecture')}
            </button>
            <button className="w-full flex items-center gap-3 px-4 py-3 bg-white/[0.02] border border-white/5 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl text-sm font-medium transition-all opacity-70 cursor-not-allowed">
-             <Compass size={18} /> Plan de Monetización (Bloqueado)
+             <Compass size={18} /> {pickPortalCopy(locale, 'Plan de Monetización (Bloqueado)', 'Monetization Plan (Locked)')}
            </button>
            <button className="w-full flex items-center gap-3 px-4 py-3 bg-white/[0.02] border border-white/5 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl text-sm font-medium transition-all opacity-70 cursor-not-allowed">
-             <AlertCircle size={18} /> Auditorías de Hermes
+             <AlertCircle size={18} /> {pickPortalCopy(locale, 'Auditorías de Hermes', 'Hermes Audits')}
            </button>
          </div>
 
@@ -70,11 +73,10 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
                            <AlertCircle className="w-8 h-8 text-zinc-600" />
                          </div>
                          <h3 className="text-xl font-bold text-white mb-2 tracking-tight">
-                           Aún no hay documento estratégico cargado
+                           {pickPortalCopy(locale, 'Aún no hay documento estratégico cargado', 'No strategic document loaded yet')}
                          </h3>
                          <p className="text-zinc-500 max-w-lg text-sm leading-relaxed">
-                           El documento <span className="font-mono text-zinc-400">ecosystem-architecture</span> no
-                           existe para esta organización en la bóveda. No es un permiso: es contenido que falta.
+                           {pickPortalCopy(locale, 'El documento', 'The document')} <span className="font-mono text-zinc-400">ecosystem-architecture</span> {pickPortalCopy(locale, 'no existe para esta organización en la bóveda. No es un permiso: es contenido que falta.', 'does not exist for this organization in the vault. It is not a permission issue: it is missing content.')}
                          </p>
                        </div>
 
@@ -85,7 +87,7 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
                          >
                            <span className="flex items-center gap-2">
                              <CalendarDays className="h-4 w-4 text-[#C5A059]" />
-                             Ver el calendario de contenido
+                             {pickPortalCopy(locale, 'Ver el calendario de contenido', 'View the content calendar')}
                            </span>
                            <ArrowRight className="h-4 w-4 opacity-50 group-hover:opacity-100" />
                          </Link>
@@ -95,15 +97,14 @@ export default async function PortalStrategyPage({ params }: { params: Promise<{
                          >
                            <span className="flex items-center gap-2">
                              <BookOpen className="h-4 w-4 text-[#C5A059]" />
-                             Contenido y campañas
+                             {pickPortalCopy(locale, 'Contenido y campañas', 'Content and campaigns')}
                            </span>
                            <ArrowRight className="h-4 w-4 opacity-50 group-hover:opacity-100" />
                          </Link>
                        </div>
 
                        <p className="mt-6 text-[11px] leading-relaxed text-zinc-600">
-                         Para cargarlo: publicar el documento en la bóveda del tenant y volver a abrir esta página.
-                         Mientras tanto, la estrategia operativa vive en el calendario y en el playbook por plataforma.
+                         {pickPortalCopy(locale, 'Para cargarlo: publicar el documento en la bóveda del tenant y volver a abrir esta página. Mientras tanto, la estrategia operativa vive en el calendario y en el playbook por plataforma.', 'To load it: publish the document in the tenant vault and reopen this page. Meanwhile, the operational strategy lives in the calendar and in the per-platform playbook.')}
                        </p>
                     </div>
                  )}

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import postgres from 'postgres';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 import {
   averageQuality,
   ensureOutreachSchema,
@@ -52,11 +54,11 @@ interface ReachRow {
 
 const STATUS_ORDER = ['NEW', 'APPROVED', 'CONTACTED', 'REJECTED'] as const;
 
-const STATUS_LABEL: Record<string, string> = {
-  NEW: 'nuevo',
-  APPROVED: 'aprobado',
-  CONTACTED: 'contactado',
-  REJECTED: 'descartado',
+const STATUS_LABEL: Record<string, { es: string; en: string }> = {
+  NEW: { es: 'nuevo', en: 'new' },
+  APPROVED: { es: 'aprobado', en: 'approved' },
+  CONTACTED: { es: 'contactado', en: 'contacted' },
+  REJECTED: { es: 'descartado', en: 'discarded' },
 };
 
 const STATUS_TONE: Record<string, string> = {
@@ -83,8 +85,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString('es-MX', {
+const fmt = (iso: string, locale: 'es' | 'en' = 'es') =>
+  new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'es-MX', {
     day: '2-digit',
     month: 'short',
     year: '2-digit',
@@ -101,6 +103,9 @@ export default async function ProspectsPage({
   const { organizationSlug } = await params;
   const portalCtx = await tryResolvePortalContext(organizationSlug);
   if (!portalCtx) notFound();
+
+  const locale = await resolvePortalLocale(organizationSlug);
+  const copy = (es: string, en: string) => pickPortalCopy(locale, es, en);
 
   const slug = normalizeOrgSlug(organizationSlug);
   // El job se sembró como 'pandoras'; el resolver puede devolver otro slug.
@@ -194,20 +199,30 @@ export default async function ProspectsPage({
   const countByStatus = new Map<string, number>();
   for (const row of counts) countByStatus.set(row.status, Number(row.total));
   const total = prospects.length;
+  const statusLabel = (status: string) => {
+    const label = STATUS_LABEL[status];
+    return label ? copy(label.es, label.en) : status;
+  };
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-black text-white tracking-tight">Prospectos</h1>
+        <h1 className="text-3xl font-black text-white tracking-tight">{copy('Prospectos', 'Prospects')}</h1>
         <p className="text-sm text-zinc-400 mt-2">
-          Bandeja de {portalCtx.organization.name}. Sólo lectura desde aquí: la propuesta de primer
-          contacto se prepara sola y la aprueba el operador en{' '}
-          <span className="font-mono text-zinc-300">/admin/outreach</span>. Esta pantalla no envía
-          nada ni cambia estados.
+          {copy(
+            `Bandeja de ${portalCtx.organization.name}. Sólo lectura desde aquí: la propuesta de primer contacto se prepara sola y la aprueba el operador en`,
+            `Inbox for ${portalCtx.organization.name}. Read-only from here: the first-contact proposal is prepared automatically and approved by the operator in`,
+          )}{' '}
+          <span className="font-mono text-zinc-300">/admin/outreach</span>.{' '}
+          {copy(
+            'Esta pantalla no envía nada ni cambia estados.',
+            'This screen sends nothing and changes no statuses.',
+          )}
         </p>
         <p className="text-[11px] font-mono text-zinc-600 mt-1">
           org: {slug}
-          {orgCandidates.length > 1 ? ` · también org_${slug}` : ''} · {total} de 100 máximo
+          {orgCandidates.length > 1 ? ` · ${copy('también', 'also')} org_${slug}` : ''} · {total}{' '}
+          {copy('de 100 máximo', 'of 100 max')}
         </p>
       </div>
 
@@ -219,8 +234,10 @@ export default async function ProspectsPage({
 
       {!error && otherOrgTotal > 0 && (
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-100">
-          Hay {otherOrgTotal} prospecto(s) en la base registrados bajo otra organización. No se
-          muestran aquí: el portal sólo expone el scope de {slug}.
+          {copy(
+            `Hay ${otherOrgTotal} prospecto(s) en la base registrados bajo otra organización. No se muestran aquí: el portal sólo expone el scope de ${slug}.`,
+            `There are ${otherOrgTotal} prospect(s) in the database registered under another organization. They are not shown here: the portal only exposes the scope of ${slug}.`,
+          )}
         </div>
       )}
 
@@ -233,7 +250,7 @@ export default async function ProspectsPage({
                 STATUS_TONE[status] ?? 'border-white/10 bg-white/[0.04] text-zinc-300'
               }`}
             >
-              {STATUS_LABEL[status] ?? status} · {countByStatus.get(status) ?? 0}
+              {statusLabel(status)} · {countByStatus.get(status) ?? 0}
             </span>
           ))}
         </div>
@@ -242,23 +259,29 @@ export default async function ProspectsPage({
       {!error && (
         <section className="rounded-3xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Stat label="prospectos" value={reach ? String(reach.total) : String(total)} />
-            <Stat label="con correo" value={reach ? String(reach.with_email) : '—'} />
+            <Stat label={copy('prospectos', 'prospects')} value={reach ? String(reach.total) : String(total)} />
+            <Stat label={copy('con correo', 'with email')} value={reach ? String(reach.with_email) : '—'} />
             <Stat
-              label="calidad media"
+              label={copy('calidad media', 'average quality')}
               value={quality === null ? '—' : String(Math.round(quality))}
-              hint="propuestas 0–100"
+              hint={copy('propuestas 0–100', 'proposals 0–100')}
             />
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500">contacto</p>
+              <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500">{copy('contacto', 'outreach')}</p>
               <p className="text-sm font-semibold text-zinc-100 mt-1">
                 {outreach
-                  ? `${outreach.sent} enviados · ${outreach.approved} aprobados · ${outreach.draft} pendientes`
+                  ? copy(
+                      `${outreach.sent} enviados · ${outreach.approved} aprobados · ${outreach.draft} pendientes`,
+                      `${outreach.sent} sent · ${outreach.approved} approved · ${outreach.draft} pending`,
+                    )
                   : '—'}
               </p>
               {outreach && outreach.failed > 0 && (
                 <p className="text-[10px] font-mono text-rose-300 mt-0.5">
-                  {outreach.failed} fallidos · revisar antes de reintentar
+                  {copy(
+                    `${outreach.failed} fallidos · revisar antes de reintentar`,
+                    `${outreach.failed} failed · review before retrying`,
+                  )}
                 </p>
               )}
             </div>
@@ -266,7 +289,7 @@ export default async function ProspectsPage({
 
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wide text-zinc-500 mb-2">
-              por puerta
+              {copy('por puerta', 'by door')}
             </p>
             <div className="flex flex-wrap gap-2">
               {doorCounts.length === 0 && <span className="text-xs text-zinc-500">—</span>}
@@ -279,7 +302,7 @@ export default async function ProspectsPage({
                       : 'border-white/10 bg-white/[0.04] text-zinc-500'
                   }`}
                 >
-                  {row.door ?? 'sin puerta'} · {Number(row.total)}
+                  {row.door ?? copy('sin puerta', 'no door')} · {Number(row.total)}
                 </span>
               ))}
             </div>
@@ -287,14 +310,20 @@ export default async function ProspectsPage({
 
           {outreachError && (
             <p className="text-[11px] font-mono text-rose-300">
-              propuestas no legibles: {outreachError}
+              {copy('propuestas no legibles:', 'unreadable proposals:')} {outreachError}
             </p>
           )}
 
           <p className="text-[10px] font-mono text-zinc-600">
-            La propuesta se prepara sola; aprobar y enviar es un clic humano en{' '}
-            <span className="text-zinc-500">/admin/outreach</span>. Un mensaje por prospecto, sin
-            seguimiento automático.
+            {copy(
+              'La propuesta se prepara sola; aprobar y enviar es un clic humano en',
+              'The proposal is prepared automatically; approving and sending is a human click in',
+            )}{' '}
+            <span className="text-zinc-500">/admin/outreach</span>.{' '}
+            {copy(
+              'Un mensaje por prospecto, sin seguimiento automático.',
+              'One message per prospect, no automatic follow-up.',
+            )}
           </p>
         </section>
       )}
@@ -302,7 +331,10 @@ export default async function ProspectsPage({
       <div className="rounded-3xl border border-white/10 bg-white/[0.02] overflow-hidden">
         {!error && prospects.length === 0 && (
           <p className="p-6 text-sm text-zinc-500">
-            Sin prospectos registrados para esta organización.
+            {copy(
+              'Sin prospectos registrados para esta organización.',
+              'No prospects registered for this organization.',
+            )}
           </p>
         )}
 
@@ -324,7 +356,7 @@ export default async function ProspectsPage({
                   <p className="text-xs text-zinc-300 mt-1">
                     {row.person_name ?? '—'}
                     <span className="text-zinc-600"> · </span>
-                    {row.role ?? 'cargo no publicado'}
+                    {row.role ?? copy('cargo no publicado', 'role not published')}
                   </p>
                   <p className="text-[10px] font-mono text-zinc-600 mt-1 truncate">
                     <span className="uppercase text-zinc-500">{row.source_type}</span>
@@ -346,15 +378,15 @@ export default async function ProspectsPage({
                       STATUS_TONE[row.status] ?? 'border-white/10 bg-white/[0.04] text-zinc-300'
                     }`}
                   >
-                    {STATUS_LABEL[row.status] ?? row.status}
+                    {statusLabel(row.status)}
                   </span>
                   <p className="text-[10px] font-mono text-zinc-600 mt-1">
-                    confianza {row.confidence}
+                    {copy('confianza', 'confidence')} {row.confidence}
                   </p>
                 </div>
 
                 <div className="lg:text-right">
-                  <p className="text-[10px] font-mono text-zinc-600">{fmt(row.created_at)}</p>
+                  <p className="text-[10px] font-mono text-zinc-600">{fmt(row.created_at, locale)}</p>
                 </div>
               </div>
             ))}
@@ -363,8 +395,10 @@ export default async function ProspectsPage({
       </div>
 
       <p className="text-[10px] font-mono text-zinc-600">
-        Orden: más reciente primero · límite 100 · la confianza la calcula el runner, no esta
-        pantalla.
+        {copy(
+          'Orden: más reciente primero · límite 100 · la confianza la calcula el runner, no esta pantalla.',
+          'Order: most recent first · limit 100 · confidence is calculated by the runner, not this screen.',
+        )}
       </p>
     </div>
   );

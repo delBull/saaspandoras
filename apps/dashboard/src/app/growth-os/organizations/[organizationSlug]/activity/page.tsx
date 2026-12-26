@@ -4,11 +4,14 @@ import { DashApi } from '@/lib/dash-api';
 import { Activity } from 'lucide-react';
 import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
 import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function ActivityPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
   const slugId = resolvedParams.organizationSlug;
   const orgId = `org_${slugId}`;
+  const locale = await resolvePortalLocale(slugId);
 
   const gate = await checkGrowthPageAccess(slugId, 'growth.governance');
   if (gate.status === 'locked') {
@@ -17,8 +20,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ organ
   if (gate.status !== 'allowed') {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
-        <p className="mt-2 text-sm text-zinc-400">Tu sesión no tiene acceso a <span className="font-mono">{slugId}</span>.</p>
+        <h1 className="text-lg font-bold text-white">{pickPortalCopy(locale, 'Sin acceso a esta organización', 'No access to this organization')}</h1>
+        <p className="mt-2 text-sm text-zinc-400">{pickPortalCopy(locale, 'Tu sesión no tiene acceso a', 'Your session does not have access to')} <span className="font-mono">{slugId}</span>.</p>
       </div>
     );
   }
@@ -36,10 +39,10 @@ export default async function ActivityPage({ params }: { params: Promise<{ organ
       <div>
         <h1 className="text-3xl font-black text-white flex items-center gap-3 tracking-tight">
           <Activity className="w-8 h-8 text-indigo-400" />
-          Activity & Audit
+          {pickPortalCopy(locale, 'Activity & Audit', 'Activity & Audit')}
         </h1>
         <p className="text-zinc-400 text-sm mt-2 max-w-2xl leading-relaxed">
-          Feed inmutable de auditoría, firmas criptográficas y registros de eventos verificables para {resolvedParams.organizationSlug.toUpperCase()}.
+          {pickPortalCopy(locale, `Feed inmutable de auditoría, firmas criptográficas y registros de eventos verificables para ${resolvedParams.organizationSlug.toUpperCase()}.`, `Immutable audit feed, cryptographic signatures and verifiable event logs for ${resolvedParams.organizationSlug.toUpperCase()}.`)}
         </p>
       </div>
 
@@ -53,8 +56,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ organ
               <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 shadow-lg">
                 <Activity className="w-8 h-8 text-zinc-600" />
               </div>
-              <p className="text-xl font-black text-white mb-2 tracking-tight">Workspace No Encontrado</p>
-              <p className="text-sm text-zinc-500">El proyecto no pudo ser localizado en el sistema.</p>
+              <p className="text-xl font-black text-white mb-2 tracking-tight">{pickPortalCopy(locale, 'Workspace No Encontrado', 'Workspace Not Found')}</p>
+              <p className="text-sm text-zinc-500">{pickPortalCopy(locale, 'El proyecto no pudo ser localizado en el sistema.', 'The project could not be located in the system.')}</p>
             </div>
           )}
         </div>

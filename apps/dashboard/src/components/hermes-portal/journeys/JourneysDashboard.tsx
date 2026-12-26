@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { createJourney, updateJourney, deleteJourney, toggleJourneyState } from '@/app/portal/[organizationSlug]/audience/journeys/actions';
 import { JourneysGuideModal } from './JourneysGuideModal';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface JourneyView {
   id: string;
@@ -32,6 +33,7 @@ interface JourneysDashboardProps {
 }
 
 export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney }: JourneysDashboardProps) {
+  const { tr } = usePortalI18n();
   const [selectedId, setSelectedId] = useState<string | null>(journeys[0]?.id ?? null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -59,7 +61,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
   const handleOpenCreate = () => {
     setFormName('');
     setFormDescription('');
-    setFormMilestones(['Identificar necesidades del prospecto', 'Presentar propuesta de valor']);
+    setFormMilestones([tr('Identificar necesidades del prospecto', 'Identify prospect needs'), tr('Presentar propuesta de valor', 'Present value proposition')]);
     setIsCreating(true);
   };
 
@@ -93,12 +95,12 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      toast.error('El nombre del journey es obligatorio');
+      toast.error(tr('El nombre del journey es obligatorio', 'Journey name is required'));
       return;
     }
     const cleanMilestones = formMilestones.filter(m => m.trim().length > 0);
     if (cleanMilestones.length === 0) {
-      toast.error('Agrega al menos un hito (milestone)');
+      toast.error(tr('Agrega al menos un hito (milestone)', 'Add at least one milestone'));
       return;
     }
 
@@ -110,12 +112,12 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
         milestones: cleanMilestones,
       });
       if (res.success) {
-        toast.success('Journey creado exitosamente');
+        toast.success(tr('Journey creado exitosamente', 'Journey created successfully'));
         setIsCreating(false);
         if (res.journeyId) setSelectedId(res.journeyId);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al crear journey';
+      const msg = err instanceof Error ? err.message : tr('Error al crear journey', 'Error creating journey');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -126,12 +128,12 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
   const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeJourney || !formName.trim()) {
-      toast.error('El nombre del journey es obligatorio');
+      toast.error(tr('El nombre del journey es obligatorio', 'Journey name is required'));
       return;
     }
     const cleanMilestones = formMilestones.filter(m => m.trim().length > 0);
     if (cleanMilestones.length === 0) {
-      toast.error('Agrega al menos un hito (milestone)');
+      toast.error(tr('Agrega al menos un hito (milestone)', 'Add at least one milestone'));
       return;
     }
 
@@ -142,10 +144,10 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
         description: formDescription,
         milestones: cleanMilestones,
       });
-      toast.success('Journey actualizado exitosamente');
+      toast.success(tr('Journey actualizado exitosamente', 'Journey updated successfully'));
       setIsEditingSettings(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al actualizar journey';
+      const msg = err instanceof Error ? err.message : tr('Error al actualizar journey', 'Error updating journey');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -155,19 +157,19 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
   // Submit Delete
   const handleDeleteSubmit = async () => {
     if (!activeJourney) return;
-    const confirmDelete = window.confirm(`¿Estás seguro de eliminar el journey "${activeJourney.name}"?`);
+    const confirmDelete = window.confirm(tr(`¿Estás seguro de eliminar el journey "${activeJourney.name}"?`, `Are you sure you want to delete the journey "${activeJourney.name}"?`));
     if (!confirmDelete) return;
 
     setIsSubmitting(true);
     try {
       await deleteJourney(organizationSlug, activeJourney.id);
-      toast.success('Journey eliminado');
+      toast.success(tr('Journey eliminado', 'Journey deleted'));
       setIsEditingSettings(false);
       const remaining = journeys.filter(j => j.id !== activeJourney.id);
       if (remaining.length > 0 && remaining[0]) setSelectedId(remaining[0].id);
       else setSelectedId(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al eliminar journey';
+      const msg = err instanceof Error ? err.message : tr('Error al eliminar journey', 'Error deleting journey');
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -183,9 +185,9 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
       } else {
         await toggleJourneyState(organizationSlug, journeyId, activate);
       }
-      toast.success(activate ? 'Journey activado' : 'Journey pausado');
+      toast.success(activate ? tr('Journey activado', 'Journey activated') : tr('Journey pausado', 'Journey paused'));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al cambiar estado';
+      const msg = err instanceof Error ? err.message : tr('Error al cambiar estado', 'Error changing status');
       toast.error(msg);
     } finally {
       setTogglingId(null);
@@ -201,11 +203,11 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
               <GitBranch className="w-7 h-7 text-indigo-400" />
-              Agent Journeys
+              {tr('Agent Journeys', 'Agent Journeys')}
             </h1>
           </div>
           <p className="text-white/50 mt-2 text-xs leading-relaxed">
-            Autonomous workflows. Define the strategic goals Hermes should pursue in conversations.
+            {tr('Workflows autónomos. Define las metas estratégicas que Hermes debe perseguir en las conversaciones.', 'Autonomous workflows. Define the strategic goals Hermes should pursue in conversations.')}
           </p>
           <div className="mt-3">
             <JourneysGuideModal organizationSlug={organizationSlug} />
@@ -217,13 +219,13 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
           className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-indigo-900/20 min-h-[44px]"
         >
           <Plus size={16} />
-          Create New Journey
+          {tr('Crear Nuevo Journey', 'Create New Journey')}
         </button>
 
         <div className="space-y-2">
           {journeys.length === 0 ? (
             <div className="text-center p-6 bg-white/5 rounded-xl border border-white/5 text-white/40 text-sm">
-              No journeys defined.
+              {tr('No hay journeys definidos.', 'No journeys defined.')}
             </div>
           ) : (
             journeys.map(journey => (
@@ -248,7 +250,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                 </div>
                 <div className="text-xs text-white/40 mt-2 flex items-center gap-1.5">
                   <Goal size={12} />
-                  {journey.milestones.length} Milestones
+                  {journey.milestones.length} {tr('Hitos', 'Milestones')}
                 </div>
               </button>
             ))
@@ -276,7 +278,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                     </div>
                     <div className="text-sm text-white/40 flex items-center gap-2">
                       <LayoutGrid size={16} />
-                      Goal Engine V2
+                      {tr('Goal Engine V2', 'Goal Engine V2')}
                     </div>
                   </div>
                 </div>
@@ -284,7 +286,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                 <div className="flex items-center gap-3">
                   <button 
                     onClick={handleOpenSettings}
-                    title="Journey Settings"
+                    title={tr('Configuración del Journey', 'Journey Settings')}
                     className="p-2.5 text-white/60 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all"
                   >
                     <Settings2 size={18} />
@@ -297,7 +299,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                       className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg shadow-emerald-900/20"
                     >
                       <PlayCircle size={16} />
-                      {togglingId === activeJourney.id ? 'Activando...' : 'Activate'}
+                      {togglingId === activeJourney.id ? tr('Activando...', 'Activating...') : tr('Activar', 'Activate')}
                     </button>
                   ) : (
                     <button 
@@ -306,13 +308,13 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                       className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 px-4 py-2 rounded-xl text-sm font-medium transition-all"
                     >
                       <PauseCircle size={16} />
-                      {togglingId === activeJourney.id ? 'Pausando...' : 'Pause Journey'}
+                      {togglingId === activeJourney.id ? tr('Pausando...', 'Pausing...') : tr('Pausar Journey', 'Pause Journey')}
                     </button>
                   )}
                 </div>
               </div>
 
-              <h3 className="text-lg font-medium text-white mb-6">Milestones (Goal Funnel)</h3>
+              <h3 className="text-lg font-medium text-white mb-6">{tr('Hitos (Goal Funnel)', 'Milestones (Goal Funnel)')}</h3>
               
               <div className="space-y-6 relative before:absolute before:inset-0 before:ml-6 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-white/10 before:to-transparent mt-4">
                 {activeJourney.milestones.map((milestone, idx) => (
@@ -327,7 +329,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                     <div className="flex-1 p-5 rounded-2xl bg-[#12121A] border border-white/5 group-hover:border-indigo-500/30 transition-all shadow-sm">
                       <div className="flex items-center justify-between mb-2">
                         <div className="text-[10px] font-bold text-indigo-400 tracking-widest uppercase">
-                          Step {idx + 1}
+                          {tr('Paso', 'Step')} {idx + 1}
                         </div>
                       </div>
                       <div className="text-sm text-white/90 font-medium">
@@ -343,34 +345,34 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-400 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Plantilla de Prospección Sugerida (WhatsApp + Dash)
+                      {tr('Plantilla de Prospección Sugerida (WhatsApp + Dash)', 'Suggested Outreach Template (WhatsApp + Dash)')}
                     </span>
                   </div>
                   <button
                     onClick={() => {
-                      const sampleText = `Hola, te comparto nuestra línea de atención directa con Hermes AI para ${activeJourney.name}: https://wa.me/5213221374392?text=${encodeURIComponent(`Hola Hermes, quiero información sobre ${activeJourney.name}`)} (o entra directo al dashboard: https://dash.pandoras.finance)`;
+                      const sampleText = tr(`Hola, te comparto nuestra línea de atención directa con Hermes AI para ${activeJourney.name}: https://wa.me/5213221374392?text=${encodeURIComponent(`Hola Hermes, quiero información sobre ${activeJourney.name}`)} (o entra directo al dashboard: https://dash.pandoras.finance)`, `Hi, here is our direct contact line with Hermes AI for ${activeJourney.name}: https://wa.me/5213221374392?text=${encodeURIComponent(`Hi Hermes, I would like information about ${activeJourney.name}`)} (or go directly to the dashboard: https://dash.pandoras.finance)`);
                       void navigator.clipboard.writeText(sampleText).then(() => {
-                        toast.success('Mensaje copiado al portapapeles');
+                        toast.success(tr('Mensaje copiado al portapapeles', 'Message copied to clipboard'));
                       });
                     }}
                     className="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 px-2.5 py-1 rounded-lg transition-all"
                   >
-                    Copiar Mensaje
+                    {tr('Copiar Mensaje', 'Copy Message')}
                   </button>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 text-xs text-white/80 font-mono leading-relaxed select-all">
-                  <span className="text-white/40">Hola [Nombre], te comparto la línea de atención de Hermes AI para {activeJourney.name}:</span><br />
-                  <span className="text-emerald-300 font-medium">📲 Chatear con Hermes en WhatsApp: </span>
+                  <span className="text-white/40">{tr('Hola [Nombre], te comparto la línea de atención de Hermes AI para', 'Hi [Name], here is the Hermes AI contact line for')} {activeJourney.name}:</span><br />
+                  <span className="text-emerald-300 font-medium">📲 {tr('Chatear con Hermes en WhatsApp:', 'Chat with Hermes on WhatsApp:')} </span>
                   <a 
-                    href={`https://wa.me/5213221374392?text=${encodeURIComponent(`Hola Hermes, quiero revisar ${activeJourney.name}`)}`}
+                    href={`https://wa.me/5213221374392?text=${encodeURIComponent(tr(`Hola Hermes, quiero revisar ${activeJourney.name}`, `Hi Hermes, I would like to review ${activeJourney.name}`))}`}
                     target="_blank" 
                     rel="noreferrer"
                     className="text-indigo-400 hover:underline"
                   >
                     https://wa.me/5213221374392?text=...
                   </a><br />
-                  <span className="text-white/50">💻 O si prefieres entrar directo al hub: </span>
+                  <span className="text-white/50">💻 {tr('O si prefieres entrar directo al hub:', 'Or if you prefer to go directly to the hub:')} </span>
                   <a href="https://dash.pandoras.finance" target="_blank" rel="noreferrer" className="text-white/70 hover:underline">
                     https://dash.pandoras.finance
                   </a>
@@ -380,25 +382,25 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
 
             {/* Quick Action Footer */}
             <div className="mt-10 pt-6 border-t border-white/5 flex justify-between items-center text-xs text-white/40">
-              <span>Goal transitions are validated on each customer message turn.</span>
+              <span>{tr('Las transiciones de goal se validan en cada turno de mensaje del cliente.', 'Goal transitions are validated on each customer message turn.')}</span>
               <button 
                 onClick={handleOpenSettings}
                 className="text-indigo-400 hover:text-indigo-300 font-semibold"
               >
-                Configurar Pasos ➔
+                {tr('Configurar Pasos', 'Configure Steps')} ➔
               </button>
             </div>
           </div>
         ) : (
           <div className="bg-[#0C0C12] border border-white/[0.06] rounded-2xl p-12 text-center text-white/40 flex flex-col items-center justify-center h-full">
             <GitBranch size={40} className="mb-4 text-white/20" />
-            <h3 className="text-white text-lg font-semibold mb-2">No Journey Selected</h3>
-            <p className="text-xs max-w-sm mb-6">Selecciona un journey de la barra lateral o crea uno nuevo para tu asistente.</p>
+            <h3 className="text-white text-lg font-semibold mb-2">{tr('Ningún Journey Seleccionado', 'No Journey Selected')}</h3>
+            <p className="text-xs max-w-sm mb-6">{tr('Selecciona un journey de la barra lateral o crea uno nuevo para tu asistente.', 'Select a journey from the sidebar or create a new one for your assistant.')}</p>
             <button 
               onClick={handleOpenCreate}
               className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-semibold"
             >
-              Crear Nuevo Journey
+              {tr('Crear Nuevo Journey', 'Create New Journey')}
             </button>
           </div>
         )}
@@ -411,7 +413,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
             <div className="flex items-center justify-between p-6 border-b border-white/[0.06]">
               <div className="flex items-center gap-2.5">
                 <GitBranch className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-lg font-bold text-white">Create New Journey</h3>
+                <h3 className="text-lg font-bold text-white">{tr('Crear Nuevo Journey', 'Create New Journey')}</h3>
               </div>
               <button 
                 onClick={() => setIsCreating(false)}
@@ -423,11 +425,11 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
 
             <form onSubmit={handleCreateSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
               <div>
-                <label htmlFor={createNameId} className="text-xs font-semibold text-neutral-300 block mb-1.5">Nombre del Journey</label>
+                <label htmlFor={createNameId} className="text-xs font-semibold text-neutral-300 block mb-1.5">{tr('Nombre del Journey', 'Journey Name')}</label>
                 <input
                   id={createNameId}
                   type="text"
-                  placeholder="Ej. Onboarding de Inversionistas VIP"
+                  placeholder={tr('Ej. Onboarding de Inversionistas VIP', 'e.g. VIP Investor Onboarding')}
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
                   className="w-full bg-[#0C0C12] border border-white/10 rounded-xl p-3 text-sm text-white placeholder-white/20 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -436,11 +438,11 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
               </div>
 
               <div>
-                <label htmlFor={createDescId} className="text-xs font-semibold text-neutral-300 block mb-1.5">Descripción (Opcional)</label>
+                <label htmlFor={createDescId} className="text-xs font-semibold text-neutral-300 block mb-1.5">{tr('Descripción (Opcional)', 'Description (Optional)')}</label>
                 <input
                   id={createDescId}
                   type="text"
-                  placeholder="Propósito estratégico del workflow..."
+                  placeholder={tr('Propósito estratégico del workflow...', 'Strategic purpose of the workflow...')}
                   value={formDescription}
                   onChange={e => setFormDescription(e.target.value)}
                   className="w-full bg-[#0C0C12] border border-white/10 rounded-xl p-3 text-sm text-white placeholder-white/20 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -449,13 +451,13 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor={`${createMilestoneId}-0`} className="text-xs font-semibold text-neutral-300">Hitos del Funnel (Milestones)</label>
+                  <label htmlFor={`${createMilestoneId}-0`} className="text-xs font-semibold text-neutral-300">{tr('Hitos del Funnel (Milestones)', 'Funnel Milestones')}</label>
                   <button
                     type="button"
                     onClick={handleAddMilestone}
                     className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1"
                   >
-                    <Plus size={14} /> Añadir Paso
+                    <Plus size={14} /> {tr('Añadir Paso', 'Add Step')}
                   </button>
                 </div>
 
@@ -466,7 +468,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                       <input
                         id={`${createMilestoneId}-${idx}`}
                         type="text"
-                        placeholder={`Paso ${idx + 1}...`}
+                        placeholder={tr(`Paso ${idx + 1}...`, `Step ${idx + 1}...`)}
                         value={m}
                         onChange={e => handleMilestoneChange(idx, e.target.value)}
                         className="flex-1 bg-[#0C0C12] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-white/20 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -491,14 +493,14 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                   onClick={() => setIsCreating(false)}
                   className="px-4 py-2 text-xs text-white/60 hover:text-white rounded-xl"
                 >
-                  Cancelar
+                  {tr('Cancelar', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-900/20"
                 >
-                  {isSubmitting ? 'Guardando...' : 'Crear Journey'}
+                  {isSubmitting ? tr('Guardando...', 'Saving...') : tr('Crear Journey', 'Create Journey')}
                 </button>
               </div>
             </form>
@@ -513,7 +515,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
             <div className="flex items-center justify-between p-6 border-b border-white/[0.06]">
               <div className="flex items-center gap-2.5">
                 <Settings2 className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-lg font-bold text-white">Journey Settings</h3>
+                <h3 className="text-lg font-bold text-white">{tr('Configuración del Journey', 'Journey Settings')}</h3>
               </div>
               <button 
                 onClick={() => setIsEditingSettings(false)}
@@ -525,7 +527,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
 
             <form onSubmit={handleUpdateSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
               <div>
-                <label htmlFor={editNameId} className="text-xs font-semibold text-neutral-300 block mb-1.5">Nombre del Journey</label>
+                <label htmlFor={editNameId} className="text-xs font-semibold text-neutral-300 block mb-1.5">{tr('Nombre del Journey', 'Journey Name')}</label>
                 <input
                   id={editNameId}
                   type="text"
@@ -537,7 +539,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
               </div>
 
               <div>
-                <label htmlFor={editDescId} className="text-xs font-semibold text-neutral-300 block mb-1.5">Descripción</label>
+                <label htmlFor={editDescId} className="text-xs font-semibold text-neutral-300 block mb-1.5">{tr('Descripción', 'Description')}</label>
                 <input
                   id={editDescId}
                   type="text"
@@ -549,13 +551,13 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor={`${editMilestoneId}-0`} className="text-xs font-semibold text-neutral-300">Hitos del Funnel (Milestones)</label>
+                  <label htmlFor={`${editMilestoneId}-0`} className="text-xs font-semibold text-neutral-300">{tr('Hitos del Funnel (Milestones)', 'Funnel Milestones')}</label>
                   <button
                     type="button"
                     onClick={handleAddMilestone}
                     className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1"
                   >
-                    <Plus size={14} /> Añadir Paso
+                    <Plus size={14} /> {tr('Añadir Paso', 'Add Step')}
                   </button>
                 </div>
 
@@ -587,8 +589,8 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
               {/* Danger Zone */}
               <div className="pt-4 border-t border-rose-500/20 bg-rose-500/5 p-4 rounded-xl flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-rose-400">Eliminar Journey</h4>
-                  <p className="text-[11px] text-rose-300/70">Esta acción borrará permanentemente este flujo y sus etapas.</p>
+                  <h4 className="text-xs font-bold text-rose-400">{tr('Eliminar Journey', 'Delete Journey')}</h4>
+                  <p className="text-[11px] text-rose-300/70">{tr('Esta acción borrará permanentemente este flujo y sus etapas.', 'This action will permanently delete this flow and its stages.')}</p>
                 </div>
                 <button
                   type="button"
@@ -596,7 +598,7 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                   disabled={isSubmitting}
                   className="px-3.5 py-1.5 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 rounded-xl text-xs font-semibold transition-all"
                 >
-                  Eliminar
+                  {tr('Eliminar', 'Delete')}
                 </button>
               </div>
 
@@ -606,14 +608,14 @@ export function JourneysDashboard({ journeys, organizationSlug, onToggleJourney 
                   onClick={() => setIsEditingSettings(false)}
                   className="px-4 py-2 text-xs text-white/60 hover:text-white rounded-xl"
                 >
-                  Cancelar
+                  {tr('Cancelar', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold transition-all shadow-lg shadow-indigo-900/20"
                 >
-                  {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
+                  {isSubmitting ? tr('Guardando...', 'Saving...') : tr('Guardar Cambios', 'Save Changes')}
                 </button>
               </div>
             </form>

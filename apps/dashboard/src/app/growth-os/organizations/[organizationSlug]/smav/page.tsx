@@ -5,6 +5,8 @@ import { resolveGrowthActorFromRequest } from "@/lib/growth/tenant-actor";
 import { getSmavTenantState } from "@/lib/smav/service";
 import type { SmavTenantState } from "@/lib/smav/types";
 import { SmavPortalClient } from "./SmavPortalClient";
+import { resolvePortalLocale } from "@/lib/i18n/portal-locale.server";
+import { pickPortalCopy } from "@/lib/i18n/portal";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,7 @@ export default async function SmavGrowthPage({
 }) {
   const { organizationSlug: rawSlug } = await params;
   const organizationSlug = String(rawSlug ?? "").trim().toLowerCase();
+  const locale = await resolvePortalLocale(organizationSlug);
   const actor = await resolveGrowthActorFromRequest(organizationSlug);
 
   const canAccess = Boolean(
@@ -38,9 +41,9 @@ export default async function SmavGrowthPage({
     return (
       <div className="mx-auto max-w-3xl p-4 sm:p-6 md:p-8">
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-rose-300">Acceso restringido</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-rose-300">{pickPortalCopy(locale, "Acceso restringido", "Restricted access")}</p>
           <p className="mt-2 text-sm leading-relaxed text-rose-100">
-            Tu sesión no tiene acceso a SMAV de esta organización.
+            {pickPortalCopy(locale, "Tu sesión no tiene acceso a SMAV de esta organización.", "Your session does not have access to SMAV for this organization.")}
           </p>
         </div>
       </div>

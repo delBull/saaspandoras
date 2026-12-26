@@ -22,103 +22,138 @@ import type {
   SmavTenantState,
   SmavVertical,
 } from "@/lib/smav/types";
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
-const VERTICAL_OPTIONS: Array<{ value: SmavVertical; label: string; hint: string }> = [
-  { value: "hermes", label: "Hermes", hint: "Agentes de IA y atención" },
-  { value: "growth", label: "Growth", hint: "CRM, contenido y crecimiento" },
-  { value: "rwa", label: "RWA", hint: "Activos reales y estructura digital" },
-  { value: "nonprofit", label: "Nonprofit / Fundación", hint: "Adopción, donativos y voluntariado" },
-  { value: "rescue", label: "Red de rescate", hint: "Casos, clínicas, refugios y comunidad" },
-  { value: "unsure", label: "Aún no lo sé", hint: "Quiero ordenar mi operación primero" },
-];
+type Tr = (es: string, en: string) => string;
 
-const GOAL_OPTIONS = [
-  "Conseguir más leads",
-  "Aumentar seguidores",
-  "Agendar más reuniones",
-  "Ordenar mi seguimiento",
-  "Lanzar una campaña",
-  "Contenido y autoridad",
-];
+function getVerticalOptions(tr: Tr): Array<{ value: SmavVertical; label: string; hint: string }> {
+  return [
+    { value: "hermes", label: "Hermes", hint: tr("Agentes de IA y atención", "AI agents and customer service") },
+    { value: "growth", label: "Growth", hint: tr("CRM, contenido y crecimiento", "CRM, content and growth") },
+    { value: "rwa", label: "RWA", hint: tr("Activos reales y estructura digital", "Real assets and digital structure") },
+    { value: "nonprofit", label: tr("Nonprofit / Fundación", "Nonprofit / Foundation"), hint: tr("Adopción, donativos y voluntariado", "Adoption, donations and volunteering") },
+    { value: "rescue", label: tr("Red de rescate", "Rescue network"), hint: tr("Casos, clínicas, refugios y comunidad", "Cases, clinics, shelters and community") },
+    { value: "unsure", label: tr("Aún no lo sé", "I don't know yet"), hint: tr("Quiero ordenar mi operación primero", "I want to organize my operation first") },
+  ];
+}
 
-const CHANNEL_OPTIONS = [
-  "Instagram",
-  "TikTok",
-  "YouTube",
-  "LinkedIn",
-  "WhatsApp",
-  "Correo",
-  "Sitio web",
-  "Recomendaciones",
-];
+function getGoalOptions(tr: Tr): Array<{ value: string; label: string }> {
+  return [
+    { value: "Conseguir más leads", label: tr("Conseguir más leads", "Get more leads") },
+    { value: "Aumentar seguidores", label: tr("Aumentar seguidores", "Grow followers") },
+    { value: "Agendar más reuniones", label: tr("Agendar más reuniones", "Book more meetings") },
+    { value: "Ordenar mi seguimiento", label: tr("Ordenar mi seguimiento", "Organize my follow-up") },
+    { value: "Lanzar una campaña", label: tr("Lanzar una campaña", "Launch a campaign") },
+    { value: "Contenido y autoridad", label: tr("Contenido y autoridad", "Content and authority") },
+  ];
+}
 
-const BUDGET_OPTIONS = [
-  "Menos de $300 USD/mes",
-  "$300–$1,000 USD/mes",
-  "$1,000–$3,000 USD/mes",
-  "Más de $3,000 USD/mes",
-  "Aún no lo defino",
-];
+function getChannelOptions(tr: Tr): Array<{ value: string; label: string }> {
+  return [
+    { value: "Instagram", label: "Instagram" },
+    { value: "TikTok", label: "TikTok" },
+    { value: "YouTube", label: "YouTube" },
+    { value: "LinkedIn", label: "LinkedIn" },
+    { value: "WhatsApp", label: "WhatsApp" },
+    { value: "Correo", label: tr("Correo", "Email") },
+    { value: "Sitio web", label: tr("Sitio web", "Website") },
+    { value: "Recomendaciones", label: tr("Recomendaciones", "Referrals") },
+  ];
+}
 
-const TIMELINE_OPTIONS = [
-  "Inmediato (esta semana)",
-  "En 2–4 semanas",
-  "En 1–3 meses",
-  "Solo explorando",
-];
+function getBudgetOptions(tr: Tr): Array<{ value: string; label: string }> {
+  return [
+    { value: "Menos de $300 USD/mes", label: tr("Menos de $300 USD/mes", "Less than $300 USD/month") },
+    { value: "$300–$1,000 USD/mes", label: tr("$300–$1,000 USD/mes", "$300–$1,000 USD/month") },
+    { value: "$1,000–$3,000 USD/mes", label: tr("$1,000–$3,000 USD/mes", "$1,000–$3,000 USD/month") },
+    { value: "Más de $3,000 USD/mes", label: tr("Más de $3,000 USD/mes", "More than $3,000 USD/month") },
+    { value: "Aún no lo defino", label: tr("Aún no lo defino", "Not defined yet") },
+  ];
+}
 
-const STEP_TITLES = ["Enfoque", "Tu negocio", "Dónde te encuentran", "Metas y contexto", "Revisión"];
+function getTimelineOptions(tr: Tr): Array<{ value: string; label: string }> {
+  return [
+    { value: "Inmediato (esta semana)", label: tr("Inmediato (esta semana)", "Immediate (this week)") },
+    { value: "En 2–4 semanas", label: tr("En 2–4 semanas", "In 2–4 weeks") },
+    { value: "En 1–3 meses", label: tr("En 1–3 meses", "In 1–3 months") },
+    { value: "Solo explorando", label: tr("Solo explorando", "Just exploring") },
+  ];
+}
 
-const STATUS_META: Record<SmavStatus, { label: string; title: string; description: string; tone: string }> = {
-  INTAKE_RECEIVED: {
-    label: "Diagnóstico recibido",
-    title: "Recibimos tu información",
-    description:
-      "Estamos revisando tus respuestas. Si necesitamos algún dato adicional, te lo pediremos aquí mismo y te avisaremos en el portal.",
-    tone: "border-violet-400/25 bg-violet-500/10 text-violet-200",
-  },
-  APPROVED: {
-    label: "Diagnóstico aprobado",
-    title: "Tu diagnóstico fue aprobado",
-    description:
-      "El equipo revisó tus respuestas. Si tenemos preguntas o necesitamos datos adicionales, te escribiremos aquí y te avisaremos en el portal.",
-    tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
-  },
-  WAITING_DATA: {
-    label: "Necesitamos datos",
-    title: "Un paso más para preparar tu diagnóstico",
-    description:
-      "Para afinar el análisis necesitamos que completes los datos solicitados abajo. Puedes pegar enlaces, notas o cifras aproximadas.",
-    tone: "border-amber-400/25 bg-amber-500/10 text-amber-200",
-  },
-  DATA_RECEIVED: {
-    label: "Datos recibidos",
-    title: "Estamos trabajando en tu diagnóstico",
-    description:
-      "Ya tenemos lo que pedimos. El equipo está preparando tus resultados; te avisaremos en cuanto estén listos.",
-    tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
-  },
-  ANALYZING: {
-    label: "En análisis",
-    title: "Tu diagnóstico está en preparación",
-    description:
-      "Estamos analizando tu operación y tu presencia digital. Los resultados aparecerán aquí y te llegará un aviso al portal.",
-    tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
-  },
-  RESULTS_READY: {
-    label: "Resultados listos",
-    title: "Tus resultados están listos",
-    description:
-      "Revisa el resumen, las oportunidades detectadas y los siguientes pasos recomendados para tu equipo.",
-    tone: "border-emerald-400/25 bg-emerald-500/10 text-emerald-200",
-  },
-  CLOSED: {
-    label: "Cerrado",
-    title: "Diagnóstico cerrado",
-    description: "Este diagnóstico quedó cerrado. Puedes consultar los resultados publicados.",
-    tone: "border-white/15 bg-white/5 text-zinc-300",
-  },
-};
+function getStepTitles(tr: Tr): string[] {
+  return [
+    tr("Enfoque", "Focus"),
+    tr("Tu negocio", "Your business"),
+    tr("Dónde te encuentran", "Where they find you"),
+    tr("Metas y contexto", "Goals and context"),
+    tr("Revisión", "Review"),
+  ];
+}
+
+function getStatusMeta(tr: Tr): Record<SmavStatus, { label: string; title: string; description: string; tone: string }> {
+  return {
+    INTAKE_RECEIVED: {
+      label: tr("Diagnóstico recibido", "Diagnosis received"),
+      title: tr("Recibimos tu información", "We received your information"),
+      description: tr(
+        "Estamos revisando tus respuestas. Si necesitamos algún dato adicional, te lo pediremos aquí mismo y te avisaremos en el portal.",
+        "We are reviewing your answers. If we need additional data, we will ask you here and notify you in the portal.",
+      ),
+      tone: "border-violet-400/25 bg-violet-500/10 text-violet-200",
+    },
+    APPROVED: {
+      label: tr("Diagnóstico aprobado", "Diagnosis approved"),
+      title: tr("Tu diagnóstico fue aprobado", "Your diagnosis was approved"),
+      description: tr(
+        "El equipo revisó tus respuestas. Si tenemos preguntas o necesitamos datos adicionales, te escribiremos aquí y te avisaremos en el portal.",
+        "The team reviewed your answers. If we have questions or need additional data, we will write to you here and notify you in the portal.",
+      ),
+      tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
+    },
+    WAITING_DATA: {
+      label: tr("Necesitamos datos", "We need data"),
+      title: tr("Un paso más para preparar tu diagnóstico", "One more step to prepare your diagnosis"),
+      description: tr(
+        "Para afinar el análisis necesitamos que completes los datos solicitados abajo. Puedes pegar enlaces, notas o cifras aproximadas.",
+        "To refine the analysis we need you to complete the data requested below. You can paste links, notes or approximate figures.",
+      ),
+      tone: "border-amber-400/25 bg-amber-500/10 text-amber-200",
+    },
+    DATA_RECEIVED: {
+      label: tr("Datos recibidos", "Data received"),
+      title: tr("Estamos trabajando en tu diagnóstico", "We are working on your diagnosis"),
+      description: tr(
+        "Ya tenemos lo que pedimos. El equipo está preparando tus resultados; te avisaremos en cuanto estén listos.",
+        "We already have what we asked for. The team is preparing your results; we will notify you as soon as they are ready.",
+      ),
+      tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
+    },
+    ANALYZING: {
+      label: tr("En análisis", "In analysis"),
+      title: tr("Tu diagnóstico está en preparación", "Your diagnosis is being prepared"),
+      description: tr(
+        "Estamos analizando tu operación y tu presencia digital. Los resultados aparecerán aquí y te llegará un aviso al portal.",
+        "We are analyzing your operation and your digital presence. The results will appear here and a notice will arrive in the portal.",
+      ),
+      tone: "border-sky-400/25 bg-sky-500/10 text-sky-200",
+    },
+    RESULTS_READY: {
+      label: tr("Resultados listos", "Results ready"),
+      title: tr("Tus resultados están listos", "Your results are ready"),
+      description: tr(
+        "Revisa el resumen, las oportunidades detectadas y los siguientes pasos recomendados para tu equipo.",
+        "Review the summary, detected opportunities and recommended next steps for your team.",
+      ),
+      tone: "border-emerald-400/25 bg-emerald-500/10 text-emerald-200",
+    },
+    CLOSED: {
+      label: tr("Cerrado", "Closed"),
+      title: tr("Diagnóstico cerrado", "Diagnosis closed"),
+      description: tr("Este diagnóstico quedó cerrado. Puedes consultar los resultados publicados.", "This diagnosis has been closed. You can consult the published results."),
+      tone: "border-white/15 bg-white/5 text-zinc-300",
+    },
+  };
+}
 
 function emptyIntake(): SmavIntake {
   return {
@@ -165,6 +200,14 @@ export function SmavPortalClient({
   canWrite: boolean;
   loadError: string | null;
 }) {
+  const { tr } = usePortalI18n();
+  const VERTICAL_OPTIONS = getVerticalOptions(tr);
+  const GOAL_OPTIONS = getGoalOptions(tr);
+  const CHANNEL_OPTIONS = getChannelOptions(tr);
+  const BUDGET_OPTIONS = getBudgetOptions(tr);
+  const TIMELINE_OPTIONS = getTimelineOptions(tr);
+  const STEP_TITLES = getStepTitles(tr);
+  const STATUS_META = getStatusMeta(tr);
   const [state, setState] = useState<SmavTenantState | null>(initialState);
   const [screen, setScreen] = useState<"welcome" | "wizard" | "status">(
     initialState ? "status" : "welcome",
@@ -194,12 +237,12 @@ export function SmavPortalClient({
   async function submitIntake() {
     setError(null);
     if (!intake.brand.trim()) {
-      setError("Escribe el nombre de tu marca u organización.");
+      setError(tr("Escribe el nombre de tu marca u organización.", "Write the name of your brand or organization."));
       setStep(1);
       return;
     }
     if (!consent) {
-      setError("Acepta el uso de esta información para preparar tu diagnóstico.");
+      setError(tr("Acepta el uso de esta información para preparar tu diagnóstico.", "Accept the use of this information to prepare your diagnosis."));
       return;
     }
     setSaving(true);
@@ -218,13 +261,13 @@ export function SmavPortalClient({
         | { ok?: boolean; state?: SmavTenantState; message?: string; error?: string }
         | null;
       if (!res.ok || !data?.ok || !data.state) {
-        setError(data?.message || "No pudimos guardar tu diagnóstico. Intenta de nuevo.");
+        setError(data?.message || tr("No pudimos guardar tu diagnóstico. Intenta de nuevo.", "We could not save your diagnosis. Please try again."));
         return;
       }
       setState(data.state);
       setScreen("status");
     } catch {
-      setError("Error de conexión. Intenta de nuevo.");
+      setError(tr("Error de conexión. Intenta de nuevo.", "Connection error. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -236,7 +279,7 @@ export function SmavPortalClient({
       .map((request) => ({ requestId: request.id, response: (responses[request.id] ?? "").trim() }))
       .filter((item) => item.response.length > 0);
     if (payload.length === 0) {
-      setError("Responde al menos una solicitud.");
+      setError(tr("Responde al menos una solicitud.", "Answer at least one request."));
       return;
     }
     setSubmittingData(true);
@@ -255,14 +298,14 @@ export function SmavPortalClient({
         | { ok?: boolean; state?: SmavTenantState; message?: string }
         | null;
       if (!res.ok || !data?.ok || !data.state) {
-        setError(data?.message || "No pudimos enviar los datos. Intenta de nuevo.");
+        setError(data?.message || tr("No pudimos enviar los datos. Intenta de nuevo.", "We could not send the data. Please try again."));
         return;
       }
       setState(data.state);
       setResponses({});
       setDataNote("");
     } catch {
-      setError("Error de conexión. Intenta de nuevo.");
+      setError(tr("Error de conexión. Intenta de nuevo.", "Connection error. Please try again."));
     } finally {
       setSubmittingData(false);
     }
@@ -272,7 +315,7 @@ export function SmavPortalClient({
     setError(null);
     const text = messageText.trim();
     if (!text) {
-      setError("Escribe tu mensaje.");
+      setError(tr("Escribe tu mensaje.", "Write your message."));
       return;
     }
     setSendingMessage(true);
@@ -290,13 +333,13 @@ export function SmavPortalClient({
         | { ok?: boolean; state?: SmavTenantState; message?: string }
         | null;
       if (!res.ok || !data?.ok || !data.state) {
-        setError(data?.message || "No pudimos enviar tu mensaje. Intenta de nuevo.");
+        setError(data?.message || tr("No pudimos enviar tu mensaje. Intenta de nuevo.", "We could not send your message. Please try again."));
         return;
       }
       setState(data.state);
       setMessageText("");
     } catch {
-      setError("Error de conexión. Intenta de nuevo.");
+      setError(tr("Error de conexión. Intenta de nuevo.", "Connection error. Please try again."));
     } finally {
       setSendingMessage(false);
     }
@@ -319,7 +362,7 @@ export function SmavPortalClient({
     return (
       <div className="mx-auto max-w-4xl p-4 sm:p-6 md:p-8">
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-5 text-sm text-rose-100">
-          No se pudo cargar SMAV: {loadError}
+          {tr("No se pudo cargar SMAV:", "Could not load SMAV:")} {loadError}
         </div>
       </div>
     );
@@ -330,29 +373,29 @@ export function SmavPortalClient({
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-violet-300">
-            SMAV · Crecimiento y visibilidad
+            {tr("SMAV · Crecimiento y visibilidad", "SMAV · Growth and visibility")}
           </p>
           <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-mono text-zinc-300">
             {organizationName}
           </span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          {screen === "welcome" && "Descubre tu próximo movimiento"}
-          {screen === "wizard" && "Cuéntanos de tu negocio"}
+          {screen === "welcome" && tr("Descubre tu próximo movimiento", "Discover your next move")}
+          {screen === "wizard" && tr("Cuéntanos de tu negocio", "Tell us about your business")}
           {screen === "status" && state && STATUS_META[state.status].title}
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-400">
           {screen === "welcome" &&
-            "Responde unas preguntas sobre tu operación y tus objetivos. Con eso preparamos un diagnóstico accionable y, si hace falta, te pedimos datos adicionales. Al final recibes resultados claros para tu equipo."}
+            tr("Responde unas preguntas sobre tu operación y tus objetivos. Con eso preparamos un diagnóstico accionable y, si hace falta, te pedimos datos adicionales. Al final recibes resultados claros para tu equipo.", "Answer a few questions about your operation and goals. With that we prepare an actionable diagnosis and, if needed, request additional data. At the end you receive clear results for your team.")}
           {screen === "wizard" &&
-            "No hay respuestas incorrectas. Mientras más contexto nos des, más útil será el resultado. Puedes editar tus respuestas antes de enviar."}
+            tr("No hay respuestas incorrectas. Mientras más contexto nos des, más útil será el resultado. Puedes editar tus respuestas antes de enviar.", "There are no wrong answers. The more context you give us, the more useful the result will be. You can edit your answers before submitting.")}
           {screen === "status" && state && STATUS_META[state.status].description}
         </p>
       </header>
 
       {!canWrite && (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs leading-relaxed text-zinc-400">
-          Tu rol es de sólo lectura: puedes ver el diagnóstico y los resultados, pero no enviar formularios.
+          {tr("Tu rol es de sólo lectura: puedes ver el diagnóstico y los resultados, pero no enviar formularios.", "Your role is read-only: you can view the diagnosis and results, but cannot submit forms.")}
         </div>
       )}
 
@@ -363,12 +406,12 @@ export function SmavPortalClient({
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-semibold text-white">Tres pasos simples</h2>
+              <h2 className="text-xl font-semibold text-white">{tr("Tres pasos simples", "Three simple steps")}</h2>
               <div className="mt-6 grid gap-4 md:grid-cols-3">
                 {[
-                  { icon: FileText, title: "1 · Nos cuentas", body: "Tu negocio, canales, objetivos y contexto actual." },
-                  { icon: MessageSquare, title: "2 · Te pedimos datos", body: "Si falta algo puntual, lo solicitamos aquí mismo." },
-                  { icon: BarChart3, title: "3 · Recibes resultados", body: "Un diagnóstico con oportunidades y próximos pasos." },
+                  { icon: FileText, title: tr("1 · Nos cuentas", "1 · You tell us"), body: tr("Tu negocio, canales, objetivos y contexto actual.", "Your business, channels, goals and current context.") },
+                  { icon: MessageSquare, title: tr("2 · Te pedimos datos", "2 · We request data"), body: tr("Si falta algo puntual, lo solicitamos aquí mismo.", "If something specific is missing, we request it right here.") },
+                  { icon: BarChart3, title: tr("3 · Recibes resultados", "3 · You get results"), body: tr("Un diagnóstico con oportunidades y próximos pasos.", "A diagnosis with opportunities and next steps.") },
                 ].map((item) => (
                   <div key={item.title} className="rounded-2xl border border-white/[0.07] bg-black/20 p-4">
                     <item.icon className="h-4 w-4 text-violet-300" />
@@ -383,11 +426,11 @@ export function SmavPortalClient({
                   onClick={() => startWizard()}
                   className="mt-8 inline-flex items-center gap-2 rounded-full bg-violet-500 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-violet-400"
                 >
-                  Comenzar diagnóstico
+                  {tr("Comenzar diagnóstico", "Start diagnosis")}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
-                <p className="mt-8 text-xs text-zinc-500">Pide a un administrador de tu organización que inicie el diagnóstico.</p>
+                <p className="mt-8 text-xs text-zinc-500">{tr("Pide a un administrador de tu organización que inicie el diagnóstico.", "Ask an administrator of your organization to start the diagnosis.")}</p>
               )}
             </div>
           </div>
@@ -398,7 +441,7 @@ export function SmavPortalClient({
         <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6 md:p-8">
           <div className="mb-6">
             <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">
-              <span>Paso {step + 1} de {STEP_TITLES.length}</span>
+              <span>{tr(`Paso ${step + 1} de ${STEP_TITLES.length}`, `Step ${step + 1} of ${STEP_TITLES.length}`)}</span>
               <span>{STEP_TITLES[step]}</span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -412,7 +455,7 @@ export function SmavPortalClient({
           {step === 0 && (
             <div className="space-y-6">
               <div>
-                <label className={labelClass}>¿Qué quieres hacer crecer primero?</label>
+                <label className={labelClass}>{tr("¿Qué quieres hacer crecer primero?", "What do you want to grow first?")}</label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {VERTICAL_OPTIONS.map((option) => (
                     <button
@@ -432,22 +475,22 @@ export function SmavPortalClient({
                 </div>
               </div>
               <div>
-                <label className={labelClass}>¿Qué objetivos tienes en mente?</label>
+                <label className={labelClass}>{tr("¿Qué objetivos tienes en mente?", "What goals do you have in mind?")}</label>
                 <div className="flex flex-wrap gap-2">
                   {GOAL_OPTIONS.map((goal) => {
-                    const active = intake.goals.includes(goal);
+                    const active = intake.goals.includes(goal.value);
                     return (
                       <button
-                        key={goal}
+                        key={goal.value}
                         type="button"
-                        onClick={() => update("goals", toggleItem(intake.goals, goal))}
+                        onClick={() => update("goals", toggleItem(intake.goals, goal.value))}
                         className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${
                           active
                             ? "border-violet-400/50 bg-violet-500/15 text-violet-100"
                             : "border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white"
                         }`}
                       >
-                        {goal}
+                        {goal.label}
                       </button>
                     );
                   })}
@@ -459,32 +502,32 @@ export function SmavPortalClient({
           {step === 1 && (
             <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label htmlFor="smav-brand" className={labelClass}>Marca u organización *</label>
-                <input id="smav-brand" value={intake.brand} onChange={(e) => update("brand", e.target.value)} className={inputClass} placeholder="Ej. S'Narai" />
+                <label htmlFor="smav-brand" className={labelClass}>{tr("Marca u organización *", "Brand or organization *")}</label>
+                <input id="smav-brand" value={intake.brand} onChange={(e) => update("brand", e.target.value)} className={inputClass} placeholder={tr("Ej. S'Narai", "E.g. S'Narai")} />
               </div>
               <div>
-                <label htmlFor="smav-website" className={labelClass}>Sitio web</label>
+                <label htmlFor="smav-website" className={labelClass}>{tr("Sitio web", "Website")}</label>
                 <input id="smav-website" value={intake.website} onChange={(e) => update("website", e.target.value)} className={inputClass} placeholder="https://" />
               </div>
               <div>
-                <label htmlFor="smav-industry" className={labelClass}>Giro o sector</label>
-                <input id="smav-industry" value={intake.industry} onChange={(e) => update("industry", e.target.value)} className={inputClass} placeholder="Ej. Inmobiliario, SaaS, servicios" />
+                <label htmlFor="smav-industry" className={labelClass}>{tr("Giro o sector", "Industry or sector")}</label>
+                <input id="smav-industry" value={intake.industry} onChange={(e) => update("industry", e.target.value)} className={inputClass} placeholder={tr("Ej. Inmobiliario, SaaS, servicios", "E.g. Real estate, SaaS, services")} />
               </div>
               <div>
-                <label htmlFor="smav-country" className={labelClass}>País</label>
-                <input id="smav-country" value={intake.country} onChange={(e) => update("country", e.target.value)} className={inputClass} placeholder="México" />
+                <label htmlFor="smav-country" className={labelClass}>{tr("País", "Country")}</label>
+                <input id="smav-country" value={intake.country} onChange={(e) => update("country", e.target.value)} className={inputClass} placeholder={tr("México", "Mexico")} />
               </div>
               <div>
-                <label htmlFor="smav-city" className={labelClass}>Ciudad</label>
+                <label htmlFor="smav-city" className={labelClass}>{tr("Ciudad", "City")}</label>
                 <input id="smav-city" value={intake.city} onChange={(e) => update("city", e.target.value)} className={inputClass} placeholder="Bucerías, Nayarit" />
               </div>
               <div className="md:col-span-2">
-                <label htmlFor="smav-offer" className={labelClass}>¿Qué ofreces hoy?</label>
-                <textarea id="smav-offer" rows={3} value={intake.offer} onChange={(e) => update("offer", e.target.value)} className={`${inputClass} resize-y`} placeholder="Describe tu producto o servicio principal y qué lo diferencia." />
+                <label htmlFor="smav-offer" className={labelClass}>{tr("¿Qué ofreces hoy?", "What do you offer today?")}</label>
+                <textarea id="smav-offer" rows={3} value={intake.offer} onChange={(e) => update("offer", e.target.value)} className={`${inputClass} resize-y`} placeholder={tr("Describe tu producto o servicio principal y qué lo diferencia.", "Describe your main product or service and what sets it apart.")} />
               </div>
               <div className="md:col-span-2">
-                <label htmlFor="smav-customer" className={labelClass}>¿A quién quieres llegar?</label>
-                <textarea id="smav-customer" rows={3} value={intake.idealCustomer} onChange={(e) => update("idealCustomer", e.target.value)} className={`${inputClass} resize-y`} placeholder="Ej. dueños de inmuebles en Riviera Nayarit; CTOs de empresas medianas." />
+                <label htmlFor="smav-customer" className={labelClass}>{tr("¿A quién quieres llegar?", "Who do you want to reach?")}</label>
+                <textarea id="smav-customer" rows={3} value={intake.idealCustomer} onChange={(e) => update("idealCustomer", e.target.value)} className={`${inputClass} resize-y`} placeholder={tr("Ej. dueños de inmuebles en Riviera Nayarit; CTOs de empresas medianas.", "E.g. property owners in Riviera Nayarit; CTOs of mid-sized companies.")} />
               </div>
             </div>
           )}
@@ -492,22 +535,22 @@ export function SmavPortalClient({
           {step === 2 && (
             <div className="space-y-6">
               <div>
-                <label className={labelClass}>¿Dónde te encuentran hoy?</label>
+                <label className={labelClass}>{tr("¿Dónde te encuentran hoy?", "Where do they find you today?")}</label>
                 <div className="flex flex-wrap gap-2">
                   {CHANNEL_OPTIONS.map((channel) => {
-                    const active = intake.channels.includes(channel);
+                    const active = intake.channels.includes(channel.value);
                     return (
                       <button
-                        key={channel}
+                        key={channel.value}
                         type="button"
-                        onClick={() => update("channels", toggleItem(intake.channels, channel))}
+                        onClick={() => update("channels", toggleItem(intake.channels, channel.value))}
                         className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${
                           active
                             ? "border-violet-400/50 bg-violet-500/15 text-violet-100"
                             : "border-white/10 bg-white/[0.02] text-zinc-400 hover:text-white"
                         }`}
                       >
-                        {channel}
+                        {channel.label}
                       </button>
                     );
                   })}
@@ -524,18 +567,18 @@ export function SmavPortalClient({
                       value={intake.socialHandles[network]}
                       onChange={(e) => update("socialHandles", { ...intake.socialHandles, [network]: e.target.value })}
                       className={inputClass}
-                      placeholder="@cuenta o https://..."
+                      placeholder={tr("@cuenta o https://...", "@account or https://...")}
                     />
                   </div>
                 ))}
               </div>
               <div>
-                <label htmlFor="smav-content-links" className={labelClass}>Enlaces a tu mejor contenido o reel (opcional)</label>
-                <textarea id="smav-content-links" rows={2} value={intake.bestContentLinks} onChange={(e) => update("bestContentLinks", e.target.value)} className={`${inputClass} resize-y`} placeholder="Pega 1–3 enlaces que mejor te representen." />
+                <label htmlFor="smav-content-links" className={labelClass}>{tr("Enlaces a tu mejor contenido o reel (opcional)", "Links to your best content or reel (optional)")}</label>
+                <textarea id="smav-content-links" rows={2} value={intake.bestContentLinks} onChange={(e) => update("bestContentLinks", e.target.value)} className={`${inputClass} resize-y`} placeholder={tr("Pega 1–3 enlaces que mejor te representen.", "Paste 1–3 links that best represent you.")} />
               </div>
               <div>
-                <label htmlFor="smav-notes" className={labelClass}>Algo más que debamos saber (opcional)</label>
-                <textarea id="smav-notes" rows={2} value={intake.notes} onChange={(e) => update("notes", e.target.value)} className={`${inputClass} resize-y`} placeholder="Contexto, retos o intentos previos." />
+                <label htmlFor="smav-notes" className={labelClass}>{tr("Algo más que debamos saber (opcional)", "Anything else we should know (optional)")}</label>
+                <textarea id="smav-notes" rows={2} value={intake.notes} onChange={(e) => update("notes", e.target.value)} className={`${inputClass} resize-y`} placeholder={tr("Contexto, retos o intentos previos.", "Context, challenges or previous attempts.")} />
               </div>
             </div>
           )}
@@ -543,33 +586,33 @@ export function SmavPortalClient({
           {step === 3 && (
             <div className="grid gap-5 md:grid-cols-2">
               <div>
-                <label htmlFor="smav-leads" className={labelClass}>Leads o contactos al mes (aprox.)</label>
-                <input id="smav-leads" value={intake.monthlyLeads} onChange={(e) => update("monthlyLeads", e.target.value)} className={inputClass} placeholder="Ej. 30–50, 200, aún no lo mido" />
+                <label htmlFor="smav-leads" className={labelClass}>{tr("Leads o contactos al mes (aprox.)", "Leads or contacts per month (approx.)")}</label>
+                <input id="smav-leads" value={intake.monthlyLeads} onChange={(e) => update("monthlyLeads", e.target.value)} className={inputClass} placeholder={tr("Ej. 30–50, 200, aún no lo mido", "E.g. 30–50, 200, I don't measure it yet")} />
               </div>
               <div>
-                <label htmlFor="smav-budget" className={labelClass}>Presupuesto de pauta</label>
+                <label htmlFor="smav-budget" className={labelClass}>{tr("Presupuesto de pauta", "Ad budget")}</label>
                 <select id="smav-budget" value={intake.adBudget} onChange={(e) => update("adBudget", e.target.value)} className={inputClass}>
-                  <option value="" className="bg-zinc-950">Selecciona una opción</option>
+                  <option value="" className="bg-zinc-950">{tr("Selecciona una opción", "Select an option")}</option>
                   {BUDGET_OPTIONS.map((option) => (
-                    <option key={option} value={option} className="bg-zinc-950">{option}</option>
+                    <option key={option.value} value={option.value} className="bg-zinc-950">{option.label}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="smav-timeline" className={labelClass}>¿Para cuándo lo necesitas?</label>
+                <label htmlFor="smav-timeline" className={labelClass}>{tr("¿Para cuándo lo necesitas?", "When do you need it?")}</label>
                 <select id="smav-timeline" value={intake.timeline} onChange={(e) => update("timeline", e.target.value)} className={inputClass}>
-                  <option value="" className="bg-zinc-950">Selecciona una opción</option>
+                  <option value="" className="bg-zinc-950">{tr("Selecciona una opción", "Select an option")}</option>
                   {TIMELINE_OPTIONS.map((option) => (
-                    <option key={option} value={option} className="bg-zinc-950">{option}</option>
+                    <option key={option.value} value={option.value} className="bg-zinc-950">{option.label}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="smav-contact-name" className={labelClass}>Persona de contacto</label>
-                <input id="smav-contact-name" value={intake.contactName} onChange={(e) => update("contactName", e.target.value)} className={inputClass} placeholder="Nombre" />
+                <label htmlFor="smav-contact-name" className={labelClass}>{tr("Persona de contacto", "Contact person")}</label>
+                <input id="smav-contact-name" value={intake.contactName} onChange={(e) => update("contactName", e.target.value)} className={inputClass} placeholder={tr("Nombre", "Name")} />
               </div>
               <div>
-                <label htmlFor="smav-contact-email" className={labelClass}>Correo de contacto</label>
+                <label htmlFor="smav-contact-email" className={labelClass}>{tr("Correo de contacto", "Contact email")}</label>
                 <input id="smav-contact-email" type="email" value={intake.contactEmail} onChange={(e) => update("contactEmail", e.target.value)} className={inputClass} placeholder="nombre@empresa.com" />
               </div>
             </div>
@@ -578,17 +621,17 @@ export function SmavPortalClient({
           {step === 4 && (
             <div className="space-y-5">
               <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-5">
-                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">Resumen</p>
+                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">{tr("Resumen", "Summary")}</p>
                 <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                   {[
-                    ["Marca", intake.brand || "—"],
-                    ["Enfoque", VERTICAL_OPTIONS.find((option) => option.value === intake.vertical)?.label ?? intake.vertical],
-                    ["Web", intake.website || "—"],
-                    ["Ubicación", [intake.city, intake.country].filter(Boolean).join(", ") || "—"],
-                    ["Objetivos", intake.goals.join(", ") || "—"],
-                    ["Canales", intake.channels.join(", ") || "—"],
+                    [tr("Marca", "Brand"), intake.brand || "—"],
+                    [tr("Enfoque", "Focus"), VERTICAL_OPTIONS.find((option) => option.value === intake.vertical)?.label ?? intake.vertical],
+                    [tr("Web", "Web"), intake.website || "—"],
+                    [tr("Ubicación", "Location"), [intake.city, intake.country].filter(Boolean).join(", ") || "—"],
+                    [tr("Objetivos", "Goals"), intake.goals.map((v) => GOAL_OPTIONS.find((o) => o.value === v)?.label ?? v).join(", ") || "—"],
+                    [tr("Canales", "Channels"), intake.channels.map((v) => CHANNEL_OPTIONS.find((o) => o.value === v)?.label ?? v).join(", ") || "—"],
                     ["Instagram", intake.socialHandles.instagram || "—"],
-                    ["Contacto", [intake.contactName, intake.contactEmail].filter(Boolean).join(" · ") || "—"],
+                    [tr("Contacto", "Contact"), [intake.contactName, intake.contactEmail].filter(Boolean).join(" · ") || "—"],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">{label}</dt>
@@ -605,7 +648,7 @@ export function SmavPortalClient({
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-white/5"
                 />
                 <span>
-                  Acepto que Pandora&apos;s use esta información para preparar mi diagnóstico y que me contacte por los canales indicados.
+                  {tr("Acepto que Pandora's use esta información para preparar mi diagnóstico y que me contacte por los canales indicados.", "I agree that Pandora's may use this information to prepare my diagnosis and contact me through the indicated channels.")}
                 </span>
               </label>
             </div>
@@ -632,7 +675,7 @@ export function SmavPortalClient({
               className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-zinc-300 transition hover:border-white/30 hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
-              {step === 0 ? "Salir" : "Atrás"}
+              {step === 0 ? tr("Salir", "Exit") : tr("Atrás", "Back")}
             </button>
             {step < STEP_TITLES.length - 1 ? (
               <button
@@ -640,14 +683,14 @@ export function SmavPortalClient({
                 onClick={() => {
                   setError(null);
                   if (step === 1 && !intake.brand.trim()) {
-                    setError("Escribe el nombre de tu marca u organización.");
+                    setError(tr("Escribe el nombre de tu marca u organización.", "Write the name of your brand or organization."));
                     return;
                   }
                   setStep((value) => value + 1);
                 }}
                 className="inline-flex items-center gap-2 rounded-full bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400"
               >
-                Continuar
+                {tr("Continuar", "Continue")}
                 <ArrowRight className="h-4 w-4" />
               </button>
             ) : (
@@ -658,7 +701,7 @@ export function SmavPortalClient({
                 className="inline-flex items-center gap-2 rounded-full bg-violet-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-60"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                {saving ? "Enviando..." : "Enviar diagnóstico"}
+                {saving ? tr("Enviando...", "Sending...") : tr("Enviar diagnóstico", "Submit diagnosis")}
               </button>
             )}
           </div>
@@ -686,7 +729,7 @@ export function SmavPortalClient({
                   className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/35 hover:text-white"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  Editar respuestas
+                  {tr("Editar respuestas", "Edit answers")}
                 </button>
               )}
             </div>
@@ -695,7 +738,7 @@ export function SmavPortalClient({
               <div className="mt-8 space-y-5">
                 {pendingRequests.length === 0 ? (
                   <p className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-zinc-400">
-                    Estamos terminando de definir la solicitud. Te avisaremos por el portal.
+                    {tr("Estamos terminando de definir la solicitud. Te avisaremos por el portal.", "We are finishing defining the request. We will notify you in the portal.")}
                   </p>
                 ) : (
                   pendingRequests.map((request) => (
@@ -712,7 +755,7 @@ export function SmavPortalClient({
                         </ul>
                       )}
                       <label htmlFor={`smav-response-${request.id}`} className={`${labelClass} mt-4`}>
-                        Tu respuesta
+                        {tr("Tu respuesta", "Your answer")}
                       </label>
                       <textarea
                         id={`smav-response-${request.id}`}
@@ -721,7 +764,7 @@ export function SmavPortalClient({
                         value={responses[request.id] ?? ""}
                         onChange={(event) => setResponses((prev) => ({ ...prev, [request.id]: event.target.value }))}
                         className={`${inputClass} resize-y`}
-                        placeholder="Pega enlaces, cuentas, cifras aproximadas o notas. Si prefieres, indica dónde lo compartes."
+                        placeholder={tr("Pega enlaces, cuentas, cifras aproximadas o notas. Si prefieres, indica dónde lo compartes.", "Paste links, accounts, approximate figures or notes. If you prefer, indicate where you share it.")}
                       />
                     </div>
                   ))
@@ -729,14 +772,14 @@ export function SmavPortalClient({
                 {pendingRequests.length > 0 && canWrite && (
                   <>
                     <div>
-                      <label htmlFor="smav-data-note" className={labelClass}>Nota general (opcional)</label>
+                      <label htmlFor="smav-data-note" className={labelClass}>{tr("Nota general (opcional)", "General note (optional)")}</label>
                       <input
                         id="smav-data-note"
                         value={dataNote}
                         onChange={(event) => setDataNote(event.target.value)}
                         disabled={submittingData}
                         className={inputClass}
-                        placeholder="Cualquier aclaración para el equipo."
+                        placeholder={tr("Cualquier aclaración para el equipo.", "Any clarification for the team.")}
                       />
                     </div>
                     {error && (
@@ -752,7 +795,7 @@ export function SmavPortalClient({
                       className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:opacity-60"
                     >
                       {submittingData ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                      {submittingData ? "Enviando..." : "Enviar datos"}
+                      {submittingData ? tr("Enviando...", "Sending...") : tr("Enviar datos", "Send data")}
                     </button>
                   </>
                 )}
@@ -763,7 +806,7 @@ export function SmavPortalClient({
               <div className="mt-8 space-y-6">
                 {state.results.summary && (
                   <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.05] p-5">
-                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-300">Resumen ejecutivo</p>
+                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-300">{tr("Resumen ejecutivo", "Executive summary")}</p>
                     <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-200">
                       {state.results.summary}
                     </p>
@@ -795,7 +838,7 @@ export function SmavPortalClient({
 
                 {state.results.nextSteps && state.results.nextSteps.length > 0 && (
                   <div className="rounded-2xl border border-violet-400/25 bg-violet-500/[0.06] p-5">
-                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-violet-200">Siguientes pasos</p>
+                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-violet-200">{tr("Siguientes pasos", "Next steps")}</p>
                     <ol className="mt-3 space-y-2">
                       {state.results.nextSteps.map((item, index) => (
                         <li key={`${index}-${item}`} className="flex items-start gap-3 text-sm leading-relaxed text-zinc-200">
@@ -810,7 +853,7 @@ export function SmavPortalClient({
                 )}
 
                 <p className="text-[11px] text-zinc-500">
-                  Actualizado: {new Date(state.results.generatedAt).toLocaleDateString("es-MX", { day: "2-digit", month: "long", year: "numeric" })}
+                  {tr("Actualizado:", "Updated:")} {new Date(state.results.generatedAt).toLocaleDateString("es-MX", { day: "2-digit", month: "long", year: "numeric" })}
                 </p>
               </div>
             )}
@@ -819,10 +862,10 @@ export function SmavPortalClient({
               <div className="mt-8 space-y-4 border-t border-white/[0.06] pt-6">
                 <div>
                   <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">
-                    Mensajes con el equipo
+                    {tr("Mensajes con el equipo", "Messages with the team")}
                   </p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    Aquí puedes responder preguntas o pedir aclaraciones sobre tu diagnóstico.
+                    {tr("Aquí puedes responder preguntas o pedir aclaraciones sobre tu diagnóstico.", "Here you can answer questions or ask for clarifications about your diagnosis.")}
                   </p>
                 </div>
                 {state.messages.length > 0 ? (
@@ -840,7 +883,7 @@ export function SmavPortalClient({
                         >
                           <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider">
                             <span className={isTeam ? "text-violet-300" : "text-zinc-400"}>
-                              {isTeam ? "Equipo Pandora's" : "Tu equipo"}
+                              {isTeam ? tr("Equipo Pandora's", "Pandora's Team") : tr("Tu equipo", "Your team")}
                             </span>
                             <span className="text-zinc-600">
                               {new Date(message.at).toLocaleString("es-MX", {
@@ -858,13 +901,13 @@ export function SmavPortalClient({
                   </ul>
                 ) : (
                   <p className="rounded-2xl border border-white/10 bg-black/20 p-4 text-xs text-zinc-500">
-                    Aún no hay mensajes. Si tienes dudas, escríbenos aquí.
+                    {tr("Aún no hay mensajes. Si tienes dudas, escríbenos aquí.", "No messages yet. If you have questions, write to us here.")}
                   </p>
                 )}
                 {canWrite && (
                   <div className="space-y-3">
                     <label htmlFor="smav-tenant-message" className={labelClass}>
-                      Nuevo mensaje
+                      {tr("Nuevo mensaje", "New message")}
                     </label>
                     <textarea
                       id="smav-tenant-message"
@@ -873,7 +916,7 @@ export function SmavPortalClient({
                       disabled={sendingMessage}
                       onChange={(event) => setMessageText(event.target.value)}
                       className={`${inputClass} resize-y`}
-                      placeholder="Escribe tu mensaje o responde las preguntas del equipo."
+                      placeholder={tr("Escribe tu mensaje o responde las preguntas del equipo.", "Write your message or answer the team's questions.")}
                     />
                     {error && (
                       <p role="alert" className="flex items-start gap-2 text-sm text-rose-300">
@@ -888,7 +931,7 @@ export function SmavPortalClient({
                       className="inline-flex items-center gap-2 rounded-full bg-violet-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-60"
                     >
                       {sendingMessage ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
-                      {sendingMessage ? "Enviando..." : "Enviar mensaje"}
+                      {sendingMessage ? tr("Enviando...", "Sending...") : tr("Enviar mensaje", "Send message")}
                     </button>
                   </div>
                 )}
@@ -897,15 +940,15 @@ export function SmavPortalClient({
 
             {state.intake && state.status !== "RESULTS_READY" && (
               <div className="mt-8 border-t border-white/[0.06] pt-6">
-                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">Tus respuestas</p>
+                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">{tr("Tus respuestas", "Your answers")}</p>
                 <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
                   {[
-                    ["Marca", state.intake.brand],
-                    ["Enfoque", state.intake.vertical],
-                    ["Web", state.intake.website],
-                    ["Objetivos", state.intake.goals.join(", ")],
-                    ["Canales", state.intake.channels.join(", ")],
-                    ["Contacto", [state.intake.contactName, state.intake.contactEmail].filter(Boolean).join(" · ")],
+                    [tr("Marca", "Brand"), state.intake.brand],
+                    [tr("Enfoque", "Focus"), VERTICAL_OPTIONS.find((option) => option.value === state.intake!.vertical)?.label ?? state.intake.vertical],
+                    [tr("Web", "Web"), state.intake.website],
+                    [tr("Objetivos", "Goals"), state.intake.goals.map((v) => GOAL_OPTIONS.find((o) => o.value === v)?.label ?? v).join(", ")],
+                    [tr("Canales", "Channels"), state.intake.channels.map((v) => CHANNEL_OPTIONS.find((o) => o.value === v)?.label ?? v).join(", ")],
+                    [tr("Contacto", "Contact"), [state.intake.contactName, state.intake.contactEmail].filter(Boolean).join(" · ")],
                   ]
                     .filter(([, value]) => Boolean(value))
                     .map(([label, value]) => (
@@ -921,7 +964,7 @@ export function SmavPortalClient({
 
           {state.activity.length > 0 && (
             <section className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
-              <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">Historial</p>
+              <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">{tr("Historial", "History")}</p>
               <ul className="mt-4 space-y-3">
                 {[...state.activity].reverse().slice(0, 8).map((item) => (
                   <li key={item.id} className="flex items-start gap-3 text-xs text-zinc-400">
@@ -942,17 +985,18 @@ export function SmavPortalClient({
 
       <footer className="flex items-center gap-2 text-[11px] text-zinc-600">
         <ShieldCheck className="h-3.5 w-3.5" />
-        Tu información sólo se usa para preparar este diagnóstico. Los resultados los revisa el equipo de Pandora&apos;s antes de publicarse.
+        {tr("Tu información sólo se usa para preparar este diagnóstico. Los resultados los revisa el equipo de Pandora's antes de publicarse.", "Your information is only used to prepare this diagnosis. Results are reviewed by the Pandora's team before publishing.")}
       </footer>
     </div>
   );
 }
 
 function StatusTimeline({ status }: { status: SmavStatus }) {
+  const { tr } = usePortalI18n();
   const stages = [
-    { key: "intake", label: "Diagnóstico", icon: FileText },
-    { key: "data", label: "Datos", icon: MessageSquare },
-    { key: "results", label: "Resultados", icon: BarChart3 },
+    { key: "intake", label: tr("Diagnóstico", "Diagnosis"), icon: FileText },
+    { key: "data", label: tr("Datos", "Data"), icon: MessageSquare },
+    { key: "results", label: tr("Resultados", "Results"), icon: BarChart3 },
   ];
   const activeIndex =
     status === "INTAKE_RECEIVED"
@@ -981,7 +1025,7 @@ function StatusTimeline({ status }: { status: SmavStatus }) {
               {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
             </div>
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Paso {index + 1}</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">{tr(`Paso ${index + 1}`, `Step ${index + 1}`)}</p>
               <p className={`text-sm font-medium ${done || active ? "text-white" : "text-zinc-500"}`}>{stage.label}</p>
             </div>
           </div>

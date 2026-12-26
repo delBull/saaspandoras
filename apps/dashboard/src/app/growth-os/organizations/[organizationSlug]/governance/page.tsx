@@ -4,9 +4,12 @@ import AutonomyCard from './components/AutonomyCard';
 import { ShieldAlert, CheckCircle2, AlertCircle } from 'lucide-react';
 import { checkGrowthPageAccess } from '@/lib/growth/page-gate';
 import { GrowthCapabilityLocked } from '@/components/growth/GrowthCapabilityLocked';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function GovernanceCenterPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await Promise.resolve(params);
+  const locale = await resolvePortalLocale(organizationSlug);
   const requestedOrganizationId = `org_${organizationSlug}`;
 
   const gate = await checkGrowthPageAccess(organizationSlug, 'growth.governance');
@@ -16,8 +19,8 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
   if (gate.status !== 'allowed') {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-lg font-bold text-white">Sin acceso a esta organización</h1>
-        <p className="mt-2 text-sm text-zinc-400">Tu sesión no tiene acceso a <span className="font-mono">{organizationSlug}</span>.</p>
+        <h1 className="text-lg font-bold text-white">{pickPortalCopy(locale, 'Sin acceso a esta organización', 'No access to this organization')}</h1>
+        <p className="mt-2 text-sm text-zinc-400">{pickPortalCopy(locale, 'Tu sesión no tiene acceso a', 'Your session does not have access to')} <span className="font-mono">{organizationSlug}</span>.</p>
       </div>
     );
   }
@@ -41,10 +44,10 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3 tracking-tight">
             <ShieldAlert className="w-7 h-7 text-amber-400" />
-            Governance Center
+            {pickPortalCopy(locale, 'Governance Center', 'Governance Center')}
           </h1>
           <p className="text-zinc-400 text-sm mt-1">
-            Superficie de autoridad y aprobación de intenciones operacionales para {organizationSlug.toUpperCase()}.
+            {pickPortalCopy(locale, `Superficie de autoridad y aprobación de intenciones operacionales para ${organizationSlug.toUpperCase()}.`, `Authority and operational intent approval surface for ${organizationSlug.toUpperCase()}.`)}
           </p>
         </div>
       </div>
@@ -52,7 +55,7 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
       {errorMsg && (
         <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-xs font-mono text-amber-300 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg.includes('UNAUTHENTICATED') ? 'Sesión no verificada. Inicia sesión en el portal o conecta tu wallet de fundador.' : errorMsg}</span>
+          <span>{errorMsg.includes('UNAUTHENTICATED') ? pickPortalCopy(locale, 'Sesión no verificada. Inicia sesión en el portal o conecta tu wallet de fundador.', 'Session not verified. Sign in to the portal or connect your founder wallet.') : errorMsg}</span>
         </div>
       )}
 
@@ -63,9 +66,9 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
           <div className="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mx-auto text-zinc-500">
             <CheckCircle2 className="w-6 h-6 text-emerald-400" />
           </div>
-          <p className="text-sm font-semibold text-zinc-200">No hay intenciones operacionales pendientes</p>
+          <p className="text-sm font-semibold text-zinc-200">{pickPortalCopy(locale, 'No hay intenciones operacionales pendientes', 'No pending operational intents')}</p>
           <p className="text-xs text-zinc-500 max-w-md mx-auto">
-            Todas las acciones críticas y de tesorería están al día. Nuevas propuestas de agentes y contratos aparecerán aquí para firma multi-sig.
+            {pickPortalCopy(locale, 'Todas las acciones críticas y de tesorería están al día. Nuevas propuestas de agentes y contratos aparecerán aquí para firma multi-sig.', 'All critical and treasury actions are up to date. New agent and contract proposals will appear here for multi-sig signing.')}
           </p>
         </div>
       ) : (
@@ -78,7 +81,7 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
                 </span>
                 <span className="text-xs font-bold tracking-wider text-amber-300 uppercase font-mono">
-                  Aprobación Requerida
+                  {pickPortalCopy(locale, 'Aprobación Requerida', 'Approval Required')}
                 </span>
               </div>
               
@@ -88,40 +91,40 @@ export default async function GovernanceCenterPage({ params }: { params: Promise
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div>
-                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase font-mono mb-1">Decisión Estratégica (Por qué)</p>
+                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase font-mono mb-1">{pickPortalCopy(locale, 'Decisión Estratégica (Por qué)', 'Strategic Decision (Why)')}</p>
                       <p className="text-base font-semibold text-zinc-200 mb-1">"{intent.strategyDecision}"</p>
                       <p className="text-xs text-zinc-400">{intent.reasonSummary}</p>
                     </div>
                     
                     <div>
-                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase font-mono mb-1">Pack</p>
+                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase font-mono mb-1">{pickPortalCopy(locale, 'Pack', 'Pack')}</p>
                       <p className="text-xs text-zinc-300 font-mono">{intent.pack}</p>
                     </div>
                   </div>
                   
                   <div className="bg-white/[0.02] p-5 rounded-2xl border border-white/10 space-y-4 font-mono">
                     <div>
-                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase mb-1">Intención Operacional (Qué)</p>
+                      <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase mb-1">{pickPortalCopy(locale, 'Intención Operacional (Qué)', 'Operational Intent (What)')}</p>
                       <p className="text-xs text-indigo-400 font-semibold">{intent.intentType}</p>
                     </div>
                     
                     {intent.budget && (
                       <div>
-                        <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase mb-1">Restricción de Presupuesto</p>
+                        <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase mb-1">{pickPortalCopy(locale, 'Restricción de Presupuesto', 'Budget Constraint')}</p>
                         <p className="text-sm font-semibold text-white">{intent.budget}</p>
                       </div>
                     )}
 
                     {intent.authorityRequired && (
                       <div className="pt-3 border-t border-white/10">
-                        <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase mb-1">Nivel de Autoridad</p>
+                        <p className="text-[10px] font-bold tracking-wider text-amber-400 uppercase mb-1">{pickPortalCopy(locale, 'Nivel de Autoridad', 'Authority Level')}</p>
                         <p className="text-xs text-zinc-300">{intent.authorityRequired}</p>
                       </div>
                     )}
 
                     {intent.consequence && (
                       <div className="pt-3 border-t border-white/10">
-                        <p className="text-[10px] font-bold tracking-wider text-rose-400 uppercase mb-1">Consecuencia de Aprobación</p>
+                        <p className="text-[10px] font-bold tracking-wider text-rose-400 uppercase mb-1">{pickPortalCopy(locale, 'Consecuencia de Aprobación', 'Consequence of Approval')}</p>
                         <p className="text-xs text-zinc-400">{intent.consequence}</p>
                       </div>
                     )}

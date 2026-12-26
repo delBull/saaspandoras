@@ -4,6 +4,7 @@ import React from 'react';
 import { X, User, Activity, CheckCircle2 } from 'lucide-react';
 import { CognitiveProfileWidget } from '@/components/hermes/CognitiveProfileWidget';
 import { Badge } from '@/components/ui/badge';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface TenantLeadDrawerProps {
   user: {
@@ -18,6 +19,7 @@ interface TenantLeadDrawerProps {
 }
 
 export function TenantLeadDrawer({ user, isOpen, onClose }: TenantLeadDrawerProps) {
+  const { tr } = usePortalI18n();
   if (!isOpen || !user) return null;
 
   return (
@@ -33,10 +35,11 @@ export function TenantLeadDrawer({ user, isOpen, onClose }: TenantLeadDrawerProp
         <div className="flex items-center justify-between p-4 border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <User className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-lg font-bold text-white">Detalle del Prospecto</h2>
+            <h2 className="text-lg font-bold text-white">{tr('Detalle del Prospecto', 'Prospect Details')}</h2>
           </div>
           <button 
             onClick={onClose}
+            aria-label={tr('Cerrar', 'Close')}
             className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -46,9 +49,9 @@ export function TenantLeadDrawer({ user, isOpen, onClose }: TenantLeadDrawerProp
         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
           {/* Identity Section */}
           <div className="bg-white/[0.02] border border-white/10 rounded-xl p-4">
-            <h3 className="text-sm font-semibold text-zinc-400 mb-3 uppercase tracking-wider">Identidad</h3>
+            <h3 className="text-sm font-semibold text-zinc-400 mb-3 uppercase tracking-wider">{tr('Identidad', 'Identity')}</h3>
             <div className="space-y-1">
-              <p className="text-xl font-bold text-white">{user.name || 'Usuario Anónimo'}</p>
+              <p className="text-xl font-bold text-white">{user.name || tr('Usuario Anónimo', 'Anonymous User')}</p>
               {user.email && <p className="text-zinc-300 text-sm">{user.email}</p>}
               {user.walletAddress && (
                 <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-1 bg-zinc-800 rounded text-xs font-mono text-zinc-400">
@@ -70,7 +73,7 @@ export function TenantLeadDrawer({ user, isOpen, onClose }: TenantLeadDrawerProp
           <div className="space-y-2">
             <div className="flex items-center gap-2 px-1">
               <Activity className="w-4 h-4 text-purple-400" />
-              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Inteligencia Artificial</h3>
+              <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">{tr('Inteligencia Artificial', 'Artificial Intelligence')}</h3>
             </div>
             <CognitiveProfileWidget 
               userId={user.id} 
@@ -81,8 +84,10 @@ export function TenantLeadDrawer({ user, isOpen, onClose }: TenantLeadDrawerProp
           
           <div className="px-1 text-xs text-zinc-500 leading-relaxed">
             <p>
-              Este prospecto está siendo analizado y cualificado automáticamente por Hermes. 
-              El perfil cognitivo muestra su intención transaccional basada en las interacciones y traza su estilo de comportamiento.
+              {tr(
+                'Este prospecto está siendo analizado y cualificado automáticamente por Hermes. El perfil cognitivo muestra su intención transaccional basada en las interacciones y traza su estilo de comportamiento.',
+                'This prospect is being automatically analyzed and qualified by Hermes. The cognitive profile shows transactional intent based on interactions and traces their behavioral style.'
+              )}
             </p>
           </div>
         </div>

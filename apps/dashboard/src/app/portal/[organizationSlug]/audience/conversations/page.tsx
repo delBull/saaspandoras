@@ -4,6 +4,8 @@ import { getConversationMessages } from './actions';
 import { notFound } from 'next/navigation';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { DashApi } from '@/lib/dash-api';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 interface ConversationsPageProps {
   params: Promise<{ organizationSlug: string }>;
@@ -15,6 +17,8 @@ export default async function ConversationsPage({ params }: ConversationsPagePro
   if (!portalCtx) {
     notFound();
   }
+
+  const locale = await resolvePortalLocale(organizationSlug);
 
   // Fetch conversations strictly via Dash API Service Boundary (Decoupled from DB/SQL)
   let mappedConversations: any[] = [];
@@ -28,7 +32,7 @@ export default async function ConversationsPage({ params }: ConversationsPagePro
       escalatedAt: c.escalatedAt ? new Date(c.escalatedAt) : undefined,
       updatedAt: new Date(c.updatedAt),
       messageCount: c.messageCount || 1,
-      preview: c.preview || 'Toca para ver el historial...',
+      preview: c.preview || pickPortalCopy(locale, 'Toca para ver el historial...', 'Tap to view history...'),
     }));
   } catch (error) {
     console.warn("Failed to fetch conversations via DashApi:", error);

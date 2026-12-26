@@ -24,8 +24,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { saveHermesConfig, getHermesConfig } from './actions';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
+  const { tr } = usePortalI18n();
   const slugParam = initialSlug;
   const [activeTab, setActiveTab] = useState<'identity' | 'knowledge' | 'journeys' | 'policies' | 'evidence' | 'channels'>('identity');
   const [copiedWebhook, setCopiedWebhook] = useState(false);
@@ -33,15 +35,21 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Form State
-  const [companyName, setCompanyName] = useState('Mi Empresa SaaS');
+  const [companyName, setCompanyName] = useState(tr('Mi Empresa SaaS', 'My SaaS Company'));
   const [projectSlug, setProjectSlug] = useState(slugParam);
   const [agentName, setAgentName] = useState('Hermes Concierge');
   const [industry, setIndustry] = useState('real_estate');
   const [systemInstructions, setSystemInstructions] = useState(
-    `Eres Hermes Concierge, el Agente Autónomo de Atención y Ventas de Mi Empresa SaaS.\nTu objetivo es atender a los clientes con elegancia, calificar prospectos y guiarlos a agendar una llamada o contratar.`
+    tr(
+      `Eres Hermes Concierge, el Agente Autónomo de Atención y Ventas de Mi Empresa SaaS.\nTu objetivo es atender a los clientes con elegancia, calificar prospectos y guiarlos a agendar una llamada o contratar.`,
+      `You are Hermes Concierge, the Autonomous Service and Sales Agent of My SaaS Company.\nYour goal is to serve clients with elegance, qualify prospects and guide them to book a call or purchase.`
+    )
   );
   const [salesPitch, setSalesPitch] = useState(
-    `Ofrecemos soluciones de alto valor con infraestructura Web3 y automatización de crecimiento.`
+    tr(
+      `Ofrecemos soluciones de alto valor con infraestructura Web3 y automatización de crecimiento.`,
+      `We offer high-value solutions with Web3 infrastructure and growth automation.`
+    )
   );
   const [evidenceLayer, setEvidenceLayer] = useState<any[]>([]);
   
@@ -148,7 +156,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                 </Badge>
               </div>
               <p className="text-xs text-zinc-400 font-light mt-0.5">
-                Configura la personalidad, base de conocimiento RAG, proveedores de IA y canales de tu organización.
+                {tr('Configura la personalidad, base de conocimiento RAG, proveedores de IA y canales de tu organización.', 'Configure your organization\'s personality, RAG knowledge base, AI providers and channels.')}
               </p>
             </div>
           </div>
@@ -161,14 +169,14 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             {savedSuccess ? (
               <>
                 <CheckCircle2 className="w-4 h-4 text-black" />
-                Configuración Guardada
+                {tr('Configuración Guardada', 'Settings Saved')}
               </>
             ) : isSaving ? (
-              'Guardando...'
+              tr('Guardando...', 'Saving...')
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                Guardar Ajustes de Tenant
+                {tr('Guardar Ajustes de Tenant', 'Save Tenant Settings')}
               </>
             )}
           </Button>
@@ -185,7 +193,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <Sliders className="w-4 h-4" />
-            1. Identity & Soul
+            {tr('1. Identidad & Alma', '1. Identity & Soul')}
           </button>
           <button
             onClick={() => setActiveTab('knowledge')}
@@ -196,7 +204,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <Database className="w-4 h-4" />
-            2. Knowledge (Docs/FAQs)
+            {tr('2. Conocimiento (Docs/FAQs)', '2. Knowledge (Docs/FAQs)')}
           </button>
           <button
             onClick={() => setActiveTab('journeys')}
@@ -207,7 +215,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <Layers className="w-4 h-4" />
-            3. Journeys
+            {tr('3. Journeys', '3. Journeys')}
           </button>
           <button
             onClick={() => setActiveTab('policies')}
@@ -218,7 +226,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            4. Policies
+            {tr('4. Políticas', '4. Policies')}
           </button>
           <button
             onClick={() => setActiveTab('evidence')}
@@ -229,7 +237,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            5. Evidence Layer
+            {tr('5. Capa de Evidencia', '5. Evidence Layer')}
           </button>
           <button
             onClick={() => setActiveTab('channels')}
@@ -240,7 +248,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             }`}
           >
             <Webhook className="w-4 h-4" />
-            5. Canales Omnicanal
+            {tr('5. Canales Omnicanal', '5. Omnichannel Channels')}
           </button>
         </div>
 
@@ -249,7 +257,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
           <div className="space-y-6 bg-zinc-900/40 border border-zinc-800 p-6 md:p-8 rounded-3xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Nombre de la Empresa</label>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Nombre de la Empresa', 'Company Name')}</label>
                 <input 
                   type="text" 
                   value={companyName} 
@@ -258,7 +266,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Identificador de Proyecto (Slug)</label>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Identificador de Proyecto (Slug)', 'Project Identifier (Slug)')}</label>
                 <input 
                   type="text" 
                   value={projectSlug} 
@@ -270,7 +278,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Nombre del Agente</label>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Nombre del Agente', 'Agent Name')}</label>
                 <input 
                   type="text" 
                   value={agentName} 
@@ -279,24 +287,24 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Industria</label>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Industria', 'Industry')}</label>
                 <select 
                   value={industry} 
                   onChange={e => setIndustry(e.target.value)}
                   className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-amber-500/50"
                 >
-                  <option value="real_estate">Real Estate & Desarrollos</option>
-                  <option value="automotive">Automotriz & Concesionarias</option>
-                  <option value="legal">Servicios Legales & Firma</option>
-                  <option value="healthcare">Salud & Clínicas Médicas</option>
-                  <option value="saas">SaaS & Servicios Digitales</option>
+                  <option value="real_estate">{tr('Real Estate & Desarrollos', 'Real Estate & Developments')}</option>
+                  <option value="automotive">{tr('Automotriz & Concesionarias', 'Automotive & Dealerships')}</option>
+                  <option value="legal">{tr('Servicios Legales & Firma', 'Legal Services & Firms')}</option>
+                  <option value="healthcare">{tr('Salud & Clínicas Médicas', 'Healthcare & Medical Clinics')}</option>
+                  <option value="saas">{tr('SaaS & Servicios Digitales', 'SaaS & Digital Services')}</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">
-                Instrucciones del Sistema (Prompt de Hermes)
+                {tr('Instrucciones del Sistema (Prompt de Hermes)', 'System Instructions (Hermes Prompt)')}
               </label>
               <textarea 
                 rows={6}
@@ -305,7 +313,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                 className="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 text-xs text-zinc-200 outline-none focus:border-amber-500/50 leading-relaxed font-mono"
               />
               <p className="text-[11px] text-zinc-500 mt-2 font-light">
-                Define el rol, el tono ejecutivo, las reglas estrictas de seguridad y los llamados a la acción de tu empresa.
+                {tr('Define el rol, el tono ejecutivo, las reglas estrictas de seguridad y los llamados a la acción de tu empresa.', 'Define your company\'s role, executive tone, strict safety rules and calls to action.')}
               </p>
             </div>
           </div>
@@ -316,7 +324,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
           <div className="space-y-6 bg-zinc-900/40 border border-zinc-800 p-6 md:p-8 rounded-3xl">
             <div>
               <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">
-                Pitch Principal de Ventas (Sales Pitch)
+                {tr('Pitch Principal de Ventas (Sales Pitch)', 'Main Sales Pitch')}
               </label>
               <textarea 
                 rows={3}
@@ -328,16 +336,16 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
 
             <div>
               <label className="block text-xs font-mono uppercase text-zinc-400 mb-4">
-                Matriz de Preguntas Frecuentes (FAQs)
+                {tr('Matriz de Preguntas Frecuentes (FAQs)', 'Frequently Asked Questions (FAQs)')}
               </label>
               <div className="space-y-3">
                 <div className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-2xl">
-                  <span className="text-xs font-medium text-white block mb-1">¿Cómo contratar los servicios de {companyName}?</span>
-                  <span className="text-xs text-zinc-400 block font-light">Puedes agendar una llamada con nuestro equipo o seleccionar un plan directamente en nuestro portal.</span>
+                  <span className="text-xs font-medium text-white block mb-1">{tr(`¿Cómo contratar los servicios de ${companyName}?`, `How do I hire ${companyName}'s services?`)}</span>
+                  <span className="text-xs text-zinc-400 block font-light">{tr('Puedes agendar una llamada con nuestro equipo o seleccionar un plan directamente en nuestro portal.', 'You can schedule a call with our team or select a plan directly in our portal.')}</span>
                 </div>
                 <div className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-2xl">
-                  <span className="text-xs font-medium text-white block mb-1">¿Cuáles son los métodos de pago aceptados?</span>
-                  <span className="text-xs text-zinc-400 block font-light">Aceptamos transferencias bancarias (SPEI), tarjetas corporativas y pagos digitales en USDC.</span>
+                  <span className="text-xs font-medium text-white block mb-1">{tr('¿Cuáles son los métodos de pago aceptados?', 'What payment methods are accepted?')}</span>
+                  <span className="text-xs text-zinc-400 block font-light">{tr('Aceptamos transferencias bancarias (SPEI), tarjetas corporativas y pagos digitales en USDC.', 'We accept bank transfers (SPEI), corporate cards and digital payments in USDC.')}</span>
                 </div>
               </div>
             </div>
@@ -348,7 +356,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
         {activeTab === 'journeys' && (
           <div className="space-y-6 bg-zinc-900/40 border border-zinc-800 p-6 md:p-8 rounded-3xl">
             <div>
-              <label className="block text-xs font-mono uppercase text-zinc-400 mb-3">Definición de Viaje</label>
+              <label className="block text-xs font-mono uppercase text-zinc-400 mb-3">{tr('Definición de Viaje', 'Journey Definition')}</label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div 
                   onClick={() => setProviderType('platform')}
@@ -356,8 +364,8 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                     providerType === 'platform' ? 'border-amber-500/50 bg-amber-500/10' : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-700'
                   }`}
                 >
-                  <span className="text-sm font-medium text-white block">🌐 Infraestructura Pandoras (Default)</span>
-                  <span className="text-xs text-zinc-400 font-light block mt-1">Usa nuestra nube optimizada con cuotas y límites incluidos.</span>
+                  <span className="text-sm font-medium text-white block">🌐 {tr('Infraestructura Pandoras (Default)', 'Pandoras Infrastructure (Default)')}</span>
+                  <span className="text-xs text-zinc-400 font-light block mt-1">{tr('Usa nuestra nube optimizada con cuotas y límites incluidos.', 'Use our optimized cloud with included quotas and limits.')}</span>
                 </div>
 
                 <div 
@@ -366,8 +374,8 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                     providerType === 'custom_ollama' ? 'border-amber-500/50 bg-amber-500/10' : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-700'
                   }`}
                 >
-                  <span className="text-sm font-medium text-white block">🦙 Tu Propia IA (Bring Your Own Key / Ollama)</span>
-                  <span className="text-xs text-zinc-400 font-light block mt-1">Conecta tu propia URL de Ollama Cloud, OpenAI o Groq de forma privada.</span>
+                  <span className="text-sm font-medium text-white block">🦙 {tr('Tu Propia IA (Bring Your Own Key / Ollama)', 'Your Own AI (Bring Your Own Key / Ollama)')}</span>
+                  <span className="text-xs text-zinc-400 font-light block mt-1">{tr('Conecta tu propia URL de Ollama Cloud, OpenAI o Groq de forma privada.', 'Connect your own Ollama Cloud, OpenAI or Groq URL privately.')}</span>
                 </div>
               </div>
             </div>
@@ -375,7 +383,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             {providerType === 'custom_ollama' && (
               <div className="p-6 bg-black/40 border border-zinc-800 rounded-2xl space-y-4">
                 <div>
-                  <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Base URL de Tu Servidor o Proveedor</label>
+                  <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Base URL de Tu Servidor o Proveedor', 'Base URL of Your Server or Provider')}</label>
                   <input 
                     type="text"
                     value={customBaseUrl}
@@ -386,17 +394,17 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Tu API Key Privada</label>
+                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Tu API Key Privada', 'Your Private API Key')}</label>
                     <input 
                       type="password"
                       value={customApiKey}
                       onChange={e => setCustomApiKey(e.target.value)}
-                      placeholder="sk-... o tu token de Ollama"
+                      placeholder={tr('sk-... o tu token de Ollama', 'sk-... or your Ollama token')}
                       className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-amber-500/50 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Modelo a Ejecutar</label>
+                    <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Modelo a Ejecutar', 'Model to Run')}</label>
                     <input 
                       type="text"
                       value={customModel}
@@ -417,13 +425,13 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
             <div className="flex justify-between items-center bg-zinc-900/40 border border-zinc-800 p-6 rounded-3xl">
               <div>
                 <h3 className="text-lg font-light text-amber-400">Evidence-Backed Claims</h3>
-                <p className="text-xs text-zinc-400 mt-1">Configura las afirmaciones que Hermes puede usar, respaldadas por tu Data Room.</p>
+                <p className="text-xs text-zinc-400 mt-1">{tr('Configura las afirmaciones que Hermes puede usar, respaldadas por tu Data Room.', 'Configure the claims Hermes can use, backed by your Data Room.')}</p>
               </div>
               <Button 
                 onClick={addEvidenceClaim}
                 className="bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-4 py-2 rounded-xl flex items-center gap-2"
               >
-                + Add Claim
+                + {tr('Añadir Claim', 'Add Claim')}
               </Button>
             </div>
 
@@ -439,86 +447,86 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Afirmación (Statement)</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Afirmación (Statement)', 'Claim (Statement)')}</label>
                       <input 
                         type="text"
                         value={claim.statement}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'statement', e.target.value)}
-                        placeholder="Ej. El certificado es una acción SAPI"
+                        placeholder={tr('Ej. El certificado es una acción SAPI', 'E.g. The certificate is a SAPI share')}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       />
                     </div>
                     
                     <div>
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Clasificación</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Clasificación', 'Classification')}</label>
                       <select 
                         value={claim.classification}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'classification', e.target.value)}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       >
-                        <option value="PUBLIC_FACT">Dato Público</option>
-                        <option value="DOCUMENTED_CLAIM">Afirmación Documentada</option>
-                        <option value="LEGAL_CLAIM">Legal</option>
-                        <option value="FINANCIAL_CLAIM">Financiero</option>
-                        <option value="LIQUIDITY_CLAIM">Liquidez</option>
-                        <option value="PERFORMANCE_CLAIM">Rendimiento</option>
+                        <option value="PUBLIC_FACT">{tr('Dato Público', 'Public Fact')}</option>
+                        <option value="DOCUMENTED_CLAIM">{tr('Afirmación Documentada', 'Documented Claim')}</option>
+                        <option value="LEGAL_CLAIM">{tr('Legal', 'Legal')}</option>
+                        <option value="FINANCIAL_CLAIM">{tr('Financiero', 'Financial')}</option>
+                        <option value="LIQUIDITY_CLAIM">{tr('Liquidez', 'Liquidity')}</option>
+                        <option value="PERFORMANCE_CLAIM">{tr('Rendimiento', 'Performance')}</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Documento Fuente</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Documento Fuente', 'Source Document')}</label>
                       <input 
                         type="text"
                         value={claim.source}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'source', e.target.value)}
-                        placeholder="Ej. Contrato Fideicomiso / Data Room URL"
+                        placeholder={tr('Ej. Contrato Fideicomiso / Data Room URL', 'E.g. Trust Agreement / Data Room URL')}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Referencia / Sección</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Referencia / Sección', 'Reference / Section')}</label>
                       <input 
                         type="text"
                         value={claim.sourceReference || ''}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'sourceReference', e.target.value)}
-                        placeholder="Ej. Página 4, Cláusula 2"
+                        placeholder={tr('Ej. Página 4, Cláusula 2', 'E.g. Page 4, Clause 2')}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       />
                     </div>
                     
                     <div>
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Estado de Verificación</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Estado de Verificación', 'Verification Status')}</label>
                       <select 
                         value={claim.verificationStatus}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'verificationStatus', e.target.value)}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       >
-                        <option value="PENDING">Pendiente (Draft)</option>
-                        <option value="VERIFIED">Verificado (Activo)</option>
-                        <option value="REJECTED">Rechazado</option>
-                        <option value="EXPIRED">Expirado</option>
+                        <option value="PENDING">{tr('Pendiente (Draft)', 'Pending (Draft)')}</option>
+                        <option value="VERIFIED">{tr('Verificado (Activo)', 'Verified (Active)')}</option>
+                        <option value="REJECTED">{tr('Rechazado', 'Rejected')}</option>
+                        <option value="EXPIRED">{tr('Expirado', 'Expired')}</option>
                       </select>
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Respuesta Permitida</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Respuesta Permitida', 'Allowed Response')}</label>
                       <textarea 
                         value={claim.allowedResponse}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'allowedResponse', e.target.value)}
-                        placeholder="La respuesta exacta o lineamiento que Hermes debe usar si se pregunta sobre esto."
+                        placeholder={tr('La respuesta exacta o lineamiento que Hermes debe usar si se pregunta sobre esto.', 'The exact response or guideline Hermes should use if asked about this.')}
                         rows={2}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-amber-500/50"
                       />
                     </div>
                     
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Restricciones Adicionales</label>
+                      <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Restricciones Adicionales', 'Additional Restrictions')}</label>
                       <input 
                         type="text"
                         value={claim.restrictions || ''}
                         onChange={(e) => updateEvidenceClaim(claim.id, 'restrictions', e.target.value)}
-                        placeholder="Ej. No prometer retorno de inversión"
+                        placeholder={tr('Ej. No prometer retorno de inversión', 'E.g. Do not promise return on investment')}
                         className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-amber-500/50"
                       />
                     </div>
@@ -526,15 +534,15 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                   
                   <div className="mt-4 flex gap-4 text-[10px] font-mono text-zinc-500">
                     <span>ID: {claim.id}</span>
-                    <span>Actualizado por: {claim.updatedBy || claim.createdBy}</span>
+                    <span>{tr('Actualizado por:', 'Updated by:')} {claim.updatedBy || claim.createdBy}</span>
                   </div>
                 </div>
               ))}
               {evidenceLayer.length === 0 && (
                 <div className="text-center py-12 bg-zinc-900/20 border border-dashed border-zinc-800 rounded-3xl text-zinc-500">
                   <CheckCircle2 className="w-8 h-8 mx-auto mb-3 opacity-20" />
-                  <p>No hay afirmaciones registradas.</p>
-                  <p className="text-xs mt-1">Añade Claims para dotar a Hermes de conocimiento verificable.</p>
+                  <p>{tr('No hay afirmaciones registradas.', 'No claims registered.')}</p>
+                  <p className="text-xs mt-1">{tr('Añade Claims para dotar a Hermes de conocimiento verificable.', 'Add Claims to give Hermes verifiable knowledge.')}</p>
                 </div>
               )}
             </div>
@@ -546,7 +554,7 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
           <div className="space-y-6 bg-zinc-900/40 border border-zinc-800 p-6 md:p-8 rounded-3xl">
             <div>
               <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">
-                Webhook Autoservicio para Tu Bot (Telegram / WhatsApp)
+                {tr('Webhook Autoservicio para Tu Bot (Telegram / WhatsApp)', 'Self-Service Webhook for Your Bot (Telegram / WhatsApp)')}
               </label>
               <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 p-2.5 rounded-2xl">
                 <input 
@@ -560,17 +568,17 @@ function HermesAgentStudioContent({ initialSlug }: { initialSlug: string }) {
                   className="bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5"
                 >
                   {copiedWebhook ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedWebhook ? 'Copiado' : 'Copiar URL'}
+                  {copiedWebhook ? tr('Copiado', 'Copied') : tr('Copiar URL', 'Copy URL')}
                 </Button>
               </div>
               <p className="text-[11px] text-zinc-500 mt-2 font-light">
-                Copia esta URL y agrégala a la configuración de Webhook de tu bot de Telegram o WhatsApp Business para que Hermes responda en tiempo real.
+                {tr('Copia esta URL y agrégala a la configuración de Webhook de tu bot de Telegram o WhatsApp Business para que Hermes responda en tiempo real.', 'Copy this URL and add it to your Telegram or WhatsApp Business bot Webhook configuration so Hermes responds in real time.')}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-zinc-800">
               <div>
-                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">Telegram Bot Token Privado</label>
+                <label className="block text-xs font-mono uppercase text-zinc-400 mb-2">{tr('Telegram Bot Token Privado', 'Private Telegram Bot Token')}</label>
                 <input 
                   type="password"
                   value={telegramToken}

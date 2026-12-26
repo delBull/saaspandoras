@@ -20,6 +20,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import type { KnowledgeSourceView } from '@saasfly/shared';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export interface TeachPayload {
   type: KnowledgeSourceView['type'];
@@ -53,6 +54,9 @@ interface FaqPair {
 const MAX_CLIENT_CONTENT_CHARS = 450_000;
 const MAX_CLIENT_FILE_BYTES = 900_000;
 
+const PAYLOAD_TOO_LARGE_MESSAGE_EN =
+  'The content exceeds the ingestion limit (≈450,000 characters / 900 KB). Split the document into smaller parts or upload a summary.';
+
 const PAYLOAD_TOO_LARGE_MESSAGE =
   'El contenido excede el límite admitido por la ingesta (≈450,000 caracteres / 900 KB). Divide el documento en partes más pequeñas o sube un resumen.';
 
@@ -66,6 +70,7 @@ function exceedsClientPayloadLimit(text: string): boolean {
 }
 
 export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps) {
+  const { tr } = usePortalI18n();
   const [mode, setMode] = useState<'SELECT_MODE' | 'STANDARD' | 'TERMINAL'>('SELECT_MODE');
   const [selectedType, setSelectedType] = useState<KnowledgeSourceView['type'] | null>(null);
 
@@ -76,32 +81,32 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const standardOptions: StandardOption[] = [
-    { type: 'DOCUMENT', icon: <FileText className="w-5 h-5" />, title: 'Documento / Archivo', desc: 'Sube Markdown (.md), TXT, CSV, JSON o HTML' },
-    { type: 'URL', icon: <Globe className="w-5 h-5" />, title: 'Página Web / URL', desc: 'Hermes analiza y extrae conocimiento desde enlaces' },
-    { type: 'FAQ', icon: <MessageCircle className="w-5 h-5" />, title: 'Teach FAQ (Preguntas y Respuestas)', desc: 'Estructura preguntas frecuentes y respuestas o copia y pega' },
-    { type: 'BUSINESS_INFO', icon: <Building2 className="w-5 h-5" />, title: 'Información del Negocio', desc: 'Describe tu modelo comercial, catálogo, precios y servicios' },
-    { type: 'BUSINESS_RULE', icon: <ShieldAlert className="w-5 h-5" />, title: 'Reglas de Operación', desc: 'Políticas de reembolso, escalamiento, límites y excepciones' }
+    { type: 'DOCUMENT', icon: <FileText className="w-5 h-5" />, title: tr('Documento / Archivo', 'Document / File'), desc: tr('Sube Markdown (.md), TXT, CSV, JSON o HTML', 'Upload Markdown (.md), TXT, CSV, JSON or HTML') },
+    { type: 'URL', icon: <Globe className="w-5 h-5" />, title: tr('Página Web / URL', 'Web Page / URL'), desc: tr('Hermes analiza y extrae conocimiento desde enlaces', 'Hermes analyzes and extracts knowledge from links') },
+    { type: 'FAQ', icon: <MessageCircle className="w-5 h-5" />, title: tr('Teach FAQ (Preguntas y Respuestas)', 'Teach FAQ (Questions and Answers)'), desc: tr('Estructura preguntas frecuentes y respuestas o copia y pega', 'Structure frequently asked questions and answers or copy and paste') },
+    { type: 'BUSINESS_INFO', icon: <Building2 className="w-5 h-5" />, title: tr('Información del Negocio', 'Business Information'), desc: tr('Describe tu modelo comercial, catálogo, precios y servicios', 'Describe your business model, catalog, prices and services') },
+    { type: 'BUSINESS_RULE', icon: <ShieldAlert className="w-5 h-5" />, title: tr('Reglas de Operación', 'Operating Rules'), desc: tr('Políticas de reembolso, escalamiento, límites y excepciones', 'Refund policies, escalation, limits and exceptions') }
   ];
 
   const handleExecuteIngestion = async (payload: TeachPayload) => {
     setIsProcessing(true);
     setSuccessInfo(null);
     setErrorMessage(null);
-    setProcessingStep('Hermes analizando conocimiento...');
+    setProcessingStep(tr('Hermes analizando conocimiento...', 'Hermes analyzing knowledge...'));
 
     const timer1 = setTimeout(() => {
-      setProcessingStep('Clasificando y proyectando el conocimiento (governance)...');
+      setProcessingStep(tr('Clasificando y proyectando el conocimiento (governance)...', 'Classifying and projecting knowledge (governance)...'));
     }, 700);
 
     const timer2 = setTimeout(() => {
-      setProcessingStep('Registrando la propuesta de conocimiento y su auditoría...');
+      setProcessingStep(tr('Registrando la propuesta de conocimiento y su auditoría...', 'Registering the knowledge proposal and its audit...'));
     }, 1400);
 
     try {
       await onSelect(payload);
       clearTimeout(timer1);
       clearTimeout(timer2);
-      setProcessingStep('Solicitud procesada por el Knowledge Runtime.');
+      setProcessingStep(tr('Solicitud procesada por el Knowledge Runtime.', 'Request processed by the Knowledge Runtime.'));
       setSuccessInfo({ title: payload.title, type: payload.type });
 
       // Keep success state briefly so user sees the confirmation animation
@@ -112,9 +117,9 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
     } catch (err: unknown) {
       clearTimeout(timer1);
       clearTimeout(timer2);
-      const msg = err instanceof Error ? err.message : 'Error al inyectar conocimiento a Hermes. Verifica la conexión o el formato.';
+      const msg = err instanceof Error ? err.message : tr('Error al inyectar conocimiento a Hermes. Verifica la conexión o el formato.', 'Error injecting knowledge into Hermes. Check the connection or format.');
       setErrorMessage(msg);
-      setProcessingStep('Error en el procesamiento');
+      setProcessingStep(tr('Error en el procesamiento', 'Processing error'));
       console.error('Error al inyectar conocimiento a Hermes:', err);
     }
   };
@@ -153,7 +158,7 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                   </div>
                   
                   <h3 className="text-xl font-medium text-white mb-2">
-                    {successInfo ? 'Conocimiento Recibido' : 'Hermes Ingesting Knowledge'}
+                    {successInfo ? tr('Conocimiento Recibido', 'Knowledge Received') : tr('Hermes Ingestando Conocimiento', 'Hermes Ingesting Knowledge')}
                   </h3>
                   
                   <p className="text-sm text-purple-300 font-mono animate-pulse max-w-md">
@@ -176,7 +181,7 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                   <div className="p-4 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 mb-4">
                     <AlertCircle className="w-10 h-10" />
                   </div>
-                  <h3 className="text-xl font-semibold text-white mb-2">Fallo en la Ingesta</h3>
+                  <h3 className="text-xl font-semibold text-white mb-2">{tr('Fallo en la Ingesta', 'Ingestion Failed')}</h3>
                   <p className="text-xs text-rose-300 font-mono mb-6 bg-rose-950/40 p-3 rounded-xl border border-rose-500/20 leading-relaxed text-left">
                     {errorMessage}
                   </p>
@@ -188,7 +193,7 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                     }}
                     className="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono transition-colors cursor-pointer"
                   >
-                    Regresar e Intentar de Nuevo
+                    {tr('Regresar e Intentar de Nuevo', 'Go Back and Try Again')}
                   </button>
                 </div>
               )}
@@ -206,8 +211,8 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
             >
               <div className="p-6 border-b border-white/5 flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-light text-white mb-1">Teach Hermes</h2>
-                  <p className="text-white/60 text-sm">Elige la modalidad de entrada para alimentar la memoria del agente.</p>
+                  <h2 className="text-2xl font-light text-white mb-1">{tr('Enseñar a Hermes', 'Teach Hermes')}</h2>
+                  <p className="text-white/60 text-sm">{tr('Elige la modalidad de entrada para alimentar la memoria del agente.', 'Choose the input mode to feed the agent\'s memory.')}</p>
                 </div>
                 <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
                   <Terminal className="w-6 h-6 text-purple-400" />
@@ -224,8 +229,8 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                     <Terminal className="w-8 h-8" />
                   </div>
                   <div>
-                    <div className="text-white/90 font-medium mb-1">Nexus Terminal</div>
-                    <div className="text-sm text-white/50 px-4">CLI conversacional interactivo para subir archivos, pegar enlaces o dictar conocimiento.</div>
+                    <div className="text-white/90 font-medium mb-1">{tr('Nexus Terminal', 'Nexus Terminal')}</div>
+                    <div className="text-sm text-white/50 px-4">{tr('CLI conversacional interactivo para subir archivos, pegar enlaces o dictar conocimiento.', 'Interactive conversational CLI to upload files, paste links, or dictate knowledge.')}</div>
                   </div>
                 </button>
 
@@ -238,8 +243,8 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                     <LayoutGrid className="w-8 h-8" />
                   </div>
                   <div>
-                    <div className="text-white/90 font-medium mb-1">Interfaz Estándar</div>
-                    <div className="text-sm text-white/50 px-4">Formularios guiados y estructurados para subir documentos, FAQs, URLs y reglas.</div>
+                    <div className="text-white/90 font-medium mb-1">{tr('Interfaz Estándar', 'Standard Interface')}</div>
+                    <div className="text-sm text-white/50 px-4">{tr('Formularios guiados y estructurados para subir documentos, FAQs, URLs y reglas.', 'Guided, structured forms to upload documents, FAQs, URLs, and rules.')}</div>
                   </div>
                 </button>
               </div>
@@ -250,7 +255,7 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                   onClick={onClose}
                   className="px-4 py-2 text-white/60 hover:text-white transition-colors cursor-pointer text-sm"
                 >
-                  Cancelar
+                  {tr('Cancelar', 'Cancel')}
                 </button>
               </div>
             </motion.div>
@@ -272,8 +277,8 @@ export function TeachHermesDialog({ onClose, onSelect }: TeachHermesDialogProps)
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <div>
-                  <h2 className="text-xl font-light text-white mb-0.5">Entrada Estándar</h2>
-                  <p className="text-xs text-white/60">Selecciona el tipo de conocimiento que deseas inyectar a Hermes.</p>
+                  <h2 className="text-xl font-light text-white mb-0.5">{tr('Entrada Estándar', 'Standard Input')}</h2>
+                  <p className="text-xs text-white/60">{tr('Selecciona el tipo de conocimiento que deseas inyectar a Hermes.', 'Select the type of knowledge you want to inject into Hermes.')}</p>
                 </div>
               </div>
               
@@ -344,6 +349,7 @@ function TeachForm({
   onBack: () => void; 
   onSubmit: (payload: TeachPayload) => Promise<unknown> | void;
 }) {
+  const { tr } = usePortalI18n();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   
@@ -369,7 +375,7 @@ function TeachForm({
       setFileName(null);
       setFileSize(null);
       setContent('');
-      setFileError('Los archivos PDF contienen codificación binaria y no se procesan de forma limpia como texto plano. Por favor copia y pega el texto de tu documento o súbelo en formato Markdown (.md), TXT, CSV o JSON.');
+      setFileError(tr('Los archivos PDF contienen codificación binaria y no se procesan de forma limpia como texto plano. Por favor copia y pega el texto de tu documento o súbelo en formato Markdown (.md), TXT, CSV o JSON.', 'PDF files contain binary encoding and are not processed cleanly as plain text. Please copy and paste the text from your document or upload it in Markdown (.md), TXT, CSV, or JSON format.'));
       return;
     }
 
@@ -379,7 +385,7 @@ function TeachForm({
       setFileName(null);
       setFileSize(null);
       setContent('');
-      setFileError(PAYLOAD_TOO_LARGE_MESSAGE);
+      setFileError(tr(PAYLOAD_TOO_LARGE_MESSAGE, PAYLOAD_TOO_LARGE_MESSAGE_EN));
       return;
     }
 
@@ -392,7 +398,7 @@ function TeachForm({
     reader.onload = (e) => {
       const text = (e.target?.result as string) || '';
       if (exceedsClientPayloadLimit(text)) {
-        setFileError(PAYLOAD_TOO_LARGE_MESSAGE);
+        setFileError(tr(PAYLOAD_TOO_LARGE_MESSAGE, PAYLOAD_TOO_LARGE_MESSAGE_EN));
         setContent('');
         return;
       }
@@ -443,12 +449,12 @@ function TeachForm({
 
   const getFormTitle = () => {
     switch (type) {
-      case 'DOCUMENT': return 'Cargar Documento';
-      case 'URL': return 'Aprender desde URL';
-      case 'FAQ': return 'Enseñar Preguntas Frecuentes (FAQ)';
-      case 'BUSINESS_INFO': return 'Información del Negocio';
-      case 'BUSINESS_RULE': return 'Reglas y Políticas';
-      default: return 'Enseñar a Hermes';
+      case 'DOCUMENT': return tr('Cargar Documento', 'Upload Document');
+      case 'URL': return tr('Aprender desde URL', 'Learn from URL');
+      case 'FAQ': return tr('Enseñar Preguntas Frecuentes (FAQ)', 'Teach Frequently Asked Questions (FAQ)');
+      case 'BUSINESS_INFO': return tr('Información del Negocio', 'Business Information');
+      case 'BUSINESS_RULE': return tr('Reglas y Políticas', 'Rules and Policies');
+      default: return tr('Enseñar a Hermes', 'Teach Hermes');
     }
   };
 
@@ -508,11 +514,11 @@ function TeachForm({
         <div>
           <h2 className="text-xl font-medium text-white">{getFormTitle()}</h2>
           <p className="text-xs text-white/50">
-            {type === 'URL' && 'Ingresa una URL pública o documentación de referencia.'}
-            {type === 'DOCUMENT' && 'Carga archivos de texto, Markdown, JSON o arrástralos directamente.'}
-            {type === 'FAQ' && 'Organiza preguntas y respuestas directas que Hermes responderá con precisión.'}
-            {type === 'BUSINESS_INFO' && 'Describe tu catálogo, precios, horarios y propuesta de valor.'}
-            {type === 'BUSINESS_RULE' && 'Define qué puede o no puede autorizar Hermes.'}
+            {type === 'URL' && tr('Ingresa una URL pública o documentación de referencia.', 'Enter a public URL or reference documentation.')}
+            {type === 'DOCUMENT' && tr('Carga archivos de texto, Markdown, JSON o arrástralos directamente.', 'Upload text, Markdown, or JSON files or drag them directly.')}
+            {type === 'FAQ' && tr('Organiza preguntas y respuestas directas que Hermes responderá con precisión.', 'Organize direct questions and answers that Hermes will answer accurately.')}
+            {type === 'BUSINESS_INFO' && tr('Describe tu catálogo, precios, horarios y propuesta de valor.', 'Describe your catalog, prices, hours, and value proposition.')}
+            {type === 'BUSINESS_RULE' && tr('Define qué puede o no puede autorizar Hermes.', 'Define what Hermes may or may not authorize.')}
           </p>
         </div>
       </div>
@@ -521,7 +527,7 @@ function TeachForm({
         {/* Title / Classification field */}
         <div className="space-y-1.5">
           <label htmlFor="knowledge-title-input" className="text-xs font-mono uppercase tracking-wider text-white/70">
-            {type === 'FAQ' ? 'Título / Clasificación de la FAQ' : 'Título o Categoría'}
+            {type === 'FAQ' ? tr('Título / Clasificación de la FAQ', 'FAQ Title / Classification') : tr('Título o Categoría', 'Title or Category')}
           </label>
           <input 
             id="knowledge-title-input"
@@ -532,10 +538,10 @@ function TeachForm({
             className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-purple-500/50 transition-colors"
             placeholder={
               type === 'FAQ' 
-                ? 'Ej. Preguntas Frecuentes de Inversión y Precios' 
+                ? tr('Ej. Preguntas Frecuentes de Inversión y Precios', 'e.g. Investment and Pricing FAQ')
                 : type === 'URL'
-                ? 'Ej. Documentación Oficial de API / Landing Page'
-                : 'Ej. Resumen General del Negocio'
+                ? tr('Ej. Documentación Oficial de API / Landing Page', 'e.g. Official API Documentation / Landing Page')
+                : tr('Ej. Resumen General del Negocio', 'e.g. General Business Overview')
             }
           />
         </div>
@@ -544,7 +550,7 @@ function TeachForm({
         {type === 'URL' && (
           <div className="space-y-2">
             <label htmlFor="knowledge-url-input" className="text-xs font-mono uppercase tracking-wider text-white/70">
-              URL de la fuente (Web / Landing / Documentación)
+              {tr('URL de la fuente (Web / Landing / Documentación)', 'Source URL (Web / Landing / Documentation)')}
             </label>
             <div className="flex items-center gap-3 bg-black/60 border border-white/10 rounded-xl px-4 py-3 focus-within:border-emerald-500/50 focus-within:ring-1 focus-within:ring-emerald-500/30 transition-all">
               <Globe className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -554,12 +560,12 @@ function TeachForm({
                 required
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="https://ejemplo.com/precios-o-faq"
+                placeholder={tr('https://ejemplo.com/precios-o-faq', 'https://example.com/pricing-or-faq')}
                 className="w-full bg-transparent text-sm text-white placeholder-white/30 focus:outline-none font-mono"
               />
             </div>
             <p className="text-[11px] text-white/40">
-              Hermes visitará la página, extraerá el contenido relevante y construirá el grafo de memoria para responder a clientes.
+              {tr('Hermes visitará la página, extraerá el contenido relevante y construirá el grafo de memoria para responder a clientes.', 'Hermes will visit the page, extract the relevant content, and build the memory graph to answer customers.')}
             </p>
           </div>
         )}
@@ -568,7 +574,7 @@ function TeachForm({
         {type === 'DOCUMENT' && (
           <div className="space-y-2">
             <label htmlFor="standard-file-input" className="text-xs font-mono uppercase tracking-wider text-white/70">
-              Archivo o Documento
+              {tr('Archivo o Documento', 'File or Document')}
             </label>
             <button 
               type="button"
@@ -584,15 +590,15 @@ function TeachForm({
             >
               <UploadCloud className="w-10 h-10 mb-2 text-purple-400/80 animate-bounce" />
               <div className="text-sm font-medium text-white/90">
-                {fileName ? `Archivo seleccionado: ${fileName} (${fileSize})` : 'Haz clic para seleccionar o arrastra el documento aquí'}
+                {fileName ? tr(`Archivo seleccionado: ${fileName} (${fileSize})`, `Selected file: ${fileName} (${fileSize})`) : tr('Haz clic para seleccionar o arrastra el documento aquí', 'Click to select or drag the document here')}
               </div>
               <div className="text-xs text-white/40 mt-1">
-                Formatos soportados: Markdown (.md), TXT, CSV, JSON, HTML
+                {tr('Formatos soportados: Markdown (.md), TXT, CSV, JSON, HTML', 'Supported formats: Markdown (.md), TXT, CSV, JSON, HTML')}
               </div>
               {fileName && (
                 <div className="mt-3 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Contenido leído y listo para inyectar</span>
+                  <span>{tr('Contenido leído y listo para inyectar', 'Content read and ready to inject')}</span>
                 </div>
               )}
             </button>
@@ -607,13 +613,13 @@ function TeachForm({
             {/* Optional manual fallback text preview */}
             <details className="mt-2 text-xs text-white/50">
               <summary className="cursor-pointer hover:text-white/80 transition-colors">
-                Ver / editar contenido extraído en texto ({content.length} caracteres)
+                {tr('Ver / editar contenido extraído en texto', 'View / edit extracted text content')} ({content.length} {tr('caracteres', 'characters')})
               </summary>
               <textarea 
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 className="w-full h-32 mt-2 bg-black/60 border border-white/10 rounded-xl p-3 text-white font-mono text-xs focus:outline-none focus:border-purple-500/50 resize-none"
-                placeholder="Pega texto alternativo directamente si lo prefieres..."
+                placeholder={tr('Pega texto alternativo directamente si lo prefieres...', 'Paste alternative text directly if you prefer...')}
               />
             </details>
           </div>
@@ -624,7 +630,7 @@ function TeachForm({
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
               <span className="text-xs font-mono uppercase tracking-wider text-white/70">
-                Modalidad de Entrada FAQ
+                {tr('Modalidad de Entrada FAQ', 'FAQ Input Mode')}
               </span>
               <div className="flex rounded-lg bg-black/50 p-1 border border-white/10 text-xs">
                 <button
@@ -636,7 +642,7 @@ function TeachForm({
                       : 'text-white/50 hover:text-white'
                   }`}
                 >
-                  Bloques Q&A
+                  {tr('Bloques Q&A', 'Q&A Blocks')}
                 </button>
                 <button
                   type="button"
@@ -647,7 +653,7 @@ function TeachForm({
                       : 'text-white/50 hover:text-white'
                   }`}
                 >
-                  Copiar y Pegar Libre
+                  {tr('Copiar y Pegar Libre', 'Free Copy and Paste')}
                 </button>
               </div>
             </div>
@@ -662,14 +668,14 @@ function TeachForm({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-mono text-purple-400 font-semibold flex items-center gap-1.5">
                         <MessageCircle className="w-3.5 h-3.5" />
-                        PREGUNTA #{index + 1}
+                        {tr('PREGUNTA', 'QUESTION')} #{index + 1}
                       </span>
                       {faqPairs.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeFaqPair(pair.id)}
                           className="text-white/30 hover:text-red-400 transition-colors p-1 cursor-pointer"
-                          title="Eliminar este bloque Q&A"
+                          title={tr('Eliminar este bloque Q&A', 'Delete this Q&A block')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -678,27 +684,27 @@ function TeachForm({
 
                     <div className="space-y-1">
                       <label htmlFor={`faq-q-${pair.id}`} className="text-[11px] text-white/50 font-mono block">
-                        Q (Pregunta):
+                        {tr('Q (Pregunta):', 'Q (Question):')}
                       </label>
                       <input 
                         id={`faq-q-${pair.id}`}
                         type="text"
                         value={pair.question}
                         onChange={(e) => updateFaqQuestion(pair.id, e.target.value)}
-                        placeholder="Ej. ¿Cuál es la inversión mínima para participar?"
+                        placeholder={tr('Ej. ¿Cuál es la inversión mínima para participar?', 'e.g. What is the minimum investment to participate?')}
                         className="w-full bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-purple-500/50"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label htmlFor={`faq-a-${pair.id}`} className="text-[11px] text-white/50 font-mono block">
-                        A (Respuesta):
+                        {tr('A (Respuesta):', 'A (Answer):')}
                       </label>
                       <textarea 
                         id={`faq-a-${pair.id}`}
                         value={pair.answer}
                         onChange={(e) => updateFaqAnswer(pair.id, e.target.value)}
-                        placeholder="Ej. La inversión mínima es de 10,000 USD y se liquida en cuotas de USDC."
+                        placeholder={tr('Ej. La inversión mínima es de 10,000 USD y se liquida en cuotas de USDC.', 'e.g. The minimum investment is 10,000 USD and is settled in USDC installments.')}
                         className="w-full h-16 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-purple-500/50 resize-none leading-relaxed"
                       />
                     </div>
@@ -711,7 +717,7 @@ function TeachForm({
                   className="w-full py-2.5 rounded-xl border border-dashed border-white/10 text-white/60 hover:text-white hover:border-purple-500/40 hover:bg-white/[0.02] text-xs font-mono flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Añadir otra Pregunta y Respuesta</span>
+                  <span>{tr('Añadir otra Pregunta y Respuesta', 'Add another Question and Answer')}</span>
                 </button>
               </div>
             ) : (
@@ -719,19 +725,23 @@ function TeachForm({
                 <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-xs text-purple-300">
                   <div className="font-semibold mb-1 flex items-center gap-1.5">
                     <HelpCircle className="w-4 h-4" />
-                    Formato recomendado para que Hermes lo entienda:
+                    {tr('Formato recomendado para que Hermes lo entienda:', 'Recommended format for Hermes to understand it:')}
                   </div>
                   <pre className="font-mono text-[11px] text-white/80 bg-black/40 p-2 rounded mt-1 overflow-x-auto">
-{`Q: ¿Cuál es el horario de atención?
+{tr(`Q: ¿Cuál es el horario de atención?
 A: De lunes a viernes de 9:00 a 18:00 hrs.
 
 Q: ¿Hacen envíos a todo México?
-A: Sí, contamos con cobertura nacional.`}
+A: Sí, contamos con cobertura nacional.`, `Q: What are your business hours?
+A: Monday to Friday from 9:00 to 18:00 hrs.
+
+Q: Do you ship across Mexico?
+A: Yes, we have nationwide coverage.`)}
                   </pre>
                 </div>
 
                 <label htmlFor="faq-freeform-textarea" className="sr-only">
-                  Preguntas y Respuestas en texto libre
+                  {tr('Preguntas y Respuestas en texto libre', 'Free-text Questions and Answers')}
                 </label>
                 <textarea 
                   id="faq-freeform-textarea"
@@ -739,7 +749,7 @@ A: Sí, contamos con cobertura nacional.`}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   className="w-full h-44 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-purple-500/50 resize-none font-mono text-xs leading-relaxed"
-                  placeholder="Pega aquí tus preguntas y respuestas en cualquier formato legible..."
+                  placeholder={tr('Pega aquí tus preguntas y respuestas en cualquier formato legible...', 'Paste your questions and answers here in any readable format...')}
                 />
               </div>
             )}
@@ -750,7 +760,7 @@ A: Sí, contamos con cobertura nacional.`}
         {(type === 'BUSINESS_INFO' || type === 'BUSINESS_RULE') && (
           <div className="space-y-2 flex-grow">
             <label htmlFor="knowledge-detailed-content" className="text-xs font-mono uppercase tracking-wider text-white/70">
-              Contenido Detallado
+              {tr('Contenido Detallado', 'Detailed Content')}
             </label>
             <textarea 
               id="knowledge-detailed-content"
@@ -760,8 +770,8 @@ A: Sí, contamos con cobertura nacional.`}
               className="w-full h-44 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-purple-500/50 resize-none font-mono text-xs leading-relaxed"
               placeholder={
                 type === 'BUSINESS_INFO'
-                  ? 'Describe a qué se dedica tu empresa, qué productos o fracciones ofrece, precios aproximados y valores de marca...'
-                  : 'Describe reglas explícitas de operación: Ej. "Si un cliente solicita reembolso después de 30 días, remitir con soporte humano", etc.'
+                  ? tr('Describe a qué se dedica tu empresa, qué productos o fracciones ofrece, precios aproximados y valores de marca...', 'Describe what your company does, what products or fractions it offers, approximate prices, and brand values...')
+                  : tr('Describe reglas explícitas de operación: Ej. "Si un cliente solicita reembolso después de 30 días, remitir con soporte humano", etc.', 'Describe explicit operating rules: e.g. "If a customer requests a refund after 30 days, refer to human support", etc.')
               }
             />
           </div>
@@ -775,7 +785,7 @@ A: Sí, contamos con cobertura nacional.`}
           onClick={onBack}
           className="px-4 py-2 text-white/60 hover:text-white transition-colors cursor-pointer text-sm"
         >
-          Atrás
+          {tr('Atrás', 'Back')}
         </button>
         <button 
           type="submit"
@@ -783,7 +793,7 @@ A: Sí, contamos con cobertura nacional.`}
           className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 disabled:pointer-events-none text-white rounded-xl font-medium transition-all shadow-lg text-sm flex items-center gap-2 cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
-          <span>Inyectar a Hermes</span>
+          <span>{tr('Inyectar a Hermes', 'Inject into Hermes')}</span>
         </button>
       </div>
     </form>
@@ -801,9 +811,10 @@ function TeachTerminal({
   onBack: () => void; 
   onSubmit: (payload: TeachPayload) => Promise<unknown>;
 }) {
+  const { tr } = usePortalI18n();
   const [messages, setMessages] = useState<{role: 'system' | 'user', text: string}[]>([
     { role: 'system', text: 'Hermes Nexus Terminal v1.1.0-sovereign' },
-    { role: 'system', text: 'Arrastra archivos a esta ventana, haz clic en el clip 📎 para examinar documentos, o escribe conocimiento libre.' },
+    { role: 'system', text: tr('Arrastra archivos a esta ventana, haz clic en el clip 📎 para examinar documentos, o escribe conocimiento libre.', 'Drag files into this window, click the 📎 clip to browse documents, or type free knowledge.') },
   ]);
   const [input, setInput] = useState('');
   const [isTerminalDragging, setIsTerminalDragging] = useState(false);
@@ -825,7 +836,7 @@ function TeachTerminal({
     setMessages(prev => [...prev, { role: 'user', text: currentInput }]);
     setInput('');
 
-    setMessages(prev => [...prev, { role: 'system', text: `Clasificando la entrada y preparando la ingesta...` }]);
+    setMessages(prev => [...prev, { role: 'system', text: tr('Clasificando la entrada y preparando la ingesta...', 'Classifying input and preparing ingestion...') }]);
     
     let type: KnowledgeSourceView['type'] = 'BUSINESS_INFO';
     if (currentInput.startsWith('http://') || currentInput.startsWith('https://')) type = 'URL';
@@ -835,7 +846,7 @@ function TeachTerminal({
     if (exceedsClientPayloadLimit(currentInput)) {
       setMessages(prev => [
         ...prev,
-        { role: 'system', text: `✗ ${PAYLOAD_TOO_LARGE_MESSAGE}` }
+        { role: 'system', text: `✗ ${tr(PAYLOAD_TOO_LARGE_MESSAGE, PAYLOAD_TOO_LARGE_MESSAGE_EN)}` }
       ]);
       return;
     }
@@ -843,18 +854,18 @@ function TeachTerminal({
     try {
       await onSubmit({
         type,
-        title: `Terminal Ingest (${type}) - ${new Date().toLocaleTimeString()}`,
+        title: `${tr('Ingesta de Terminal', 'Terminal Ingest')} (${type}) - ${new Date().toLocaleTimeString()}`,
         content: currentInput
       });
       setMessages(prev => [
         ...prev,
-        { role: 'system', text: `✓ Fuente procesada por el Knowledge Runtime. El hecho propuesto aparece en el panel de conocimiento (requiere aprobación si la política de governance lo exige).` }
+        { role: 'system', text: tr('✓ Fuente procesada por el Knowledge Runtime. El hecho propuesto aparece en el panel de conocimiento (requiere aprobación si la política de governance lo exige).', '✓ Source processed by the Knowledge Runtime. The proposed fact appears in the knowledge panel (requires approval if governance policy demands it).') }
       ]);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error desconocido al inyectar conocimiento.';
+      const msg = err instanceof Error ? err.message : tr('Error desconocido al inyectar conocimiento.', 'Unknown error injecting knowledge.');
       setMessages(prev => [
         ...prev,
-        { role: 'system', text: `✗ Error en la ingesta: ${msg}` }
+        { role: 'system', text: `✗ ${tr('Error en la ingesta:', 'Ingestion error:')} ${msg}` }
       ]);
     }
   };
@@ -862,14 +873,14 @@ function TeachTerminal({
   const handleTerminalFile = (file: File) => {
     setMessages(prev => [
       ...prev, 
-      { role: 'user', text: `[Archivo cargado: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]` }
+      { role: 'user', text: `[${tr('Archivo cargado', 'File uploaded')}: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]` }
     ]);
     
     const isPdf = file.name.toLowerCase().endsWith('.pdf');
     if (isPdf) {
       setMessages(prev => [
         ...prev,
-        { role: 'system', text: `✗ Rechazado: Los archivos PDF contienen codificación binaria y no se pueden parsear directamente. Por favor sube archivos Markdown (.md), TXT, CSV o JSON.` }
+        { role: 'system', text: tr('✗ Rechazado: Los archivos PDF contienen codificación binaria y no se pueden parsear directamente. Por favor sube archivos Markdown (.md), TXT, CSV o JSON.', '✗ Rejected: PDF files contain binary encoding and cannot be parsed directly. Please upload Markdown (.md), TXT, CSV, or JSON files.') }
       ]);
       return;
     }
@@ -877,14 +888,14 @@ function TeachTerminal({
     if (file.size > MAX_CLIENT_FILE_BYTES) {
       setMessages(prev => [
         ...prev,
-        { role: 'system', text: `✗ ${PAYLOAD_TOO_LARGE_MESSAGE}` }
+        { role: 'system', text: `✗ ${tr(PAYLOAD_TOO_LARGE_MESSAGE, PAYLOAD_TOO_LARGE_MESSAGE_EN)}` }
       ]);
       return;
     }
 
     setMessages(prev => [
       ...prev, 
-      { role: 'system', text: `Leyendo ${file.name} y enviando la ingesta...` }
+      { role: 'system', text: tr(`Leyendo ${file.name} y enviando la ingesta...`, `Reading ${file.name} and sending ingestion...`) }
     ]);
 
     const reader = new FileReader();
@@ -893,7 +904,7 @@ function TeachTerminal({
       if (!text.trim()) {
         setMessages(prev => [
           ...prev,
-          { role: 'system', text: `✗ Error: El archivo está vacío.` }
+          { role: 'system', text: tr('✗ Error: El archivo está vacío.', '✗ Error: The file is empty.') }
         ]);
         return;
       }
@@ -901,7 +912,7 @@ function TeachTerminal({
       if (exceedsClientPayloadLimit(text)) {
         setMessages(prev => [
           ...prev,
-          { role: 'system', text: `✗ ${PAYLOAD_TOO_LARGE_MESSAGE}` }
+          { role: 'system', text: `✗ ${tr(PAYLOAD_TOO_LARGE_MESSAGE, PAYLOAD_TOO_LARGE_MESSAGE_EN)}` }
         ]);
         return;
       }
@@ -909,18 +920,18 @@ function TeachTerminal({
       try {
         await onSubmit({
           type: 'DOCUMENT',
-          title: `Documento: ${file.name}`,
+          title: `${tr('Documento', 'Document')}: ${file.name}`,
           content: text.trim()
         });
         setMessages(prev => [
           ...prev,
-          { role: 'system', text: `✓ Archivo '${file.name}' recibido y procesado por el Knowledge Runtime (estado real visible en el panel de conocimiento).` }
+          { role: 'system', text: tr(`✓ Archivo '${file.name}' recibido y procesado por el Knowledge Runtime (estado real visible en el panel de conocimiento).`, `✓ File '${file.name}' received and processed by the Knowledge Runtime (real status visible in the knowledge panel).`) }
         ]);
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error procesando el archivo.';
+        const msg = err instanceof Error ? err.message : tr('Error procesando el archivo.', 'Error processing the file.');
         setMessages(prev => [
           ...prev,
-          { role: 'system', text: `✗ Fallo al integrar archivo: ${msg}` }
+          { role: 'system', text: `✗ ${tr('Fallo al integrar archivo:', 'Failed to integrate file:')} ${msg}` }
         ]);
       }
     };
@@ -968,7 +979,7 @@ function TeachTerminal({
       {isTerminalDragging && (
         <div className="absolute inset-0 z-30 bg-purple-950/80 backdrop-blur-sm border-2 border-dashed border-purple-400 flex flex-col items-center justify-center pointer-events-none">
           <UploadCloud className="w-12 h-12 text-purple-300 animate-bounce mb-2" />
-          <div className="text-white font-mono text-sm font-semibold">Suelta el archivo aquí para inyectarlo en Hermes</div>
+          <div className="text-white font-mono text-sm font-semibold">{tr('Suelta el archivo aquí para inyectarlo en Hermes', 'Drop the file here to inject it into Hermes')}</div>
         </div>
       )}
 
@@ -988,7 +999,7 @@ function TeachTerminal({
           </div>
         </div>
         <div className="text-[11px] font-mono text-white/40 hidden sm:block">
-          Presiona Enter para enviar
+          {tr('Presiona Enter para enviar', 'Press Enter to send')}
         </div>
       </div>
 
@@ -1015,13 +1026,13 @@ function TeachTerminal({
           <button 
             type="button"
             onClick={() => terminalFileInputRef.current?.click()}
-            title="Subir archivo o documento (PDF, TXT, MD, CSV, JSON)"
+            title={tr('Subir archivo o documento (PDF, TXT, MD, CSV, JSON)', 'Upload file or document (PDF, TXT, MD, CSV, JSON)')}
             className="p-2 text-white/50 hover:text-purple-300 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
           >
             <Paperclip className="w-4 h-4" />
           </button>
           <label htmlFor="terminal-chat-input" className="sr-only">
-            Escribe conocimiento o pega una URL
+            {tr('Escribe conocimiento o pega una URL', 'Type knowledge or paste a URL')}
           </label>
           <input
             id="terminal-chat-input"
@@ -1033,7 +1044,7 @@ function TeachTerminal({
                 void handleSend();
               }
             }}
-            placeholder="Escribe conocimiento, pega una URL o sube un documento..."
+            placeholder={tr('Escribe conocimiento, pega una URL o sube un documento...', 'Type knowledge, paste a URL, or upload a document...')}
             className="flex-1 bg-transparent text-white placeholder-white/30 focus:outline-none text-xs sm:text-sm font-mono"
           />
           <button 

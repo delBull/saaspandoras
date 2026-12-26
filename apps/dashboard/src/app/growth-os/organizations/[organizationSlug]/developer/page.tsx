@@ -9,6 +9,8 @@ import { getNexusAuthContext, PlatformCapabilityRegistryService } from '@saasfly
 import type { PlatformActor, PlatformRole } from '@saasfly/shared';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,9 +58,10 @@ export default async function DeveloperHubPage({ params }: { params: Promise<{ o
   });
 
   if (!project) {
+    const locale = await resolvePortalLocale(slugId);
     return (
       <div className="flex items-center justify-center h-full text-zinc-400">
-        Project not found for this organization.
+        {pickPortalCopy(locale, 'Proyecto no encontrado para esta organización.', 'Project not found for this organization.')}
       </div>
     );
   }

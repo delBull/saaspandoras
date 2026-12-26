@@ -2,8 +2,10 @@
 
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export default function PortalRedirect() {
+  const { tr } = usePortalI18n();
   const router = useRouter();
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function PortalRedirect() {
     <div className="min-h-screen bg-[#08080C] flex items-center justify-center text-white font-sans">
       <div className="text-center">
         <div className="w-9 h-9 border-4 border-white/10 border-t-purple-600 rounded-full animate-spin mx-auto mb-4" />
-        <div className="text-sm text-white/50">Resolviendo tenant del Portal...</div>
+        <div className="text-sm text-white/50">{tr('Resolviendo tenant del Portal...', 'Resolving Portal tenant...')}</div>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { ProductEntryStrip } from '@/components/portal/ProductEntryStrip';
 import { DashApi } from '@/lib/dash-api';
 import type { HermesOverviewView } from '@saasfly/shared';
 import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function PortalOverviewSubPage({
   params,
@@ -73,9 +74,14 @@ export default async function PortalOverviewSubPage({
 
   // 4. Legacy B2B console: sin overview real no se fabrican estados ni métricas.
   if (!overview) {
+    const errorLocale = await resolvePortalLocale(organizationSlug);
     return (
       <div className="p-6 text-sm text-zinc-400">
-        No se pudo cargar el overview del tenant en este momento. No se muestran métricas estimadas.
+        {pickPortalCopy(
+          errorLocale,
+          'No se pudo cargar el overview del tenant en este momento. No se muestran métricas estimadas.',
+          'The tenant overview could not be loaded right now. No estimated metrics are shown.',
+        )}
       </div>
     );
   }

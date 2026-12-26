@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { approveIntent, rejectIntent } from '../../actions';
 import { useRouter } from 'next/navigation';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export default function GovernanceButtons({ intentId, requestedOrganizationId }: { intentId: string, requestedOrganizationId: string }) {
+  const { tr } = usePortalI18n();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export default function GovernanceButtons({ intentId, requestedOrganizationId }:
   };
 
   const handleReject = async () => {
-    const rejectReason = prompt("Reason for rejection:");
+    const rejectReason = prompt(tr("Motivo del rechazo:", "Reason for rejection:"));
     if (!rejectReason) return;
     
     setLoading(true);
@@ -46,14 +48,14 @@ export default function GovernanceButtons({ intentId, requestedOrganizationId }:
           disabled={loading}
           className="px-6 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors disabled:opacity-50"
         >
-          REJECT
+          {tr('RECHAZAR', 'REJECT')}
         </button>
         <button 
           onClick={handleApprove}
           disabled={loading}
           className="px-6 py-2 rounded-lg bg-black text-white hover:bg-gray-800 font-medium transition-colors disabled:opacity-50"
         >
-          APPROVE
+          {tr('APROBAR', 'APPROVE')}
         </button>
       </div>
       {error && (

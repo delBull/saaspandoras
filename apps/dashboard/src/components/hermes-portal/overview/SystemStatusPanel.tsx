@@ -20,6 +20,7 @@ import {
   Cpu,
   ArrowRight
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface SystemStatusPanelProps {
   status: HermesSystemStatus;
@@ -27,6 +28,7 @@ interface SystemStatusPanelProps {
 }
 
 export function SystemStatusPanel({ status, organizationSlug }: SystemStatusPanelProps) {
+  const { tr } = usePortalI18n();
   const subsystems = [
     { id: 'identity', label: 'Identity', state: status.identity, icon: Fingerprint, href: `/portal/${organizationSlug}/identity` },
     { id: 'knowledge', label: 'Knowledge', state: status.knowledge, icon: BookOpen, href: `/portal/${organizationSlug}/knowledge` },
@@ -41,7 +43,7 @@ export function SystemStatusPanel({ status, organizationSlug }: SystemStatusPane
     <div className="flex flex-col h-full p-6 rounded-2xl bg-[#0C0C12] border border-white/[0.04]">
       <div className="flex items-center gap-2 mb-6">
         <Cpu size={16} className="text-white/30" />
-        <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">System Status</h3>
+        <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">{tr('System Status', 'System Status')}</h3>
       </div>
       
       <div className="flex-1 flex flex-col justify-between">
@@ -88,7 +90,7 @@ export function SystemStatusPanel({ status, organizationSlug }: SystemStatusPane
                     className="absolute inset-0 bg-white/[0.02] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-end px-2"
                   >
                     <div className="flex items-center gap-1.5 text-xs text-white/50 font-medium bg-[#12121A] px-2 py-1 rounded">
-                      Manage <ArrowRight size={12} />
+                      {tr('Manage', 'Manage')} <ArrowRight size={12} />
                     </div>
                   </Link>
                 )}

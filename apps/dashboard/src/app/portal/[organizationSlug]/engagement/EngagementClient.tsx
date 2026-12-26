@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CopyButton } from '@/components/marketing/CopyButton';
 import { createTarget, draftComment, markPosted, skipTarget, updateDraft } from './actions';
 import type { EngagementPlatform, EngagementTargetRow } from '@/lib/marketing/engagement';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
  * Cola de engagement, lado cliente.
@@ -42,6 +43,7 @@ function TargetCard({
   organizationSlug: string;
   canWrite: boolean;
 }) {
+  const { tr } = usePortalI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,7 +70,10 @@ function TargetCard({
       try {
         const result = await work();
         if (!result.success) {
-          setFeedback({ kind: 'error', message: result.error ?? 'No se pudo completar la acción.' });
+          setFeedback({
+            kind: 'error',
+            message: result.error ?? tr('No se pudo completar la acción.', 'Could not complete the action.'),
+          });
           return;
         }
         if (result.draft) {
@@ -77,12 +82,12 @@ function TargetCard({
           setSaved(result.draft.text);
         }
         onSuccess?.();
-        setFeedback({ kind: 'ok', message: 'Listo.' });
+        setFeedback({ kind: 'ok', message: tr('Listo.', 'Done.') });
         router.refresh();
       } catch (error) {
         setFeedback({
           kind: 'error',
-          message: error instanceof Error ? error.message : 'Error de red',
+          message: error instanceof Error ? error.message : tr('Error de red', 'Network error'),
         });
       } finally {
         setBusy(null);
@@ -101,10 +106,14 @@ function TargetCard({
             TONE[target.status] ?? TONE.new
           }`}
         >
-          {target.status === 'drafted' ? 'con borrador' : target.status === 'new' ? 'sin borrador' : target.status}
+          {target.status === 'drafted'
+            ? tr('con borrador', 'with draft')
+            : target.status === 'new'
+              ? tr('sin borrador', 'no draft')
+              : target.status}
         </span>
         {target.topic && <h3 className="text-sm font-semibold text-white">{target.topic}</h3>}
-        {target.author && <span className="text-[11px] text-zinc-500">por {target.author}</span>}
+        {target.author && <span className="text-[11px] text-zinc-500">{tr('por', 'by')} {target.author}</span>}
         {target.url && (
           <a
             href={target.url}
@@ -112,14 +121,14 @@ function TargetCard({
             rel="noreferrer noopener"
             className="text-[11px] text-[#C5A059] underline decoration-[#C5A059]/40 underline-offset-2 hover:text-[#E4C88A]"
           >
-            abrir el hilo
+            {tr('abrir el hilo', 'open thread')}
           </a>
         )}
       </div>
 
       <div>
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-          Texto del post
+          {tr('Texto del post', 'Post text')}
         </p>
         {target.context ? (
           <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-zinc-300">
@@ -127,8 +136,10 @@ function TargetCard({
           </p>
         ) : (
           <p className="mt-1 text-xs text-zinc-500">
-            Sin texto pegado: este candidato se creó sólo con URL. El borrador saldrá con las marcas
-            vacías — pégalo aquí la próxima vez.
+            {tr(
+              'Sin texto pegado: este candidato se creó sólo con URL. El borrador saldrá con las marcas vacías — pégalo aquí la próxima vez.',
+              'No pasted text: this candidate was created with a URL only. The draft will come out with empty placeholders — paste it here next time.',
+            )}
           </p>
         )}
       </div>
@@ -136,7 +147,8 @@ function TargetCard({
       <div>
         <div className="flex items-center justify-between gap-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-            Borrador propuesto{draftId ? ` · ${text.length} caracteres` : ''}
+            {tr('Borrador propuesto', 'Proposed draft')}
+            {draftId ? ` · ${text.length} ${tr('caracteres', 'characters')}` : ''}
           </p>
           {draftId && <CopyButton text={text} />}
         </div>
@@ -152,8 +164,10 @@ function TargetCard({
           />
         ) : (
           <p className="mt-2 rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-3 text-xs leading-relaxed text-zinc-500">
-            Sin borrador todavía. El sistema lo propone con el criterio de la organización; las
-            marcas entre corchetes las rellena una persona con un dato propio.
+            {tr(
+              'Sin borrador todavía. El sistema lo propone con el criterio de la organización; las marcas entre corchetes las rellena una persona con un dato propio.',
+              'No draft yet. The system proposes it using the organization criteria; bracketed placeholders are filled by a person with their own data.',
+            )}
           </p>
         )}
       </div>
@@ -163,7 +177,7 @@ function TargetCard({
           {mode === 'posted' ? (
             <>
               <label className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                URL donde quedó tu comentario
+                {tr('URL donde quedó tu comentario', 'URL where your comment was posted')}
               </label>
               <input
                 value={postedUrl}
@@ -180,26 +194,26 @@ function TargetCard({
                   }
                   className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
                 >
-                  confirmar publicado
+                  {tr('confirmar publicado', 'confirm posted')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('idle')}
                   className="rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400"
                 >
-                  cancelar
+                  {tr('cancelar', 'cancel')}
                 </button>
               </div>
             </>
           ) : (
             <>
               <label className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                Por qué se salta
+                {tr('Por qué se salta', 'Why it is skipped')}
               </label>
               <input
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="no hay dato propio que aportar…"
+                placeholder={tr('no hay dato propio que aportar…', 'no own data to contribute…')}
                 className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-sans text-[11px] text-zinc-100 outline-none focus:border-[#C5A059]/40"
               />
               <div className="flex gap-2">
@@ -211,14 +225,14 @@ function TargetCard({
                   }
                   className="rounded-full border border-white/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-300 disabled:opacity-40"
                 >
-                  confirmar salto
+                  {tr('confirmar salto', 'confirm skip')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('idle')}
                   className="rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400"
                 >
-                  cancelar
+                  {tr('cancelar', 'cancel')}
                 </button>
               </div>
             </>
@@ -235,7 +249,7 @@ function TargetCard({
             onClick={() => run('draft', () => draftComment(organizationSlug, target.id))}
             className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
           >
-            proponer borrador
+            {tr('proponer borrador', 'propose draft')}
           </button>
         ) : (
           <>
@@ -251,7 +265,7 @@ function TargetCard({
               }
               className="rounded-full border border-white/15 bg-white/[0.03] px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-200 disabled:opacity-40"
             >
-              guardar
+              {tr('guardar', 'save')}
             </button>
             <button
               type="button"
@@ -259,7 +273,7 @@ function TargetCard({
               onClick={() => setMode(mode === 'posted' ? 'idle' : 'posted')}
               className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
             >
-              marcar publicado
+              {tr('marcar publicado', 'mark posted')}
             </button>
           </>
         )}
@@ -269,9 +283,9 @@ function TargetCard({
           onClick={() => setMode(mode === 'skip' ? 'idle' : 'skip')}
           className="rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 disabled:opacity-40"
         >
-          saltar
+          {tr('saltar', 'skip')}
         </button>
-        {isBusy && <span className="font-mono text-[10px] text-zinc-500">guardando…</span>}
+        {isBusy && <span className="font-mono text-[10px] text-zinc-500">{tr('guardando…', 'saving…')}</span>}
       </div>
       )}
 
@@ -295,6 +309,7 @@ function ComposeForm({
   groups: Group[];
   organizationSlug: string;
 }) {
+  const { tr } = usePortalI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -317,7 +332,10 @@ function ComposeForm({
           context: context.trim() || null,
         });
         if (!result.success) {
-          setFeedback({ kind: 'error', message: result.error ?? 'No se pudo guardar.' });
+          setFeedback({
+            kind: 'error',
+            message: result.error ?? tr('No se pudo guardar.', 'Could not save.'),
+          });
           return;
         }
         setUrl('');
@@ -325,12 +343,12 @@ function ComposeForm({
         setTopic('');
         setContext('');
         setOpen(false);
-        setFeedback({ kind: 'ok', message: 'Candidato agregado a la cola.' });
+        setFeedback({ kind: 'ok', message: tr('Candidato agregado a la cola.', 'Candidate added to the queue.') });
         router.refresh();
       } catch (error) {
         setFeedback({
           kind: 'error',
-          message: error instanceof Error ? error.message : 'Error de red',
+          message: error instanceof Error ? error.message : tr('Error de red', 'Network error'),
         });
       }
     });
@@ -343,9 +361,9 @@ function ComposeForm({
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm text-zinc-200 hover:text-white"
       >
-        <span className="font-medium">Agregar un post a la cola</span>
+        <span className="font-medium">{tr('Agregar un post a la cola', 'Add a post to the queue')}</span>
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-          {open ? 'cerrar' : 'abrir'}
+          {open ? tr('cerrar', 'close') : tr('abrir', 'open')}
         </span>
       </button>
 
@@ -354,7 +372,7 @@ function ComposeForm({
           <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
             <label className="space-y-1">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                Plataforma
+                {tr('Plataforma', 'Platform')}
               </span>
               <select
                 value={platform}
@@ -370,7 +388,7 @@ function ComposeForm({
             </label>
             <label className="space-y-1">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                URL del hilo
+                {tr('URL del hilo', 'Thread URL')}
               </span>
               <input
                 value={url}
@@ -384,23 +402,23 @@ function ComposeForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                Autor
+                {tr('Autor', 'Author')}
               </span>
               <input
                 value={author}
                 onChange={(event) => setAuthor(event.target.value)}
-                placeholder="quién escribió el post"
+                placeholder={tr('quién escribió el post', 'who wrote the post')}
                 className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#C5A059]/40"
               />
             </label>
             <label className="space-y-1">
               <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-                Tema
+                {tr('Tema', 'Topic')}
               </span>
               <input
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
-                placeholder="de qué habla el hilo"
+                placeholder={tr('de qué habla el hilo', 'what the thread is about')}
                 className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#C5A059]/40"
               />
             </label>
@@ -408,13 +426,13 @@ function ComposeForm({
 
           <label className="block space-y-1">
             <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-              Texto del post
+              {tr('Texto del post', 'Post text')}
             </span>
             <textarea
               value={context}
               onChange={(event) => setContext(event.target.value)}
               rows={4}
-              placeholder="pega el texto del post o la nota de la captura"
+              placeholder={tr('pega el texto del post o la nota de la captura', 'paste the post text or the screenshot note')}
               className="w-full resize-y rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-sans text-xs leading-relaxed text-zinc-100 outline-none focus:border-[#C5A059]/40"
             />
           </label>
@@ -426,10 +444,13 @@ function ComposeForm({
               onClick={submit}
               className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
             >
-              {pending ? 'guardando…' : 'agregar'}
+              {pending ? tr('guardando…', 'saving…') : tr('agregar', 'add')}
             </button>
             <span className="text-[11px] text-zinc-600">
-              Pega la URL o el texto: sin materia prima no hay comentario.
+              {tr(
+                'Pega la URL o el texto: sin materia prima no hay comentario.',
+                'Paste the URL or the text: no raw material, no comment.',
+              )}
             </span>
           </div>
 
@@ -461,6 +482,7 @@ export default function EngagementClient({
   groups: Group[];
   criteria: { reglas: string[]; prohibido: string[] };
 }) {
+  const { tr } = usePortalI18n();
   const total = groups.reduce((sum, group) => sum + group.rows.length, 0);
 
   return (
@@ -469,14 +491,15 @@ export default function EngagementClient({
 
       <details className="group rounded-2xl border border-white/10 bg-[#09090D]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm text-zinc-200 hover:text-white">
-          <span className="font-medium">Criterio de {org}</span>
+          <span className="font-medium">{tr(`Criterio de ${org}`, `${org} criteria`)}</span>
           <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
-            {criteria.reglas.length} reglas · {criteria.prohibido.length} prohibiciones
+            {criteria.reglas.length} {tr('reglas', 'rules')} · {criteria.prohibido.length}{' '}
+            {tr('prohibiciones', 'prohibitions')}
           </span>
         </summary>
         <div className="grid gap-4 border-t border-white/5 px-5 py-4 sm:grid-cols-2">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#C5A059]">Reglas</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#C5A059]">{tr('Reglas', 'Rules')}</p>
             <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-zinc-300">
               {criteria.reglas.map((rule, index) => (
                 <li key={`regla-${index}`} className="flex gap-2">
@@ -488,7 +511,7 @@ export default function EngagementClient({
           </div>
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-rose-300/80">
-              Prohibido
+              {tr('Prohibido', 'Prohibited')}
             </p>
             <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-zinc-400">
               {criteria.prohibido.map((rule, index) => (
@@ -504,9 +527,12 @@ export default function EngagementClient({
 
       {total === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-zinc-400">
-          Nada pendiente en {org}. Agrega un post arriba o aplica la semilla de Hacker News
-          (<code className="font-mono text-[11px] text-zinc-300">drizzle/0141_engagement_queue.sql</code>)
-          para arrancar con diez hilos.
+          {tr(
+            `Nada pendiente en ${org}. Agrega un post arriba o aplica la semilla de Hacker News`,
+            `Nothing pending in ${org}. Add a post above or apply the Hacker News seed`,
+          )}{' '}
+          (<code className="font-mono text-[11px] text-zinc-300">drizzle/0141_engagement_queue.sql</code>){' '}
+          {tr('para arrancar con diez hilos.', 'to start with ten threads.')}
         </div>
       ) : (
         groups

@@ -3,25 +3,34 @@
 import { useState, useTransition } from 'react';
 import { CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { saveTenantMessagesAction } from './actions';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 type Field = 'firstResponse' | 'followUp' | 'closeWhatsApp' | 'signature';
 
-const LABELS: Record<Field, { title: string; hint: string }> = {
+const LABELS: Record<Field, { titleEs: string; titleEn: string; hintEs: string; hintEn: string }> = {
   firstResponse: {
-    title: 'Primer mensaje',
-    hint: 'Lo que recibe un lead nuevo. Abre la conversación; no la cierra.',
+    titleEs: 'Primer mensaje',
+    titleEn: 'First message',
+    hintEs: 'Lo que recibe un lead nuevo. Abre la conversación; no la cierra.',
+    hintEn: 'What a new lead receives. Opens the conversation; does not close it.',
   },
   followUp: {
-    title: 'Seguimiento',
-    hint: 'El segundo toque, cuando no hubo respuesta.',
+    titleEs: 'Seguimiento',
+    titleEn: 'Follow-up',
+    hintEs: 'El segundo toque, cuando no hubo respuesta.',
+    hintEn: 'The second touch, when there was no reply.',
   },
   closeWhatsApp: {
-    title: 'Puente a WhatsApp',
-    hint: 'El mensaje que invita a seguir por WhatsApp.',
+    titleEs: 'Puente a WhatsApp',
+    titleEn: 'WhatsApp bridge',
+    hintEs: 'El mensaje que invita a seguir por WhatsApp.',
+    hintEn: 'The message inviting them to continue on WhatsApp.',
   },
   signature: {
-    title: 'Firma',
-    hint: 'Cómo se despide el agente.',
+    titleEs: 'Firma',
+    titleEn: 'Signature',
+    hintEs: 'Cómo se despide el agente.',
+    hintEn: 'How the agent signs off.',
   },
 };
 
@@ -44,6 +53,7 @@ export default function MessagesClient({
   current: Record<Field, string>;
   suggestions: Record<Field, Array<{ label: string; value: string }>>;
 }) {
+  const { tr } = usePortalI18n();
   const [values, setValues] = useState<Record<Field, string>>(current);
   const [feedback, setFeedback] = useState<{ kind: 'idle' | 'ok' | 'error'; message?: string }>({
     kind: 'idle',
@@ -75,8 +85,12 @@ export default function MessagesClient({
           className="rounded-3xl border border-white/10 bg-white/[0.02] p-5 space-y-3"
         >
           <div>
-            <h2 className="text-sm font-bold text-white">{LABELS[field].title}</h2>
-            <p className="text-[11px] text-zinc-500 mt-1">{LABELS[field].hint}</p>
+            <h2 className="text-sm font-bold text-white">
+              {tr(LABELS[field].titleEs, LABELS[field].titleEn)}
+            </h2>
+            <p className="text-[11px] text-zinc-500 mt-1">
+              {tr(LABELS[field].hintEs, LABELS[field].hintEn)}
+            </p>
           </div>
 
           <textarea
@@ -89,7 +103,7 @@ export default function MessagesClient({
 
           <div className="space-y-2">
             <p className="text-[10px] font-bold tracking-wider text-zinc-500 uppercase font-mono flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3" /> Hermes propone
+              <Sparkles className="w-3 h-3" /> {tr('Hermes propone', 'Hermes suggests')}
             </p>
             <div className="flex flex-wrap gap-2">
               {suggestions[field].map((suggestion) => (
@@ -107,7 +121,7 @@ export default function MessagesClient({
 
           <div className="rounded-2xl border border-white/5 bg-black/20 p-3">
             <p className="text-[10px] font-bold tracking-wider text-zinc-600 uppercase font-mono mb-1">
-              Vista previa
+              {tr('Vista previa', 'Preview')}
             </p>
             <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap">
               {preview(values[field], projectLabel)}
@@ -124,12 +138,12 @@ export default function MessagesClient({
           className="inline-flex items-center gap-2 rounded-xl bg-amber-500/15 border border-amber-400/30 px-4 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition disabled:opacity-40"
         >
           {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-          {dirty ? 'Guardar mensajes' : 'Sin cambios'}
+          {dirty ? tr('Guardar mensajes', 'Save messages') : tr('Sin cambios', 'No changes')}
         </button>
 
         {feedback.kind === 'ok' && (
           <span className="text-[11px] text-emerald-300 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Guardado.
+            <CheckCircle2 className="w-3.5 h-3.5" /> {tr('Guardado.', 'Saved.')}
           </span>
         )}
         {feedback.kind === 'error' && (

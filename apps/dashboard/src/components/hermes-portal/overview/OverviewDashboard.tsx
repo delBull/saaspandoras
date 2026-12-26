@@ -17,6 +17,7 @@ import { LiveActivityFeed } from './LiveActivityFeed';
 import { OperatingLayers } from './OperatingLayers';
 import { OverviewMetrics } from './OverviewMetrics';
 import { HermesIntelligencePanel } from './HermesIntelligencePanel';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface OverviewDashboardProps {
   context: PortalContext;
@@ -24,15 +25,16 @@ interface OverviewDashboardProps {
 }
 
 export function OverviewDashboard({ context, overview }: OverviewDashboardProps) {
+  const { tr } = usePortalI18n();
   if (!overview) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
         <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-6">
           <span className="text-white/20 text-xl">⚠</span>
         </div>
-        <h2 className="text-white/60 text-lg font-semibold mb-2">System unavailable</h2>
+        <h2 className="text-white/60 text-lg font-semibold mb-2">{tr('System unavailable', 'System unavailable')}</h2>
         <p className="text-white/30 text-sm max-w-sm">
-          Unable to retrieve current system status.
+          {tr('Unable to retrieve current system status.', 'Unable to retrieve current system status.')}
         </p>
       </div>
     );

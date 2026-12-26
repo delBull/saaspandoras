@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import postgres from 'postgres';
 import { tryResolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,8 +37,8 @@ function sqlClient() {
   return postgres(url, { ssl: 'require', max: 1, idle_timeout: 10 });
 }
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString('es-MX', {
+const fmt = (iso: string, locale: 'es' | 'en' = 'es') =>
+  new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'es-MX', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -55,6 +57,8 @@ export default async function ConversationsPage({
   const portalCtx = await tryResolvePortalContext(organizationSlug);
   if (!portalCtx) notFound();
 
+  const locale = await resolvePortalLocale(organizationSlug);
+  const copy = (es: string, en: string) => pickPortalCopy(locale, es, en);
   const org = normalizeOrgSlug(organizationSlug);
   const { c: selected } = await searchParams;
 
@@ -99,10 +103,12 @@ export default async function ConversationsPage({
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-black text-white tracking-tight">Conversaciones</h1>
+        <h1 className="text-3xl font-black text-white tracking-tight">{copy('Conversaciones', 'Conversations')}</h1>
         <p className="text-sm text-zinc-400 mt-2">
-          WhatsApp de {portalCtx.organization.name}. Sólo lectura: responder sigue pasando por
-          Hermes, que valida el número y la firma del tenant.
+          {copy(
+            `WhatsApp de ${portalCtx.organization.name}. Sólo lectura: responder sigue pasando por Hermes, que valida el número y la firma del tenant.`,
+            `WhatsApp for ${portalCtx.organization.name}. Read-only: replying still goes through Hermes, which validates the number and tenant signature.`,
+          )}
         </p>
       </div>
 
@@ -115,7 +121,9 @@ export default async function ConversationsPage({
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
         <div className="rounded-3xl border border-white/10 bg-white/[0.02] divide-y divide-white/5 overflow-hidden">
           {conversations.length === 0 && (
-            <p className="p-6 text-sm text-zinc-500">Sin conversaciones registradas.</p>
+            <p className="p-6 text-sm text-zinc-500">
+              {copy('Sin conversaciones registradas.', 'No conversations recorded.')}
+            </p>
           )}
           {conversations.map((row) => {
             const active = row.conversation_id === selected;
@@ -133,14 +141,14 @@ export default async function ConversationsPage({
                     {row.conversation_id.slice(0, 28)}
                   </span>
                   {waiting && (
-                    <span className="text-[9px] font-bold text-amber-300 uppercase">espera</span>
+                    <span className="text-[9px] font-bold text-amber-300 uppercase">{copy('espera', 'waiting')}</span>
                   )}
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 line-clamp-2">
                   {row.last_content ?? '—'}
                 </p>
                 <p className="text-[10px] text-zinc-600 font-mono mt-1">
-                  {fmt(row.last_at)} · {row.total} mensajes
+                  {fmt(row.last_at, locale)} · {row.total} {copy('mensajes', 'messages')}
                 </p>
               </Link>
             );
@@ -149,10 +157,14 @@ export default async function ConversationsPage({
 
         <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-4 min-h-[300px]">
           {!selected && (
-            <p className="text-sm text-zinc-500 p-4">Elige una conversación para ver el hilo.</p>
+            <p className="text-sm text-zinc-500 p-4">
+              {copy('Elige una conversación para ver el hilo.', 'Choose a conversation to view the thread.')}
+            </p>
           )}
           {selected && thread.length === 0 && (
-            <p className="text-sm text-zinc-500 p-4">Sin mensajes en esta conversación.</p>
+            <p className="text-sm text-zinc-500 p-4">
+              {copy('Sin mensajes en esta conversación.', 'No messages in this conversation.')}
+            </p>
           )}
           <div className="space-y-3">
             {thread.map((message) => {
@@ -168,7 +180,7 @@ export default async function ConversationsPage({
                 >
                   <p className="whitespace-pre-wrap">{message.content}</p>
                   <p className="text-[9px] font-mono text-zinc-600 mt-1">
-                    {fromUser ? 'contacto' : 'hermes'} · {fmt(message.created_at)}
+                    {fromUser ? copy('contacto', 'contact') : 'hermes'} · {fmt(message.created_at, locale)}
                   </p>
                 </div>
               );

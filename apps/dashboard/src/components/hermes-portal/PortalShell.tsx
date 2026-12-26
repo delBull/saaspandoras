@@ -22,6 +22,7 @@ import { TrialCockpitBanner } from './trial/TrialCockpitBanner';
 import { TenantNotificationsBanner } from '@/components/portal/TenantNotificationsBanner';
 import { TrialReadinessBanner } from '@/components/ecosystem/TrialReadinessBanner';
 import { SimulationAlert } from './SimulationAlert';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 import { PortalProvider } from '@pandoras/display-engine';
 import '@pandoras/display-engine/styles.css';
 
@@ -32,6 +33,7 @@ interface PortalShellProps {
 }
 
 export function PortalShell({ context, children, activeModules = [] }: PortalShellProps) {
+  const { tr } = usePortalI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const [inspectorExpanded, setInspectorExpanded] = useState(false);
@@ -83,7 +85,7 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 text-white/70 hover:text-white rounded-lg bg-white/[0.05] active:bg-white/10 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-          aria-label="Toggle Navigation Menu"
+          aria-label={tr('Alternar menú de navegación', 'Toggle Navigation Menu')}
         >
           {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -102,7 +104,7 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Navegación del portal"
+        aria-label={tr('Navegación del portal', 'Portal navigation')}
         className={`
           fixed top-0 bottom-0 left-0 z-50 transition-transform duration-300 md:relative md:translate-x-0 h-full shrink-0
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}

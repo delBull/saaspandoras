@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { PortalTrialContext } from '@saasfly/shared';
 import { TrialUpgradeModal } from './TrialUpgradeModal';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface TrialCockpitBannerProps {
   trial: PortalTrialContext;
@@ -25,6 +26,7 @@ export function TrialCockpitBanner({
   organizationSlug,
   organizationName,
 }: TrialCockpitBannerProps) {
+  const { tr } = usePortalI18n();
   const [timeRemainingStr, setTimeRemainingStr] = useState<string>('');
   const [isExpired, setIsExpired] = useState<boolean>(Boolean(trial.isExpired));
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
@@ -46,7 +48,7 @@ export function TrialCockpitBanner({
 
       if (diff <= 0) {
         setIsExpired(true);
-        setTimeRemainingStr('EXPIRADO (72h Concluidas)');
+        setTimeRemainingStr(tr('EXPIRADO (72h Concluidas)', 'EXPIRED (72h Completed)'));
         return;
       }
 
@@ -54,13 +56,13 @@ export function TrialCockpitBanner({
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-      setTimeRemainingStr(`${hours}h ${minutes}m ${seconds}s restantes`);
+      setTimeRemainingStr(tr(`${hours}h ${minutes}m ${seconds}s restantes`, `${hours}h ${minutes}m ${seconds}s remaining`));
     };
 
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
-  }, [trial.endsAt]);
+  }, [trial.endsAt, tr]);
 
   // Fetch live trial context stats
   useEffect(() => {
@@ -103,20 +105,26 @@ export function TrialCockpitBanner({
             {isExpired ? (
               <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px]">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>MODO PRESERVED (SOLO LECTURA)</span>
+                <span>{tr('MODO PRESERVED (SOLO LECTURA)', 'PRESERVED MODE (READ ONLY)')}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[11px]">
                 <Clock className="w-3.5 h-3.5 animate-pulse text-purple-400" />
-                <span>{timeRemainingStr || 'Calculando...'}</span>
+                <span>{timeRemainingStr || tr('Calculando...', 'Calculating...')}</span>
               </span>
             )}
           </div>
 
           <span className="hidden lg:inline text-[11px] text-zinc-400 font-light">
             {isExpired
-              ? 'Las mutaciones están bloqueadas. Todos tus datos y documentos están protegidos.'
-              : 'Tenant Soberano temporal de 72 horas gobernado por Pandoras OS.'}
+              ? tr(
+                  'Las mutaciones están bloqueadas. Todos tus datos y documentos están protegidos.',
+                  'Mutations are locked. All your data and documents are protected.'
+                )
+              : tr(
+                  'Tenant Soberano temporal de 72 horas gobernado por Pandoras OS.',
+                  'Temporary 72-hour Sovereign Tenant governed by Pandoras OS.'
+                )}
           </span>
         </div>
 
@@ -126,7 +134,7 @@ export function TrialCockpitBanner({
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-zinc-300">
               <Zap className="w-3 h-3 text-amber-400" />
               <span>
-                {liveQuotas.mediaCredits.remaining}/{liveQuotas.mediaCredits.granted} Media
+                {liveQuotas.mediaCredits.remaining}/{liveQuotas.mediaCredits.granted} {tr('Media', 'Media')}
               </span>
             </div>
           )}
@@ -134,14 +142,14 @@ export function TrialCockpitBanner({
           {typeof liveQuotas.knowledgeCount === 'number' && (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-zinc-300">
               <FileText className="w-3 h-3 text-indigo-400" />
-              <span>{liveQuotas.knowledgeCount}/5 Docs</span>
+              <span>{liveQuotas.knowledgeCount}/5 {tr('Docs', 'Docs')}</span>
             </div>
           )}
 
           {typeof liveQuotas.campaignsCount === 'number' && (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/5 text-zinc-300">
               <Target className="w-3 h-3 text-emerald-400" />
-              <span>{liveQuotas.campaignsCount}/3 Campañas</span>
+              <span>{liveQuotas.campaignsCount}/3 {tr('Campañas', 'Campaigns')}</span>
             </div>
           )}
         </div>
@@ -157,7 +165,7 @@ export function TrialCockpitBanner({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isExpired ? 'Reactivar en Producción' : 'Adquirir Plan / Upgrade'}</span>
+            <span>{isExpired ? tr('Reactivar en Producción', 'Reactivate in Production') : tr('Adquirir Plan / Upgrade', 'Get Plan / Upgrade')}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

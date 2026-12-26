@@ -10,25 +10,30 @@
 import React from 'react';
 import type { ActivityEventView } from '@saasfly/shared';
 import { Activity, MessageSquare, BookOpen, Send, CheckCircle, AlertTriangle } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface LiveActivityFeedProps {
   activity: ActivityEventView[];
 }
 
 export function LiveActivityFeed({ activity }: LiveActivityFeedProps) {
+  const { tr } = usePortalI18n();
   if (activity.length === 0) {
     return (
       <div className="flex flex-col h-full p-6 rounded-2xl bg-[#0C0C12] border border-white/[0.04]">
         <div className="flex items-center gap-2 mb-4">
           <Activity size={16} className="text-white/30" />
-          <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">Live Activity</h3>
+          <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">{tr('Live Activity', 'Live Activity')}</h3>
         </div>
         
         <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
-          <h4 className="text-white/70 font-medium mb-2">No activity yet</h4>
+          <h4 className="text-white/70 font-medium mb-2">{tr('No activity yet', 'No activity yet')}</h4>
           <p className="text-white/40 text-sm max-w-sm">
-            Hermes hasn't performed any operations yet.<br />
-            Once conversations begin, your operational history will appear here.
+            {tr("Hermes hasn't performed any operations yet.", "Hermes hasn't performed any operations yet.")}<br />
+            {tr(
+              'Once conversations begin, your operational history will appear here.',
+              'Once conversations begin, your operational history will appear here.'
+            )}
           </p>
         </div>
       </div>
@@ -55,7 +60,7 @@ export function LiveActivityFeed({ activity }: LiveActivityFeedProps) {
     <div className="flex flex-col p-4 sm:p-6 rounded-2xl bg-[#0C0C12] border border-white/[0.04]">
       <div className="flex items-center gap-2 mb-4 sm:mb-6">
         <Activity size={16} className="text-white/30" />
-        <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">Live Activity</h3>
+        <h3 className="text-white/50 text-xs font-semibold tracking-wider uppercase">{tr('Live Activity', 'Live Activity')}</h3>
       </div>
       
       <div className="space-y-0 relative before:absolute before:inset-0 before:ml-[5px] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-white/[0.04] before:to-transparent">

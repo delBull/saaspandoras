@@ -49,12 +49,14 @@ import type {
 } from '@saasfly/hermes-core';
 import { CampaignReviewDrawer } from './CampaignReviewDrawer';
 import { DistributionChannelsDrawer } from './DistributionChannelsDrawer';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface DemandConsoleProps {
   organizationSlug: string;
 }
 
 export function DemandDistributionConsole({ organizationSlug }: DemandConsoleProps) {
+  const { tr } = usePortalI18n();
   const [loading, setLoading] = useState(true);
   const [proposing, setProposing] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -105,14 +107,14 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
       if (data.ok) {
         setFeedbackMessage({
           type: 'success',
-          text: `Barrido de reconciliación completado: ${data.cycle.reconciledCount} resuelto(s), ${data.cycle.unresolvedCount} pendiente(s).`,
+          text: tr(`Barrido de reconciliación completado: ${data.cycle.reconciledCount} resuelto(s), ${data.cycle.unresolvedCount} pendiente(s).`, `Reconciliation sweep completed: ${data.cycle.reconciledCount} resolved, ${data.cycle.unresolvedCount} pending.`),
         });
         await loadDemandState();
       } else {
-        setFeedbackMessage({ type: 'error', text: data.error || 'Error al ejecutar reconciliador.' });
+        setFeedbackMessage({ type: 'error', text: data.error || tr('Error al ejecutar reconciliador.', 'Error running reconciler.') });
       }
     } catch (err: any) {
-      setFeedbackMessage({ type: 'error', text: err?.message || 'Error de conexión con el reconciliador.' });
+      setFeedbackMessage({ type: 'error', text: err?.message || tr('Error de conexión con el reconciliador.', 'Connection error with the reconciler.') });
     } finally {
       setReconciling(false);
     }
@@ -136,12 +138,12 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
       const data = await res.json();
       if (data.ok && data.campaign) {
         setCampaign(data.campaign);
-        setFeedbackMessage({ type: 'success', text: `Campaña para "${data.campaign.name}" formulada por Hermes.` });
+        setFeedbackMessage({ type: 'success', text: tr(`Campaña para "${data.campaign.name}" formulada por Hermes.`, `Campaign for "${data.campaign.name}" formulated by Hermes.`) });
       } else {
-        setFeedbackMessage({ type: 'error', text: data.message || 'No se pudo generar la propuesta.' });
+        setFeedbackMessage({ type: 'error', text: data.message || tr('No se pudo generar la propuesta.', 'Could not generate the proposal.') });
       }
     } catch (err: any) {
-      setFeedbackMessage({ type: 'error', text: err.message || 'Error de red al formular campaña.' });
+      setFeedbackMessage({ type: 'error', text: err.message || tr('Error de red al formular campaña.', 'Network error while formulating the campaign.') });
     } finally {
       setProposing(false);
     }
@@ -167,14 +169,14 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
         setCampaign(data.campaign);
         setFeedbackMessage({
           type: 'success',
-          text: `Campaña aprobada. Despachada a Sofia / Media Co hacia ${data.dispatchedChannels.join(', ').toUpperCase()}.`,
+          text: tr(`Campaña aprobada. Despachada a Sofia / Media Co hacia ${data.dispatchedChannels.join(', ').toUpperCase()}.`, `Campaign approved. Dispatched to Sofia / Media Co toward ${data.dispatchedChannels.join(', ').toUpperCase()}.`),
         });
         loadDemandState();
       } else {
-        setFeedbackMessage({ type: 'error', text: data.message || 'Fallo durante el despacho de distribución.' });
+        setFeedbackMessage({ type: 'error', text: data.message || tr('Fallo durante el despacho de distribución.', 'Failure during distribution dispatch.') });
       }
     } catch (err: any) {
-      setFeedbackMessage({ type: 'error', text: err.message || 'Error al conectar con A2A Dispatcher.' });
+      setFeedbackMessage({ type: 'error', text: err.message || tr('Error al conectar con A2A Dispatcher.', 'Error connecting to A2A Dispatcher.') });
     } finally {
       setApproving(false);
     }
@@ -205,11 +207,11 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
               <Sparkles className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-light tracking-tight text-white">
-              Demand & Distribution
+              {tr('Demanda y Distribución', 'Demand & Distribution')}
             </h1>
           </div>
           <p className="text-sm md:text-base text-zinc-400 font-light ml-11">
-            Turn your business knowledge into demand · <span className="text-zinc-500">Convierte el conocimiento de tu negocio en demanda comercial</span>
+            {tr('Convierte el conocimiento de tu negocio en demanda comercial', 'Turn your business knowledge into demand')}
           </p>
         </div>
 
@@ -222,7 +224,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                 ${credits.isSandboxEnabled ? (credits.sandboxBalanceUsd ?? 0).toFixed(2) : (credits.creditBalanceUsd ?? 0).toFixed(2)}
               </strong>
               {credits.isSandboxEnabled && (
-                <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-400 py-0 px-1 ml-0.5">SANDBOX</Badge>
+                <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-400 py-0 px-1 ml-0.5">{tr('SANDBOX', 'SANDBOX')}</Badge>
               )}
             </div>
           )}
@@ -234,7 +236,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             className="border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs rounded-xl"
           >
             <Radio className="w-3.5 h-3.5 mr-2 text-indigo-400" />
-            Canales Soberanos
+            {tr('Canales Soberanos', 'Sovereign Channels')}
           </Button>
           <Button
             variant="outline"
@@ -244,7 +246,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             className="border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 text-xs rounded-xl"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Actualizar
+            {tr('Actualizar', 'Refresh')}
           </Button>
         </div>
       </div>
@@ -275,13 +277,13 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-purple-400" />
-                <h2 className="text-base font-medium text-white tracking-tight">A. Objective</h2>
+                <h2 className="text-base font-medium text-white tracking-tight">{tr('A. Objetivo', 'A. Objective')}</h2>
               </div>
-              <span className="text-xs text-zinc-500 font-mono">¿Qué quieres conseguir?</span>
+              <span className="text-xs text-zinc-500 font-mono">{tr('¿Qué quieres conseguir?', 'What do you want to achieve?')}</span>
             </div>
 
             <p className="text-xs text-zinc-400 font-light mb-5">
-              Selecciona el objetivo comercial prioritario para esta semana. Hermes estructurará la campaña y las llamadas a la acción en consecuencia.
+              {tr('Selecciona el objetivo comercial prioritario para esta semana. Hermes estructurará la campaña y las llamadas a la acción en consecuencia.', 'Select the priority business objective for this week. Hermes will structure the campaign and calls to action accordingly.')}
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -312,8 +314,8 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
           </div>
 
           <div className="mt-6 pt-4 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-500">
-            <span>Objetivo activo: <strong className="text-purple-300">{objectives.find(o => o.id === selectedObjective)?.title || 'Generar leads'}</strong></span>
-            {proposing && <span className="text-purple-400 flex items-center gap-1 font-mono text-[11px]"><RefreshCw className="w-3 h-3 animate-spin" /> Formulando propuesta...</span>}
+            <span>{tr('Objetivo activo:', 'Active objective:')} <strong className="text-purple-300">{objectives.find(o => o.id === selectedObjective)?.title || tr('Generar leads', 'Generate leads')}</strong></span>
+            {proposing && <span className="text-purple-400 flex items-center gap-1 font-mono text-[11px]"><RefreshCw className="w-3 h-3 animate-spin" /> {tr('Formulando propuesta...', 'Formulating proposal...')}</span>}
           </div>
         </div>
 
@@ -323,12 +325,12 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Radio className="w-4 h-4 text-indigo-400" />
-                <h2 className="text-base font-medium text-white tracking-tight">B. Campaign</h2>
+                <h2 className="text-base font-medium text-white tracking-tight">{tr('B. Campaña', 'B. Campaign')}</h2>
               </div>
               {campaign?.status === 'RECONCILIATION_REQUIRED' ? (
                 <div className="flex items-center gap-2">
                   <Badge className="bg-amber-500/15 text-amber-300 border-amber-500/30 text-[10px] font-mono animate-pulse">
-                    RECONCILIATION REQUIRED
+                    {tr('RECONCILIACIÓN REQUERIDA', 'RECONCILIATION REQUIRED')}
                   </Badge>
                   <Button
                     size="sm"
@@ -337,7 +339,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                     className="h-6 px-2 text-[10px] rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-mono"
                   >
                     <RefreshCw className={`w-3 h-3 mr-1 ${reconciling ? 'animate-spin' : ''}`} />
-                    Reconciliar
+                    {tr('Reconciliar', 'Reconcile')}
                   </Button>
                 </div>
               ) : (
@@ -357,31 +359,31 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
 
             <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 mb-4">
               <h3 className="text-sm font-medium text-white mb-1">
-                {campaign?.name || 'Campaña recomendada: Educación + Captación'}
+                {campaign?.name || tr('Campaña recomendada: Educación + Captación', 'Recommended campaign: Education + Lead Capture')}
               </h3>
               <p className="text-xs text-zinc-400 font-light mb-3">
-                Basada en tu base de conocimiento y perfil de prospectos.
+                {tr('Basada en tu base de conocimiento y perfil de prospectos.', 'Based on your knowledge base and prospect profile.')}
               </p>
 
               <div className="grid grid-cols-2 gap-3 text-xs mb-3">
                 <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/50">
-                  <span className="text-[10px] text-zinc-500 uppercase block font-mono">Volumen</span>
-                  <strong className="text-white text-sm">{campaign?.piecesCount || 5} piezas</strong> esta semana
+                  <span className="text-[10px] text-zinc-500 uppercase block font-mono">{tr('Volumen', 'Volume')}</span>
+                  <strong className="text-white text-sm">{campaign?.piecesCount || 5} {tr('piezas', 'pieces')}</strong> {tr('esta semana', 'this week')}
                 </div>
                 <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/50">
-                  <span className="text-[10px] text-zinc-500 uppercase block font-mono">Canales</span>
-                  <strong className="text-white text-sm">{campaign?.channelsCount || 3} canales</strong> activos
+                  <span className="text-[10px] text-zinc-500 uppercase block font-mono">{tr('Canales', 'Channels')}</span>
+                  <strong className="text-white text-sm">{campaign?.channelsCount || 3} {tr('canales', 'channels')}</strong> {tr('activos', 'active')}
                 </div>
               </div>
 
               <div className="space-y-1.5 text-xs text-zinc-400 pt-2 border-t border-zinc-800/60">
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">CTA Primario:</span>
-                  <span className="text-purple-300 font-mono text-[11px]">{campaign?.primaryCta || 'CTA → Hermes Agent'}</span>
+                  <span className="text-zinc-500">{tr('CTA Primario:', 'Primary CTA:')}</span>
+                  <span className="text-purple-300 font-mono text-[11px]">{campaign?.primaryCta || tr('CTA → Agente Hermes', 'CTA → Hermes Agent')}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">CTA Secundario:</span>
-                  <span className="text-indigo-300 font-mono text-[11px]">{campaign?.secondaryCta || 'CTA → Agenda Soberana'}</span>
+                  <span className="text-zinc-500">{tr('CTA Secundario:', 'Secondary CTA:')}</span>
+                  <span className="text-indigo-300 font-mono text-[11px]">{campaign?.secondaryCta || tr('CTA → Agenda Soberana', 'CTA → Sovereign Calendar')}</span>
                 </div>
               </div>
             </div>
@@ -392,10 +394,10 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-white">
                     <Eye className="w-3.5 h-3.5 text-purple-400" />
-                    <span>CONTENT PREVIEW</span>
+                    <span>{tr('VISTA PREVIA DE CONTENIDO', 'CONTENT PREVIEW')}</span>
                   </div>
                   <span className="text-[10px] font-mono text-zinc-500">
-                    {campaign.pieces.filter((p) => p.status === 'APPROVED' || p.status === 'PUBLISHED').length} / {campaign.pieces.length} aprobadas
+                    {campaign.pieces.filter((p) => p.status === 'APPROVED' || p.status === 'PUBLISHED').length} / {campaign.pieces.length} {tr('aprobadas', 'approved')}
                   </span>
                 </div>
 
@@ -442,7 +444,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                   onClick={() => setReviewDrawerOpen(true)}
                   className="w-full text-xs h-7 rounded-lg border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20"
                 >
-                  <Eye className="w-3.5 h-3.5 mr-1.5" /> Review all ({campaign.piecesCount || campaign.pieces.length})
+                  <Eye className="w-3.5 h-3.5 mr-1.5" /> {tr('Revisar todas', 'Review all')} ({campaign.piecesCount || campaign.pieces.length})
                 </Button>
               </div>
             )}
@@ -451,7 +453,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             {unreadyPiecesCount > 0 && (
               <div className="p-2.5 rounded-xl bg-blue-950/30 border border-blue-500/30 text-blue-300 text-xs flex items-center gap-2 mb-3">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0 text-blue-400" />
-                <span>Your campaign is almost ready. {unreadyPiecesCount} piece(s) still being generated by Sofia.</span>
+                <span>{tr(`Tu campaña está casi lista. Sofia aún está generando ${unreadyPiecesCount} pieza(s).`, `Your campaign is almost ready. ${unreadyPiecesCount} piece(s) still being generated by Sofia.`)}</span>
               </div>
             )}
           </div>
@@ -465,7 +467,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                 disabled={approving || proposing}
                 className="border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:text-white text-xs rounded-xl"
               >
-                Regenerar
+                {tr('Regenerar', 'Regenerate')}
               </Button>
 
               {campaign?.pieces && campaign.pieces.length > 0 && (
@@ -476,7 +478,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                   className="border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 text-xs rounded-xl"
                 >
                   <Eye className="w-3.5 h-3.5 mr-1" />
-                  Review
+                  {tr('Revisar', 'Review')}
                 </Button>
               )}
             </div>
@@ -495,22 +497,22 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
               {approving ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 mr-2 animate-spin" />
-                  Despachando A2A...
+                  {tr('Despachando A2A...', 'Dispatching A2A...')}
                 </>
               ) : campaign?.status === 'COMPLETED' ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 mr-2 text-emerald-300" />
-                  Distribuida Exitosamente
+                  {tr('Distribuida Exitosamente', 'Distributed Successfully')}
                 </>
               ) : unreadyPiecesCount > 0 ? (
                 <>
                   <Clock className="w-3.5 h-3.5 mr-2" />
-                  Generando piezas...
+                  {tr('Generando piezas...', 'Generating pieces...')}
                 </>
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5 mr-2" />
-                  Aprobar y Distribuir
+                  {tr('Aprobar y Distribuir', 'Approve and Distribute')}
                 </>
               )}
             </Button>
@@ -523,7 +525,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-emerald-400" />
-                <h2 className="text-base font-medium text-white tracking-tight">C. Distribution</h2>
+                <h2 className="text-base font-medium text-white tracking-tight">{tr('C. Distribución', 'C. Distribution')}</h2>
               </div>
               <Button
                 variant="outline"
@@ -532,12 +534,12 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                 className="h-7 text-[11px] border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 rounded-lg"
               >
                 <Radio className="w-3 h-3 mr-1.5 text-indigo-400" />
-                Gestionar Canales
+                {tr('Gestionar Canales', 'Manage Channels')}
               </Button>
             </div>
 
             <p className="text-xs text-zinc-400 font-light mb-4">
-              Intersección dinámica de canales conectados y autorizados por Media Co.
+              {tr('Intersección dinámica de canales conectados y autorizados por Media Co.', 'Dynamic intersection of channels connected and authorized by Media Co.')}
             </p>
 
             <div className="space-y-2.5 mb-6">
@@ -556,10 +558,10 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                       <span className="text-xs font-medium text-white block">{ch.name}</span>
                       <span className="text-[10px] text-zinc-500">
                         {ch.isAvailable
-                          ? 'Conectado · Listo para despacho'
+                          ? tr('Conectado · Listo para despacho', 'Connected · Ready to dispatch')
                           : ch.connected
-                            ? 'Conectado · falta permiso de publicación'
-                            : 'No conectado en Ajustes'}
+                            ? tr('Conectado · falta permiso de publicación', 'Connected · missing publishing permission')
+                            : tr('No conectado en Ajustes', 'Not connected in Settings')}
                       </span>
                     </div>
                   </div>
@@ -572,7 +574,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
                         : 'border-zinc-800 text-zinc-600 bg-zinc-900/20'
                     }`}
                   >
-                    {ch.isAvailable ? 'ACTIVO' : 'INACTIVO'}
+                    {ch.isAvailable ? tr('ACTIVO', 'ACTIVE') : tr('INACTIVO', 'INACTIVE')}
                   </Badge>
                 </div>
               ))}
@@ -580,11 +582,11 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
           </div>
 
           <div className="p-3 rounded-xl bg-zinc-900/30 border border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-            <span><strong>{campaign?.piecesCount || 5}</strong> pieces</span>
+            <span><strong>{campaign?.piecesCount || 5}</strong> {tr('piezas', 'pieces')}</span>
             <span className="text-zinc-600">·</span>
-            <span><strong>{channels.filter(c => c.isAvailable).length}</strong> channels</span>
+            <span><strong>{channels.filter(c => c.isAvailable).length}</strong> {tr('canales', 'channels')}</span>
             <span className="text-zinc-600">·</span>
-            <span><strong>1</strong> campaign</span>
+            <span><strong>1</strong> {tr('campaña', 'campaign')}</span>
           </div>
         </div>
 
@@ -594,51 +596,51 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-amber-400" />
-                <h2 className="text-base font-medium text-white tracking-tight">D. Results</h2>
+                <h2 className="text-base font-medium text-white tracking-tight">{tr('D. Resultados', 'D. Results')}</h2>
               </div>
-              <span className="text-xs text-zinc-500 font-mono">CAMPAIGN PERFORMANCE</span>
+              <span className="text-xs text-zinc-500 font-mono">{tr('RENDIMIENTO DE CAMPAÑA', 'CAMPAIGN PERFORMANCE')}</span>
             </div>
 
             <p className="text-xs text-zinc-400 font-light mb-4">
-              Métricas reales de impacto comercial atribuido a las campañas y Golden Links.
+              {tr('Métricas reales de impacto comercial atribuido a las campañas y Golden Links.', 'Real business impact metrics attributed to campaigns and Golden Links.')}
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Content distributed</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Contenido distribuido', 'Content distributed')}</span>
                 <span className="text-lg font-light text-white">{performance?.contentDistributed ?? 5}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Reach</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Alcance', 'Reach')}</span>
                 <span className="text-lg font-light text-zinc-400">{performance?.reach !== null && performance?.reach !== undefined ? performance.reach.toLocaleString() : '—'}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Clicks (Golden Links)</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Clics (Golden Links)', 'Clicks (Golden Links)')}</span>
                 <span className="text-lg font-light text-indigo-300">{performance?.clicks !== null && performance?.clicks !== undefined ? performance.clicks : '—'}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Hermes conversations</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Conversaciones de Hermes', 'Hermes conversations')}</span>
                 <span className="text-lg font-light text-purple-300">{performance?.hermesConversations ?? 0}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Qualified leads</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Leads calificados', 'Qualified leads')}</span>
                 <span className="text-lg font-light text-emerald-300">{performance?.qualifiedLeads ?? 0}</span>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-900/40 border border-zinc-800/70">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase block">Meetings booked</span>
+                <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Reuniones agendadas', 'Meetings booked')}</span>
                 <span className="text-lg font-light text-amber-300">{performance?.meetingsBooked ?? 0}</span>
               </div>
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-zinc-900/30 border border-zinc-800/60 flex items-center justify-between text-xs text-zinc-500">
-            <span>Opportunities cerradas: <strong className="text-white">{performance?.opportunities !== null && performance?.opportunities !== undefined ? performance.opportunities : '—'}</strong></span>
-            <span className="text-[11px] font-mono">Ventana: últimos 7 días</span>
+            <span>{tr('Oportunidades cerradas:', 'Closed opportunities:')} <strong className="text-white">{performance?.opportunities !== null && performance?.opportunities !== undefined ? performance.opportunities : '—'}</strong></span>
+            <span className="text-[11px] font-mono">{tr('Ventana: últimos 7 días', 'Window: last 7 days')}</span>
           </div>
         </div>
       </div>
@@ -653,7 +655,7 @@ export function DemandDistributionConsole({ organizationSlug }: DemandConsolePro
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/40 text-[10px] font-mono uppercase">
-                  Hermes Strategic Learning
+                  {tr('Aprendizaje Estratégico de Hermes', 'Hermes Strategic Learning')}
                 </Badge>
                 <span className="text-xs text-zinc-500">{insight.metricComparison}</span>
               </div>

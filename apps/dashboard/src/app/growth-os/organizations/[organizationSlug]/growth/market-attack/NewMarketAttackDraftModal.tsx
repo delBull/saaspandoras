@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { X, Target, Loader2, Sparkles, CheckCircle2, Send } from 'lucide-react';
 import { createMarketAttackDraftAction } from '../../actions';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface NewMarketAttackDraftModalProps {
   organizationSlug: string;
@@ -10,6 +11,7 @@ interface NewMarketAttackDraftModalProps {
 }
 
 export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMarketAttackDraftModalProps) {
+  const { tr } = usePortalI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -35,10 +37,10 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
     setTimeout(() => {
       setForm(prev => ({
         ...prev,
-        name: prev.name || `Campaña ${prev.angle.replace('_', ' ').toUpperCase()} — ${new Date().toLocaleDateString('es-MX')}`,
-        hook: prev.hook || '¿Por qué los métodos tradicionales de retención ya no funcionan en Web3?',
-        script: prev.script || 'Analizamos 50,000 interacciones en comunidades activas y descubrimos que el 80% del valor se concentra en usuarios autónomos. Con Hermes OS, automatizas el follow-up sin perder la relación humana.',
-        cta: prev.cta || 'Agenda tu sesión estratégica con Hermes o solicita acceso a la deal room privada.',
+        name: prev.name || tr(`Campaña ${prev.angle.replace('_', ' ').toUpperCase()} — ${new Date().toLocaleDateString('es-MX')}`, `Campaign ${prev.angle.replace('_', ' ').toUpperCase()} — ${new Date().toLocaleDateString('es-MX')}`),
+        hook: prev.hook || tr('¿Por qué los métodos tradicionales de retención ya no funcionan en Web3?', 'Why do traditional retention methods no longer work in Web3?'),
+        script: prev.script || tr('Analizamos 50,000 interacciones en comunidades activas y descubrimos que el 80% del valor se concentra en usuarios autónomos. Con Hermes OS, automatizas el follow-up sin perder la relación humana.', 'We analyzed 50,000 interactions in active communities and found that 80% of the value is concentrated in autonomous users. With Hermes OS, you automate follow-up without losing the human relationship.'),
+        cta: prev.cta || tr('Agenda tu sesión estratégica con Hermes o solicita acceso a la deal room privada.', 'Schedule your strategic session with Hermes or request access to the private deal room.'),
       }));
       setGenerating(false);
     }, 600);
@@ -47,7 +49,7 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.hook.trim()) {
-      setError('El nombre y el Hook de demanda son requeridos.');
+      setError(tr('El nombre y el Hook de demanda son requeridos.', 'Name and demand Hook are required.'));
       return;
     }
     setLoading(true);
@@ -59,14 +61,14 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
         name: form.name.trim(),
         hook: form.hook.trim(),
         script: form.script.trim(),
-        cta: form.cta.trim() || 'Comienza ahora',
+        cta: form.cta.trim() || tr('Comienza ahora', 'Start now'),
         platform: form.platform,
         angle: form.angle,
         emotion: form.emotion,
       });
 
       if (!res.success) {
-        throw new Error(res.message || 'Error al desplegar el draft.');
+        throw new Error(res.message || tr('Error al desplegar el draft.', 'Error deploying draft.'));
       }
 
       setDone(true);
@@ -86,7 +88,7 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
         window.location.reload();
       }, 1000);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error inesperado.';
+      const msg = err instanceof Error ? err.message : tr('Error inesperado.', 'Unexpected error.');
       setError(msg);
     } finally {
       setLoading(false);
@@ -99,7 +101,7 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
         onClick={() => setOpen(true)}
         className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-xl text-sm transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] cursor-pointer"
       >
-        <Target size={18} /> Nuevo Draft
+        <Target size={18} /> {tr('Nuevo Draft', 'New Draft')}
       </button>
 
       {open && (
@@ -112,8 +114,8 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                   <Target size={20} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white tracking-tight">Desplegar Market Attack Draft</h2>
-                  <p className="text-xs text-zinc-400">Diseña o genera con Hermes un ángulo de demanda</p>
+                  <h2 className="text-lg font-bold text-white tracking-tight">{tr('Desplegar Market Attack Draft', 'Deploy Market Attack Draft')}</h2>
+                  <p className="text-xs text-zinc-400">{tr('Diseña o genera con Hermes un ángulo de demanda', 'Design or generate a demand angle with Hermes')}</p>
                 </div>
               </div>
               <button
@@ -133,20 +135,20 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
               )}
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">Nombre de la Campaña *</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Nombre de la Campaña *', 'Campaign Name *')}</label>
                 <input
                   type="text"
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  placeholder="Ej. Campaña Inversores RWA Q4"
+                  placeholder={tr('Ej. Campaña Inversores RWA Q4', 'E.g. RWA Investors Campaign Q4')}
                   className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Canal / Plataforma</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Canal / Plataforma', 'Channel / Platform')}</label>
                   <select
                     name="platform"
                     value={form.platform}
@@ -162,39 +164,39 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Ángulo Estratégico</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Ángulo Estratégico', 'Strategic Angle')}</label>
                   <select
                     name="angle"
                     value={form.angle}
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-emerald-500/50 transition-colors"
                   >
-                    <option value="direct_response" className="bg-zinc-900">Direct Response</option>
-                    <option value="authority" className="bg-zinc-900">Autoridad & Prueba</option>
-                    <option value="scarcity" className="bg-zinc-900">Escasez & FOMO</option>
-                    <option value="educational" className="bg-zinc-900">Educacional</option>
+                    <option value="direct_response" className="bg-zinc-900">{tr('Direct Response', 'Direct Response')}</option>
+                    <option value="authority" className="bg-zinc-900">{tr('Autoridad & Prueba', 'Authority & Proof')}</option>
+                    <option value="scarcity" className="bg-zinc-900">{tr('Escasez & FOMO', 'Scarcity & FOMO')}</option>
+                    <option value="educational" className="bg-zinc-900">{tr('Educacional', 'Educational')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Emoción Primaria</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Emoción Primaria', 'Primary Emotion')}</label>
                   <select
                     name="emotion"
                     value={form.emotion}
                     onChange={handleChange}
                     className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-emerald-500/50 transition-colors"
                   >
-                    <option value="curiosity" className="bg-zinc-900">Curiosidad</option>
-                    <option value="urgency" className="bg-zinc-900">Urgencia</option>
-                    <option value="aspiration" className="bg-zinc-900">Aspiración</option>
-                    <option value="certainty" className="bg-zinc-900">Certeza</option>
+                    <option value="curiosity" className="bg-zinc-900">{tr('Curiosidad', 'Curiosity')}</option>
+                    <option value="urgency" className="bg-zinc-900">{tr('Urgencia', 'Urgency')}</option>
+                    <option value="aspiration" className="bg-zinc-900">{tr('Aspiración', 'Aspiration')}</option>
+                    <option value="certainty" className="bg-zinc-900">{tr('Certeza', 'Certainty')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-zinc-300">Hook de Captura (Gancho) *</label>
+                  <label className="block text-xs font-medium text-zinc-300">{tr('Hook de Captura (Gancho) *', 'Capture Hook *')}</label>
                   <button
                     type="button"
                     onClick={handleGenerateWithHermes}
@@ -202,7 +204,7 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                     className="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-semibold transition-colors disabled:opacity-50"
                   >
                     <Sparkles size={12} className={generating ? 'animate-spin' : ''} />
-                    {generating ? 'Hermes redactando...' : 'Autogenerar con Hermes'}
+                    {generating ? tr('Hermes redactando...', 'Hermes writing...') : tr('Autogenerar con Hermes', 'Auto-generate with Hermes')}
                   </button>
                 </div>
                 <input
@@ -210,31 +212,31 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                   name="hook"
                   value={form.hook}
                   onChange={handleChange}
-                  placeholder="La primera línea que detiene el scroll..."
+                  placeholder={tr('La primera línea que detiene el scroll...', 'The first line that stops the scroll...')}
                   className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">Cuerpo / Script del Mensaje</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Cuerpo / Script del Mensaje', 'Message Body / Script')}</label>
                 <textarea
                   name="script"
                   rows={3}
                   value={form.script}
                   onChange={handleChange}
-                  placeholder="Desarrollo del ángulo persuasivo..."
+                  placeholder={tr('Desarrollo del ángulo persuasivo...', 'Development of the persuasive angle...')}
                   className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition-colors resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">Call to Action (CTA)</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">{tr('Call to Action (CTA)', 'Call to Action (CTA)')}</label>
                 <input
                   type="text"
                   name="cta"
                   value={form.cta}
                   onChange={handleChange}
-                  placeholder="Ej. Haz clic para reservar tu lugar en la preventa"
+                  placeholder={tr('Ej. Haz clic para reservar tu lugar en la preventa', 'E.g. Click to reserve your spot in the presale')}
                   className="w-full px-3 py-2 text-sm rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition-colors"
                 />
               </div>
@@ -246,7 +248,7 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                   disabled={loading}
                   className="px-4 py-2 text-sm text-zinc-400 hover:text-white transition-colors"
                 >
-                  Cancelar
+                  {tr('Cancelar', 'Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -256,17 +258,17 @@ export function NewMarketAttackDraftModal({ organizationSlug, onSuccess }: NewMa
                   {loading ? (
                     <>
                       <Loader2 size={16} className="animate-spin" />
-                      Desplegando...
+                      {tr('Desplegando...', 'Deploying...')}
                     </>
                   ) : done ? (
                     <>
                       <CheckCircle2 size={16} className="text-black" />
-                      ¡Draft Lanzado!
+                      {tr('¡Draft Lanzado!', 'Draft Launched!')}
                     </>
                   ) : (
                     <>
                       <Send size={16} />
-                      Lanzar Draft
+                      {tr('Lanzar Draft', 'Launch Draft')}
                     </>
                   )}
                 </button>

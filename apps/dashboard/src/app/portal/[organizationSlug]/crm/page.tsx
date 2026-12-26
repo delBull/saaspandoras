@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 const STAGES = [
-  { key: 'nuevo', label: 'Nuevo' },
-  { key: 'contactado', label: 'Contactado' },
-  { key: 'calificado', label: 'Calificado' },
-  { key: 'discovery_solicitado', label: 'Discovery' },
-  { key: 'visita_realizada', label: 'Visita' },
-  { key: 'propuesta', label: 'Propuesta' },
-  { key: 'ganada', label: 'Ganada' },
-  { key: 'perdida', label: 'Perdida' },
+  { key: 'nuevo', es: 'Nuevo', en: 'New' },
+  { key: 'contactado', es: 'Contactado', en: 'Contacted' },
+  { key: 'calificado', es: 'Calificado', en: 'Qualified' },
+  { key: 'discovery_solicitado', es: 'Discovery', en: 'Discovery' },
+  { key: 'visita_realizada', es: 'Visita', en: 'Visit' },
+  { key: 'propuesta', es: 'Propuesta', en: 'Proposal' },
+  { key: 'ganada', es: 'Ganada', en: 'Won' },
+  { key: 'perdida', es: 'Perdida', en: 'Lost' },
 ] as const;
 
 interface Opportunity {
@@ -37,6 +38,8 @@ interface Activity {
 
 /** Tablero por etapa. La autoridad y las reglas viven en el servidor. */
 export default function CrmBoardPage() {
+  const { tr } = usePortalI18n();
+  const stages = STAGES.map((stage) => ({ key: stage.key, label: tr(stage.es, stage.en) }));
   const params = useParams<{ organizationSlug: string }>();
   const organizationSlug = params?.organizationSlug ?? '';
 
@@ -58,12 +61,15 @@ export default function CrmBoardPage() {
       const body = await res.json();
       if (!res.ok || !body.success) {
         const detail = [body.code, body.reason, body.error].filter(Boolean).join(' · ');
-        setError(detail || `No se pudo cargar el CRM (HTTP ${res.status}).`);
+        setError(
+          detail ||
+            tr(`No se pudo cargar el CRM (HTTP ${res.status}).`, `Could not load the CRM (HTTP ${res.status}).`),
+        );
         return;
       }
       setOpportunities(body.opportunities ?? []);
     } catch {
-      setError('No se pudo cargar el CRM.');
+      setError(tr('No se pudo cargar el CRM.', 'Could not load the CRM.'));
     } finally {
       setLoading(false);
     }
@@ -90,26 +96,31 @@ export default function CrmBoardPage() {
       );
       const body = await res.json();
       if (!res.ok || !body.success) {
-        setError(body.error ?? 'No se pudo abrir el detalle.');
+        setError(body.error ?? tr('No se pudo abrir el detalle.', 'Could not open the detail.'));
         return;
       }
       setSelected({ opportunity: body.opportunity, activities: body.activities ?? [] });
     } catch {
-      setError('No se pudo abrir el detalle.');
+      setError(tr('No se pudo abrir el detalle.', 'Could not open the detail.'));
     }
   }
 
   async function moveStage(opportunity: Opportunity, stageKey: string) {
-    const stage = STAGES.find((entry) => entry.key === stageKey);
+    const stage = stages.find((entry) => entry.key === stageKey);
     const requiresNextAction = stage && !['nuevo', 'ganada', 'perdida'].includes(stage.key);
     const closing = stageKey === 'ganada' || stageKey === 'perdida';
 
     const nextAction = requiresNextAction
-      ? window.prompt('Próxima acción (obligatoria en esta etapa):') ?? ''
+      ? window.prompt(
+          tr(
+            'Próxima acción (obligatoria en esta etapa):',
+            'Next action (required at this stage):',
+          ),
+        ) ?? ''
       : undefined;
     const nextActionAt =
       requiresNextAction && nextAction ? new Date(Date.now() + 3 * 86400000).toISOString() : undefined;
-    const closeReason = closing ? window.prompt('Motivo de cierre:') ?? '' : undefined;
+    const closeReason = closing ? window.prompt(tr('Motivo de cierre:', 'Closing reason:')) ?? '' : undefined;
 
     try {
       const res = await fetch(`/api/v1/crm/opportunities/${opportunity.id}`, {
@@ -125,13 +136,13 @@ export default function CrmBoardPage() {
       });
       const body = await res.json();
       if (!res.ok || !body.success) {
-        setError(body.error ?? 'No se pudo mover la etapa.');
+        setError(body.error ?? tr('No se pudo mover la etapa.', 'Could not move the stage.'));
         return;
       }
       setSelected(null);
       await load();
     } catch {
-      setError('No se pudo mover la etapa.');
+      setError(tr('No se pudo mover la etapa.', 'Could not move the stage.'));
     }
   }
 
@@ -139,23 +150,26 @@ export default function CrmBoardPage() {
     <div className="px-4 py-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">CRM</h1>
+          <h1 className="text-2xl font-bold text-white">{tr('CRM', 'CRM')}</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Valor = estimación. Los ingresos cerrados se cuentan aparte.
+            {tr(
+              'Valor = estimación. Los ingresos cerrados se cuentan aparte.',
+              'Value = estimate. Closed revenue is counted separately.',
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <input
             value={ownerFilter}
             onChange={(event) => setOwnerFilter(event.target.value)}
-            placeholder="Filtrar por responsable"
+            placeholder={tr('Filtrar por responsable', 'Filter by owner')}
             className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-zinc-600"
           />
           <a
             href={`/api/v1/crm/export.csv?organizationSlug=${encodeURIComponent(organizationSlug)}`}
             className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-300"
           >
-            Exportar CSV
+            {tr('Exportar CSV', 'Export CSV')}
           </a>
         </div>
       </header>
@@ -166,10 +180,10 @@ export default function CrmBoardPage() {
         </div>
       )}
 
-      {loading && <p className="text-sm text-zinc-500">Cargando…</p>}
+      {loading && <p className="text-sm text-zinc-500">{tr('Cargando…', 'Loading…')}</p>}
 
       <div className="flex gap-3 overflow-x-auto pb-4">
-        {STAGES.map((stage) => {
+        {stages.map((stage) => {
           const items = byStage.get(stage.key) ?? [];
           const estimated = items.reduce((total, item) => total + item.estimatedValueUsd, 0);
           return (
@@ -184,7 +198,7 @@ export default function CrmBoardPage() {
                 <span className="text-xs text-zinc-500">{items.length}</span>
               </header>
               <p className="mb-3 text-xs text-zinc-500">
-                Est. ${estimated.toLocaleString('en-US')}
+                {tr('Est.', 'Est.')} ${estimated.toLocaleString('en-US')}
               </p>
 
               <div className="space-y-2">
@@ -205,7 +219,7 @@ export default function CrmBoardPage() {
                       <p className="mt-1 text-xs text-zinc-400">
                         ${opportunity.estimatedValueUsd.toLocaleString('en-US')}
                         {opportunity.closedRevenueUsd !== null
-                          ? ` · cerrado $${opportunity.closedRevenueUsd.toLocaleString('en-US')}`
+                          ? ` · ${tr('cerrado', 'closed')} $${opportunity.closedRevenueUsd.toLocaleString('en-US')}`
                           : ''}
                       </p>
                     </button>
@@ -216,8 +230,8 @@ export default function CrmBoardPage() {
                       }}
                       className="mt-2 w-full rounded border border-white/10 bg-black px-2 py-1 text-xs text-zinc-300"
                     >
-                      <option value="">Mover a…</option>
-                      {STAGES.filter((entry) => entry.key !== opportunity.stageKey).map((entry) => (
+                      <option value="">{tr('Mover a…', 'Move to…')}</option>
+                      {stages.filter((entry) => entry.key !== opportunity.stageKey).map((entry) => (
                         <option key={entry.key} value={entry.key}>
                           {entry.label}
                         </option>
@@ -226,7 +240,9 @@ export default function CrmBoardPage() {
                   </article>
                 ))}
                 {items.length === 0 && (
-                  <p className="py-4 text-center text-xs text-zinc-600">Sin oportunidades</p>
+                  <p className="py-4 text-center text-xs text-zinc-600">
+                    {tr('Sin oportunidades', 'No opportunities')}
+                  </p>
                 )}
               </div>
             </section>
@@ -249,19 +265,19 @@ export default function CrmBoardPage() {
                 onClick={() => setSelected(null)}
                 className="text-sm text-zinc-400"
               >
-                Cerrar
+                {tr('Cerrar', 'Close')}
               </button>
             </header>
 
             <dl className="mb-4 grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-xs text-zinc-500">Estimado</dt>
+                <dt className="text-xs text-zinc-500">{tr('Estimado', 'Estimated')}</dt>
                 <dd className="text-white">
                   ${selected.opportunity.estimatedValueUsd.toLocaleString('en-US')}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Ingreso cerrado</dt>
+                <dt className="text-xs text-zinc-500">{tr('Ingreso cerrado', 'Closed revenue')}</dt>
                 <dd className="text-white">
                   {selected.opportunity.closedRevenueUsd === null
                     ? '—'
@@ -269,11 +285,11 @@ export default function CrmBoardPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Próxima acción</dt>
+                <dt className="text-xs text-zinc-500">{tr('Próxima acción', 'Next action')}</dt>
                 <dd className="text-zinc-300">{selected.opportunity.nextAction ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Fecha</dt>
+                <dt className="text-xs text-zinc-500">{tr('Fecha', 'Date')}</dt>
                 <dd className="text-zinc-300">
                   {selected.opportunity.nextActionAt
                     ? selected.opportunity.nextActionAt.slice(0, 10)
@@ -283,11 +299,13 @@ export default function CrmBoardPage() {
             </dl>
 
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Historial
+              {tr('Historial', 'History')}
             </h3>
             <ul className="space-y-2 text-sm">
               {selected.activities.length === 0 && (
-                <li className="text-xs text-zinc-600">Sin actividad registrada.</li>
+                <li className="text-xs text-zinc-600">
+                  {tr('Sin actividad registrada.', 'No activity recorded.')}
+                </li>
               )}
               {selected.activities.map((activity) => (
                 <li key={activity.id} className="rounded-lg border border-white/5 bg-white/[0.02] p-2">

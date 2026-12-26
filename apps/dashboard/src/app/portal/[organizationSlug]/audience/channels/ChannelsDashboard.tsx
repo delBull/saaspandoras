@@ -19,8 +19,10 @@ import {
 } from './actions';
 import { toast } from 'sonner';
 import { useInspector } from '@/components/hermes-portal/InspectorContext';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export default function ChannelsDashboard({ organizationSlug }: { organizationSlug: string }) {
+  const { tr } = usePortalI18n();
   const [telegramToken, setTelegramToken] = useState('');
   const [whatsappToken, setWhatsappToken] = useState('');
   const [whatsappPhoneId, setWhatsappPhoneId] = useState('');
@@ -53,70 +55,97 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
 
   // Inspect active channel when alertChannel or details change
   useEffect(() => {
+    const notConfigured = tr('No configurado', 'Not configured');
     const CHANNEL_SPECS: Record<string, any> = {
       email: {
-        title: 'Canal de Escalación: Email',
+        title: tr('Canal de Escalación: Email', 'Escalation Channel: Email'),
         type: 'Channel.Email',
         badge: 'SMTP / SES',
         badgeColor: 'amber',
-        description: 'Notificaciones y alertas directas al equipo de operaciones vía correo transaccional.',
+        description: tr(
+          'Notificaciones y alertas directas al equipo de operaciones vía correo transaccional.',
+          'Direct notifications and alerts to the operations team via transactional email.',
+        ),
         attributes: {
-          'Protocolo': 'SMTP / AWS SES Direct',
-          'Destino': alertEmail || 'No configurado',
-          'Tipo de Notificación': 'Alerta Inmediata Handoff',
-          'Latencia': '< 15 segundos',
-          'Cifrado': 'TLS Enforced',
+          [tr('Protocolo', 'Protocol')]: 'SMTP / AWS SES Direct',
+          [tr('Destino', 'Destination')]: alertEmail || notConfigured,
+          [tr('Tipo de Notificación', 'Notification Type')]: tr('Alerta Inmediata Handoff', 'Immediate Handoff Alert'),
+          [tr('Latencia', 'Latency')]: tr('< 15 segundos', '< 15 seconds'),
+          [tr('Cifrado', 'Encryption')]: 'TLS Enforced',
         },
-        complianceNote: 'El canal de Email almacena logs de envío en hermes_jobs para auditoría legal.',
+        complianceNote: tr(
+          'El canal de Email almacena logs de envío en hermes_jobs para auditoría legal.',
+          'The Email channel stores delivery logs in hermes_jobs for legal audit.',
+        ),
       },
       telegram: {
-        title: 'Canal de Escalación: Telegram',
+        title: tr('Canal de Escalación: Telegram', 'Escalation Channel: Telegram'),
         type: 'Channel.Telegram',
         badge: 'REAL-TIME',
         badgeColor: 'blue',
-        description: 'Alertas en vivo a grupo o chat de operadores vía Hermes OS Bot (@pandorasHermes_bot).',
+        description: tr(
+          'Alertas en vivo a grupo o chat de operadores vía Hermes OS Bot (@pandorasHermes_bot).',
+          'Live alerts to an operators group or chat via Hermes OS Bot (@pandorasHermes_bot).',
+        ),
         attributes: {
-          'Bot Asignado': '@pandorasHermes_bot',
-          'Chat ID': alertTgChatId || 'No configurado',
-          'Modo': 'Notificación Push Instantánea',
-          'Acción': 'Botones Inline de Intervención Humana',
-          'Seguridad': 'x-telegram-bot-api-secret-token',
+          [tr('Bot Asignado', 'Assigned Bot')]: '@pandorasHermes_bot',
+          'Chat ID': alertTgChatId || notConfigured,
+          [tr('Modo', 'Mode')]: tr('Notificación Push Instantánea', 'Instant Push Notification'),
+          [tr('Acción', 'Action')]: tr('Botones Inline de Intervención Humana', 'Inline Human Intervention Buttons'),
+          [tr('Seguridad', 'Security')]: 'x-telegram-bot-api-secret-token',
         },
-        complianceNote: 'Las alertas a Telegram son firmadas con HMAC y registradas en el auditor K26.',
+        complianceNote: tr(
+          'Las alertas a Telegram son firmadas con HMAC y registradas en el auditor K26.',
+          'Telegram alerts are HMAC-signed and logged in the K26 auditor.',
+        ),
       },
       whatsapp: {
-        title: 'Canal de Escalación: WhatsApp',
+        title: tr('Canal de Escalación: WhatsApp', 'Escalation Channel: WhatsApp'),
         type: 'Channel.WhatsApp',
         badge: 'META WABA',
         badgeColor: 'emerald',
-        description: 'Handoff de alta prioridad a operadores en WhatsApp Cloud API oficial de Meta.',
+        description: tr(
+          'Handoff de alta prioridad a operadores en WhatsApp Cloud API oficial de Meta.',
+          'High-priority handoff to operators on Meta official WhatsApp Cloud API.',
+        ),
         attributes: {
-          'Proveedor': 'Meta Cloud API v20.0',
-          'Teléfono Notificado': alertWaPhone || 'No configurado',
-          'Plantilla': 'hermes_human_escalation_v1',
-          'Webhook Status': 'Escuchando en vivo',
+          [tr('Proveedor', 'Provider')]: 'Meta Cloud API v20.0',
+          [tr('Teléfono Notificado', 'Notified Phone')]: alertWaPhone || notConfigured,
+          [tr('Plantilla', 'Template')]: 'hermes_human_escalation_v1',
+          'Webhook Status': tr('Escuchando en vivo', 'Listening live'),
         },
-        complianceNote: 'Mensajes con opt-in y política de privacidad de WhatsApp Business Platform.',
+        complianceNote: tr(
+          'Mensajes con opt-in y política de privacidad de WhatsApp Business Platform.',
+          'Messages with opt-in and WhatsApp Business Platform privacy policy.',
+        ),
       },
       discord: {
-        title: 'Canal de Escalación: Discord',
+        title: tr('Canal de Escalación: Discord', 'Escalation Channel: Discord'),
         type: 'Channel.Discord',
         badge: 'WEBHOOK',
         badgeColor: 'violet',
-        description: 'Alertas de escalación a canal privado de Discord para equipos distribuidos.',
+        description: tr(
+          'Alertas de escalación a canal privado de Discord para equipos distribuidos.',
+          'Escalation alerts to a private Discord channel for distributed teams.',
+        ),
         attributes: {
-          'Destino Webhook': alertDiscordUrl ? 'Configurado' : 'Pendiente',
-          'Canal Sugerido': '#soporte-escalaciones',
-          'Formato': 'Rich Embed con Datos del Lead',
+          [tr('Destino Webhook', 'Webhook Destination')]: alertDiscordUrl
+            ? tr('Configurado', 'Configured')
+            : tr('Pendiente', 'Pending'),
+          [tr('Canal Sugerido', 'Suggested Channel')]: '#soporte-escalaciones',
+          [tr('Formato', 'Format')]: tr('Rich Embed con Datos del Lead', 'Rich Embed with Lead Data'),
         },
-        complianceNote: 'Los mensajes se entregan con rate-limiting automático para prevenir saturación.',
+        complianceNote: tr(
+          'Los mensajes se entregan con rate-limiting automático para prevenir saturación.',
+          'Messages are delivered with automatic rate-limiting to prevent saturation.',
+        ),
       },
     };
 
     if (CHANNEL_SPECS[alertChannel]) {
       inspect(CHANNEL_SPECS[alertChannel]);
     }
-  }, [alertChannel, alertEmail, alertTgChatId, alertWaPhone, alertDiscordUrl, inspect]);
+  }, [alertChannel, alertEmail, alertTgChatId, alertWaPhone, alertDiscordUrl, inspect, tr]);
 
   useEffect(() => {
     Promise.all([
@@ -139,7 +168,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
 
       setLoading(false);
     }).catch(err => {
-      toast.error('Error al cargar configuración');
+      toast.error(tr('Error al cargar configuración', 'Error loading configuration'));
       setLoading(false);
     });
   }, [organizationSlug]);
@@ -148,9 +177,9 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
     setSavingTg(true);
     try {
       await saveTelegramConfig(organizationSlug, telegramToken);
-      toast.success('Configuración de Telegram guardada');
+      toast.success(tr('Configuración de Telegram guardada', 'Telegram configuration saved'));
     } catch (err: any) {
-      toast.error(err.message || 'Error al guardar Telegram');
+      toast.error(err.message || tr('Error al guardar Telegram', 'Error saving Telegram'));
     } finally {
       setSavingTg(false);
     }
@@ -166,14 +195,29 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
       const res = await testTelegramConfig(organizationSlug, telegramToken, chatIdToSend);
       setTgTestResult(res);
       if (res.messageSent) {
-        toast.success(`🚀 Mensaje de prueba enviado con éxito a Telegram (Chat ID: ${chatIdToSend})`);
+        toast.success(
+          tr(
+            `🚀 Mensaje de prueba enviado con éxito a Telegram (Chat ID: ${chatIdToSend})`,
+            `🚀 Test message sent successfully to Telegram (Chat ID: ${chatIdToSend})`,
+          ),
+        );
       } else if (res.messageError) {
-        toast.error(`⚠️ Bot verificado pero no se pudo enviar mensaje: ${res.messageError}`);
+        toast.error(
+          tr(
+            `⚠️ Bot verificado pero no se pudo enviar mensaje: ${res.messageError}`,
+            `⚠️ Bot verified but the message could not be sent: ${res.messageError}`,
+          ),
+        );
       } else {
-        toast.success(`✅ Telegram Bot verificado: @${res.bot.username} (${res.latency}ms)`);
+        toast.success(
+          tr(
+            `✅ Telegram Bot verificado: @${res.bot.username} (${res.latency}ms)`,
+            `✅ Telegram Bot verified: @${res.bot.username} (${res.latency}ms)`,
+          ),
+        );
       }
     } catch (err: any) {
-      toast.error(err.message || 'Fallo en la prueba de Telegram');
+      toast.error(err.message || tr('Fallo en la prueba de Telegram', 'Telegram test failed'));
       setTgTestResult({ success: false, error: err.message });
     } finally {
       setTestingTg(false);
@@ -185,9 +229,9 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
     setSavingWa(true);
     try {
       await saveWhatsAppConfig(organizationSlug, whatsappToken, whatsappPhoneId);
-      toast.success('Configuración de WhatsApp guardada');
+      toast.success(tr('Configuración de WhatsApp guardada', 'WhatsApp configuration saved'));
     } catch (err: any) {
-      toast.error(err.message || 'Error al guardar WhatsApp');
+      toast.error(err.message || tr('Error al guardar WhatsApp', 'Error saving WhatsApp'));
     } finally {
       setSavingWa(false);
     }
@@ -203,14 +247,29 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
       const res = await testWhatsAppConfig(organizationSlug, whatsappToken, whatsappPhoneId, phoneToSend);
       setWaTestResult(res);
       if (res.messageSent) {
-        toast.success(`⚡ Mensaje de prueba enviado con éxito a WhatsApp (+${phoneToSend})`);
+        toast.success(
+          tr(
+            `⚡ Mensaje de prueba enviado con éxito a WhatsApp (+${phoneToSend})`,
+            `⚡ Test message sent successfully to WhatsApp (+${phoneToSend})`,
+          ),
+        );
       } else if (res.messageError) {
-        toast.error(`⚠️ WABA verificado pero no se pudo enviar mensaje: ${res.messageError}`);
+        toast.error(
+          tr(
+            `⚠️ WABA verificado pero no se pudo enviar mensaje: ${res.messageError}`,
+            `⚠️ WABA verified but the message could not be sent: ${res.messageError}`,
+          ),
+        );
       } else {
-        toast.success(`✅ WhatsApp Cloud API verificado: ${res.waba.displayPhoneNumber} (${res.latency}ms)`);
+        toast.success(
+          tr(
+            `✅ WhatsApp Cloud API verificado: ${res.waba.displayPhoneNumber} (${res.latency}ms)`,
+            `✅ WhatsApp Cloud API verified: ${res.waba.displayPhoneNumber} (${res.latency}ms)`,
+          ),
+        );
       }
     } catch (err: any) {
-      toast.error(err.message || 'Fallo en la prueba de WhatsApp');
+      toast.error(err.message || tr('Fallo en la prueba de WhatsApp', 'WhatsApp test failed'));
       setWaTestResult({ success: false, error: err.message });
     } finally {
       setTestingWa(false);
@@ -228,9 +287,14 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
         whatsappPhone: alertWaPhone,
         discordWebhookUrl: alertDiscordUrl,
       });
-      toast.success('Canal de escalación humana guardado exitosamente');
+      toast.success(
+        tr(
+          'Canal de escalación humana guardado exitosamente',
+          'Human escalation channel saved successfully',
+        ),
+      );
     } catch (err: any) {
-      toast.error(err.message || 'Error al guardar canal de escalación');
+      toast.error(err.message || tr('Error al guardar canal de escalación', 'Error saving escalation channel'));
     } finally {
       setSavingAlert(false);
     }
@@ -246,21 +310,33 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
         whatsappPhone: alertWaPhone,
         discordWebhookUrl: alertDiscordUrl,
       });
-      toast.success(`✅ Notificación de prueba enviada exitosamente a ${alertChannel.toUpperCase()}`);
+      toast.success(
+        tr(
+          `✅ Notificación de prueba enviada exitosamente a ${alertChannel.toUpperCase()}`,
+          `✅ Test notification sent successfully to ${alertChannel.toUpperCase()}`,
+        ),
+      );
     } catch (err: any) {
-      toast.error(err.message || 'Error al enviar alerta de prueba');
+      toast.error(err.message || tr('Error al enviar alerta de prueba', 'Error sending test alert'));
     } finally {
       setTestingAlert(false);
     }
   };
 
-  if (loading) return <div className="p-8 text-neutral-400">Cargando canales...</div>;
+  if (loading) return <div className="p-8 text-neutral-400">{tr('Cargando canales...', 'Loading channels...')}</div>;
 
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-white mb-2">Omnichannel Mesh & Escalación</h2>
-        <p className="text-neutral-400">Conecta a Hermes con el mundo exterior y define por qué canal notificará a tu equipo humano cuando una consulta requiera intervención.</p>
+        <h2 className="text-2xl font-bold tracking-tight text-white mb-2">
+          {tr('Omnichannel Mesh & Escalación', 'Omnichannel Mesh & Escalation')}
+        </h2>
+        <p className="text-neutral-400">
+          {tr(
+            'Conecta a Hermes con el mundo exterior y define por qué canal notificará a tu equipo humano cuando una consulta requiera intervención.',
+            'Connect Hermes to the outside world and define which channel will notify your human team when a query requires intervention.',
+          )}
+        </p>
       </div>
 
       {/* ── SECCIÓN 1: CANAL DE ESCALACIÓN HUMANA ── */}
@@ -269,11 +345,17 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
           <div className="flex items-center gap-2">
             <UserCheck className="w-6 h-6 text-indigo-400" />
             <CardTitle className="text-white text-lg font-bold">
-              Canal Preferido de Escalación a Humano (Human Handoff Alert)
+              {tr(
+                'Canal Preferido de Escalación a Humano (Human Handoff Alert)',
+                'Preferred Human Escalation Channel (Human Handoff Alert)',
+              )}
             </CardTitle>
           </div>
           <CardDescription className="text-neutral-300 text-xs">
-            Cuando un cliente pregunte algo no confirmado o solicite hablar con una persona real, Hermes pausará su respuesta y te enviará una alerta inmediata al canal que elijas aquí.
+            {tr(
+              'Cuando un cliente pregunte algo no confirmado o solicite hablar con una persona real, Hermes pausará su respuesta y te enviará una alerta inmediata al canal que elijas aquí.',
+              'When a customer asks something unconfirmed or requests to speak with a real person, Hermes will pause its reply and send an immediate alert to the channel you choose here.',
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -308,7 +390,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
           {/* Formulario según Canal */}
           {alertChannel === 'email' && (
             <div className="space-y-2 bg-neutral-950/60 border border-neutral-800/80 p-4 rounded-xl">
-              <Label className="text-neutral-300 text-xs font-medium">Email de Alertas</Label>
+              <Label className="text-neutral-300 text-xs font-medium">{tr('Email de Alertas', 'Alerts Email')}</Label>
               <Input
                 type="email"
                 placeholder="operaciones@snarai.com"
@@ -321,30 +403,40 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
 
           {alertChannel === 'telegram' && (
             <div className="space-y-2 bg-neutral-950/60 border border-neutral-800/80 p-4 rounded-xl">
-              <Label className="text-neutral-300 text-xs font-medium">Chat ID o ID de Grupo de Telegram</Label>
+              <Label className="text-neutral-300 text-xs font-medium">
+                {tr('Chat ID o ID de Grupo de Telegram', 'Telegram Chat ID or Group ID')}
+              </Label>
               <Input
-                placeholder="Ej. 123456789 o -100123456789"
+                placeholder={tr('Ej. 123456789 o -100123456789', 'E.g. 123456789 or -100123456789')}
                 value={alertTgChatId}
                 onChange={(e) => setAlertTgChatId(e.target.value)}
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-600 text-xs"
               />
               <p className="text-[11px] text-neutral-400">
-                Añade tu Bot de Telegram a tu grupo o chat privado y coloca aquí el Chat ID para recibir las alertas.
+                {tr(
+                  'Añade tu Bot de Telegram a tu grupo o chat privado y coloca aquí el Chat ID para recibir las alertas.',
+                  'Add your Telegram Bot to your group or private chat and enter the Chat ID here to receive alerts.',
+                )}
               </p>
             </div>
           )}
 
           {alertChannel === 'whatsapp' && (
             <div className="space-y-2 bg-neutral-950/60 border border-neutral-800/80 p-4 rounded-xl">
-              <Label className="text-neutral-300 text-xs font-medium">Número de WhatsApp Destino (con código de país)</Label>
+              <Label className="text-neutral-300 text-xs font-medium">
+                {tr('Número de WhatsApp Destino (con código de país)', 'Destination WhatsApp Number (with country code)')}
+              </Label>
               <Input
-                placeholder="Ej. +5213221234567"
+                placeholder={tr('Ej. +5213221234567', 'E.g. +5213221234567')}
                 value={alertWaPhone}
                 onChange={(e) => setAlertWaPhone(e.target.value)}
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-600 text-xs"
               />
               <p className="text-[11px] text-neutral-400">
-                Hermes te enviará un mensaje directo cuando un cliente necesite escalación.
+                {tr(
+                  'Hermes te enviará un mensaje directo cuando un cliente necesite escalación.',
+                  'Hermes will send you a direct message when a customer needs escalation.',
+                )}
               </p>
             </div>
           )}
@@ -360,7 +452,10 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 className="bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-600 text-xs"
               />
               <p className="text-[11px] text-neutral-400">
-                Crea un Webhook en tu canal de Discord (Ajustes del canal → Integraciones → Webhooks) y pega la URL aquí.
+                {tr(
+                  'Crea un Webhook en tu canal de Discord (Ajustes del canal → Integraciones → Webhooks) y pega la URL aquí.',
+                  'Create a Webhook in your Discord channel (Channel Settings → Integrations → Webhooks) and paste the URL here.',
+                )}
               </p>
             </div>
           )}
@@ -372,7 +467,9 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               disabled={savingAlert}
               className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-lg shadow-indigo-600/20"
             >
-              {savingAlert ? 'Guardando Alerta...' : '💾 Guardar Canal de Escalación'}
+              {savingAlert
+                ? tr('Guardando Alerta...', 'Saving Alert...')
+                : tr('💾 Guardar Canal de Escalación', '💾 Save Escalation Channel')}
             </Button>
 
             <Button
@@ -383,7 +480,9 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               className="border-indigo-500/40 hover:bg-indigo-950/50 text-indigo-300 hover:text-white text-xs font-semibold py-2.5 rounded-xl flex items-center gap-2"
             >
               <Zap className={`w-3.5 h-3.5 ${testingAlert ? 'animate-spin' : 'text-indigo-400'}`} />
-              {testingAlert ? 'Enviando Alerta...' : '🧪 Probar Alerta en Vivo'}
+              {testingAlert
+                ? tr('Enviando Alerta...', 'Sending Alert...')
+                : tr('🧪 Probar Alerta en Vivo', '🧪 Test Live Alert')}
             </Button>
           </div>
         </CardContent>
@@ -399,17 +498,32 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               Telegram Bot
             </CardTitle>
             <CardDescription className="text-neutral-400">
-              Conecta tu bot de Telegram configurando el token de BotFather.
+              {tr(
+                'Conecta tu bot de Telegram configurando el token de BotFather.',
+                'Connect your Telegram bot by configuring the token from BotFather.',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             
             <div className="bg-neutral-800/50 border border-neutral-700/50 rounded-lg p-4 mb-4">
-              <h4 className="text-sm font-semibold text-white mb-2">Instrucciones de configuración:</h4>
+              <h4 className="text-sm font-semibold text-white mb-2">
+                {tr('Instrucciones de configuración:', 'Setup instructions:')}
+              </h4>
               <ol className="text-xs text-neutral-300 space-y-2 list-decimal list-inside">
-                <li>Abre Telegram y busca a <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">@BotFather</a>.</li>
-                <li>Envía el comando <code className="text-blue-300 font-mono">/newbot</code> y sigue las instrucciones para crear tu bot.</li>
-                <li>Copia el <strong>HTTP API Token</strong> que te proporcione BotFather y pégalo aquí abajo.</li>
+                <li>
+                  {tr('Abre Telegram y busca a', 'Open Telegram and search for')}{' '}
+                  <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">@BotFather</a>.
+                </li>
+                <li>
+                  {tr('Envía el comando', 'Send the command')}{' '}
+                  <code className="text-blue-300 font-mono">/newbot</code>{' '}
+                  {tr('y sigue las instrucciones para crear tu bot.', 'and follow the instructions to create your bot.')}
+                </li>
+                <li>
+                  {tr('Copia el', 'Copy the')} <strong>HTTP API Token</strong>{' '}
+                  {tr('que te proporcione BotFather y pégalo aquí abajo.', 'provided by BotFather and paste it below.')}
+                </li>
               </ol>
             </div>
 
@@ -428,8 +542,13 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               <div className="bg-blue-500/10 border border-blue-500/20 p-3 rounded-md flex items-start gap-2">
                 <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
                 <div className="text-sm text-blue-200">
-                  <p className="font-medium">Bot Configurado</p>
-                  <p className="text-blue-300/80 mt-1">Webhook activo automáticamente con Telegram API.</p>
+                  <p className="font-medium">{tr('Bot Configurado', 'Bot Configured')}</p>
+                  <p className="text-blue-300/80 mt-1">
+                    {tr(
+                      'Webhook activo automáticamente con Telegram API.',
+                      'Webhook automatically active with Telegram API.',
+                    )}
+                  </p>
                 </div>
               </div>
             )}
@@ -440,18 +559,19 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                   <Activity className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <div className="text-xs text-emerald-300 min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">Bot Verificado: @{tgTestResult.bot.username}</span>
+                      <span className="font-bold">{tr('Bot Verificado:', 'Bot Verified:')} @{tgTestResult.bot.username}</span>
                       <a 
                         href={`https://t.me/${tgTestResult.bot.username}`} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold flex items-center gap-1 underline shrink-0"
                       >
-                        <Send size={11} /> Abrir Bot ➔
+                        <Send size={11} /> {tr('Abrir Bot ➔', 'Open Bot ➔')}
                       </a>
                     </div>
                     <div className="text-emerald-400/80 text-[11px] mt-0.5">
-                      Latencia: {tgTestResult.latency}ms • Estado: Conectado a Telegram API
+                      {tr('Latencia:', 'Latency:')} {tgTestResult.latency}ms • {tr('Estado:', 'Status:')}{' '}
+                      {tr('Conectado a Telegram API', 'Connected to Telegram API')}
                     </div>
                   </div>
                 </div>
@@ -459,12 +579,12 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 {/* Sub-form to dispatch real test message */}
                 <div className="pt-2.5 border-t border-emerald-500/20 space-y-2">
                   <label className="text-[11px] font-semibold text-white/80 block">
-                    Enviar mensaje de prueba a Telegram:
+                    {tr('Enviar mensaje de prueba a Telegram:', 'Send test message to Telegram:')}
                   </label>
                   <div className="flex gap-2">
                     <Input
                       type="text"
-                      placeholder="Tu Chat ID (ej. 123456789)"
+                      placeholder={tr('Tu Chat ID (ej. 123456789)', 'Your Chat ID (e.g. 123456789)')}
                       value={testTgChatId}
                       onChange={e => setTestTgChatId(e.target.value)}
                       className="bg-black/40 border-emerald-500/30 text-white placeholder:text-neutral-500 text-xs h-8"
@@ -476,7 +596,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                       disabled={sendingTgPing || !testTgChatId}
                       className="bg-blue-600 hover:bg-blue-500 text-white text-xs h-8 px-3 shrink-0 font-medium"
                     >
-                      {sendingTgPing ? 'Enviando...' : '📨 Enviar Ping'}
+                      {sendingTgPing ? tr('Enviando...', 'Sending...') : tr('📨 Enviar Ping', '📨 Send Ping')}
                     </Button>
                   </div>
                 </div>
@@ -487,7 +607,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               <div className="bg-rose-500/10 border border-rose-500/30 p-3 rounded-md flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <div className="text-xs text-rose-300">
-                  <span className="font-bold">Fallo en verificación:</span> {tgTestResult.error}
+                  <span className="font-bold">{tr('Fallo en verificación:', 'Verification failed:')}</span> {tgTestResult.error}
                 </div>
               </div>
             )}
@@ -498,7 +618,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 disabled={savingTg}
                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
               >
-                {savingTg ? 'Guardando...' : 'Guardar Telegram'}
+                {savingTg ? tr('Guardando...', 'Saving...') : tr('Guardar Telegram', 'Save Telegram')}
               </Button>
 
               <Button
@@ -509,7 +629,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 className="border-blue-500/40 hover:bg-blue-950/40 text-blue-300 hover:text-white text-xs font-semibold flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${testingTg && !sendingTgPing ? 'animate-spin' : ''}`} />
-                {testingTg && !sendingTgPing ? 'Probando...' : '🧪 Probar Bot'}
+                {testingTg && !sendingTgPing ? tr('Probando...', 'Testing...') : tr('🧪 Probar Bot', '🧪 Test Bot')}
               </Button>
             </div>
           </CardContent>
@@ -523,22 +643,34 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               WhatsApp Business (WABA)
             </CardTitle>
             <CardDescription className="text-neutral-400">
-              Conecta tu número oficial a través de la API de WhatsApp Cloud.
+              {tr(
+                'Conecta tu número oficial a través de la API de WhatsApp Cloud.',
+                'Connect your official number through the WhatsApp Cloud API.',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
 
             <div className="bg-neutral-800/50 border border-neutral-700/50 rounded-lg p-4 mb-4">
-              <h4 className="text-sm font-semibold text-white mb-2">Instrucciones de configuración:</h4>
+              <h4 className="text-sm font-semibold text-white mb-2">
+                {tr('Instrucciones de configuración:', 'Setup instructions:')}
+              </h4>
               <ol className="text-xs text-neutral-300 space-y-2 list-decimal list-inside">
-                <li>Ve a <a href="https://developers.facebook.com/" target="_blank" rel="noopener noreferrer" className="text-green-400 hover:underline">Meta for Developers</a> y crea una App tipo "Negocios".</li>
-                <li>Añade el producto <strong>WhatsApp</strong> y genera un <strong>Access Token</strong>.</li>
-                <li>Copia el <strong>Phone Number ID</strong>.</li>
+                <li>
+                  {tr('Ve a', 'Go to')}{' '}
+                  <a href="https://developers.facebook.com/" target="_blank" rel="noopener noreferrer" className="text-green-400 hover:underline">Meta for Developers</a>{' '}
+                  {tr('y crea una App tipo "Negocios".', 'and create a "Business" type App.')}
+                </li>
+                <li>
+                  {tr('Añade el producto', 'Add the')} <strong>WhatsApp</strong>{' '}
+                  {tr('y genera un', 'product and generate an')} <strong>Access Token</strong>.
+                </li>
+                <li>{tr('Copia el', 'Copy the')} <strong>Phone Number ID</strong>.</li>
               </ol>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-neutral-300">Access Token (Permanente)</Label>
+              <Label className="text-neutral-300">{tr('Access Token (Permanente)', 'Access Token (Permanent)')}</Label>
               <Input 
                 value={whatsappToken}
                 onChange={e => setWhatsappToken(e.target.value)}
@@ -561,8 +693,13 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               <div className="bg-green-500/10 border border-green-500/20 p-3 rounded-md flex items-start gap-2">
                 <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
                 <div className="text-sm text-green-200">
-                  <p className="font-medium">WABA Configurado</p>
-                  <p className="text-green-300/80 mt-1">Los mensajes a este PhoneID se enrutarán a tu conocimiento de Hermes.</p>
+                  <p className="font-medium">{tr('WABA Configurado', 'WABA Configured')}</p>
+                  <p className="text-green-300/80 mt-1">
+                    {tr(
+                      'Los mensajes a este PhoneID se enrutarán a tu conocimiento de Hermes.',
+                      'Messages to this PhoneID will be routed to your Hermes knowledge.',
+                    )}
+                  </p>
                 </div>
               </div>
             )}
@@ -572,9 +709,11 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 <div className="flex items-start gap-2.5">
                   <Activity className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <div className="text-xs text-emerald-300 min-w-0 flex-1">
-                    <span className="font-bold">WABA Verificado:</span> {waTestResult.waba.verifiedName} ({waTestResult.waba.displayPhoneNumber})
+                    <span className="font-bold">{tr('WABA Verificado:', 'WABA Verified:')}</span> {waTestResult.waba.verifiedName} ({waTestResult.waba.displayPhoneNumber})
                     <div className="text-emerald-400/80 text-[11px] mt-0.5">
-                      Calidad: {waTestResult.waba.qualityRating} • Latencia: {waTestResult.latency}ms • Estado: Conectado a Meta Cloud
+                      {tr('Calidad:', 'Quality:')} {waTestResult.waba.qualityRating} • {tr('Latencia:', 'Latency:')}{' '}
+                      {waTestResult.latency}ms • {tr('Estado:', 'Status:')}{' '}
+                      {tr('Conectado a Meta Cloud', 'Connected to Meta Cloud')}
                     </div>
                   </div>
                 </div>
@@ -582,7 +721,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 {/* Sub-form to dispatch real WhatsApp test message */}
                 <div className="pt-2.5 border-t border-emerald-500/20 space-y-2">
                   <label className="text-[11px] font-semibold text-white/80 block">
-                    Enviar mensaje de prueba a tu WhatsApp:
+                    {tr('Enviar mensaje de prueba a tu WhatsApp:', 'Send test message to your WhatsApp:')}
                   </label>
                   <div className="flex gap-2">
                     <Input
@@ -599,7 +738,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                       disabled={sendingWaPing || !testWaPhone}
                       className="bg-green-600 hover:bg-green-500 text-white text-xs h-8 px-3 shrink-0 font-medium shadow-sm"
                     >
-                      {sendingWaPing ? 'Enviando...' : '📱 Enviar WhatsApp'}
+                      {sendingWaPing ? tr('Enviando...', 'Sending...') : tr('📱 Enviar WhatsApp', '📱 Send WhatsApp')}
                     </Button>
                   </div>
                 </div>
@@ -610,7 +749,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
               <div className="bg-rose-500/10 border border-rose-500/30 p-3 rounded-md flex items-start gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <div className="text-xs text-rose-300">
-                  <span className="font-bold">Fallo en verificación:</span> {waTestResult.error}
+                  <span className="font-bold">{tr('Fallo en verificación:', 'Verification failed:')}</span> {waTestResult.error}
                 </div>
               </div>
             )}
@@ -621,7 +760,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 disabled={savingWa}
                 className="flex-1 bg-green-600 hover:bg-green-700 text-white"
               >
-                {savingWa ? 'Guardando...' : 'Guardar WhatsApp'}
+                {savingWa ? tr('Guardando...', 'Saving...') : tr('Guardar WhatsApp', 'Save WhatsApp')}
               </Button>
 
               <Button
@@ -632,7 +771,7 @@ export default function ChannelsDashboard({ organizationSlug }: { organizationSl
                 className="border-green-500/40 hover:bg-green-950/40 text-green-300 hover:text-white text-xs font-semibold flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${testingWa && !sendingWaPing ? 'animate-spin' : ''}`} />
-                {testingWa && !sendingWaPing ? 'Probando...' : '🧪 Probar WABA'}
+                {testingWa && !sendingWaPing ? tr('Probando...', 'Testing...') : tr('🧪 Probar WABA', '🧪 Test WABA')}
               </Button>
             </div>
           </CardContent>

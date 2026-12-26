@@ -9,6 +9,8 @@ import {
   topReasons,
   type DecisionRow,
 } from '@/lib/growth/approval-history';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +26,7 @@ export default async function ApprovalHistoryPage({
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
 
   const [project] = await db
     .select({ organizationId: projects.organizationId })
@@ -151,26 +154,25 @@ export default async function ApprovalHistoryPage({
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-zinc-500">Growth OS</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-white">Historial de decisiones</h1>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-white">{pickPortalCopy(locale, 'Historial de decisiones', 'Decision history')}</h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Lo que ya se aprobó y lo que se rechazó, con el motivo. Sirve para ver si el agente está
-            proponiendo bien y qué publicaciones traen clics.
+            {pickPortalCopy(locale, 'Lo que ya se aprobó y lo que se rechazó, con el motivo. Sirve para ver si el agente está proponiendo bien y qué publicaciones traen clics.', 'What has been approved and what was rejected, with the reason. Useful to see whether the agent is proposing well and which posts bring clicks.')}
           </p>
         </div>
         <Link
           href={`/growth-os/organizations/${organizationSlug}/approvals`}
           className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06]"
         >
-          ← Pendientes
+          {pickPortalCopy(locale, '← Pendientes', '← Pending')}
         </Link>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Decididas', value: String(summary.total) },
-          { label: 'Aprobadas', value: String(summary.approved) },
-          { label: 'Tasa de aprobación', value: formatRate(summary.approvalRate) },
-          { label: 'Mediana hasta decidir', value: formatHours(summary.medianHours) },
+          { label: pickPortalCopy(locale, 'Decididas', 'Decided'), value: String(summary.total) },
+          { label: pickPortalCopy(locale, 'Aprobadas', 'Approved'), value: String(summary.approved) },
+          { label: pickPortalCopy(locale, 'Tasa de aprobación', 'Approval rate'), value: formatRate(summary.approvalRate) },
+          { label: pickPortalCopy(locale, 'Mediana hasta decidir', 'Median time to decide'), value: formatHours(summary.medianHours) },
         ].map((kpi) => (
           <div key={kpi.label} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
             <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">{kpi.label}</p>
@@ -182,7 +184,7 @@ export default async function ApprovalHistoryPage({
       {reasons.length > 0 && (
         <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-5">
           <p className="text-[10px] font-mono uppercase tracking-widest text-amber-300/80">
-            Motivos de rechazo repetidos
+            {pickPortalCopy(locale, 'Motivos de rechazo repetidos', 'Repeated rejection reasons')}
           </p>
           <ul className="mt-3 space-y-1">
             {reasons.map((item) => (
@@ -193,16 +195,16 @@ export default async function ApprovalHistoryPage({
             ))}
           </ul>
           <p className="mt-3 text-[11px] text-zinc-500">
-            Si un motivo se repite, debería convertirse en regla del validador y dejar de llegar a tu bandeja.
+            {pickPortalCopy(locale, 'Si un motivo se repite, debería convertirse en regla del validador y dejar de llegar a tu bandeja.', 'If a reason repeats, it should become a validator rule and stop reaching your inbox.')}
           </p>
         </div>
       )}
 
       {decided.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-10 text-center">
-          <p className="text-sm font-semibold text-white">Aún no hay decisiones</p>
+          <p className="text-sm font-semibold text-white">{pickPortalCopy(locale, 'Aún no hay decisiones', 'No decisions yet')}</p>
           <p className="mt-1 text-[12px] text-zinc-500">
-            Cuando apruebes o rechaces algo, quedará aquí con su motivo y sus clics.
+            {pickPortalCopy(locale, 'Cuando apruebes o rechaces algo, quedará aquí con su motivo y sus clics.', 'When you approve or reject something, it will appear here with its reason and clicks.')}
           </p>
         </div>
       ) : (
@@ -210,12 +212,12 @@ export default async function ApprovalHistoryPage({
           <table className="w-full text-left">
             <thead className="bg-white/[0.03] text-[10px] font-mono uppercase tracking-widest text-zinc-500">
               <tr>
-                <th className="px-4 py-3">Decidido</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Propuesta</th>
-                <th className="px-4 py-3">Canal</th>
-                <th className="px-4 py-3">Clics</th>
-                <th className="px-4 py-3">Motivo</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Decidido', 'Decided')}</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Estado', 'Status')}</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Propuesta', 'Proposal')}</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Canal', 'Channel')}</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Clics', 'Clicks')}</th>
+                <th className="px-4 py-3">{pickPortalCopy(locale, 'Motivo', 'Reason')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -247,11 +249,11 @@ export default async function ApprovalHistoryPage({
                             : 'border-red-500/40 bg-red-500/10 text-red-300'
                         }`}
                       >
-                        {isApproved ? 'APROBADA' : 'RECHAZADA'}
+                        {isApproved ? pickPortalCopy(locale, 'APROBADA', 'APPROVED') : pickPortalCopy(locale, 'RECHAZADA', 'REJECTED')}
                       </span>
                       {proposal?.status === 'BLOCKED' && (
                         <span className="ml-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-amber-300">
-                          BLOQUEADA
+                          {pickPortalCopy(locale, 'BLOQUEADA', 'BLOCKED')}
                         </span>
                       )}
                     </td>
@@ -274,8 +276,7 @@ export default async function ApprovalHistoryPage({
       )}
 
       <p className="mt-4 text-[11px] text-zinc-600">
-        Los clics cuentan aperturas del enlace <span className="font-mono">/l/&lt;code&gt;</span> de cada
-        publicación. Los leads no se muestran porque la landing externa aún no reenvía el código.
+        {pickPortalCopy(locale, 'Los clics cuentan aperturas del enlace', 'Clicks count opens of the link')} <span className="font-mono">/l/&lt;code&gt;</span> {pickPortalCopy(locale, 'de cada publicación. Los leads no se muestran porque la landing externa aún no reenvía el código.', 'for each post. Leads are not shown because the external landing page does not forward the code yet.')}
       </p>
     </div>
   );

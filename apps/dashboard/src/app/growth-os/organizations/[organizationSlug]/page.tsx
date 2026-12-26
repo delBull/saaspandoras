@@ -19,11 +19,14 @@ import {
   Terminal,
   GraduationCap
 } from 'lucide-react';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export default async function GrowthOverviewPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const resolvedParams = await params;
   const slugId = resolvedParams?.organizationSlug;
   const orgId = `org_${slugId}`;
+  const locale = await resolvePortalLocale(slugId);
 
   let overview: GrowthOverviewDTO = {
     organizationId: orgId,
@@ -33,16 +36,16 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
     hasHermes: true,
     enabledCapabilities: ['growth.crm', 'growth.email', 'growth.finance', 'growth.governance'],
     metrics: [
-      { id: 'prospects', title: 'Prospectos en Pipeline', value: '—', status: 'UNAVAILABLE' as any, changePercent: 0, capability: 'growth.crm' },
-      { id: 'campaigns', title: 'Campañas Activas', value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.email' },
-      { id: 'treasury', title: 'Tesorería Rastreada', value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.finance' },
-      { id: 'governance', title: 'Quórum de Gobernanza', value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.governance' },
+      { id: 'prospects', title: pickPortalCopy(locale, 'Prospectos en Pipeline', 'Pipeline Prospects'), value: '—', status: 'UNAVAILABLE' as any, changePercent: 0, capability: 'growth.crm' },
+      { id: 'campaigns', title: pickPortalCopy(locale, 'Campañas Activas', 'Active Campaigns'), value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.email' },
+      { id: 'treasury', title: pickPortalCopy(locale, 'Tesorería Rastreada', 'Tracked Treasury'), value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.finance' },
+      { id: 'governance', title: pickPortalCopy(locale, 'Quórum de Gobernanza', 'Governance Quorum'), value: '—', status: 'UNAVAILABLE' as any, capability: 'growth.governance' },
     ],
     quickActions: [
-      { id: 'qa_pipeline', label: 'Pipeline Comercial & CRM', href: `/growth-os/organizations/${slugId}/pipeline`, iconName: 'Users', capability: 'growth.crm' },
-      { id: 'qa_campaigns', label: 'Email Marketing & Difusión', href: `/growth-os/organizations/${slugId}/email`, iconName: 'Mail', capability: 'growth.email' },
-      { id: 'qa_nft', label: 'NFT Lab & Passes de Acceso', href: `/growth-os/organizations/${slugId}/nft-lab`, iconName: 'Sparkles', capability: 'growth.nft' },
-      { id: 'qa_finance', label: 'Pay & Finanzas Operativas', href: `/growth-os/organizations/${slugId}/finance`, iconName: 'ShieldCheck', capability: 'growth.finance' },
+      { id: 'qa_pipeline', label: pickPortalCopy(locale, 'Pipeline Comercial & CRM', 'Sales Pipeline & CRM'), href: `/growth-os/organizations/${slugId}/pipeline`, iconName: 'Users', capability: 'growth.crm' },
+      { id: 'qa_campaigns', label: pickPortalCopy(locale, 'Email Marketing & Difusión', 'Email Marketing & Outreach'), href: `/growth-os/organizations/${slugId}/email`, iconName: 'Mail', capability: 'growth.email' },
+      { id: 'qa_nft', label: pickPortalCopy(locale, 'NFT Lab & Passes de Acceso', 'NFT Lab & Access Passes'), href: `/growth-os/organizations/${slugId}/nft-lab`, iconName: 'Sparkles', capability: 'growth.nft' },
+      { id: 'qa_finance', label: pickPortalCopy(locale, 'Pay & Finanzas Operativas', 'Pay & Operational Finance'), href: `/growth-os/organizations/${slugId}/finance`, iconName: 'ShieldCheck', capability: 'growth.finance' },
     ],
     recentActivities: [],
   };
@@ -66,7 +69,7 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
     return (
       <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-amber-200">
-          No se pudo cargar el overview de Growth OS para {slugId}. No se muestran métricas ni estados estimados.
+          {pickPortalCopy(locale, `No se pudo cargar el overview de Growth OS para ${slugId}. No se muestran métricas ni estados estimados.`, `Could not load the Growth OS overview for ${slugId}. No metrics or estimated states are shown.`)}
         </div>
       </div>
     );
@@ -96,17 +99,17 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-violet-500" />
                 </span>
-                GROWTH OS MESH ENGINE
+                {pickPortalCopy(locale, 'GROWTH OS MESH ENGINE', 'GROWTH OS MESH ENGINE')}
               </span>
               <span className="text-xs text-zinc-500 font-mono">
-                {overview.planTier ? `Plan ${overview.planTier.toUpperCase()}` : 'Plan STARTER'}
+                {overview.planTier ? pickPortalCopy(locale, `Plan ${overview.planTier.toUpperCase()}`, `Plan ${overview.planTier.toUpperCase()}`) : pickPortalCopy(locale, 'Plan STARTER', 'STARTER plan')}
               </span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
               {overview.organizationName}
             </h1>
             <p className="text-zinc-400 text-sm max-w-2xl leading-relaxed">
-              Consola operativa de crecimiento comercial, gestión de prospectos de inversión, automatización relacional y gobernanza de capital.
+              {pickPortalCopy(locale, 'Consola operativa de crecimiento comercial, gestión de prospectos de inversión, automatización relacional y gobernanza de capital.', 'Operational console for commercial growth, investment prospect management, relational automation and capital governance.')}
             </p>
           </div>
 
@@ -116,7 +119,7 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 text-xs font-semibold transition-all shadow-sm group backdrop-blur-sm"
             >
               <Layers className="w-4 h-4 text-zinc-400" />
-              Sovereign Mesh Hub
+              {pickPortalCopy(locale, 'Sovereign Mesh Hub', 'Sovereign Mesh Hub')}
             </Link>
             {overview.hasHermes && (
               <Link
@@ -124,7 +127,7 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
                 className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg shadow-emerald-600/20"
               >
                 <Zap className="w-4 h-4" />
-                Hermes AI Portal
+                {pickPortalCopy(locale, 'Portal Hermes AI', 'Hermes AI Portal')}
               </Link>
             )}
             <a
@@ -134,7 +137,7 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
               className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-600/20"
             >
               <GraduationCap className="w-4 h-4" />
-              Academy Console
+              {pickPortalCopy(locale, 'Consola Academy', 'Academy Console')}
             </a>
           </div>
         </div>
@@ -179,10 +182,10 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 font-mono">
             <Activity className="w-4 h-4 text-violet-400" />
-            Acciones de Despacho Rápido
+            {pickPortalCopy(locale, 'Acciones de Despacho Rápido', 'Quick Dispatch Actions')}
           </h2>
           <span className="text-xs text-zinc-500 font-mono">
-            {overview.enabledCapabilities?.length || 0} Capacidades Activas
+            {pickPortalCopy(locale, `${overview.enabledCapabilities?.length || 0} Capacidades Activas`, `${overview.enabledCapabilities?.length || 0} Active Capabilities`)}
           </span>
         </div>
 
@@ -214,17 +217,17 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
         <div className="p-5 border-b border-emerald-500/10 flex items-center justify-between bg-emerald-500/[0.02]">
           <h2 className="font-bold text-white text-sm flex items-center gap-2 font-mono">
             <Bot className="w-4 h-4 text-emerald-400" />
-            Hermes Omnipresente
+            {pickPortalCopy(locale, 'Hermes Omnipresente', 'Hermes Omnipresent')}
           </h2>
           <span className="text-[10px] text-emerald-400 font-mono font-bold px-2 py-0.5 rounded-md border border-emerald-500/20 bg-emerald-500/10 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            VIGILANDO
+            {pickPortalCopy(locale, 'VIGILANDO', 'WATCHING')}
           </span>
           <div className="flex items-center gap-1.5">
-            <span className="text-[9px] text-amber-400/80 font-mono px-1 rounded border border-amber-500/20 bg-amber-500/5">⏳ {vigilance.pending} pend.</span>
-            <span className="text-[9px] text-emerald-400/80 font-mono px-1 rounded border border-emerald-500/20 bg-emerald-500/10">✓ {vigilance.processedToday} hoy</span>
+            <span className="text-[9px] text-amber-400/80 font-mono px-1 rounded border border-amber-500/20 bg-amber-500/5">⏳ {vigilance.pending} {pickPortalCopy(locale, 'pend.', 'pend.')}</span>
+            <span className="text-[9px] text-emerald-400/80 font-mono px-1 rounded border border-emerald-500/20 bg-emerald-500/10">✓ {vigilance.processedToday} {pickPortalCopy(locale, 'hoy', 'today')}</span>
             {vigilance.failed > 0 && (
-              <span className="text-[9px] text-red-400/80 font-mono px-1 rounded border border-red-500/20 bg-red-500/10">✗ {vigilance.failed} fail</span>
+              <span className="text-[9px] text-red-400/80 font-mono px-1 rounded border border-red-500/20 bg-red-500/10">✗ {vigilance.failed} {pickPortalCopy(locale, 'fail', 'fail')}</span>
             )}
           </div>
         </div>
@@ -244,8 +247,8 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
               <div className="flex items-start gap-3 p-3 rounded-xl bg-black/40 border border-white/5">
                 <Terminal className="w-4 h-4 text-zinc-500 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-xs text-zinc-300 font-mono">Sin actividad de pagos registrada en las últimas 24h.</p>
-                  <p className="text-[10px] text-zinc-500 font-mono mt-1">El evento inbox de Payment Core queda a la escucha de Thirdweb y reportes SPEI.</p>
+                  <p className="text-xs text-zinc-300 font-mono">{pickPortalCopy(locale, 'Sin actividad de pagos registrada en las últimas 24h.', 'No payment activity recorded in the last 24h.')}</p>
+                  <p className="text-[10px] text-zinc-500 font-mono mt-1">{pickPortalCopy(locale, 'El evento inbox de Payment Core queda a la escucha de Thirdweb y reportes SPEI.', 'The Payment Core event inbox is listening for Thirdweb and SPEI reports.')}</p>
                 </div>
               </div>
             )}
@@ -258,18 +261,18 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
         <div className="p-5 border-b border-white/10 flex items-center justify-between bg-white/[0.01]">
           <h2 className="font-bold text-white text-sm flex items-center gap-2 font-mono">
             <Clock className="w-4 h-4 text-zinc-400" />
-            Registro de Actividad del Growth Mesh
+            {pickPortalCopy(locale, 'Registro de Actividad del Growth Mesh', 'Growth Mesh Activity Log')}
           </h2>
           <span className="text-xs text-zinc-500 font-mono flex items-center gap-1.5">
             {overview.recentActivities && overview.recentActivities.length > 0 ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Stream Activo
+                {pickPortalCopy(locale, 'Stream Activo', 'Active Stream')}
               </>
             ) : (
               <>
                 <span className="w-2 h-2 rounded-full bg-zinc-600" />
-                En Espera de Eventos
+                {pickPortalCopy(locale, 'En Espera de Eventos', 'Waiting for Events')}
               </>
             )}
           </span>
@@ -302,8 +305,8 @@ export default async function GrowthOverviewPage({ params }: { params: Promise<{
             <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-zinc-500">
               <Activity className="w-5 h-5" />
             </div>
-            <p className="text-xs text-zinc-400 font-medium">No hay eventos registrados aún en el flujo comercial.</p>
-            <p className="text-[11px] text-zinc-600 font-mono">Los nuevos prospectos, campañas y ejecuciones de gobernanza aparecerán en este stream.</p>
+            <p className="text-xs text-zinc-400 font-medium">{pickPortalCopy(locale, 'No hay eventos registrados aún en el flujo comercial.', 'No events recorded yet in the commercial flow.')}</p>
+            <p className="text-[11px] text-zinc-600 font-mono">{pickPortalCopy(locale, 'Los nuevos prospectos, campañas y ejecuciones de gobernanza aparecerán en este stream.', 'New prospects, campaigns and governance executions will appear in this stream.')}</p>
           </div>
         )}
       </div>

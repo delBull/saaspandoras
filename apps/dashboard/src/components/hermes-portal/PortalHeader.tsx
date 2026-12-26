@@ -15,6 +15,7 @@ import type { PortalRole } from '@saasfly/shared';
 import { LogOut, Zap, Terminal, Layers, Rocket, Landmark, Brain } from 'lucide-react';
 import { QuickCommandModal } from './QuickCommandModal';
 import { HermesAmbientDrawer } from './HermesAmbientDrawer';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface PortalHeaderProps {
   organization: PortalOrganization;
@@ -23,6 +24,7 @@ interface PortalHeaderProps {
 }
 
 export function PortalHeader({ organization, role, organizationSlug }: PortalHeaderProps) {
+  const { tr } = usePortalI18n();
   const [quickCommandOpen, setQuickCommandOpen] = useState(false);
   const [ambientDrawerOpen, setAmbientDrawerOpen] = useState(false);
 
@@ -99,28 +101,28 @@ export function PortalHeader({ organization, role, organizationSlug }: PortalHea
           <Link
             href={`/ecosystem/${organizationSlug}`}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-amber-300 hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all text-[11px] font-medium"
-            title="Ecosystem Hub Central"
+            title={tr('Ecosystem Hub Central', 'Central Ecosystem Hub')}
           >
             <Layers className="w-3.5 h-3.5 text-amber-400" />
-            <span>Ecosystem Hub</span>
+            <span>{tr('Ecosystem Hub', 'Ecosystem Hub')}</span>
           </Link>
           <div className="h-3 w-px bg-white/10" />
           <Link
             href={`/growth-os/organizations/${organizationSlug}`}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-violet-300 hover:bg-violet-500/10 border border-transparent hover:border-violet-500/20 transition-all text-[11px] font-medium"
-            title="Growth OS Hub"
+            title={tr('Growth OS Hub', 'Growth OS Hub')}
           >
             <Rocket className="w-3.5 h-3.5 text-violet-400" />
-            <span>Growth OS</span>
+            <span>{tr('Growth OS', 'Growth OS')}</span>
           </Link>
           <div className="h-3 w-px bg-white/10" />
           <Link
             href={`/profile/projects/${organizationSlug}/manage`}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-indigo-300 hover:bg-indigo-500/10 border border-transparent hover:border-indigo-500/20 transition-all text-[11px] font-medium"
-            title="Protocol Tokenomics & Capital"
+            title={tr('Protocol Tokenomics & Capital', 'Protocol Tokenomics & Capital')}
           >
             <Landmark className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Tokenomics</span>
+            <span>{tr('Tokenomics', 'Tokenomics')}</span>
           </Link>
         </div>
 
@@ -130,10 +132,10 @@ export function PortalHeader({ organization, role, organizationSlug }: PortalHea
             type="button"
             onClick={() => setAmbientDrawerOpen(true)}
             className="flex items-center gap-2 bg-indigo-500/10 hover:bg-indigo-500/20 active:bg-indigo-500/30 border border-indigo-500/20 px-2.5 py-1 rounded-lg text-indigo-300 hover:text-indigo-200 text-[11px] transition-all cursor-pointer shadow-inner"
-            title="Hermes Ambient Assistant"
+            title={tr('Hermes Ambient Assistant', 'Hermes Ambient Assistant')}
           >
             <Brain className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Hermes Ambient</span>
+            <span className="hidden sm:inline">{tr('Hermes Ambient', 'Hermes Ambient')}</span>
           </button>
 
           <button 
@@ -142,18 +144,18 @@ export function PortalHeader({ organization, role, organizationSlug }: PortalHea
             className="flex items-center gap-2 bg-white/5 hover:bg-white/10 active:bg-white/15 border border-white/10 px-2.5 py-1 rounded-lg text-zinc-400 hover:text-zinc-200 text-[11px] transition-all cursor-pointer"
           >
             <Terminal className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="hidden sm:inline">Quick Cmd</span>
+            <span className="hidden sm:inline">{tr('Quick Cmd', 'Quick Cmd')}</span>
             <kbd className="hidden lg:inline bg-black/50 px-1 py-0.2 rounded text-[10px] text-zinc-400 font-mono border border-white/5">⌘K</kbd>
           </button>
 
           <div className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400 text-[10px] font-mono capitalize">
-            {role === 'operator' ? '⚡ OPERATOR' : `👤 ${role}`}
+            {role === 'operator' ? `⚡ ${tr('OPERATOR', 'OPERATOR')}` : `👤 ${role}`}
           </div>
           
           <button
             onClick={handleLogout}
             className="p-1.5 rounded-lg text-white/30 hover:text-white/80 hover:bg-white/[0.06] transition-all cursor-pointer"
-            title="Cerrar Sesión"
+            title={tr('Cerrar Sesión', 'Sign Out')}
           >
             <LogOut size={14} />
           </button>

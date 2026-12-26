@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
  * Selector de vistas del Media Studio del tenant.
@@ -14,10 +15,10 @@ import React, { useState } from 'react';
  */
 type View = 'crear' | 'biblioteca' | 'cuenta';
 
-const VIEWS: Array<{ id: View; label: string }> = [
-  { id: 'crear', label: 'Crear pieza' },
-  { id: 'biblioteca', label: 'Biblioteca' },
-  { id: 'cuenta', label: 'Cuenta y GPU' },
+const VIEWS: Array<{ id: View; labelEs: string; labelEn: string }> = [
+  { id: 'crear', labelEs: 'Crear pieza', labelEn: 'Create piece' },
+  { id: 'biblioteca', labelEs: 'Biblioteca', labelEn: 'Library' },
+  { id: 'cuenta', labelEs: 'Cuenta y GPU', labelEn: 'Account & GPU' },
 ];
 
 export function MediaTabs({
@@ -29,6 +30,7 @@ export function MediaTabs({
   library: React.ReactNode;
   account: React.ReactNode;
 }) {
+  const { tr } = usePortalI18n();
   const [view, setView] = useState<View>('crear');
 
   return (
@@ -45,7 +47,7 @@ export function MediaTabs({
                 : 'flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300'
             }
           >
-            {item.label}
+            {tr(item.labelEs, item.labelEn)}
           </button>
         ))}
       </div>

@@ -39,6 +39,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { ContentPiece, DemandCampaign } from '@saasfly/hermes-core';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface CampaignReviewDrawerProps {
   isOpen: boolean;
@@ -53,6 +54,7 @@ export function CampaignReviewDrawer({
   campaign,
   onPieceUpdated,
 }: CampaignReviewDrawerProps) {
+  const { tr } = usePortalI18n();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [editedCopy, setEditedCopy] = useState('');
@@ -110,10 +112,10 @@ export function CampaignReviewDrawer({
         onPieceUpdated(data.piece);
         setIsEditing(false);
       } else {
-        setActionError(data.message || 'Error al actualizar la pieza.');
+        setActionError(data.message || tr('Error al actualizar la pieza.', 'Error updating the piece.'));
       }
     } catch (err: any) {
-      setActionError(err.message || 'Fallo de red al enviar directiva a Media Co.');
+      setActionError(err.message || tr('Fallo de red al enviar directiva a Media Co.', 'Network error sending directive to Media Co.'));
     } finally {
       setSubmittingAction(false);
     }
@@ -134,7 +136,7 @@ export function CampaignReviewDrawer({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-medium text-white tracking-tight">Campaign Content Review</h3>
+                <h3 className="text-base font-medium text-white tracking-tight">{tr('Revisión de Contenido de Campaña', 'Campaign Content Review')}</h3>
                 <Badge variant="outline" className="text-[10px] font-mono border-zinc-700 text-zinc-400">
                   {currentIndex + 1} / {pieces.length}
                 </Badge>
@@ -160,7 +162,7 @@ export function CampaignReviewDrawer({
             disabled={currentIndex === 0}
             className="text-xs text-zinc-400 hover:text-white disabled:opacity-30 h-8 px-2"
           >
-            <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            <ChevronLeft className="w-4 h-4 mr-1" /> {tr('Anterior', 'Previous')}
           </Button>
 
           {/* Numeric Chips */}
@@ -200,7 +202,7 @@ export function CampaignReviewDrawer({
             disabled={currentIndex === pieces.length - 1}
             className="text-xs text-zinc-400 hover:text-white disabled:opacity-30 h-8 px-2"
           >
-            Siguiente <ChevronRight className="w-4 h-4 ml-1" />
+            {tr('Siguiente', 'Next')} <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
 
@@ -251,21 +253,20 @@ export function CampaignReviewDrawer({
                 ) : (
                   <ImageIcon className="w-4 h-4 text-emerald-400" />
                 )}
-                <span className="font-medium text-white">Visual Preview</span>
+                <span className="font-medium text-white">{tr('Vista Previa Visual', 'Visual Preview')}</span>
                 {currentPiece.asset?.dimensions && (
                   <span className="text-[10px] text-zinc-500 font-mono">({currentPiece.asset.dimensions})</span>
                 )}
               </div>
-              <span className="text-[10px] text-zinc-500 font-mono">Lightweight projection</span>
+              <span className="text-[10px] text-zinc-500 font-mono">{tr('Proyección ligera', 'Lightweight projection')}</span>
             </div>
 
             {isGenerating ? (
               <div className="h-48 rounded-xl border border-dashed border-zinc-800 flex flex-col items-center justify-center bg-zinc-900/30 text-zinc-500 text-xs gap-2">
                 <RotateCcw className="w-5 h-5 animate-spin text-purple-400" />
-                <span>Sofia / Media Co está generando el render visual...</span>
+                <span>{tr('Sofia / Media Co está generando el render visual...', 'Sofia / Media Co is generating the visual render...')}</span>
                 <span className="max-w-[280px] text-center text-[10px] leading-relaxed text-zinc-600">
-                  Si el render no llega, la pieza sigue siendo válida: el copy está completo y se puede
-                  publicar sin imagen. El preview no es el asset final.
+                  {tr('Si el render no llega, la pieza sigue siendo válida: el copy está completo y se puede publicar sin imagen. El preview no es el asset final.', 'If the render does not arrive, the piece is still valid: the copy is complete and it can be published without an image. The preview is not the final asset.')}
                 </span>
               </div>
             ) : currentPiece.asset?.previewUrl ? (
@@ -277,12 +278,12 @@ export function CampaignReviewDrawer({
                   loading="lazy"
                 />
                 <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-md border border-zinc-800 text-[10px] font-mono text-zinc-400">
-                  {currentPiece.asset.mimeType || 'web-optimized'}
+                  {currentPiece.asset.mimeType || tr('optimizado-web', 'web-optimized')}
                 </div>
               </div>
             ) : (
               <div className="p-6 rounded-xl border border-zinc-800 bg-zinc-900/30 text-center text-xs text-zinc-500">
-                Esta pieza no requiere asset gráfico (formato basado en texto puro).
+                {tr('Esta pieza no requiere asset gráfico (formato basado en texto puro).', 'This piece does not require a graphic asset (plain text-based format).')}
               </div>
             )}
           </div>
@@ -290,7 +291,7 @@ export function CampaignReviewDrawer({
           {/* COPY & CONTENT DETAILS */}
           <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/70 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-white">Copy & Publicación</span>
+              <span className="text-xs font-medium text-white">{tr('Copy y Publicación', 'Copy & Publishing')}</span>
               {!isPublished && !isEditing && (
                 <button
                   onClick={() => {
@@ -299,7 +300,7 @@ export function CampaignReviewDrawer({
                   }}
                   className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1"
                 >
-                  <Edit3 className="w-3.5 h-3.5" /> Editar copy
+                  <Edit3 className="w-3.5 h-3.5" /> {tr('Editar copy', 'Edit copy')}
                 </button>
               )}
             </div>
@@ -311,7 +312,7 @@ export function CampaignReviewDrawer({
                   onChange={(e) => setEditedCopy(e.target.value)}
                   rows={6}
                   className="w-full text-xs font-mono p-3 rounded-xl bg-zinc-900 border border-purple-500/50 text-white focus:outline-none focus:ring-1 focus:ring-purple-400"
-                  placeholder="Escribe las modificaciones para esta pieza..."
+                  placeholder={tr('Escribe las modificaciones para esta pieza...', 'Write the modifications for this piece...')}
                 />
                 <div className="flex items-center justify-end gap-2">
                   <Button
@@ -320,7 +321,7 @@ export function CampaignReviewDrawer({
                     onClick={() => setIsEditing(false)}
                     className="text-xs h-7 rounded-lg border-zinc-800 text-zinc-400"
                   >
-                    Cancelar
+                    {tr('Cancelar', 'Cancel')}
                   </Button>
                   <Button
                     size="sm"
@@ -328,7 +329,7 @@ export function CampaignReviewDrawer({
                     disabled={submittingAction}
                     className="text-xs h-7 rounded-lg bg-purple-600 hover:bg-purple-500 text-white"
                   >
-                    {submittingAction ? 'Guardando directiva...' : 'Guardar Directiva'}
+                    {submittingAction ? tr('Guardando directiva...', 'Saving directive...') : tr('Guardar Directiva', 'Save Directive')}
                   </Button>
                 </div>
               </div>
@@ -341,12 +342,12 @@ export function CampaignReviewDrawer({
             {/* CALL TO ACTION & DESTINATION */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800/60 text-xs">
               <div className="p-2.5 rounded-xl bg-zinc-900/30 border border-zinc-800/50">
-                <span className="text-[10px] text-zinc-500 uppercase block font-mono">Call to Action</span>
+                <span className="text-[10px] text-zinc-500 uppercase block font-mono">{tr('Llamada a la Acción', 'Call to Action')}</span>
                 <strong className="text-purple-300 text-xs">{currentPiece.cta}</strong>
               </div>
 
               <div className="p-2.5 rounded-xl bg-zinc-900/30 border border-zinc-800/50">
-                <span className="text-[10px] text-zinc-500 uppercase block font-mono">Destino (Golden Link)</span>
+                <span className="text-[10px] text-zinc-500 uppercase block font-mono">{tr('Destino (Golden Link)', 'Destination (Golden Link)')}</span>
                 <a
                   href={currentPiece.destination}
                   target="_blank"
@@ -362,13 +363,13 @@ export function CampaignReviewDrawer({
             {/* SCHEDULED TIME */}
             <div className="flex items-center gap-2 text-xs text-zinc-400 pt-1">
               <Clock className="w-3.5 h-3.5 text-zinc-500" />
-              <span>Programado: <strong className="text-zinc-300">{currentPiece.publishAt}</strong></span>
+              <span>{tr('Programado:', 'Scheduled:')} <strong className="text-zinc-300">{currentPiece.publishAt}</strong></span>
             </div>
 
             {/* ARTIFACT & PROVENANCE (F5/F6) */}
             {currentPiece.artifactId && (
               <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pt-2 border-t border-zinc-800/60">
-                <span className="text-zinc-500">Sovereign Artifact:</span>
+                <span className="text-zinc-500">{tr('Artefacto Soberano:', 'Sovereign Artifact:')}</span>
                 <span className="text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20 truncate max-w-[200px]">
                   {currentPiece.artifactId}
                 </span>
@@ -380,12 +381,12 @@ export function CampaignReviewDrawer({
           {currentPiece.financialBreakdown && (
             <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-4 space-y-2 text-xs font-mono">
               <div className="flex items-center justify-between text-zinc-400">
-                <span className="text-zinc-500 uppercase text-[10px]">Auditoría Financiera GPU (3-Way)</span>
-                <span className="text-emerald-400 text-[10px]">LEDGER SETTLED</span>
+                <span className="text-zinc-500 uppercase text-[10px]">{tr('Auditoría Financiera GPU (3-Way)', 'GPU Financial Audit (3-Way)')}</span>
+                <span className="text-emerald-400 text-[10px]">{tr('LEDGER LIQUIDADO', 'LEDGER SETTLED')}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center pt-1">
                 <div className="p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/50">
-                  <span className="text-[9px] text-zinc-500 block uppercase">Raw GPU</span>
+                  <span className="text-[9px] text-zinc-500 block uppercase">{tr('GPU Bruto', 'Raw GPU')}</span>
                   <span className="text-zinc-300 font-medium">${currentPiece.financialBreakdown.rawCostUsd.toFixed(4)}</span>
                 </div>
                 <div className="p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/50">
@@ -393,7 +394,7 @@ export function CampaignReviewDrawer({
                   <span className="text-zinc-300 font-medium">${currentPiece.financialBreakdown.markupCostUsd.toFixed(4)}</span>
                 </div>
                 <div className="p-2 rounded-lg bg-zinc-950/60 border border-purple-500/30">
-                  <span className="text-[9px] text-purple-400 block uppercase">Total Cobrado</span>
+                  <span className="text-[9px] text-purple-400 block uppercase">{tr('Total Cobrado', 'Total Charged')}</span>
                   <span className="text-purple-300 font-bold">${currentPiece.financialBreakdown.totalChargedUsd.toFixed(4)}</span>
                 </div>
               </div>
@@ -407,41 +408,41 @@ export function CampaignReviewDrawer({
                 <div className="flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-emerald-400" />
                   <h4 className="text-xs font-medium text-white tracking-tight uppercase font-mono">
-                    Performance Atribuida de la Pieza
+                    {tr('Performance Atribuida de la Pieza', 'Attributed Piece Performance')}
                   </h4>
                 </div>
                 <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] font-mono">
-                  LIVE TELEMETRY
+                  {tr('TELEMETRÍA EN VIVO', 'LIVE TELEMETRY')}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <div className="p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Reach</span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Alcance', 'Reach')}</span>
                   <strong className="text-sm text-zinc-300">
                     {currentPiece.performance.reach !== null ? currentPiece.performance.reach.toLocaleString() : '—'}
                   </strong>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Clicks</span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Clics', 'Clicks')}</span>
                   <strong className="text-sm text-indigo-300">
                     {currentPiece.performance.clicks !== null ? currentPiece.performance.clicks : '—'}
                   </strong>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Conversations</span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Conversaciones', 'Conversations')}</span>
                   <strong className="text-sm text-purple-300">{currentPiece.performance.conversations}</strong>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Leads</span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Leads', 'Leads')}</span>
                   <strong className="text-sm text-emerald-300">{currentPiece.performance.leads}</strong>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">Meetings</span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase block">{tr('Reuniones', 'Meetings')}</span>
                   <strong className="text-sm text-amber-300">{currentPiece.performance.meetings}</strong>
                 </div>
               </div>
@@ -459,7 +460,7 @@ export function CampaignReviewDrawer({
               disabled={submittingAction || currentPiece.status === 'REJECTED'}
               className="text-xs rounded-xl border-zinc-800 text-rose-400 hover:bg-rose-950/30 hover:border-rose-800/50"
             >
-              Rechazar y Regenerar
+              {tr('Rechazar y Regenerar', 'Reject and Regenerate')}
             </Button>
 
             <div className="flex items-center gap-2">
@@ -471,11 +472,11 @@ export function CampaignReviewDrawer({
               >
                 {currentPiece.status === 'APPROVED' ? (
                   <>
-                    <Check className="w-3.5 h-3.5 mr-1 text-emerald-300" /> Pieza Aprobada
+                    <Check className="w-3.5 h-3.5 mr-1 text-emerald-300" /> {tr('Pieza Aprobada', 'Piece Approved')}
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Aprobar Pieza
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {tr('Aprobar Pieza', 'Approve Piece')}
                   </>
                 )}
               </Button>

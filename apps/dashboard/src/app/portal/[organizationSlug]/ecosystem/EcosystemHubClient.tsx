@@ -40,6 +40,7 @@ import {
 import type { TenantGrowthProfileDTO, GrowthOverviewDTO } from '@saasfly/shared';
 import type { EcosystemSetupSummary } from '@saasfly/shared';
 import { SetupDrawer } from '@/components/mesh/SetupDrawer';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface EcosystemHubClientProps {
   organizationSlug: string;
@@ -60,20 +61,21 @@ export function EcosystemHubClient({
   projectData,
   initialSetupSummary = null,
 }: EcosystemHubClientProps) {
+  const { tr } = usePortalI18n();
   const [selectedTab, setSelectedTab] = useState<'nodes' | 'capabilities' | 'telemetry'>('nodes');
   const [isSetupDrawerOpen, setIsSetupDrawerOpen] = useState(false);
   const [setupSummary, setSetupSummary] = useState<EcosystemSetupSummary | null>(initialSetupSummary);
 
   // Capability icons and titles helper
   const capabilityMeta: Record<string, { title: string; desc: string; icon: any }> = {
-    'growth.crm': { title: 'CRM & Pipeline', desc: 'Cualificación y captura de prospectos e inversionistas', icon: Users },
-    'growth.email': { title: 'Email Marketing', desc: 'Campañas de email con plantillas institucionales', icon: Mail },
-    'growth.nft': { title: 'NFT Lab & Passes', desc: 'Emisión de membresías y pases tokenizados', icon: Sparkles },
-    'growth.finance': { title: 'Pay & Safe Treasury', desc: 'Tesorería soberana Safe Multi-Sig y dispersión USDC', icon: Wallet },
-    'growth.governance': { title: 'Governance Center', desc: 'Aprobación de intenciones y firmas de fundadores', icon: ShieldCheck },
-    'growth.analytics': { title: 'Analytics & Attribution', desc: 'Métricas de conversión y ROI multicanal', icon: LineChart },
-    'growth.automations': { title: 'Automations Engine', desc: 'Workflows y reglas reactivas ante eventos de negocio', icon: Workflow },
-    'growth.agents': { title: 'Hermes Sovereign Agents', desc: 'Agentes delegados con ejecución autónoma gobernada', icon: Cpu },
+    'growth.crm': { title: 'CRM & Pipeline', desc: tr('Cualificación y captura de prospectos e inversionistas', 'Qualification and capture of prospects and investors'), icon: Users },
+    'growth.email': { title: 'Email Marketing', desc: tr('Campañas de email con plantillas institucionales', 'Email campaigns with institutional templates'), icon: Mail },
+    'growth.nft': { title: 'NFT Lab & Passes', desc: tr('Emisión de membresías y pases tokenizados', 'Issuance of memberships and tokenized passes'), icon: Sparkles },
+    'growth.finance': { title: 'Pay & Safe Treasury', desc: tr('Tesorería soberana Safe Multi-Sig y dispersión USDC', 'Sovereign Safe Multi-Sig treasury and USDC disbursement'), icon: Wallet },
+    'growth.governance': { title: 'Governance Center', desc: tr('Aprobación de intenciones y firmas de fundadores', 'Intent approval and founder signatures'), icon: ShieldCheck },
+    'growth.analytics': { title: 'Analytics & Attribution', desc: tr('Métricas de conversión y ROI multicanal', 'Multichannel conversion and ROI metrics'), icon: LineChart },
+    'growth.automations': { title: 'Automations Engine', desc: tr('Workflows y reglas reactivas ante eventos de negocio', 'Workflows and reactive rules for business events'), icon: Workflow },
+    'growth.agents': { title: 'Hermes Sovereign Agents', desc: tr('Agentes delegados con ejecución autónoma gobernada', 'Delegated agents with governed autonomous execution'), icon: Cpu },
   };
 
   const capabilities = growthProfile?.capabilities || [];
@@ -83,7 +85,9 @@ export function EcosystemHubClient({
   const hermesConversations = hermesOverview?.metrics?.activeConversations ?? 0;
   const growthLeads = growthOverview?.metrics?.find(m => m.capability === 'growth.crm')?.value ?? '0';
   const treasuryBalance = growthOverview?.metrics?.find(m => m.capability === 'growth.finance')?.value ?? '$0.00 USDC';
-  const rwaSoldUnits = projectData?.totalTokens ? `${projectData.tokensOffered || 0} / ${projectData.totalTokens || 0}` : '100% Configurado';
+  const rwaSoldUnits = projectData?.totalTokens
+    ? `${projectData.tokensOffered || 0} / ${projectData.totalTokens || 0}`
+    : tr('100% Configurado', '100% Configured');
 
   // Setup Progress helpers
   const hermesSetup = setupSummary?.modules.find(m => m.productKey === 'HERMES');
@@ -101,7 +105,7 @@ export function EcosystemHubClient({
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono uppercase tracking-widest text-violet-400 bg-violet-500/10 px-2.5 py-0.5 rounded-full border border-violet-500/20">
-                Sovereign Mesh Architecture
+                {tr('Sovereign Mesh Architecture', 'Sovereign Mesh Architecture')}
               </span>
               <span className="text-[10px] font-mono text-slate-500">•</span>
               <span className="text-[10px] font-mono text-slate-400">Org ID: {organizationSlug}</span>
@@ -109,11 +113,14 @@ export function EcosystemHubClient({
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white flex items-center gap-3">
               <span>{organizationName}</span>
-              <span className="text-slate-500 font-normal text-2xl">/ Ecosistema</span>
+              <span className="text-slate-500 font-normal text-2xl">/ {tr('Ecosistema', 'Ecosystem')}</span>
             </h1>
 
             <p className="text-slate-400 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Centro neurálgico de orquestación institucional. Interconecta tu inteligencia relacional Hermes, tu motor comercial Growth OS y la soberanía de tu protocolo RWA.
+              {tr(
+                'Centro neurálgico de orquestación institucional. Interconecta tu inteligencia relacional Hermes, tu motor comercial Growth OS y la soberanía de tu protocolo RWA.',
+                'Institutional orchestration nerve center. Interconnects your Hermes relational intelligence, your Growth OS commercial engine, and the sovereignty of your RWA protocol.',
+              )}
             </p>
           </div>
 
@@ -123,7 +130,7 @@ export function EcosystemHubClient({
               className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-all shadow-lg flex items-center gap-2"
             >
               <Sliders className="w-4 h-4 text-indigo-400" />
-              <span>ASISTENTE DE SETUP</span>
+              <span>{tr('ASISTENTE DE SETUP', 'SETUP ASSISTANT')}</span>
               {setupSummary && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
                   {setupSummary.overallPercentage}%
@@ -135,14 +142,14 @@ export function EcosystemHubClient({
               className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-lg shadow-emerald-600/20 flex items-center gap-2"
             >
               <Bot className="w-4 h-4" />
-              HERMES PORTAL
+              {tr('HERMES PORTAL', 'HERMES PORTAL')}
             </Link>
             <Link
               href={`/growth-os/organizations/${organizationSlug}`}
               className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition-all shadow-lg shadow-violet-600/20 flex items-center gap-2"
             >
               <Rocket className="w-4 h-4" />
-              GROWTH OS HUB
+              {tr('GROWTH OS HUB', 'GROWTH OS HUB')}
             </Link>
           </div>
         </div>
@@ -157,13 +164,16 @@ export function EcosystemHubClient({
             </div>
             <div>
               <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                Puesta en Marcha del Ecosistema
+                {tr('Puesta en Marcha del Ecosistema', 'Ecosystem Setup')}
                 <span className="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  {setupSummary.overallPercentage}% Completado
+                  {setupSummary.overallPercentage}% {tr('Completado', 'Completed')}
                 </span>
               </h4>
               <p className="text-xs text-zinc-400 mt-0.5">
-                {setupSummary.completedModules} de {setupSummary.totalActiveModules} módulos configurados. Completa los pasos de puesta en marcha para habilitar todas las capacidades.
+                {tr(
+                  `${setupSummary.completedModules} de ${setupSummary.totalActiveModules} módulos configurados. Completa los pasos de puesta en marcha para habilitar todas las capacidades.`,
+                  `${setupSummary.completedModules} of ${setupSummary.totalActiveModules} modules configured. Complete the setup steps to enable all capabilities.`,
+                )}
               </p>
             </div>
           </div>
@@ -171,7 +181,7 @@ export function EcosystemHubClient({
             onClick={() => setIsSetupDrawerOpen(true)}
             className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-600/20 transition-all shrink-0 flex items-center gap-1.5"
           >
-            <span>Configurar Módulos</span>
+            <span>{tr('Configurar Módulos', 'Configure Modules')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -181,47 +191,47 @@ export function EcosystemHubClient({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 sm:p-5 backdrop-blur-md space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Conversaciones Hermes</span>
+            <span>{tr('Conversaciones Hermes', 'Hermes Conversations')}</span>
             <Bot className="w-4 h-4 text-emerald-400" />
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{hermesConversations}</p>
           <p className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Multicanal activo
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {tr('Multicanal activo', 'Multichannel active')}
           </p>
         </div>
 
         <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 sm:p-5 backdrop-blur-md space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Prospectos CRM</span>
+            <span>{tr('Prospectos CRM', 'CRM Prospects')}</span>
             <Users className="w-4 h-4 text-indigo-400" />
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{growthLeads}</p>
           <p className="text-[11px] text-indigo-400 flex items-center gap-1 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" /> Pipeline cualificado
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" /> {tr('Pipeline cualificado', 'Qualified pipeline')}
           </p>
         </div>
 
         <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 sm:p-5 backdrop-blur-md space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Tesorería Safe</span>
+            <span>{tr('Tesorería Safe', 'Safe Treasury')}</span>
             <Wallet className="w-4 h-4 text-amber-400" />
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-white tracking-tight">{treasuryBalance}</p>
           <p className="text-[11px] text-amber-400 flex items-center gap-1 font-medium">
-            <ShieldCheck className="w-3 h-3" /> Multi-Sig Soberana
+            <ShieldCheck className="w-3 h-3" /> {tr('Multi-Sig Soberana', 'Sovereign Multi-Sig')}
           </p>
         </div>
 
         <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 sm:p-5 backdrop-blur-md space-y-1">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-            <span>Capacidades del Mesh</span>
+            <span>{tr('Capacidades del Mesh', 'Mesh Capabilities')}</span>
             <Layers className="w-4 h-4 text-violet-400" />
           </div>
           <p className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             {capabilities.filter(c => c.enabled).length} <span className="text-base text-slate-500 font-normal">/ {capabilities.length}</span>
           </p>
           <p className="text-[11px] text-violet-400 flex items-center gap-1 font-medium">
-            <Zap className="w-3 h-3" /> 100% Gobernadas
+            <Zap className="w-3 h-3" /> {tr('100% Gobernadas', '100% Governed')}
           </p>
         </div>
       </div>
@@ -236,7 +246,7 @@ export function EcosystemHubClient({
               : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
           }`}
         >
-          🌌 3 Nodos del Ecosistema
+          {tr('🌌 3 Nodos del Ecosistema', '🌌 3 Ecosystem Nodes')}
         </button>
         <button
           onClick={() => setSelectedTab('capabilities')}
@@ -246,7 +256,7 @@ export function EcosystemHubClient({
               : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
           }`}
         >
-          🎛️ Matriz de Capacidades ({capabilities.length})
+          {tr('🎛️ Matriz de Capacidades', '🎛️ Capabilities Matrix')} ({capabilities.length})
         </button>
         <button
           onClick={() => setSelectedTab('telemetry')}
@@ -256,7 +266,7 @@ export function EcosystemHubClient({
               : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
           }`}
         >
-          ⚡ Telemetría & Live Mesh Feed
+          {tr('⚡ Telemetría & Live Mesh Feed', '⚡ Telemetry & Live Mesh Feed')}
         </button>
       </div>
 
@@ -278,7 +288,7 @@ export function EcosystemHubClient({
                   )}
                   <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold uppercase flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    ONLINE & CONECTADO
+                    {tr('ONLINE & CONECTADO', 'ONLINE & CONNECTED')}
                   </span>
                 </div>
               </div>
@@ -289,12 +299,15 @@ export function EcosystemHubClient({
               </div>
 
               <p className="text-xs text-slate-400 leading-relaxed">
-                Atención conversacional multicanal (Telegram, Web, WhatsApp), base de conocimiento inmutable en IPFS y journeys relacionales de conversión.
+                {tr(
+                  'Atención conversacional multicanal (Telegram, Web, WhatsApp), base de conocimiento inmutable en IPFS y journeys relacionales de conversión.',
+                  'Multichannel conversational attention (Telegram, Web, WhatsApp), immutable knowledge base on IPFS and relational conversion journeys.',
+                )}
               </p>
 
               <div className="pt-2 space-y-2 text-xs text-slate-300">
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-slate-500">Canales activos</span>
+                  <span className="text-slate-500">{tr('Canales activos', 'Active channels')}</span>
                   <span className="font-semibold text-white">Telegram + Web Chat</span>
                 </div>
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
@@ -302,7 +315,7 @@ export function EcosystemHubClient({
                   <span className="font-semibold text-emerald-400">K25 IPFS Anchored</span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
-                  <span className="text-slate-500">Políticas activas</span>
+                  <span className="text-slate-500">{tr('Políticas activas', 'Active policies')}</span>
                   <span className="font-semibold text-white">Universal + Deterministic</span>
                 </div>
               </div>
@@ -313,7 +326,7 @@ export function EcosystemHubClient({
                 href={`/portal/${organizationSlug}`}
                 className="w-full py-3 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2 transition-all group-hover:bg-emerald-600 group-hover:text-white"
               >
-                <span>OPERAR EN HERMES PORTAL</span>
+                <span>{tr('OPERAR EN HERMES PORTAL', 'OPERATE IN HERMES PORTAL')}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
@@ -345,21 +358,26 @@ export function EcosystemHubClient({
               </div>
 
               <p className="text-xs text-slate-400 leading-relaxed">
-                Suite de crecimiento y operaciones comerciales: CRM Soberano, campañas de email, emisión de pases NFT y gobernanza de intenciones.
+                {tr(
+                  'Suite de crecimiento y operaciones comerciales: CRM Soberano, campañas de email, emisión de pases NFT y gobernanza de intenciones.',
+                  'Growth and commercial operations suite: Sovereign CRM, email campaigns, NFT pass issuance and intent governance.',
+                )}
               </p>
 
               <div className="pt-2 space-y-2 text-xs text-slate-300">
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-slate-500">Capacidades habilitadas</span>
-                  <span className="font-semibold text-violet-300">{capabilities.filter(c => c.enabled).length} de 8</span>
+                  <span className="text-slate-500">{tr('Capacidades habilitadas', 'Enabled capabilities')}</span>
+                  <span className="font-semibold text-violet-300">
+                    {capabilities.filter(c => c.enabled).length} {tr('de 8', 'of 8')}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-slate-500">Embudos & Pipeline</span>
-                  <span className="font-semibold text-white">Sincronizado con Hermes</span>
+                  <span className="text-slate-500">{tr('Embudos & Pipeline', 'Funnels & Pipeline')}</span>
+                  <span className="font-semibold text-white">{tr('Sincronizado con Hermes', 'Synced with Hermes')}</span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-slate-500">Governance Gate</span>
-                  <span className="font-semibold text-emerald-400">Activo (Fail-Closed)</span>
+                  <span className="font-semibold text-emerald-400">{tr('Activo (Fail-Closed)', 'Active (Fail-Closed)')}</span>
                 </div>
               </div>
             </div>
@@ -369,7 +387,7 @@ export function EcosystemHubClient({
                 href={`/growth-os/organizations/${organizationSlug}`}
                 className="w-full py-3 px-4 rounded-xl bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/30 text-violet-300 font-bold text-xs flex items-center justify-center gap-2 transition-all group-hover:bg-violet-600 group-hover:text-white"
               >
-                <span>ABRIR GROWTH OS HUB</span>
+                <span>{tr('ABRIR GROWTH OS HUB', 'OPEN GROWTH OS HUB')}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
@@ -390,7 +408,7 @@ export function EcosystemHubClient({
                   )}
                   <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold uppercase flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                    DESPLEGADO
+                    {tr('DESPLEGADO', 'DEPLOYED')}
                   </span>
                 </div>
               </div>
@@ -401,21 +419,24 @@ export function EcosystemHubClient({
               </div>
 
               <p className="text-xs text-slate-400 leading-relaxed">
-                Gestión de participaciones, emisión de certificados fiduciarios, recaudación Fast Lane y gobernanza de holders.
+                {tr(
+                  'Gestión de participaciones, emisión de certificados fiduciarios, recaudación Fast Lane y gobernanza de holders.',
+                  'Share management, fiduciary certificate issuance, Fast Lane fundraising and holder governance.',
+                )}
               </p>
 
               <div className="pt-2 space-y-2 text-xs text-slate-300">
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-slate-500">Unidades de Participación</span>
+                  <span className="text-slate-500">{tr('Unidades de Participación', 'Participation Units')}</span>
                   <span className="font-semibold text-white">{rwaSoldUnits}</span>
                 </div>
                 <div className="flex items-center justify-between py-1.5 border-b border-white/[0.04]">
-                  <span className="text-slate-500">Reconciliación</span>
+                  <span className="text-slate-500">{tr('Reconciliación', 'Reconciliation')}</span>
                   <span className="font-semibold text-indigo-400">Fast Lane On-Chain</span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-slate-500">DAO Governance</span>
-                  <span className="font-semibold text-white">Votación Ponderada</span>
+                  <span className="font-semibold text-white">{tr('Votación Ponderada', 'Weighted Voting')}</span>
                 </div>
               </div>
             </div>
@@ -425,7 +446,7 @@ export function EcosystemHubClient({
                 href={`/profile/projects/${organizationSlug}/manage`}
                 className="w-full py-3 px-4 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-bold text-xs flex items-center justify-center gap-2 transition-all group-hover:bg-indigo-600 group-hover:text-white"
               >
-                <span>GESTIONAR PROTOCOLO & TOKENOMICS</span>
+                <span>{tr('GESTIONAR PROTOCOLO & TOKENOMICS', 'MANAGE PROTOCOL & TOKENOMICS')}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
@@ -438,10 +459,10 @@ export function EcosystemHubClient({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-white tracking-tight">
-              Catálogo Canónico de Capacidades Soberanas
+              {tr('Catálogo Canónico de Capacidades Soberanas', 'Canonical Catalog of Sovereign Capabilities')}
             </h2>
             <span className="text-xs text-slate-400 font-mono">
-              Gobernado por CapabilityRegistryService
+              {tr('Gobernado por CapabilityRegistryService', 'Governed by CapabilityRegistryService')}
             </span>
           </div>
 
@@ -449,7 +470,7 @@ export function EcosystemHubClient({
             {capabilities.map((cap) => {
               const meta = capabilityMeta[cap.key] || {
                 title: cap.label,
-                desc: cap.description || 'Capacidad operativa del Mesh',
+                desc: cap.description || tr('Capacidad operativa del Mesh', 'Operational Mesh capability'),
                 icon: Layers
               };
               const Icon = meta.icon;
@@ -472,7 +493,7 @@ export function EcosystemHubClient({
                       <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
                         cap.enabled ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-500'
                       }`}>
-                        {cap.enabled ? 'ACTIVA' : 'DISPONIBLE'}
+                        {cap.enabled ? tr('ACTIVA', 'ACTIVE') : tr('DISPONIBLE', 'AVAILABLE')}
                       </span>
                     </div>
 
@@ -490,11 +511,11 @@ export function EcosystemHubClient({
                         href={`/growth-os/organizations/${organizationSlug}/${subPath}`}
                         className="text-violet-400 hover:text-violet-300 font-semibold flex items-center gap-1 transition-colors"
                       >
-                        Configurar <ChevronRight className="w-3 h-3" />
+                        {tr('Configurar', 'Configure')} <ChevronRight className="w-3 h-3" />
                       </Link>
                     ) : (
                       <span className="text-slate-600 flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> Requiere Upgrade
+                        <Lock className="w-3 h-3" /> {tr('Requiere Upgrade', 'Upgrade Required')}
                       </span>
                     )}
                   </div>
@@ -512,7 +533,7 @@ export function EcosystemHubClient({
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Activity className="w-4 h-4 text-emerald-400" />
-                Interconexión de Eventos en Tiempo Real
+                {tr('Interconexión de Eventos en Tiempo Real', 'Real-Time Event Interconnection')}
               </h2>
               <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -524,23 +545,29 @@ export function EcosystemHubClient({
               <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="text-emerald-400">[HERMES_PLANE]</span>
-                  <span className="text-slate-300">Intención comercial cualificada detectada en Telegram</span>
+                  <span className="text-slate-300">
+                    {tr('Intención comercial cualificada detectada en Telegram', 'Qualified commercial intent detected on Telegram')}
+                  </span>
                 </div>
-                <span className="text-slate-500 text-[10px]">Hace 2 min</span>
+                <span className="text-slate-500 text-[10px]">{tr('Hace 2 min', '2 min ago')}</span>
               </div>
               <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="text-violet-400">[GROWTH_OS]</span>
-                  <span className="text-slate-300">Lead registrado y asignado a campaña en CRM</span>
+                  <span className="text-slate-300">
+                    {tr('Lead registrado y asignado a campaña en CRM', 'Lead registered and assigned to a CRM campaign')}
+                  </span>
                 </div>
-                <span className="text-slate-500 text-[10px]">Hace 2 min</span>
+                <span className="text-slate-500 text-[10px]">{tr('Hace 2 min', '2 min ago')}</span>
               </div>
               <div className="p-3 rounded-xl bg-black/40 border border-white/[0.04] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="text-indigo-400">[PANDORAS_RWA]</span>
-                  <span className="text-slate-300">Certificado fiduciario sincronizado en Fast Lane</span>
+                  <span className="text-slate-300">
+                    {tr('Certificado fiduciario sincronizado en Fast Lane', 'Fiduciary certificate synchronized on Fast Lane')}
+                  </span>
                 </div>
-                <span className="text-slate-500 text-[10px]">Hace 15 min</span>
+                <span className="text-slate-500 text-[10px]">{tr('Hace 15 min', '15 min ago')}</span>
               </div>
             </div>
           </div>
@@ -548,7 +575,7 @@ export function EcosystemHubClient({
           <div className="rounded-3xl bg-white/[0.02] border border-white/[0.08] p-6 space-y-4 backdrop-blur-md">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Shield className="w-4 h-4 text-violet-400" />
-              Sovereignty Status
+              {tr('Sovereignty Status', 'Sovereignty Status')}
             </h2>
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-2 border-b border-white/[0.04]">
@@ -556,11 +583,11 @@ export function EcosystemHubClient({
                 <span className="text-emerald-400 font-mono font-bold">K25-IPFS (100%)</span>
               </div>
               <div className="flex justify-between py-2 border-b border-white/[0.04]">
-                <span className="text-slate-400">Gobernanza de Intenciones</span>
+                <span className="text-slate-400">{tr('Gobernanza de Intenciones', 'Intent Governance')}</span>
                 <span className="text-emerald-400 font-mono font-bold">Deterministic Post-LLM</span>
               </div>
               <div className="flex justify-between py-2 border-b border-white/[0.04]">
-                <span className="text-slate-400">Contratos Desplegados</span>
+                <span className="text-slate-400">{tr('Contratos Desplegados', 'Deployed Contracts')}</span>
                 <span className="text-indigo-400 font-mono font-bold">Base Mainnet</span>
               </div>
               <div className="flex justify-between py-2">

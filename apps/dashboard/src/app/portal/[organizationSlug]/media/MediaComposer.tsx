@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
  * 🎨 Generador de piezas (ADR-020 §2.3-ter)
@@ -12,11 +13,11 @@ import { useState } from 'react';
 
 type TemplateId = 'cover' | 'statement' | 'levels' | 'cta';
 
-const TEMPLATES: Array<{ id: TemplateId; label: string; hint: string }> = [
-  { id: 'cover', label: 'Portada', hint: 'Foto de fondo + titular (necesita imagen)' },
-  { id: 'statement', label: 'Declaración', hint: 'Una idea fuerte; fondo opcional' },
-  { id: 'levels', label: 'Niveles', hint: 'Los cuatro niveles; fondo opcional' },
-  { id: 'cta', label: 'Cierre / CTA', hint: 'WhatsApp + fondo opcional' },
+const TEMPLATES: Array<{ id: TemplateId; labelEs: string; labelEn: string; hintEs: string; hintEn: string }> = [
+  { id: 'cover', labelEs: 'Portada', labelEn: 'Cover', hintEs: 'Foto de fondo + titular (necesita imagen)', hintEn: 'Background photo + headline (requires image)' },
+  { id: 'statement', labelEs: 'Declaración', labelEn: 'Statement', hintEs: 'Una idea fuerte; fondo opcional', hintEn: 'A strong idea; optional background' },
+  { id: 'levels', labelEs: 'Niveles', labelEn: 'Levels', hintEs: 'Los cuatro niveles; fondo opcional', hintEn: 'The four levels; optional background' },
+  { id: 'cta', labelEs: 'Cierre / CTA', labelEn: 'Closing / CTA', hintEs: 'WhatsApp + fondo opcional', hintEn: 'WhatsApp + optional background' },
 ];
 
 interface Asset {
@@ -32,6 +33,7 @@ export function MediaComposer({
   organizationSlug: string;
   assets: Asset[];
 }) {
+  const { tr } = usePortalI18n();
   const [template, setTemplate] = useState<TemplateId>('statement');
   const [kicker, setKicker] = useState('');
   const [title, setTitle] = useState('');
@@ -76,12 +78,15 @@ export function MediaComposer({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || `No se pudo generar (${res.status}).`);
+        setError(
+          data?.error ||
+            tr(`No se pudo generar (${res.status}).`, `Could not generate (${res.status}).`),
+        );
         return;
       }
       setResult({ url: data.url });
     } catch (err: any) {
-      setError(err?.message || 'Error de red.');
+      setError(err?.message || tr('Error de red.', 'Network error.'));
     } finally {
       setBusy(false);
     }
@@ -89,11 +94,13 @@ export function MediaComposer({
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-      <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-500">Estudio</p>
-      <h2 className="mt-2 text-lg font-semibold text-white">Generar pieza</h2>
+      <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-zinc-500">{tr('Estudio', 'Studio')}</p>
+      <h2 className="mt-2 text-lg font-semibold text-white">{tr('Generar pieza', 'Generate piece')}</h2>
       <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-zinc-400">
-        Compón una pieza con la identidad del tenant. Se guarda en la biblioteca y te devuelve su URL
-        pública para publicar.
+        {tr(
+          'Compón una pieza con la identidad del tenant. Se guarda en la biblioteca y te devuelve su URL pública para publicar.',
+          'Compose a piece with the tenant identity. It is saved to the library and returns its public URL for publishing.',
+        )}
       </p>
 
       {error && (
@@ -105,7 +112,7 @@ export function MediaComposer({
       <form onSubmit={generate} className="mt-4 space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Plantilla</span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">{tr('Plantilla', 'Template')}</span>
             <select
               value={template}
               onChange={(e) => setTemplate(e.target.value as TemplateId)}
@@ -113,24 +120,27 @@ export function MediaComposer({
             >
               {TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.label}
+                  {tr(t.labelEs, t.labelEn)}
                 </option>
               ))}
             </select>
             <span className="block text-[10px] text-zinc-600">
-              {TEMPLATES.find((t) => t.id === template)?.hint}
+              {(() => {
+                const found = TEMPLATES.find((t) => t.id === template);
+                return found ? tr(found.hintEs, found.hintEn) : '';
+              })()}
             </span>
           </label>
 
           <label className="space-y-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Formato</span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">{tr('Formato', 'Format')}</span>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as 'portrait' | 'feed')}
               className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-white outline-none focus:border-white/25"
             >
-              <option value="portrait">Vertical 1080×1350</option>
-              <option value="feed">Cuadrado 1080×1080</option>
+              <option value="portrait">{tr('Vertical 1080×1350', 'Vertical 1080×1350')}</option>
+              <option value="feed">{tr('Cuadrado 1080×1080', 'Square 1080×1080')}</option>
             </select>
           </label>
         </div>
@@ -147,13 +157,13 @@ export function MediaComposer({
           </label>
           <label className="space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-              Título (una línea por renglón)
+              {tr('Título (una línea por renglón)', 'Title (one line per row)')}
             </span>
             <textarea
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               rows={3}
-              placeholder={'No compras un\ndepartamento'}
+              placeholder={tr('No compras un\ndepartamento', 'You do not buy an\napartment')}
               className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-white placeholder-zinc-600 outline-none focus:border-white/25"
             />
           </label>
@@ -162,14 +172,14 @@ export function MediaComposer({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-              Línea en oro
+              {tr('Línea en oro', 'Gold line')}
             </span>
             <select
               value={goldLine}
               onChange={(e) => setGoldLine(Number(e.target.value))}
               className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-white outline-none focus:border-white/25"
             >
-              <option value={-1}>Ninguna</option>
+              <option value={-1}>{tr('Ninguna', 'None')}</option>
               {lines.map((line, index) => (
                 <option key={`${line}-${index}`} value={index}>
                   {index + 1}: {line.slice(0, 40)}
@@ -179,12 +189,12 @@ export function MediaComposer({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">Cuerpo</span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">{tr('Cuerpo', 'Body')}</span>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={2}
-              placeholder="Texto de apoyo (opcional)"
+              placeholder={tr('Texto de apoyo (opcional)', 'Supporting text (optional)')}
               className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-white placeholder-zinc-600 outline-none focus:border-white/25"
             />
           </label>
@@ -193,14 +203,16 @@ export function MediaComposer({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-              {template === 'cover' ? 'Imagen (obligatoria)' : 'Fondo (opcional)'}
+              {template === 'cover'
+                ? tr('Imagen (obligatoria)', 'Image (required)')
+                : tr('Fondo (opcional)', 'Background (optional)')}
             </span>
             <select
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white outline-none focus:border-white/25"
             >
-              <option value="">Sin imagen</option>
+              <option value="">{tr('Sin imagen', 'No image')}</option>
               {assets.map((asset) => (
                 <option key={asset.id} value={asset.url}>
                   {asset.title}
@@ -226,21 +238,21 @@ export function MediaComposer({
           disabled={busy || lines.length === 0 || (template === 'cover' && !imageUrl)}
           className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-2.5 text-[12px] font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
         >
-          {busy ? 'Generando…' : 'Generar pieza'}
+          {busy ? tr('Generando…', 'Generating…') : tr('Generar pieza', 'Generate piece')}
         </button>
       </form>
 
       {result && (
         <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">Pieza lista</p>
+          <p className="text-[10px] font-mono uppercase tracking-widest text-emerald-300">{tr('Pieza lista', 'Piece ready')}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={result.url} alt="Pieza generada" className="mt-3 w-full max-w-sm rounded-lg" />
+          <img src={result.url} alt={tr('Pieza generada', 'Generated piece')} className="mt-3 w-full max-w-sm rounded-lg" />
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(result.url)}
             className="mt-3 text-[11px] font-mono text-zinc-400 hover:text-zinc-200"
           >
-            Copiar URL
+            {tr('Copiar URL', 'Copy URL')}
           </button>
         </div>
       )}

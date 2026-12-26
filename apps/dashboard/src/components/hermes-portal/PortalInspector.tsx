@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useInspector } from './InspectorContext';
 import { DisplayControlsWidget } from '@pandoras/display-engine';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export function PortalInspector({ 
   children, 
@@ -20,6 +21,7 @@ export function PortalInspector({
   expanded = true, 
   onToggle 
 }: any) {
+  const { tr } = usePortalI18n();
   const pathname = usePathname() || '';
   const { data: contextData, inspect, toggle: contextToggle } = useInspector();
   
@@ -47,134 +49,140 @@ export function PortalInspector({
   let dynamicType = type;
   let dynamicBadge = '';
   let dynamicBadgeColor: 'emerald' | 'violet' | 'amber' | 'blue' | 'zinc' = 'zinc';
-  let dynamicDescription = 'Context Inspector View';
+  let dynamicDescription = tr('Context Inspector View', 'Context Inspector View');
   let dynamicAttributes: Record<string, string> = { ...attributes };
-  let dynamicCompliance = 'State & metrics are backed by Postgres persistent storage (`hermes_jobs`).';
+  let dynamicCompliance = tr(
+    'State & metrics are backed by Postgres persistent storage (`hermes_jobs`).',
+    'State & metrics are backed by Postgres persistent storage (`hermes_jobs`).'
+  );
 
   if (pathname.includes('/media')) {
-    dynamicTitle = 'Hermes Media Factory';
+    dynamicTitle = tr('Hermes Media Factory', 'Hermes Media Factory');
     dynamicType = 'A2A.Studio';
-    dynamicDescription = 'Orquestación de Activos Multimedia IPFS';
+    dynamicDescription = tr('Orquestación de Activos Multimedia IPFS', 'IPFS Multimedia Asset Orchestration');
     dynamicBadge = 'A2A PROTOCOL V1.1';
     dynamicBadgeColor = 'violet';
     dynamicAttributes = {
-      'Motor de IA': 'A2A Agent Orchestration',
-      'Agentes Productores': 'Sofía (Prompt Director) & Pixel (Diffusion)',
-      'Custodia y Prueba': 'Bóveda K25 Sovereign IPFS',
-      'Firma Criptográfica': 'EIP-712 Notarized Receipt',
-      'Persistencia de Jobs': 'Postgres hermes_jobs',
+      [tr('Motor de IA', 'AI Engine')]: tr('A2A Agent Orchestration', 'A2A Agent Orchestration'),
+      [tr('Agentes Productores', 'Production Agents')]: tr('Sofía (Prompt Director) & Pixel (Diffusion)', 'Sofía (Prompt Director) & Pixel (Diffusion)'),
+      [tr('Custodia y Prueba', 'Custody & Proof')]: tr('Bóveda K25 Sovereign IPFS', 'K25 Sovereign IPFS Vault'),
+      [tr('Firma Criptográfica', 'Cryptographic Signature')]: tr('EIP-712 Notarized Receipt', 'EIP-712 Notarized Receipt'),
+      [tr('Persistencia de Jobs', 'Job Persistence')]: 'Postgres hermes_jobs',
     };
-    dynamicCompliance = 'Generación asistida bajo estándares de trazabilidad K26/K27 y CID descentralizado.';
+    dynamicCompliance = tr(
+      'Generación asistida bajo estándares de trazabilidad K26/K27 y CID descentralizado.',
+      'Assisted generation under K26/K27 traceability standards and decentralized CID.'
+    );
   } else if (pathname.includes('/channels')) {
-    dynamicTitle = 'Omnichannel Mesh';
+    dynamicTitle = tr('Omnichannel Mesh', 'Omnichannel Mesh');
     dynamicType = 'network';
-    dynamicDescription = 'Conectores y Webhooks en Vivo';
+    dynamicDescription = tr('Conectores y Webhooks en Vivo', 'Live Connectors and Webhooks');
     dynamicBadge = 'ONLINE';
     dynamicBadgeColor = 'emerald';
     dynamicAttributes = {
-      'Integration Layer': 'Active',
+      'Integration Layer': tr('Active', 'Active'),
       'Protocol': 'HTTPS Webhooks',
-      'Canales Soportados': 'Telegram, WhatsApp, Portal Web',
+      [tr('Canales Soportados', 'Supported Channels')]: tr('Telegram, WhatsApp, Portal Web', 'Telegram, WhatsApp, Portal Web'),
       'Privacy': 'E2E Encryption where supported'
     };
   } else if (pathname.includes('/journeys')) {
-    dynamicTitle = 'Journeys Engine';
+    dynamicTitle = tr('Journeys Engine', 'Journeys Engine');
     dynamicType = 'cognitive';
-    dynamicDescription = 'Automatización Conversacional y Flujos';
+    dynamicDescription = tr('Automatización Conversacional y Flujos', 'Conversational Automation and Flows');
     dynamicBadge = 'STATEFUL';
     dynamicBadgeColor = 'blue';
     dynamicAttributes = {
-      'Runtime': 'Hermes Stateful Engine',
-      'Motor de Decisión': 'Lattice Policy Engine',
-      'Persistencia': 'hermes_actor_journeys',
-      'Escalación': 'Automática a Operador Humano'
+      'Runtime': tr('Hermes Stateful Engine', 'Hermes Stateful Engine'),
+      [tr('Motor de Decisión', 'Decision Engine')]: tr('Lattice Policy Engine', 'Lattice Policy Engine'),
+      [tr('Persistencia', 'Persistence')]: 'hermes_actor_journeys',
+      [tr('Escalación', 'Escalation')]: tr('Automática a Operador Humano', 'Automatic to Human Operator')
     };
   } else if (pathname.includes('/governance')) {
-    dynamicTitle = 'Governance Layer';
+    dynamicTitle = tr('Governance Layer', 'Governance Layer');
     dynamicType = 'security';
-    dynamicDescription = 'Políticas y Reglas del Protocolo';
+    dynamicDescription = tr('Políticas y Reglas del Protocolo', 'Protocol Policies and Rules');
     dynamicBadge = 'ENFORCED';
     dynamicBadgeColor = 'emerald';
     dynamicAttributes = {
-      'Control Plane': 'Active',
-      'Access Level': 'Admin Console & Operators',
-      'Consenso': 'DAO On-Chain + Multi-Sig'
+      'Control Plane': tr('Active', 'Active'),
+      'Access Level': tr('Admin Console & Operators', 'Admin Console & Operators'),
+      [tr('Consenso', 'Consensus')]: tr('DAO On-Chain + Multi-Sig', 'DAO On-Chain + Multi-Sig')
     };
   } else if (pathname.includes('/knowledge')) {
-    dynamicTitle = 'Knowledge Vault';
+    dynamicTitle = tr('Knowledge Vault', 'Knowledge Vault');
     dynamicType = 'data';
-    dynamicDescription = 'Bóveda Soberana de Documentación';
+    dynamicDescription = tr('Bóveda Soberana de Documentación', 'Sovereign Documentation Vault');
     dynamicBadge = 'INDEXED';
     dynamicBadgeColor = 'violet';
     dynamicAttributes = {
-      'Vector DB': 'Active',
+      'Vector DB': tr('Active', 'Active'),
       'Embedding Model': 'text-embedding-3-small',
-      'Vault CID': 'K25 Sovereign IPFS'
+      'Vault CID': tr('K25 Sovereign IPFS', 'K25 Sovereign IPFS')
     };
   } else if (pathname.includes('/identity')) {
-    dynamicTitle = 'Identity & Access Manager';
+    dynamicTitle = tr('Identity & Access Manager', 'Identity & Access Manager');
     dynamicType = 'Security.IAM';
-    dynamicDescription = 'Control de Operadores y Llaves de API';
+    dynamicDescription = tr('Control de Operadores y Llaves de API', 'Operator and API Key Control');
     dynamicBadge = 'RBAC';
     dynamicBadgeColor = 'blue';
     dynamicAttributes = {
-      'Role Context': 'Tenant Operator',
-      'Authorization': 'RBAC Enforced',
-      'Keys Active': 'True'
+      'Role Context': tr('Tenant Operator', 'Tenant Operator'),
+      'Authorization': tr('RBAC Enforced', 'RBAC Enforced'),
+      'Keys Active': tr('True', 'True')
     };
   } else if (pathname.includes('/conversations')) {
-    dynamicTitle = 'Conversational Memory';
+    dynamicTitle = tr('Conversational Memory', 'Conversational Memory');
     dynamicType = 'Cognitive.Runtime';
-    dynamicDescription = 'Historial Semántico y Contexto';
+    dynamicDescription = tr('Historial Semántico y Contexto', 'Semantic History and Context');
     dynamicBadge = 'SYNCHRONIZED';
     dynamicBadgeColor = 'emerald';
     dynamicAttributes = {
-      'Session Context': 'Persistent',
-      'Semantic Index': 'Live',
-      'Trace Logs': 'Enabled'
+      'Session Context': tr('Persistent', 'Persistent'),
+      'Semantic Index': tr('Live', 'Live'),
+      'Trace Logs': tr('Enabled', 'Enabled')
     };
   } else if (pathname.includes('/policies')) {
-    dynamicTitle = 'Cognitive Policies';
+    dynamicTitle = tr('Cognitive Policies', 'Cognitive Policies');
     dynamicType = 'Governance.Guardrails';
-    dynamicDescription = 'Restricciones y Guardrails Post-LLM';
+    dynamicDescription = tr('Restricciones y Guardrails Post-LLM', 'Post-LLM Restrictions and Guardrails');
     dynamicBadge = 'STRICT';
     dynamicBadgeColor = 'amber';
     dynamicAttributes = {
-      'Safety Level': 'Strict',
-      'Constraints': 'Enforced',
-      'Escalation': 'Human Hand-off'
+      'Safety Level': tr('Strict', 'Strict'),
+      'Constraints': tr('Enforced', 'Enforced'),
+      'Escalation': tr('Human Hand-off', 'Human Hand-off')
     };
   } else if (pathname.includes('/activity')) {
-    dynamicTitle = 'Activity Feed';
+    dynamicTitle = tr('Activity Feed', 'Activity Feed');
     dynamicType = 'observability';
-    dynamicDescription = 'Registro de Eventos y Trazabilidad';
+    dynamicDescription = tr('Registro de Eventos y Trazabilidad', 'Event Log and Traceability');
     dynamicBadge = 'REAL-TIME';
     dynamicBadgeColor = 'emerald';
     dynamicAttributes = {
-      'Telemetry': 'Real-time',
-      'Audit Log': 'Immutable Hash-Chain'
+      'Telemetry': tr('Real-time', 'Real-time'),
+      'Audit Log': tr('Immutable Hash-Chain', 'Immutable Hash-Chain')
     };
   } else if (pathname.includes('/settings')) {
-    dynamicTitle = 'Workspace Settings';
+    dynamicTitle = tr('Workspace Settings', 'Workspace Settings');
     dynamicType = 'System.Config';
-    dynamicDescription = 'Configuración General del Tenant';
+    dynamicDescription = tr('Configuración General del Tenant', 'General Tenant Configuration');
     dynamicBadge = 'PROD';
     dynamicBadgeColor = 'zinc';
     dynamicAttributes = {
-      'Environment': 'Production',
+      'Environment': tr('Production', 'Production'),
       'API Version': 'v2.1',
-      'Sync': 'Active'
+      'Sync': tr('Active', 'Active')
     };
   } else if (pathname.includes('/add-ons')) {
-    dynamicTitle = 'Integration Add-ons';
+    dynamicTitle = tr('Integration Add-ons', 'Integration Add-ons');
     dynamicType = 'Ecosystem.Plugins';
-    dynamicDescription = 'Extensiones y Módulos Externos';
+    dynamicDescription = tr('Extensiones y Módulos Externos', 'External Extensions and Modules');
     dynamicBadge = 'MESH';
     dynamicBadgeColor = 'blue';
     dynamicAttributes = {
-      'Store Status': 'Connected',
-      'Webhooks': 'Enabled',
-      'Modules': 'Loaded'
+      'Store Status': tr('Connected', 'Connected'),
+      'Webhooks': tr('Enabled', 'Enabled'),
+      'Modules': tr('Loaded', 'Loaded')
     };
   }
 
@@ -194,7 +202,7 @@ export function PortalInspector({
       <aside 
         className="flex w-12 bg-[#12121A] border border-white/[0.08] rounded-2xl flex-col shrink-0 font-sans h-full overflow-hidden shadow-2xl relative items-center py-4 cursor-pointer hover:bg-white/[0.04] transition-all group" 
         onClick={handleToggle}
-        title="Abrir Inspector"
+        title={tr('Abrir Inspector', 'Open Inspector')}
       >
         <div className="w-8 h-8 rounded-xl bg-white/[0.05] group-hover:bg-purple-500/20 group-hover:text-purple-300 flex items-center justify-center text-white/50 transition-colors mb-4">
           <ChevronLeftIcon className="w-4 h-4" />
@@ -217,7 +225,7 @@ export function PortalInspector({
             <button 
               onClick={handleToggle} 
               className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              title="Colapsar Inspector"
+              title={tr('Colapsar Inspector', 'Collapse Inspector')}
             >
               <ChevronRightIcon className="w-4 h-4" />
             </button>
@@ -258,7 +266,7 @@ export function PortalInspector({
         {Object.keys(dynamicAttributes).length > 0 && (
           <div className="space-y-2.5">
             <h4 className="text-[10px] font-mono font-bold text-zinc-300 uppercase tracking-wider">
-              Parámetros de Inspección
+              {tr('Parámetros de Inspección', 'Inspection Parameters')}
             </h4>
             <div className="space-y-2">
               {Object.entries(dynamicAttributes).map(([key, val]) => (
@@ -275,12 +283,15 @@ export function PortalInspector({
         <div className="pt-2 border-t border-white/[0.06]">
           <details className="group">
             <summary className="text-[10px] font-mono font-bold text-zinc-300 uppercase tracking-wider cursor-pointer list-none flex items-center justify-between hover:text-zinc-300 transition-colors py-1">
-              <span>Sovereign Display Controls</span>
+              <span>{tr('Sovereign Display Controls', 'Sovereign Display Controls')}</span>
               <span className="text-zinc-600 group-open:rotate-90 transition-transform">▸</span>
             </summary>
             <div className="mt-2 space-y-3">
               <p className="text-[10px] text-zinc-400 leading-relaxed">
-                Ajusta el zoom, activa la lupa focal asistida y cambia los filtros de contraste para facilitar la lectura de evidencia criptográfica y registros.
+                {tr(
+                  'Ajusta el zoom, activa la lupa focal asistida y cambia los filtros de contraste para facilitar la lectura de evidencia criptográfica y registros.',
+                  'Adjust zoom, enable the assisted focus magnifier and switch contrast filters to make cryptographic evidence and logs easier to read.'
+                )}
               </p>
               <DisplayControlsWidget />
             </div>
@@ -292,7 +303,7 @@ export function PortalInspector({
         <div className="p-3 bg-purple-500/5 border border-purple-500/20 rounded-xl space-y-1.5 mt-auto shrink-0">
           <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5 font-mono">
             <ShieldCheckIcon className="w-4 h-4 text-purple-400 shrink-0" />
-            Certificación Soberana K26/K27
+            {tr('Certificación Soberana K26/K27', 'K26/K27 Sovereign Certification')}
           </span>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {dynamicCompliance}

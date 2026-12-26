@@ -2,6 +2,8 @@ import { db } from '@saasfly/db';
 import { communityProposals, nexusApprovals, projects } from '@saasfly/db/schema';
 import { and, desc, eq, inArray } from '@saasfly/db-core';
 import ApprovalsClient from './ApprovalsClient';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,7 @@ export const dynamic = 'force-dynamic';
  */
 export default async function ApprovalsPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
+  const locale = await resolvePortalLocale(organizationSlug);
 
   const [project] = await db
     .select({ organizationId: projects.organizationId })
@@ -82,17 +85,16 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ orga
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-zinc-500">Growth OS</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-white">Aprobaciones</h1>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-white">{pickPortalCopy(locale, 'Aprobaciones', 'Approvals')}</h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Acciones propuestas por el equipo que requieren tu autorización. Aprobar aquí es la
-            autorización: el servidor vuelve a validar tu sesión antes de ejecutar.
+            {pickPortalCopy(locale, 'Acciones propuestas por el equipo que requieren tu autorización. Aprobar aquí es la autorización: el servidor vuelve a validar tu sesión antes de ejecutar.', 'Actions proposed by the team that require your authorization. Approving here is the authorization: the server re-validates your session before executing.')}
           </p>
         </div>
         <a
           href={`/growth-os/organizations/${organizationSlug}/approvals/historial`}
           className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.06]"
         >
-          Historial →
+          {pickPortalCopy(locale, 'Historial →', 'History →')}
         </a>
       </div>
 

@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Loader2,
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface TrialUpgradeModalProps {
   isOpen: boolean;
@@ -25,75 +26,89 @@ const AGENDA_1_1_URL =
     ? `${window.location.origin}/schedule/pandoras?type=strategy`
     : 'https://dash.pandoras.finance/schedule/pandoras?type=strategy');
 
-const PLANS = [
+function buildPlans(tr: (es: string, en: string) => string) {
+  return [
   {
     id: 'starter',
     name: 'Starter Sovereign',
     price: '$190',
     currency: 'USD',
-    period: '/mes',
-    description: 'Para proyectos y fundadores que inician su presencia con IA autónoma y CRM.',
+    period: tr('/mes', '/mo'),
+    description: tr(
+      'Para proyectos y fundadores que inician su presencia con IA autónoma y CRM.',
+      'For projects and founders starting their presence with autonomous AI and CRM.'
+    ),
     features: [
-      'Knowledge Vault de hasta 50 documentos clave',
-      'Hermes Concierge AI 24/7 en Web Widget',
-      'Pipeline Comercial & CRM Básico',
-      'Registro y análisis de hasta 500 prospectos',
-      'Pruebas y certificados notarizados en IPFS',
+      tr('Knowledge Vault de hasta 50 documentos clave', 'Knowledge Vault with up to 50 key documents'),
+      tr('Hermes Concierge AI 24/7 en Web Widget', 'Hermes Concierge AI 24/7 on Web Widget'),
+      tr('Pipeline Comercial & CRM Básico', 'Sales Pipeline & Basic CRM'),
+      tr('Registro y análisis de hasta 500 prospectos', 'Registration and analysis of up to 500 prospects'),
+      tr('Pruebas y certificados notarizados en IPFS', 'IPFS-notarized proofs and certificates'),
     ],
     highlight: false,
-    badge: 'ACCESIBLE',
+    badge: tr('ACCESIBLE', 'ACCESSIBLE'),
   },
   {
     id: 'core',
     name: 'Core Sovereign',
     price: '$490',
     currency: 'USD',
-    period: '/mes',
-    description: 'Para organizaciones que buscan automatizar su estrategia y conocimiento 24/7.',
+    period: tr('/mes', '/mo'),
+    description: tr(
+      'Para organizaciones que buscan automatizar su estrategia y conocimiento 24/7.',
+      'For organizations looking to automate their strategy and knowledge 24/7.'
+    ),
     features: [
-      'Knowledge Vault sin límite de documentos',
-      'Motor de Estrategia & Campañas ilimitadas',
-      '2 Canales Oficiales (Telegram, Web Widget)',
-      'Governance Queue con aprobación humana',
-      'Pruebas criptográficas notarizadas en IPFS',
+      tr('Knowledge Vault sin límite de documentos', 'Unlimited-document Knowledge Vault'),
+      tr('Motor de Estrategia & Campañas ilimitadas', 'Strategy Engine & unlimited campaigns'),
+      tr('2 Canales Oficiales (Telegram, Web Widget)', '2 Official Channels (Telegram, Web Widget)'),
+      tr('Governance Queue con aprobación humana', 'Governance Queue with human approval'),
+      tr('Pruebas criptográficas notarizadas en IPFS', 'IPFS-notarized cryptographic proofs'),
     ],
     highlight: false,
-    badge: 'ESENCIAL',
+    badge: tr('ESENCIAL', 'ESSENTIAL'),
   },
   {
     id: 'growth',
     name: 'Growth & Multimedia',
     price: '$990',
     currency: 'USD',
-    period: '/mes',
-    description: 'El sistema completo con generación de audio, video y distribución multicanal.',
+    period: tr('/mes', '/mo'),
+    description: tr(
+      'El sistema completo con generación de audio, video y distribución multicanal.',
+      'The complete system with audio and video generation and multichannel distribution.'
+    ),
     features: [
-      'Todo lo incluido en Core Sovereign',
-      '50 Media Credits mensuales (Video & Voz Nano Banana)',
-      'Multi-Channel Mesh ilimitado (Telegram, X, LinkedIn, Warpcast)',
-      'Orquestación autónoma con Sweeper de reconciliación',
-      'Soporte técnico prioritario y SLA 99.9%',
+      tr('Todo lo incluido en Core Sovereign', 'Everything included in Core Sovereign'),
+      tr('50 Media Credits mensuales (Video & Voz Nano Banana)', '50 monthly Media Credits (Video & Nano Banana Voice)'),
+      tr('Multi-Channel Mesh ilimitado (Telegram, X, LinkedIn, Warpcast)', 'Unlimited Multi-Channel Mesh (Telegram, X, LinkedIn, Warpcast)'),
+      tr('Orquestación autónoma con Sweeper de reconciliación', 'Autonomous orchestration with reconciliation Sweeper'),
+      tr('Soporte técnico prioritario y SLA 99.9%', 'Priority technical support and 99.9% SLA'),
     ],
     highlight: true,
-    badge: 'RECOMENDADO',
+    badge: tr('RECOMENDADO', 'RECOMMENDED'),
   },
   {
     id: 'enterprise',
     name: 'Enterprise Sovereign',
-    price: 'Custom',
+    price: tr('Custom', 'Custom'),
     currency: '',
     period: '',
-    description: 'Infraestructura dedicada en VPC privada con modelos personalizados.',
+    description: tr(
+      'Infraestructura dedicada en VPC privada con modelos personalizados.',
+      'Dedicated infrastructure in a private VPC with custom models.'
+    ),
     features: [
-      'VPC dedicada y aislamiento físico de datos',
-      'Modelos Fine-Tuned y LoRA a la medida de tu marca',
-      'Canales ilimitados y custom webhooks',
-      'Facturación corporativa, contrato y soporte 24/7',
+      tr('VPC dedicada y aislamiento físico de datos', 'Dedicated VPC and physical data isolation'),
+      tr('Modelos Fine-Tuned y LoRA a la medida de tu marca', 'Fine-Tuned and LoRA models tailored to your brand'),
+      tr('Canales ilimitados y custom webhooks', 'Unlimited channels and custom webhooks'),
+      tr('Facturación corporativa, contrato y soporte 24/7', 'Corporate billing, contract and 24/7 support'),
     ],
     highlight: false,
     badge: 'ENTERPRISE',
   },
-];
+  ];
+}
 
 export function TrialUpgradeModal({
   isOpen,
@@ -101,6 +116,8 @@ export function TrialUpgradeModal({
   organizationSlug,
   organizationName,
 }: TrialUpgradeModalProps): React.JSX.Element | null {
+  const { tr } = usePortalI18n();
+  const plans = buildPlans(tr);
   const [selectedPlan, setSelectedPlan] = useState('growth');
   const [requestSent, setRequestSent] = useState(false);
   const [referenceId, setReferenceId] = useState<string | null>(null);
@@ -128,7 +145,7 @@ export function TrialUpgradeModal({
     setLoading(true);
     setErrorMessage(null);
     try {
-      const plan = PLANS.find((p) => p.id === selectedPlan);
+      const plan = plans.find((p) => p.id === selectedPlan);
       const res = await fetch('/api/v1/hermes/trial/upgrade-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -141,14 +158,14 @@ export function TrialUpgradeModal({
 
       const data = (await res.json()) as { message?: string; error?: string; referenceId?: string };
       if (!res.ok) {
-        throw new Error(data.message ?? data.error ?? 'Error al registrar intención de upgrade.');
+        throw new Error(data.message ?? data.error ?? tr('Error al registrar intención de upgrade.', 'Error recording upgrade intent.'));
       }
 
       setReferenceId(data.referenceId ?? `upg_${Date.now()}`);
       setRequestSent(true);
     } catch (err: unknown) {
       const errObj = err as { message?: string };
-      setErrorMessage(errObj?.message ?? 'Error inesperado al conectar con el servidor.');
+      setErrorMessage(errObj?.message ?? tr('Error inesperado al conectar con el servidor.', 'Unexpected error connecting to the server.'));
     } finally {
       setLoading(false);
     }
@@ -159,7 +176,7 @@ export function TrialUpgradeModal({
       className="fixed inset-0 z-[99999] w-screen h-screen bg-[#07070B] overflow-y-auto flex flex-col justify-between p-4 sm:p-6 md:p-8 lg:p-10 select-none animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
-      aria-label="Planes y Paquetes de Producción"
+      aria-label={tr('Planes y Paquetes de Producción', 'Production Plans and Packages')}
     >
       <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-between space-y-6">
         {/* Top Header Bar */}
@@ -167,22 +184,25 @@ export function TrialUpgradeModal({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[11px] font-mono">
               <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>UPGRADE BOUNDARY · PRECIOS EN DÓLARES (USD)</span>
+              <span>{tr('UPGRADE BOUNDARY · PRECIOS EN DÓLARES (USD)', 'UPGRADE BOUNDARY · PRICES IN US DOLLARS (USD)')}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-light text-white tracking-tight mt-1">
-              Pasa de Trial a <span className="bg-gradient-to-r from-purple-300 via-purple-400 to-indigo-300 bg-clip-text text-transparent font-normal">Producción Ilimitada</span>
+              {tr('Pasa de Trial a', 'Move from Trial to')} <span className="bg-gradient-to-r from-purple-300 via-purple-400 to-indigo-300 bg-clip-text text-transparent font-normal">{tr('Producción Ilimitada', 'Unlimited Production')}</span>
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-light max-w-2xl">
-              Al actualizar tu plan, tu instancia de <strong>{organizationName}</strong> conserva
-              completamente su identidad, documentos del Vault y campañas aprobadas. No vuelves a empezar.
+              {tr('Al actualizar tu plan, tu instancia de', 'When you upgrade your plan, your instance of')} <strong>{organizationName}</strong>{' '}
+              {tr(
+                'conserva completamente su identidad, documentos del Vault y campañas aprobadas. No vuelves a empezar.',
+                'fully preserves its identity, Vault documents and approved campaigns. You do not start over.'
+              )}
             </p>
           </div>
 
           <button
             onClick={onClose}
             className="p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/10 text-zinc-400 hover:text-white transition-all border border-white/10 shrink-0 cursor-pointer"
-            aria-label="Cerrar modal"
-            title="Cerrar (Esc)"
+            aria-label={tr('Cerrar modal', 'Close modal')}
+            title={tr('Cerrar (Esc)', 'Close (Esc)')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -194,14 +214,14 @@ export function TrialUpgradeModal({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-2xl sm:text-3xl font-bold text-white">¡Solicitud de Upgrade Recibida!</h3>
+              <h3 className="text-2xl sm:text-3xl font-bold text-white">{tr('¡Solicitud de Upgrade Recibida!', 'Upgrade Request Received!')}</h3>
               <p className="text-sm text-zinc-400 max-w-lg mx-auto leading-relaxed">
-                Hemos registrado tu interés en el plan <strong>{PLANS.find((p) => p.id === selectedPlan)?.name}</strong> para{' '}
-                <span className="text-white font-semibold">{organizationName}</span>. Tu Knowledge Vault, campañas y credenciales se preservan 100%.
+                {tr('Hemos registrado tu interés en el plan', 'We have recorded your interest in the plan')} <strong>{plans.find((p) => p.id === selectedPlan)?.name}</strong> {tr('para', 'for')}{' '}
+                <span className="text-white font-semibold">{organizationName}</span>. {tr('Tu Knowledge Vault, campañas y credenciales se preservan 100%.', 'Your Knowledge Vault, campaigns and credentials are 100% preserved.')}
               </p>
               {referenceId && (
                 <div className="pt-2 text-[11px] text-zinc-500 font-mono flex items-center justify-center gap-1.5">
-                  <span>Referencia registrada:</span>
+                  <span>{tr('Referencia registrada:', 'Recorded reference:')}</span>
                   <span className="text-zinc-300 font-bold bg-white/5 px-2 py-0.5 rounded select-all">
                     {referenceId}
                   </span>
@@ -217,13 +237,13 @@ export function TrialUpgradeModal({
                 className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 transition-all"
               >
                 <Calendar className="w-4 h-4" />
-                <span>Agendar Sesión Técnica Directa (1:1)</span>
+                <span>{tr('Agendar Sesión Técnica Directa (1:1)', 'Schedule Direct Technical Session (1:1)')}</span>
               </a>
               <button
                 onClick={onClose}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-mono transition-all"
               >
-                Volver a la Consola
+                {tr('Volver a la Consola', 'Back to Console')}
               </button>
             </div>
           </div>
@@ -237,7 +257,7 @@ export function TrialUpgradeModal({
 
             {/* Plans Grid (1 col on mobile, 2 col on tablet, 4 col on desktop) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 py-2 flex-1">
-              {PLANS.map((plan) => {
+              {plans.map((plan) => {
                 const isSelected = selectedPlan === plan.id;
                 return (
                   <button
@@ -287,7 +307,7 @@ export function TrialUpgradeModal({
                             : 'bg-white/5 text-zinc-400 hover:bg-white/10'
                         }`}
                       >
-                        {isSelected ? 'Seleccionado' : 'Elegir Plan'}
+                        {isSelected ? tr('Seleccionado', 'Selected') : tr('Elegir Plan', 'Choose Plan')}
                       </div>
                     </div>
                   </button>
@@ -300,7 +320,9 @@ export function TrialUpgradeModal({
               <div className="flex items-center gap-3">
                 <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
                 <span className="text-zinc-300 text-[11px] sm:text-xs">
-                  <strong>Garantía Inmutable:</strong> Precios expresados en <strong>Dólares Estadounidenses (USD)</strong>. Tu configuración actual permanece en el Sovereign Vault en IPFS.
+                  <strong>{tr('Garantía Inmutable:', 'Immutable Guarantee:')}</strong>{' '}
+                  {tr('Precios expresados en', 'Prices expressed in')} <strong>{tr('Dólares Estadounidenses (USD)', 'US Dollars (USD)')}</strong>.{' '}
+                  {tr('Tu configuración actual permanece en el Sovereign Vault en IPFS.', 'Your current configuration remains in the Sovereign Vault on IPFS.')}
                 </span>
               </div>
             </div>
@@ -314,7 +336,7 @@ export function TrialUpgradeModal({
                 className="w-full sm:w-auto px-5 py-3 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-mono font-medium flex items-center justify-center gap-2 transition-all"
               >
                 <Calendar className="w-4 h-4 text-purple-400" />
-                <span>Agendar Sesión Técnica (1:1)</span>
+                <span>{tr('Agendar Sesión Técnica (1:1)', 'Schedule Technical Session (1:1)')}</span>
               </a>
 
               <button
@@ -325,11 +347,11 @@ export function TrialUpgradeModal({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin text-purple-200" />
-                    <span>Procesando...</span>
+                    <span>{tr('Procesando...', 'Processing...')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Confirmar Upgrade de Plan</span>
+                    <span>{tr('Confirmar Upgrade de Plan', 'Confirm Plan Upgrade')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

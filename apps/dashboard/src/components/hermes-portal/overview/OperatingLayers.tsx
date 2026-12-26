@@ -20,6 +20,7 @@ import {
   Cpu,
   ArrowRight
 } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface OperatingLayersProps {
   status: HermesSystemStatus;
@@ -27,6 +28,7 @@ interface OperatingLayersProps {
 }
 
 export function OperatingLayers({ status, organizationSlug }: OperatingLayersProps) {
+  const { tr } = usePortalI18n();
   const layers = [
     { id: 'identity', label: 'IDENTITY', state: status.identity, icon: Fingerprint, href: `/portal/${organizationSlug}/identity` },
     { id: 'knowledge', label: 'KNOWLEDGE', state: status.knowledge, icon: BookOpen, href: `/portal/${organizationSlug}/knowledge` },
@@ -39,7 +41,7 @@ export function OperatingLayers({ status, organizationSlug }: OperatingLayersPro
 
   return (
     <div>
-      <h3 className="text-white/30 text-xs font-semibold tracking-wider uppercase mb-4 pl-2">Operating Layers</h3>
+      <h3 className="text-white/30 text-xs font-semibold tracking-wider uppercase mb-4 pl-2">{tr('Operating Layers', 'Operating Layers')}</h3>
       
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
         {layers.map(layer => {

@@ -15,6 +15,7 @@ import {
   Heart
 } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
+import { usePortalI18n } from "@/components/i18n/PortalI18nProvider";
 
 interface EcosystemNode {
   id: string;
@@ -27,14 +28,15 @@ interface EcosystemNode {
 }
 
 export function PlatformEcosystem() {
+  const { tr } = usePortalI18n();
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
 
   const ecosystemNodes: EcosystemNode[] = [
     {
       id: "users",
-      title: "Usuarios",
-      description: "Inversores globales",
+      title: tr("Usuarios", "Users"),
+      description: tr("Inversores globales", "Global investors"),
       icon: <Users className="w-6 h-6" />,
       color: "from-blue-500 to-cyan-500",
       position: { x: 50, y: 20 },
@@ -43,7 +45,7 @@ export function PlatformEcosystem() {
     {
       id: "wallet",
       title: "Wallets",
-      description: "Conexión segura",
+      description: tr("Conexión segura", "Secure connection"),
       icon: <Wallet className="w-6 h-6" />,
       color: "from-green-500 to-emerald-500",
       position: { x: 20, y: 50 },
@@ -51,8 +53,8 @@ export function PlatformEcosystem() {
     },
     {
       id: "projects",
-      title: "Protocolos",
-      description: "Activos tokenizados",
+      title: tr("Protocolos", "Protocols"),
+      description: tr("Activos tokenizados", "Tokenized assets"),
       icon: <Building2 className="w-6 h-6" />,
       color: "from-purple-500 to-pink-500",
       position: { x: 80, y: 50 },
@@ -60,8 +62,8 @@ export function PlatformEcosystem() {
     },
     {
       id: "security",
-      title: "Seguridad",
-      description: "Blockchain + Auditorías",
+      title: tr("Seguridad", "Security"),
+      description: tr("Blockchain + Auditorías", "Blockchain + Audits"),
       icon: <Shield className="w-6 h-6" />,
       color: "from-orange-500 to-red-500",
       position: { x: 10, y: 80 },
@@ -70,7 +72,7 @@ export function PlatformEcosystem() {
     {
       id: "analytics",
       title: "Analytics",
-      description: "Datos en tiempo real",
+      description: tr("Datos en tiempo real", "Real-time data"),
       icon: <TrendingUp className="w-6 h-6" />,
       color: "from-indigo-500 to-purple-500",
       position: { x: 90, y: 80 },
@@ -78,8 +80,8 @@ export function PlatformEcosystem() {
     },
     {
       id: "mobile",
-      title: "App Móvil",
-      description: "Acceso everywhere",
+      title: tr("App Móvil", "Mobile App"),
+      description: tr("Acceso everywhere", "Access everywhere"),
       icon: <Smartphone className="w-6 h-6" />,
       color: "from-teal-500 to-blue-500",
       position: { x: 50, y: 90 },
@@ -102,9 +104,9 @@ export function PlatformEcosystem() {
           transition={{ delay: 0.2 }}
           className="text-3xl md:text-5xl font-bold mb-6"
         >
-          Ecosistema
+          {tr("Ecosistema", "Connected")}
           <span className="bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
-            {" "}Conectado
+            {" "}{tr("Conectado", "Ecosystem")}
           </span>
         </motion.h2>
         <motion.p
@@ -113,7 +115,7 @@ export function PlatformEcosystem() {
           transition={{ delay: 0.4 }}
           className="text-xl text-zinc-400 max-w-3xl mx-auto"
         >
-          Todos los componentes trabajando en perfecta armonía para tu éxito financiero
+          {tr("Todos los componentes trabajando en perfecta armonía para tu éxito financiero", "All components working in perfect harmony for your financial success")}
         </motion.p>
       </div>
 
@@ -203,26 +205,26 @@ export function PlatformEcosystem() {
         {[
           {
             icon: <Globe className="w-6 h-6" />,
-            title: "Global",
-            description: "Acceso mundial sin restricciones",
+            title: tr("Global", "Global"),
+            description: tr("Acceso mundial sin restricciones", "Unrestricted worldwide access"),
             color: "from-blue-500 to-cyan-500"
           },
           {
             icon: <Zap className="w-6 h-6" />,
-            title: "Instantáneo",
-            description: "Transacciones en tiempo real",
+            title: tr("Instantáneo", "Instant"),
+            description: tr("Transacciones en tiempo real", "Real-time transactions"),
             color: "from-yellow-500 to-orange-500"
           },
           {
             icon: <Lock className="w-6 h-6" />,
-            title: "Seguro",
-            description: "Protección máxima de activos",
+            title: tr("Seguro", "Secure"),
+            description: tr("Protección máxima de activos", "Maximum asset protection"),
             color: "from-green-500 to-emerald-500"
           },
           {
             icon: <Heart className="w-6 h-6" />,
-            title: "Humano",
-            description: "Diseñado para personas reales",
+            title: tr("Humano", "Human"),
+            description: tr("Diseñado para personas reales", "Designed for real people"),
             color: "from-red-500 to-pink-500"
           }
         ].map((feature, index) => (
@@ -261,7 +263,7 @@ export function PlatformEcosystem() {
       >
         <GlassCard className="max-w-3xl mx-auto">
           <h3 className="text-2xl font-bold text-white mb-6">
-            Un Ecosistema en Constante Evolución
+            {tr("Un Ecosistema en Constante Evolución", "An Ecosystem in Constant Evolution")}
           </h3>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-6">
@@ -282,7 +284,7 @@ export function PlatformEcosystem() {
               >
                 24/7
               </motion.div>
-              <div className="text-sm text-zinc-400">Operación continua</div>
+              <div className="text-sm text-zinc-400">{tr("Operación continua", "Continuous operation")}</div>
             </div>
 
             <div>
@@ -303,7 +305,7 @@ export function PlatformEcosystem() {
               >
                 99.9%
               </motion.div>
-              <div className="text-sm text-zinc-400">Uptime garantizado</div>
+              <div className="text-sm text-zinc-400">{tr("Uptime garantizado", "Guaranteed uptime")}</div>
             </div>
 
             <div>
@@ -324,7 +326,7 @@ export function PlatformEcosystem() {
               >
                 {"<1s"}
               </motion.div>
-              <div className="text-sm text-zinc-400">Tiempo de respuesta</div>
+              <div className="text-sm text-zinc-400">{tr("Tiempo de respuesta", "Response time")}</div>
             </div>
 
             <div>
@@ -345,12 +347,12 @@ export function PlatformEcosystem() {
               >
                 ∞
               </motion.div>
-              <div className="text-sm text-zinc-400">Escalabilidad</div>
+              <div className="text-sm text-zinc-400">{tr("Escalabilidad", "Scalability")}</div>
             </div>
           </div>
 
           <p className="text-zinc-400 text-sm">
-            Tecnología de vanguardia que crece contigo y con tus inversiones
+            {tr("Tecnología de vanguardia que crece contigo y con tus inversiones", "Cutting-edge technology that grows with you and your investments")}
           </p>
         </GlassCard>
       </motion.div>

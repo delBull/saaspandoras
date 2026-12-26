@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Compass, Target, BarChart2, GraduationCap } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 export default function GrowthLayout({ 
   children,
@@ -12,6 +13,7 @@ export default function GrowthLayout({
   children: React.ReactNode,
   params: any
 }) {
+  const { tr } = usePortalI18n();
   const pathname = usePathname();
   const router = useRouter();
   const slug = params?.organizationSlug || '';
@@ -34,7 +36,7 @@ export default function GrowthLayout({
               Growth OS
             </h1>
             <p className="text-zinc-400 text-lg max-w-2xl mt-1">
-              Estrategia, campañas y análisis de crecimiento de tu proyecto.
+              {tr('Estrategia, campañas y análisis de crecimiento de tu proyecto.', 'Strategy, campaigns and growth analytics for your project.')}
             </p>
         </div>
       </div>
@@ -50,7 +52,7 @@ export default function GrowthLayout({
             }`}
           >
             <BarChart2 className={`w-4 h-4 ${activeTab === 'marketing' ? 'text-purple-400' : 'text-zinc-500'}`} />
-            Dashboard
+            {tr('Dashboard', 'Dashboard')}
           </button>
           
           <button
@@ -62,7 +64,7 @@ export default function GrowthLayout({
             }`}
           >
             <Compass className={`w-4 h-4 ${activeTab === 'strategy' ? 'text-blue-400' : 'text-zinc-500'}`} />
-            Strategy
+            {tr('Estrategia', 'Strategy')}
           </button>
 
           <button
@@ -74,7 +76,7 @@ export default function GrowthLayout({
             }`}
           >
             <Target className={`w-4 h-4 ${activeTab === 'market-attack' ? 'text-emerald-400' : 'text-zinc-500'}`} />
-            Campaigns
+            {tr('Campañas', 'Campaigns')}
           </button>
 
           <button
@@ -86,7 +88,7 @@ export default function GrowthLayout({
             }`}
           >
             <GraduationCap className={`w-4 h-4 ${activeTab === 'content' ? 'text-rose-400' : 'text-zinc-500'}`} />
-            Academy
+            {tr('Academia', 'Academy')}
           </button>
         </div>
       </div>
