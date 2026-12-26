@@ -100,8 +100,17 @@ Estado tras el lote `3efa75f9`:
   botón Rotar en el Hub con verificación previa, verificación manual + cron
   `/api/cron/channel-health`, y estados explícitos en publisher y webhook IG).
 - **Verificación de Newsletter contra proveedor:** implementado contra Resend
-  (`GET https://api.resend.com/domains`, fail-closed). SMTP directo no está
-  soportado por el publisher actual.
+  (`GET https://api.resend.com/domains`, fail-closed) **y SMTP** (handshake
+  real + TLS/STARTTLS + AUTH PLAIN/LOGIN; verificación, conexión, rotación y
+  envío individual). Ver `docs/NEWSLETTER-SMTP-Y-BLOG-2026-12-26.md`.
+- **Capa newsletter + blog:** audiencia sólo desde `email_consents` activos,
+  baja firmada por destinatario, registro en `newsletter_campaigns`, captura
+  pública `POST /api/newsletter/subscribe` y botón «Enviar como newsletter» en
+  `/admin/blog` para posts publicados. Pendiente de deploy del dashboard y de
+  `apps/blog`; requiere que el tenant conecte su canal Newsletter (Resend o
+  SMTP) y DNS si usa dominio propio.
+- **Lista de pendientes no-code para seguimiento de prospectos:**
+  `docs/PENDIENTES-PROSPECTOS-TENANTS-2026-12-26.md`.
 - **X (Twitter)**: sigue pendiente; requiere app OAuth de X y decisión de scopes;
   deshabilitado en el Hub (no se ofrece conexión).
 - **Fase A (migrar fila manual de S'Narai):** el Hub ya permite rotar la fila
