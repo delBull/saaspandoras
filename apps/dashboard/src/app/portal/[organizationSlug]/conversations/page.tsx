@@ -118,6 +118,12 @@ export default async function ConversationsPage({
             {copy('Configurar seguimiento y cierre en Mensajes →', 'Configure follow-up & close messages →')}
           </Link>
           <Link
+            href={`/portal/${organizationSlug}/closer`}
+            className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 font-medium text-emerald-200 hover:bg-emerald-500/20"
+          >
+            {copy('Cerrador IA y seguimientos →', 'AI Closer & follow-ups →')}
+          </Link>
+          <Link
             href={`/growth-os/organizations/${organizationSlug}/pipeline`}
             className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 font-medium text-zinc-300 hover:bg-white/10"
           >

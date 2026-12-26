@@ -41,6 +41,11 @@ import {
   snoozePersonalReminder,
 } from './personal-reminders';
 import { buildCollaboratorDossier, withDossier } from '@/lib/nexus/collaborator-dossier';
+import {
+  handleInboundOptOut,
+  pauseCloserForHandoff,
+  recordInboundCloserEvent,
+} from './closer-store';
 
 export interface WhatsAppIncomingMessage {
   from: string;
@@ -475,6 +480,47 @@ export class WhatsAppDispatcher {
       const tenant = target;
       console.log(`🏛️ [WhatsAppDispatcher] Routing message to TENANT COGNITIVE ENGINE: ${tenant.title} (${tenant.slug})`);
 
+      const isOwnerOrCollaborator = Boolean(
+        resolvedInterlocutor?.isBoss || resolvedInterlocutor?.isCollaborator,
+      );
+
+      // 2.0 Opt-out explícito (ALTO/STOP/BAJA/...): se registra antes de
+      // cualquier otra rama, incluso si el hilo está pausado. Es pegajoso y
+      // cancela los seguimientos pendientes; no se invoca al LLM.
+      if (!isOwnerOrCollaborator) {
+        let optedOut = false;
+        try {
+          optedOut = await handleInboundOptOut({
+            tenantSlug: tenant.slug,
+            phone: cleanPhone,
+            messageText,
+          });
+        } catch (optOutErr) {
+          console.error(
+            `❌ [WhatsAppDispatcher] Error registrando opt-out para ${maskPhoneNumber(phone)} (${tenant.slug}); se suprime la respuesta IA.`,
+            optOutErr,
+          );
+          return { status: 'opt_out_error', handled: true, target: 'tenant_cognitive' };
+        }
+        if (optedOut) {
+          const optOutResponse = 'Listo. No te enviaremos más mensajes de seguimiento.';
+          await this.sendReply({
+            to: phone,
+            text: optOutResponse,
+            replyToId: messageId,
+            secrets: tenant.secrets,
+            defaultPhoneId: phoneNumberId,
+            tenantSlug: tenant.slug,
+          });
+          return {
+            status: 'opt_out_recorded',
+            handled: true,
+            target: 'tenant_cognitive',
+            response: optOutResponse,
+          };
+        }
+      }
+
       // 2.1 Check if conversation is PAUSED by an active human handoff (Boss never paused)
       const isPaused = !resolvedInterlocutor?.isBoss && await HumanHandoffProtocol.isPaused(tenant.id, phone);
       if (isPaused) {
@@ -495,6 +541,15 @@ export class WhatsAppDispatcher {
           reason: routeCheck.reason || 'Baja certeza o consulta no verificada en doctrina oficial',
           lastUserMessage: messageText,
         });
+        try {
+          await pauseCloserForHandoff({
+            tenantSlug: tenant.slug,
+            phone: cleanPhone,
+            reason: 'HUMAN_HANDOFF',
+          });
+        } catch (closerHandoffErr) {
+          console.error('[WhatsAppDispatcher] No se pudo pausar el cerrador en handoff:', closerHandoffErr);
+        }
 
         const handoffResponse = "He notificado a nuestro equipo humano para que te atienda a la brevedad. Un asesor se comunicará contigo por este medio.";
         await this.sendReply({
@@ -618,6 +673,32 @@ export class WhatsAppDispatcher {
           ? `${tenantLeadBlock}\n\n${baseTenantMessage}`
           : baseTenantMessage;
 
+        // Estado del cerrador + programación de seguimientos (2 toques dentro
+        // de la ventana de 24 h). Sólo si hay lead del tenant con consentimiento;
+        // si no, el intento se registra como bloqueado sin enviar nada.
+        if (!isOwnerOrCollaborator) {
+          try {
+            await recordInboundCloserEvent({
+              tenantSlug: tenant.slug,
+              phone: cleanPhone,
+              messageId,
+              messageText,
+              closer: closerResult,
+              lead: tenantLeadContext
+                ? {
+                    id: tenantLeadContext.id,
+                    name: tenantLeadContext.name,
+                    email: tenantLeadContext.email,
+                    consent: tenantLeadContext.consent,
+                    crmStage: tenantLeadContext.crmStage,
+                  }
+                : null,
+            });
+          } catch (closerStateErr) {
+            console.error('[WhatsAppDispatcher] Error persistiendo estado del cerrador:', closerStateErr);
+          }
+        }
+
         const runtimeResponse = await runtime.respond({
           organizationId: tenant.slug,
           conversationId,
@@ -686,6 +767,15 @@ export class WhatsAppDispatcher {
           reason: 'Falla o baja confianza en motor cognitivo',
           lastUserMessage: messageText,
         });
+        try {
+          await pauseCloserForHandoff({
+            tenantSlug: tenant.slug,
+            phone: cleanPhone,
+            reason: 'COGNITIVE_ERROR_HANDOFF',
+          });
+        } catch (closerHandoffErr) {
+          console.error('[WhatsAppDispatcher] No se pudo pausar el cerrador tras error cognitivo:', closerHandoffErr);
+        }
 
         const fallbackText = "Gracias por tu mensaje. Un asesor de nuestro equipo te responderá en breve.";
         await this.sendReply({

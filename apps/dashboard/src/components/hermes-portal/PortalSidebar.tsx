@@ -35,7 +35,8 @@ import {
   Users,
   MessageSquare,
   MessageCircle,
-  Send
+  Send,
+  Bot
 } from 'lucide-react';
 
 interface NavItem {
@@ -101,6 +102,15 @@ const NAV_ITEMS: NavItem[] = [
     href: '/messages',
     icon: Send,
     requiredPermission: 'settings.read',
+    section: 'primary',
+    requiredProducts: ['HERMES'],
+  },
+  {
+    label: 'Cerrador IA & Seguimientos',
+    labelEn: 'AI Closer & Follow-ups',
+    href: '/closer',
+    icon: Bot,
+    requiredPermission: 'conversations.read',
     section: 'primary',
     requiredProducts: ['HERMES'],
   },
