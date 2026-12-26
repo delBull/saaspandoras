@@ -37,6 +37,15 @@ import type {
 const ENVIRONMENTS: DevHubEnvironment[] = ['staging', 'production'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ACTIVE_SECRET_KEYS_PER_ENV = 12;
+const SELF_SERVE_PLAN_KEYS = ['starter', 'growth'] as const;
+type SelfServePlan = (typeof SELF_SERVE_PLAN_KEYS)[number];
+const PLAN_RANK: Record<string, number> = {
+  none: 0,
+  sandbox: 0,
+  starter: 1,
+  growth: 2,
+  enterprise: 3,
+};
 
 function isEnvironment(value: unknown): value is DevHubEnvironment {
   return value === 'staging' || value === 'production';
@@ -770,6 +779,71 @@ export class DeveloperDomainService {
       plan,
     });
     return metrics;
+  }
+
+  /**
+   * Solicita un upgrade self-serve a Starter/Growth. NO activa el plan: deja
+   * `config.pendingPlan` para que `getOrCreateSubscription` facture el plan
+   * destino y `applyPendingProductPlan` lo active sólo tras verificar el pago
+   * on-chain del plan. El entitlement actual sigue intacto hasta entonces.
+   */
+  async requestPlanUpgrade(planInput: unknown): Promise<{ plan: SelfServePlan; billingPath: string }> {
+    assertPortalPermission(this.context.permissions, 'developer.api');
+    assertPortalPermission(this.context.permissions, 'settings.write');
+    if (typeof planInput !== 'string' || !SELF_SERVE_PLAN_KEYS.includes(planInput as SelfServePlan)) {
+      throw new Error('VALIDATION_ERROR: Plan inválido. Opciones self-serve: starter | growth.');
+    }
+    const target = planInput as SelfServePlan;
+    const project = await this.getProject();
+    const entitlement = await this.getEntitlement();
+
+    const currentRank = PLAN_RANK[entitlement.plan] ?? 0;
+    const targetRank = PLAN_RANK[target] ?? 0;
+    if (targetRank <= currentRank) {
+      throw new Error(`PLAN_NOT_UPGRADE: El plan actual (${entitlement.plan}) ya cubre ${target} o es superior.`);
+    }
+    if (entitlement.pendingPlan && targetRank <= (PLAN_RANK[entitlement.pendingPlan] ?? 0)) {
+      throw new Error(`PLAN_PENDING: Ya hay un pago pendiente para el plan ${entitlement.pendingPlan}.`);
+    }
+
+    const row = await db.query.installedProducts.findFirst({
+      where: and(
+        eq(installedProducts.projectId, project.id),
+        eq(installedProducts.productFamily, 'DEVELOPER'),
+        eq(installedProducts.product, 'DEV_ACCESS'),
+      ),
+      columns: { id: true, config: true },
+    });
+    const baseConfig =
+      row?.config && typeof row.config === 'object'
+        ? { ...(row.config as Record<string, unknown>) }
+        : {};
+    const nextConfig = {
+      ...baseConfig,
+      pendingPlan: target,
+      pendingRequestedAt: new Date().toISOString(),
+      pendingRequestedBy: this.context.actorId,
+    };
+
+    if (row) {
+      await db
+        .update(installedProducts)
+        .set({ config: nextConfig, updatedAt: new Date() })
+        .where(eq(installedProducts.id, row.id));
+    } else {
+      await db.insert(installedProducts).values({
+        projectId: project.id,
+        product: 'DEV_ACCESS',
+        productFamily: 'DEVELOPER',
+        plan: target,
+        status: 'pending_payment',
+        capabilities: getDefaultCapabilities('DEV_ACCESS', 'sandbox'),
+        connectors: getDefaultConnectors('DEV_ACCESS', 'sandbox'),
+        config: nextConfig,
+      });
+    }
+    this.entitlementPromise = null;
+    return { plan: target, billingPath: `/portal/${project.slug}/billing` };
   }
 
   /**

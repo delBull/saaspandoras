@@ -126,6 +126,27 @@ export async function activateSandboxAction(
   }
 }
 
+export async function requestPlanUpgradeAction(
+  organizationSlug: string,
+  plan: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'request-plan', 5);
+    if (limited) return limited;
+    const result = await service.requestPlanUpgrade(plan);
+    revalidate(organizationSlug);
+    revalidatePath(`/portal/${organizationSlug}/billing`);
+    return {
+      success: true,
+      message: `Plan ${result.plan} solicitado. Completa el pago en Plan y facturación para activarlo.`,
+    };
+  } catch (error) {
+    console.error('[developers] requestPlanUpgradeAction falló:', error);
+    return fail(error);
+  }
+}
+
 export async function activateProductionAction(
   organizationSlug: string,
 ): Promise<DevHubActionResult> {

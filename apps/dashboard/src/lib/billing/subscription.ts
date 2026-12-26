@@ -1,7 +1,11 @@
 import { db } from '@saasfly/db';
 import { installedProducts, projects, tenantSubscriptions } from '@saasfly/db/schema';
-import { eq } from '@saasfly/db-core';
-import { PRODUCT_REGISTRY } from '@saasfly/shared';
+import { and, eq } from '@saasfly/db-core';
+import {
+  PRODUCT_REGISTRY,
+  getDefaultCapabilities,
+  getDefaultConnectors,
+} from '@saasfly/shared';
 import { createTenantNotification } from '@/lib/notifications/tenant-notifications';
 import { sendEmail } from '@/lib/email/client';
 
@@ -156,6 +160,28 @@ export function computeSubscriptionState(
   return { status: 'suspended', daysToCharge: 0, graceDaysLeft: 0, isReadOnly: true };
 }
 
+/**
+ * Plan efectivo para facturación mensual. Si el tenant solicitó un upgrade de
+ * DEV_ACCESS desde el Developer Hub (`config.pendingPlan`), el cargo del ciclo
+ * refleja el plan destino mientras el entitlement actual sigue intacto hasta
+ * que el pago se verifique y `applyPendingProductPlan` lo active.
+ */
+export function effectiveBillingPlan(
+  product: string,
+  plan: string | null | undefined,
+  config: unknown,
+): string {
+  const current = plan ?? 'starter';
+  if ((product ?? '').toUpperCase() !== 'DEV_ACCESS') return current;
+  const cfg =
+    config && typeof config === 'object' ? (config as Record<string, unknown>) : {};
+  const pending = typeof cfg.pendingPlan === 'string' ? cfg.pendingPlan.toLowerCase().trim() : '';
+  if (pending === 'starter' || pending === 'growth' || pending === 'enterprise') {
+    return pending;
+  }
+  return current;
+}
+
 async function loadProductsForTenant(tenantId: string) {
   const [project] = await db
     .select({ id: projects.id, slug: projects.slug })
@@ -164,10 +190,82 @@ async function loadProductsForTenant(tenantId: string) {
     .limit(1);
   if (!project) return [];
 
-  return db
-    .select({ product: installedProducts.product, plan: installedProducts.plan })
+  const rows = await db
+    .select({
+      product: installedProducts.product,
+      plan: installedProducts.plan,
+      config: installedProducts.config,
+    })
     .from(installedProducts)
     .where(eq(installedProducts.projectId, project.id));
+
+  return rows.map((row) => ({
+    product: row.product,
+    plan: effectiveBillingPlan(row.product, row.plan, row.config),
+  }));
+}
+
+/**
+ * Aplica un upgrade DEV_ACCESS pendiente tras verificar el pago del plan.
+ * Idempotente: si no hay `config.pendingPlan` no hace nada. No toca otros
+ * productos ni la suscripción.
+ */
+export async function applyPendingProductPlan(
+  tenantId: string,
+): Promise<{ applied: boolean; plan?: 'starter' | 'growth' }> {
+  const normalized = tenantId.toLowerCase().trim();
+  const [project] = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.slug, normalized))
+    .limit(1);
+  if (!project) return { applied: false };
+
+  const [row] = await db
+    .select({
+      id: installedProducts.id,
+      plan: installedProducts.plan,
+      config: installedProducts.config,
+    })
+    .from(installedProducts)
+    .where(
+      and(
+        eq(installedProducts.projectId, project.id),
+        eq(installedProducts.productFamily, 'DEVELOPER'),
+        eq(installedProducts.product, 'DEV_ACCESS'),
+      ),
+    )
+    .limit(1);
+
+  const cfg =
+    row?.config && typeof row.config === 'object'
+      ? { ...(row.config as Record<string, unknown>) }
+      : {};
+  const pending = typeof cfg.pendingPlan === 'string' ? cfg.pendingPlan.toLowerCase().trim() : '';
+  if (!row || (pending !== 'starter' && pending !== 'growth')) {
+    return { applied: false };
+  }
+
+  const nextConfig = { ...cfg };
+  delete nextConfig.pendingPlan;
+  delete nextConfig.pendingRequestedAt;
+  delete nextConfig.pendingRequestedBy;
+  nextConfig.activatedPlanAt = new Date().toISOString();
+  nextConfig.previousPlan = row.plan;
+
+  await db
+    .update(installedProducts)
+    .set({
+      plan: pending,
+      status: 'active',
+      capabilities: getDefaultCapabilities('DEV_ACCESS', pending),
+      connectors: getDefaultConnectors('DEV_ACCESS', pending),
+      config: nextConfig,
+      updatedAt: new Date(),
+    })
+    .where(eq(installedProducts.id, row.id));
+
+  return { applied: true, plan: pending };
 }
 
 export interface SubscriptionSnapshot {
@@ -243,7 +341,13 @@ export async function markSubscriptionPaid(params: {
   txHash: string;
   amountUsd: number;
   paidAt?: Date;
-}): Promise<{ ok: boolean; alreadyPaid?: boolean; reason?: string; snapshot?: SubscriptionSnapshot }> {
+}): Promise<{
+  ok: boolean;
+  alreadyPaid?: boolean;
+  reason?: string;
+  snapshot?: SubscriptionSnapshot;
+  activatedPlan?: 'starter' | 'growth';
+}> {
   const normalized = params.tenantId.toLowerCase().trim();
   const current = await getOrCreateSubscription(normalized);
   if (!current) return { ok: false, reason: 'SUBSCRIPTION_NOT_FOUND' };
@@ -273,8 +377,13 @@ export async function markSubscriptionPaid(params: {
     })
     .where(eq(tenantSubscriptions.tenantId, normalized));
 
+  const activated = await applyPendingProductPlan(normalized);
   const snapshot = await getOrCreateSubscription(normalized);
-  return { ok: true, snapshot: snapshot ?? undefined };
+  return {
+    ok: true,
+    snapshot: snapshot ?? undefined,
+    ...(activated.applied && activated.plan ? { activatedPlan: activated.plan } : {}),
+  };
 }
 
 export type SubscriptionReminderStage = 'D3' | 'D0' | null;

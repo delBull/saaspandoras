@@ -57,9 +57,11 @@ Producción (lectura, 2026-12-26):
 
 ## 4. Lo que NO se hizo / pendiente explícito
 
-- **Compra self-serve de plan comercial**: el hub permite activar sandbox (gratis) y muestra los
-  planes; no existe todavía un checkout tenant-facing para DEV_ACCESS Starter/Growth. La activación
-  comercial sigue siendo administrativa (o `dev/bootstrap` para workspace nuevo).
+- **Compra self-serve de plan comercial (IMPLEMENTADO):** el owner solicita Starter/Growth desde el
+  Developer Hub; se guarda `installed_products.config.pendingPlan` (sin activar el plan), la
+  facturación mensual (`lib/billing/subscription.ts`) factura el plan destino y el checkout
+  on-chain existente del portal cobra 30 días; al verificar el pago, `markSubscriptionPaid` ejecuta
+  `applyPendingProductPlan` y activa plan/capabilities. No hay prorrateo; Enterprise se pacta.
 - **A2A de agentes para tenants**: la identidad de agente A2A (`AgentAccessPanel`,
   `A2AConnectionPanel`, `/api/nexus/agent/a2a`) es de Nexus (colaboradores internos) y no se
   replicó. El hub muestra la capability `hermes_a2a` y el contrato, con aviso de aprovisionamiento
@@ -104,5 +106,6 @@ Hallazgos adicionales de la revisión del diff y correcciones aplicadas antes de
 Riesgos residuales aceptados (documentados, no bloquean deploy):
 - `generateKey` inserta la llave y luego hereda webhook en pasos separados; si falla la herencia se registra y la llave sigue siendo válida (el tenant reconfigura webhook). `configureWebhook` ya es transaccional.
 - `/api/v1/hermes/settings` GET/DELETE legacy conserva contrato; sus tabs UI ya no emiten llaves.
-- La compra self-serve de planes comerciales y la identidad A2A de tenants siguen pendientes (sección 4).
+- La identidad A2A de tenants y los canales sociales/voz siguen pendientes (sección 4); el checkout
+  self-serve Starter/Growth ya está implementado sobre `pendingPlan` + facturación existente.
 - `pk_live_` legadas con permisos `["read","deploy"]` (S'Narai) o `["deploy","read"]` (test-client) siguen en DB; `integrationGuard` rechaza toda `pk_` en rutas server-side, pero conviene degradar permisos en próxima limpieza.

@@ -22,7 +22,13 @@ import { normalizeDevAccessPlanName } from './dev-access-plan';
  */
 
 export type DevAccessPlan = PlanKey | 'none';
-export type DevAccessStatus = 'trial' | 'active' | 'suspended' | 'churned' | 'missing';
+export type DevAccessStatus =
+  | 'trial'
+  | 'active'
+  | 'pending_payment'
+  | 'suspended'
+  | 'churned'
+  | 'missing';
 
 export interface DevAccessEntitlement {
   installed: boolean;
@@ -36,6 +42,8 @@ export interface DevAccessEntitlement {
   canUseSandbox: boolean;
   /** Puede emitir llaves live y activar producción (requiere plan comercial). */
   canUseLive: boolean;
+  /** Plan comercial solicitado pendiente de pago en facturación. */
+  pendingPlan: Exclude<DevAccessPlan, 'none' | 'sandbox'> | null;
   capabilities: Record<string, boolean>;
   connectors: Record<string, boolean>;
 }
@@ -44,8 +52,23 @@ const LIVE_PLANS: ReadonlyArray<DevAccessPlan> = ['starter', 'growth', 'enterpri
 
 function normalizeStatus(status: string | null | undefined): DevAccessStatus {
   const s = (status ?? '').toLowerCase().trim();
-  if (s === 'active' || s === 'trial' || s === 'suspended' || s === 'churned') return s;
+  if (
+    s === 'active' ||
+    s === 'trial' ||
+    s === 'pending_payment' ||
+    s === 'suspended' ||
+    s === 'churned'
+  ) {
+    return s;
+  }
   return 'missing';
+}
+
+function normalizePendingPlan(value: unknown): Exclude<DevAccessPlan, 'none' | 'sandbox'> | null {
+  if (typeof value !== 'string') return null;
+  const p = value.toLowerCase().trim();
+  if (p === 'starter' || p === 'growth' || p === 'enterprise') return p;
+  return null;
 }
 
 export function normalizeDevAccessPlan(plan: string | null | undefined, installed = true): DevAccessPlan {
@@ -59,6 +82,7 @@ export function entitlementFromRow(
         status?: string | null;
         capabilities?: unknown;
         connectors?: unknown;
+        config?: unknown;
       }
     | null
     | undefined,
@@ -72,6 +96,7 @@ export function entitlementFromRow(
       active: false,
       canUseSandbox: false,
       canUseLive: false,
+      pendingPlan: null,
       capabilities: {},
       connectors: {},
     };
@@ -79,6 +104,11 @@ export function entitlementFromRow(
 
   const status = normalizeStatus(row.status);
   const plan = normalizeDevAccessPlan(row.plan, true);
+  const config =
+    row.config && typeof row.config === 'object'
+      ? (row.config as Record<string, unknown>)
+      : {};
+  const pendingPlan = normalizePendingPlan(config.pendingPlan);
   const registryPlan: PlanKey = plan === 'none' ? 'sandbox' : plan;
   const defaultCaps = getDefaultCapabilities('DEV_ACCESS', registryPlan);
   const defaultConnectors = getDefaultConnectors('DEV_ACCESS', registryPlan);
@@ -114,6 +144,7 @@ export function entitlementFromRow(
     active,
     canUseSandbox: active,
     canUseLive: active && LIVE_PLANS.includes(plan),
+    pendingPlan,
     capabilities,
     connectors,
   };
@@ -131,6 +162,7 @@ export async function resolveDevAccessEntitlement(projectId: number): Promise<De
       status: true,
       capabilities: true,
       connectors: true,
+      config: true,
     },
   });
 

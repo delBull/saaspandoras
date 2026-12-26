@@ -134,6 +134,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     alreadyPaid: Boolean(result.alreadyPaid),
+    activatedPlan: result.activatedPlan ?? null,
     verifiedAmountUsd: verification.amountUsd,
     plan: result.snapshot
       ? {

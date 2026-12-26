@@ -23,9 +23,11 @@ import {
   configureWebhookAction,
   ensurePublicKeyAction,
   generateKeyAction,
+  requestPlanUpgradeAction,
   revokeKeyAction,
   testWebhookAction,
 } from './actions';
+import Link from 'next/link';
 import type {
   DevHubData,
   DevHubEnvironment,
@@ -88,10 +90,25 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
 
   const entitlement = hub.entitlement;
   const plan = planLabel(entitlement.plan);
+  const pendingPlan = entitlement.pendingPlan;
   const rawPlanNote =
     entitlement.rawPlan && entitlement.rawPlan.toLowerCase() !== entitlement.plan
       ? ` (${entitlement.rawPlan})`
       : '';
+  const PLAN_RANK_CLIENT: Record<string, number> = {
+    none: 0,
+    sandbox: 0,
+    starter: 1,
+    growth: 2,
+    enterprise: 3,
+  };
+  const effectivePlanRank = Math.max(
+    PLAN_RANK_CLIENT[entitlement.plan] ?? 0,
+    pendingPlan ? PLAN_RANK_CLIENT[pendingPlan] ?? 0 : 0,
+  );
+  const availableSelfServePlans = (['starter', 'growth'] as const).filter(
+    (target) => (PLAN_RANK_CLIENT[target] ?? 0) > effectivePlanRank,
+  );
 
   const activeSecretInEnv = hub.keys.some(
     (key) =>
@@ -165,6 +182,24 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
     setFeedback(null);
     try {
       const result = await revokeKeyAction(hub.organizationSlug, key.id);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRequestPlan(plan: 'starter' | 'growth') {
+    const ok = window.confirm(
+      tr(
+        `¿Solicitar el plan ${planLabel(plan)}? El cargo del plan se actualizará en Plan y facturación y el entorno live se activa al verificar el pago.`,
+        `Request the ${planLabel(plan)} plan? The plan charge will update in Plan & billing and live access activates after payment verification.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy(`plan-${plan}`);
+    setFeedback(null);
+    try {
+      const result = await requestPlanUpgradeAction(hub.organizationSlug, plan);
       handleResult(result);
     } finally {
       setBusy(null);
@@ -305,18 +340,25 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
             ) : (
               <>
                 <h2 className="mt-1 text-lg font-semibold text-white">
-                  {tr('El paquete Developer no está activo', 'The Developer package is not active')}
+                  {pendingPlan
+                    ? tr(`Plan ${planLabel(pendingPlan)} pendiente de pago`, `${planLabel(pendingPlan)} plan pending payment`)
+                    : tr('El paquete Developer no está activo', 'The Developer package is not active')}
                 </h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
-                  {entitlement.installed
+                  {pendingPlan
                     ? tr(
-                        `Estado del paquete: ${entitlement.status}. Contacta a Pandora’s para reactivarlo.`,
-                        `Package status: ${entitlement.status}. Contact Pandora’s to reactivate it.`,
+                        'El plan se activa automáticamente cuando el pago on-chain del plan mensual se verifica. El entorno live permanece bloqueado hasta entonces.',
+                        'The plan activates automatically once the monthly plan on-chain payment is verified. Live access stays locked until then.',
                       )
-                    : tr(
-                        'Activa DEV_ACCESS en sandbox para obtener llaves de prueba, webhooks, logs y consumo. Para producción se requiere plan comercial Starter ($99/mes), Growth ($199/mes) o Enterprise.',
-                        'Activate DEV_ACCESS in sandbox to get test keys, webhooks, logs and usage. Production requires a commercial Starter ($99/mo), Growth ($199/mo) or Enterprise plan.',
-                      )}
+                    : entitlement.installed
+                      ? tr(
+                          `Estado del paquete: ${entitlement.status}. Contacta a Pandora’s para reactivarlo.`,
+                          `Package status: ${entitlement.status}. Contact Pandora’s to reactivate it.`,
+                        )
+                      : tr(
+                          'Activa DEV_ACCESS en sandbox para obtener llaves de prueba, webhooks, logs y consumo. Para producción se ofrece plan comercial Starter ($99/mes) o Growth ($199/mes); Enterprise se pacta con el equipo.',
+                          'Activate DEV_ACCESS in sandbox to get test keys, webhooks, logs and usage. Production is available via Starter ($99/mo) or Growth ($199/mo); Enterprise is agreed with the team.',
+                        )}
                 </p>
               </>
             )}
@@ -375,6 +417,63 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
                 {capability}
               </span>
             ))}
+          </div>
+        )}
+        {pendingPlan && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+            <p className="text-xs text-amber-200">
+              {tr(
+                `Pago pendiente: plan ${planLabel(pendingPlan)}. El cargo mensual ya refleja el plan destino; al verificarse el pago se activan sus capacidades.`,
+                `Pending payment: ${planLabel(pendingPlan)} plan. The monthly charge already reflects the target plan; its capabilities activate once payment is verified.`,
+              )}
+            </p>
+            <Link
+              href={`/portal/${hub.organizationSlug}/billing`}
+              className="inline-flex min-h-[40px] items-center rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-500/25"
+            >
+              {tr('Pagar plan', 'Pay plan')} →
+            </Link>
+          </div>
+        )}
+        {hub.canManagePackage && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+              {tr('Planes comerciales self-serve', 'Self-serve commercial plans')}
+            </span>
+            {availableSelfServePlans.map((target) => (
+              <button
+                key={target}
+                type="button"
+                onClick={() => handleRequestPlan(target)}
+                disabled={busy === `plan-${target}`}
+                className="min-h-[40px] rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/20 disabled:opacity-40"
+              >
+                {busy === `plan-${target}`
+                  ? tr('Solicitando…', 'Requesting…')
+                  : tr(
+                      `Contratar ${planLabel(target)} · $${target === 'starter' ? '99' : '199'}/mes`,
+                      `Get ${planLabel(target)} · $${target === 'starter' ? '99' : '199'}/mo`,
+                    )}
+              </button>
+            ))}
+            {availableSelfServePlans.length === 0 && !pendingPlan && (
+              <span className="text-xs text-zinc-500">
+                {entitlement.plan === 'enterprise'
+                  ? tr('Plan Enterprise activo.', 'Enterprise plan active.')
+                  : tr(
+                      'Plan máximo self-serve activo. Enterprise se pacta con el equipo.',
+                      'Maximum self-serve plan active. Enterprise is agreed with the team.',
+                    )}
+              </span>
+            )}
+            {pendingPlan && (
+              <span className="text-[11px] text-zinc-500">
+                {tr(
+                  'El pago cubre 30 días del plan nuevo; no hay prorrateo.',
+                  'Payment covers 30 days of the new plan; no proration.',
+                )}
+              </span>
+            )}
           </div>
         )}
       </section>

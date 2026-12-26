@@ -172,4 +172,40 @@ describe('DeveloperDomainService · seguridad', () => {
     await expect(service.revokeKey('not-a-uuid')).rejects.toThrow('VALIDATION_ERROR');
     expect(db.update).not.toHaveBeenCalled();
   });
+
+  it('requestPlanUpgrade exige owner y plan self-serve válido', async () => {
+    mockEntitlement('sandbox', 'trial');
+    const adminService = new DeveloperDomainService(context(['developer.api']));
+    await expect(adminService.requestPlanUpgrade('starter')).rejects.toThrow('PERMISSION_DENIED');
+
+    const ownerService = new DeveloperDomainService(context(OWNER_PERMS));
+    await expect(ownerService.requestPlanUpgrade('enterprise')).rejects.toThrow('VALIDATION_ERROR');
+    await expect(ownerService.requestPlanUpgrade('sandbox')).rejects.toThrow('VALIDATION_ERROR');
+  });
+
+  it('requestPlanUpgrade no rebaja ni repite un plan ya activo', async () => {
+    mockEntitlement('growth', 'active');
+    const service = new DeveloperDomainService(context(OWNER_PERMS));
+    await expect(service.requestPlanUpgrade('starter')).rejects.toThrow('PLAN_NOT_UPGRADE');
+    await expect(service.requestPlanUpgrade('growth')).rejects.toThrow('PLAN_NOT_UPGRADE');
+  });
+
+  it('requestPlanUpgrade deja pendingPlan sin activar el plan destino', async () => {
+    mockEntitlement('sandbox', 'trial');
+    const findFirst = db.query.installedProducts.findFirst as ReturnType<typeof vi.fn>;
+    findFirst
+      .mockResolvedValueOnce({ plan: 'sandbox', status: 'trial', capabilities: {}, connectors: {}, config: {} })
+      .mockResolvedValueOnce({ id: 'ip-1', config: {} });
+    const service = new DeveloperDomainService(context(OWNER_PERMS));
+    const result = await service.requestPlanUpgrade('starter');
+    expect(result).toMatchObject({ plan: 'starter', billingPath: '/portal/acme/billing' });
+    expect(db.update).toHaveBeenCalled();
+    const setCall = (db.update as unknown as ReturnType<typeof vi.fn>).mock.results[0]?.value?.set;
+    expect(setCall).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({ pendingPlan: 'starter' }),
+      }),
+    );
+    expect(db.insert).not.toHaveBeenCalled();
+  });
 });

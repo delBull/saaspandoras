@@ -59,4 +59,28 @@ describe('DEV_ACCESS entitlement', () => {
     expect(entitlementFromRow({ plan: 'growth', status: 'suspended' }).canUseLive).toBe(false);
     expect(entitlementFromRow({ plan: 'enterprise', status: 'churned' }).active).toBe(false);
   });
+
+  it('pendingPlan no activa el plan destino antes de pagar', () => {
+    const ent = entitlementFromRow({
+      plan: 'sandbox',
+      status: 'trial',
+      config: { pendingPlan: 'growth' },
+    });
+    expect(ent.pendingPlan).toBe('growth');
+    expect(ent.plan).toBe('sandbox');
+    expect(ent.canUseLive).toBe(false);
+    expect(ent.active).toBe(true);
+  });
+
+  it('pending_payment sin plan activo no habilita llaves', () => {
+    const ent = entitlementFromRow({
+      plan: 'starter',
+      status: 'pending_payment',
+      config: { pendingPlan: 'starter' },
+    });
+    expect(ent.active).toBe(false);
+    expect(ent.canUseSandbox).toBe(false);
+    expect(ent.canUseLive).toBe(false);
+    expect(ent.pendingPlan).toBe('starter');
+  });
 });

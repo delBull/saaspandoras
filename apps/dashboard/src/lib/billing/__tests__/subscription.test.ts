@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeSubscriptionReminderStage, computeSubscriptionState, monthlyFeeForProducts } from '../subscription';
+import {
+  computeSubscriptionReminderStage,
+  computeSubscriptionState,
+  effectiveBillingPlan,
+  monthlyFeeForProducts,
+} from '../subscription';
 
 const NOW = new Date('2026-11-12T12:00:00Z');
 const days = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
@@ -62,6 +67,23 @@ describe('fee mensual por producto (registry)', () => {
 
   it('producto desconocido no suma', () => {
     expect(monthlyFeeForProducts([{ product: 'NOPE', plan: 'starter' }]).totalUsd).toBe(0);
+  });
+
+  it('DEV_ACCESS factura el pendingPlan solicitado hasta que se pague', () => {
+    expect(
+      effectiveBillingPlan('DEV_ACCESS', 'sandbox', { pendingPlan: 'growth' }),
+    ).toBe('growth');
+    expect(
+      effectiveBillingPlan('DEV_ACCESS', 'starter', { pendingPlan: 'growth' }),
+    ).toBe('growth');
+    expect(
+      monthlyFeeForProducts([
+        { product: 'DEV_ACCESS', plan: effectiveBillingPlan('DEV_ACCESS', 'sandbox', { pendingPlan: 'growth' }) },
+      ]).totalUsd,
+    ).toBe(199);
+    // Otros productos ignoran pendingPlan; un plan inválido no se aplica.
+    expect(effectiveBillingPlan('HERMES', 'starter', { pendingPlan: 'growth' })).toBe('starter');
+    expect(effectiveBillingPlan('DEV_ACCESS', 'starter', { pendingPlan: 'hacked' })).toBe('starter');
   });
 });
 

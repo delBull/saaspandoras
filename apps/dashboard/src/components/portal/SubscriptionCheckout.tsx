@@ -61,10 +61,15 @@ export function SubscriptionCheckout({
           ok: true,
           message: data.alreadyPaid
             ? tr('Ese pago ya estaba registrado. Tu plan sigue activo.', 'That payment was already recorded. Your plan remains active.')
-            : tr(
-                `Plan pagado. Activo hasta ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('es')}.`,
-                `Plan paid. Active until ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('en-US')}.`
-              ),
+            : data.activatedPlan
+              ? tr(
+                  `Plan pagado y plan ${String(data.activatedPlan)} activado. Activo hasta ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('es')}.`,
+                  `Plan paid and ${String(data.activatedPlan)} plan activated. Active until ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('en-US')}.`
+                )
+              : tr(
+                  `Plan pagado. Activo hasta ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('es')}.`,
+                  `Plan paid. Active until ${new Date(data.plan.currentPeriodEnd).toLocaleDateString('en-US')}.`
+                ),
         });
         router.refresh();
       } else {
