@@ -5,6 +5,7 @@ import { projects as projectsSchema, integrationClients } from "@saasfly/db-core
 import { eq, and, like, isNull } from "@saasfly/db-core";
 import { validateWebhookDestinationUrl } from "@/lib/integrations/url-validator";
 import { sealWebhookSecret } from "@/lib/integrations/webhook-secret";
+import { resolveDevAccessEntitlement } from "@/lib/platform/dev-access";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -55,6 +56,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 0. Gate de paquete: configurar webhooks exige DEV_ACCESS activo; live
+    //    exige plan comercial activo (pro→growth normalizado).
+    const entitlement = await resolveDevAccessEntitlement(project.id);
+    if (!entitlement.active) {
+      return NextResponse.json(
+        { error: "DEV_ACCESS_NOT_ACTIVE: activa el paquete Developer para configurar webhooks." },
+        { status: 403 },
+      );
+    }
+    const env = project.isSimulationMode ? "staging" : "production";
+    if (env === "production" && !entitlement.canUseLive) {
+      return NextResponse.json(
+        { error: "PAYMENT_REQUIRED: los webhooks live requieren un plan comercial DEV_ACCESS activo." },
+        { status: 402 },
+      );
+    }
+
     // 1. Validación de la URL de webhook con Anti-SSRF
     if (callbackUrl !== undefined && callbackUrl !== null && callbackUrl !== "") {
       const isProduction = !project.isSimulationMode;
@@ -73,7 +91,6 @@ export async function POST(req: NextRequest) {
 
     // 2. Buscar la llave SECRETA activa del entorno (el dispatcher y /webhooks/test
     //    autentican con sk_; guardar el webhook en una pk_ dejaba eventos sin destino).
-    const env = project.isSimulationMode ? "staging" : "production";
     const client = await db.query.integrationClients.findFirst({
       where: and(
         eq(integrationClients.projectId, project.id),

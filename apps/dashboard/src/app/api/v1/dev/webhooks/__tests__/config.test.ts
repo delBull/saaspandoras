@@ -26,6 +26,9 @@ vi.mock("@saasfly/db-core", async (importOriginal) => {
       integrationClients: {
         findFirst: vi.fn(),
       },
+      installedProducts: {
+        findFirst: vi.fn(),
+      },
     },
     update: vi.fn().mockReturnValue({
       set: vi.fn().mockReturnValue({
@@ -43,6 +46,34 @@ vi.mock("@saasfly/db-core", async (importOriginal) => {
 describe("POST /api/v1/dev/webhooks/config (Phase 4)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (db.query.installedProducts.findFirst as any).mockResolvedValue({
+      plan: "sandbox",
+      status: "trial",
+      capabilities: {},
+      connectors: {},
+    });
+  });
+
+  it("rechaza con 403 sin entitlement DEV_ACCESS activo", async () => {
+    const owner = "0xowner111111111111111111111111111111111111";
+    (getAuth as any).mockResolvedValue({ session: { address: owner } });
+    (db.query.projects.findFirst as any).mockResolvedValue({
+      id: 101,
+      slug: "acme",
+      applicantWalletAddress: owner,
+      isSimulationMode: true,
+    });
+    (db.query.installedProducts.findFirst as any).mockResolvedValue(null);
+
+    const req = new NextRequest("http://localhost:3000/api/v1/dev/webhooks/config", {
+      method: "POST",
+      body: JSON.stringify({ slug: "acme", callbackUrl: "https://example.com/webhook" }),
+    });
+
+    const res = await configureWebhook(req);
+    expect(res.status).toBe(403);
+    const data = await res.json();
+    expect(data.error).toContain("DEV_ACCESS_NOT_ACTIVE");
   });
 
   it("rechaza sin autenticación con 401", async () => {
@@ -60,6 +91,12 @@ describe("POST /api/v1/dev/webhooks/config (Phase 4)", () => {
   it("rechaza URLs que violan Anti-SSRF con 400", async () => {
     const owner = "0xowner111111111111111111111111111111111111";
     (getAuth as any).mockResolvedValue({ session: { address: owner } });
+    (db.query.installedProducts.findFirst as any).mockResolvedValue({
+      plan: "growth",
+      status: "active",
+      capabilities: {},
+      connectors: {},
+    });
 
     (db.query.projects.findFirst as any).mockResolvedValue({
       id: 101,

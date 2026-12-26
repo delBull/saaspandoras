@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
   Fingerprint, 
   Key, 
@@ -388,78 +389,45 @@ export function IdentityDashboard({
       )}
 
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {/* TAB 2: INTEGRATION API KEYS                                         */}
+      {/* TAB 2: INTEGRATION API KEYS — movido al Developer Hub canónico      */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'api-keys' && (
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-medium text-white flex items-center gap-2">
-                <Key className="w-5 h-5 text-emerald-400" />
-                {tr('Integration API Keys', 'Integration API Keys')}
-              </h2>
-              <p className="text-xs text-white/40 mt-1">{tr('Llaves usadas para autenticar peticiones desde tus dominios.', 'Keys used to authenticate requests from your domains.')}</p>
-            </div>
-            <button 
-              onClick={() => setShowKeyModal(true)}
-              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all"
-            >
-              <Plus size={16} />
-              {tr('Generar Nueva Llave', 'Generate New Key')}
-            </button>
+          <div>
+            <h2 className="text-lg font-medium text-white flex items-center gap-2">
+              <Key className="w-5 h-5 text-emerald-400" />
+              {tr('Integration API Keys', 'Integration API Keys')}
+            </h2>
+            <p className="text-xs text-white/40 mt-1">
+              {tr(
+                'Las llaves de integración se gestionan en el Developer Hub: entornos staging/live, webhooks, logs y consumo.',
+                'Integration keys are managed in the Developer Hub: staging/live environments, webhooks, logs and usage.',
+              )}
+            </p>
           </div>
 
           <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div className="text-sm text-emerald-200">
               <p className="font-medium">{tr('¿Para qué sirven estas llaves?', 'What are these keys for?')}</p>
-              <p className="text-emerald-300/80 mt-1">{tr("Utiliza estas Integration API Keys en el backend de tu proyecto (por ejemplo, en el widget de S'Narai o en Telegram Mini App) para autenticar las peticiones que hagas hacia los endpoints públicos de Hermes y Pandoras.", 'Use these Integration API Keys in your project backend (for example, in the S\'Narai widget or the Telegram Mini App) to authenticate requests to the public Hermes and Pandoras endpoints.')}</p>
+              <p className="text-emerald-300/80 mt-1">{tr('Usa la llave secreta (sk_) en el backend de tu proyecto o agente, y la llave pública (pk_) para el snippet de intake web. El secreto se muestra una sola vez.', 'Use the secret key (sk_) in your backend or agent, and the public key (pk_) for the web intake snippet. The secret is shown once.')}</p>
             </div>
           </div>
 
-          <div className="bg-[#0C0C12] border border-white/[0.06] rounded-2xl overflow-hidden">
-            {apiKeys.length === 0 ? (
-              <div className="p-12 text-center text-white/30">
-                <Key className="w-10 h-10 mx-auto mb-4 opacity-20" />
-                <p>{tr('Aún no se han generado API keys.', 'No API keys generated yet.')}</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-white/[0.06]">
-                {apiKeys.map(apiKey => (
-                  <div key={apiKey.id} className="p-5 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/10">
-                        <Shield className="w-5 h-5 text-emerald-400/70" />
-                      </div>
-                      <div>
-                        <div className="font-medium text-white flex items-center gap-2">
-                          {apiKey.name}
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase">
-                            {apiKey.environment}
-                          </span>
-                        </div>
-                        <div className="text-xs text-white/40 font-mono mt-1">
-                          pk_{apiKey.environment}_{apiKey.keyFingerprint}...
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-xs text-white/30 text-right">
-                        {tr('Creada', 'Created')}<br/>
-                        {format(new Date(apiKey.createdAt), 'MMM d, yyyy')}
-                      </div>
-                      <button 
-                        onClick={() => onRevokeKey && onRevokeKey(apiKey.id)}
-                        className="p-2 text-white/20 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
-                        title={tr('Revocar Llave', 'Revoke Key')}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          <div className="bg-[#0C0C12] border border-white/[0.06] rounded-2xl p-6 flex flex-col items-start gap-4">
+            {apiKeys.length > 0 && (
+              <p className="text-xs text-white/40 font-mono">
+                {tr(`${apiKeys.length} llave(s) registradas en este tenant.`, `${apiKeys.length} key(s) registered for this tenant.`)}
+              </p>
             )}
+            <Link
+              href={`/portal/${organizationSlug}/developers`}
+              className="inline-flex min-h-[44px] items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition-all"
+            >
+              <Key size={16} />
+              {tr('Abrir Developer Hub', 'Open Developer Hub')}
+              <ExternalLink size={14} />
+            </Link>
           </div>
         </section>
       )}

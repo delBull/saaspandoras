@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Settings,
@@ -358,79 +359,37 @@ export function SettingsClient({
           </motion.div>
         )}
 
-        {/* TAB 3: API KEYS */}
+        {/* TAB 3: API KEYS — movido al Developer Hub canónico */}
         {activeTab === 'API_KEYS' && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6 bg-[#0C0C12] border border-white/5 p-6 rounded-2xl"
           >
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <div>
-                <h2 className="text-base font-bold text-white">{tr('Llaves de API & Webhooks', 'API Keys & Webhooks')}</h2>
-                <p className="text-xs text-zinc-400">{tr('Credenciales para integrar Hermes OS en aplicaciones externas o widgets.', 'Credentials to integrate Hermes OS into external apps or widgets.')}</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setNewKeyModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all flex items-center gap-1.5 shadow-lg shadow-indigo-600/20"
-              >
-                <Plus size={14} />
-                <span>{tr('Generar API Key', 'Generate API Key')}</span>
-              </button>
+            <div className="border-b border-white/5 pb-4">
+              <h2 className="text-base font-bold text-white">{tr('Llaves de API & Webhooks', 'API Keys & Webhooks')}</h2>
+              <p className="text-xs text-zinc-400">
+                {tr(
+                  'La gestión de llaves, entornos live/staging, webhooks, logs y consumo vive ahora en el Developer Hub del tenant.',
+                  'Key management, live/staging environments, webhooks, logs and usage now live in the tenant Developer Hub.',
+                )}
+              </p>
             </div>
-
-            {/* API Keys Table */}
-            <div className="space-y-3">
-              {apiKeys.length === 0 ? (
-                <div className="text-center py-8 text-zinc-500 text-xs">
-                  No hay llaves de API activas. Genera una para conectar el widget o tu backend.
-                </div>
-              ) : (
-                apiKeys.map((key) => (
-                  <div
-                    key={key.id}
-                    className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
-                      key.isActive
-                        ? 'border-white/10 bg-black/40'
-                        : 'border-red-500/10 bg-red-500/[0.02] opacity-60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white font-mono">{key.name}</span>
-                        <span
-                          className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${
-                            key.isActive
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-zinc-800 text-zinc-500 border border-zinc-700'
-                          }`}
-                        >
-                          {key.isActive ? 'ACTIVA' : 'REVOCADA'}
-                        </span>
-                      </div>
-                      <div className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
-                        <span>Fingerprint: {key.keyFingerprint}</span>
-                        <span>·</span>
-                        <span>{tr('Creada:', 'Created:')} {new Date(key.createdAt).toISOString().slice(0, 10)}</span>
-                      </div>
-                    </div>
-
-                    {key.isActive && (
-                      <button
-                        type="button"
-                        onClick={() => handleRevokeApiKey(key.id)}
-                        disabled={isPending}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium text-red-400 hover:bg-red-500/10 border border-red-500/20 transition-all flex items-center gap-1.5 self-end sm:self-center"
-                      >
-                        <Trash2 size={13} />
-                        <span>Revocar</span>
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
+            <div className="rounded-xl border border-white/10 bg-black/30 p-5 space-y-3">
+              <p className="text-sm text-zinc-300">
+                {tr(
+                  'Para crear o revocar llaves, configurar el endpoint de webhooks y rotar el secreto HMAC, abre el Developer Hub. Ahí se exige el paquete DEV_ACCESS activo y la sesión de tu organización.',
+                  'To create or revoke keys, configure the webhook endpoint and rotate the HMAC secret, open the Developer Hub. It requires an active DEV_ACCESS package and your organization session.',
+                )}
+              </p>
+              <Link
+                href={`/portal/${organizationSlug}/developers`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-500"
+              >
+                <Key size={14} />
+                {tr('Abrir Developer Hub', 'Open Developer Hub')}
+                <ExternalLink size={13} />
+              </Link>
             </div>
           </motion.div>
         )}

@@ -572,14 +572,14 @@ export class DeveloperDomainService {
 
     const callbackUrl = typeof callbackUrlInput === 'string' ? callbackUrlInput.trim() : '';
     if (!callbackUrl) {
-      await Promise.all(
-        clients.map((client) =>
-          db
+      await db.transaction(async (tx) => {
+        for (const client of clients) {
+          await tx
             .update(integrationClients)
             .set({ callbackUrl: null })
-            .where(eq(integrationClients.id, client.id)),
-        ),
-      );
+            .where(eq(integrationClients.id, client.id));
+        }
+      });
       return {
         success: true,
         environment,
@@ -605,16 +605,25 @@ export class DeveloperDomainService {
       ? `whsec_${crypto.randomBytes(24).toString('hex')}`
       : null;
 
-    for (const client of clients) {
-      const update: Record<string, unknown> = { callbackUrl };
-      if (rawSecret) {
-        update.callbackSecretHash = await sealWebhookSecret(rawSecret, { id: client.id });
+    // Actualización atómica de todas las llaves secretas activas del entorno:
+    // o se configura el webhook en todas, o no se cambia ninguna.
+    const sealedSecrets = new Map<string, string>();
+    if (rawSecret) {
+      for (const client of clients) {
+        sealedSecrets.set(client.id, await sealWebhookSecret(rawSecret, { id: client.id }));
       }
-      await db
-        .update(integrationClients)
-        .set(update)
-        .where(eq(integrationClients.id, client.id));
     }
+    await db.transaction(async (tx) => {
+      for (const client of clients) {
+        const update: Record<string, unknown> = { callbackUrl };
+        const sealed = sealedSecrets.get(client.id);
+        if (sealed) update.callbackSecretHash = sealed;
+        await tx
+          .update(integrationClients)
+          .set(update)
+          .where(eq(integrationClients.id, client.id));
+      }
+    });
 
     await this.audit('CREDENTIAL_ISSUED', 'INFO', {
       action: rawSecret ? 'WEBHOOK_SECRET_ROTATED' : 'WEBHOOK_URL_UPDATED',

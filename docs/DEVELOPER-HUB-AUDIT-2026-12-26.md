@@ -66,8 +66,13 @@ Producción (lectura, 2026-12-26):
   asistido para Enterprise.
 - **Canales/voz del documento `TENANT-DEVELOPER-HUB.md`** (conectar IG/WhatsApp/voz con vault):
   sigue siendo especificación separada; no se abrió superficie de secretos de canales.
-- **`/api/v1/hermes/settings` GET/DELETE y tabs legacy de API keys en Settings/Identity** siguen
-  existiendo; ahora POST está gateado por entitlement. El hub canónico es `/portal/<slug>/developers`.
+- **`/api/v1/hermes/settings` GET/DELETE** siguen existiendo por compatibilidad; POST está gateado
+  por entitlement. Las tabs de API keys en Settings/Identity ya no emiten/revocan llaves: muestran
+  un enlace al hub canónico `/portal/<slug>/developers`.
+- **Iteración 2 aplicada:** `POST /api/v1/dev/webhooks/config` legacy ahora exige DEV_ACCESS activo
+  (y plan live en producción); las Server Actions del hub tienen rate-limit fail-closed
+  (`checkRateLimit` por organización/acción); la configuración de webhook sobre múltiples llaves
+  usa transacción atómica.
 - No se tocó la lógica de Nexus ni contratos de auth/pagos.
 
 ## 5. Validación
@@ -97,7 +102,7 @@ Hallazgos adicionales de la revisión del diff y correcciones aplicadas antes de
 | Tests | Seguridad del servicio sin cobertura directa. | `developers-service.test.ts`: 5 pruebas de permiso, PAYMENT_REQUIRED, owner-only en live, activateProduction y revoke inválido. |
 
 Riesgos residuales aceptados (documentados, no bloquean deploy):
-- `configureWebhookAction` actualiza varios clientes secuencialmente (no transacción); si falla a mitad queda configuración parcial y el siguiente intento la corrige.
-- Las acciones de creación de llaves/webhooks no tienen rate-limit propio; están protegidas por sesión de portal, permiso, entitlement y tope de 12 llaves secretas activas por entorno.
-- `/api/v1/dev/webhooks/config` legacy (wallet owner) conserva su contrato y tests; no es la ruta del hub.
+- `generateKey` inserta la llave y luego hereda webhook en pasos separados; si falla la herencia se registra y la llave sigue siendo válida (el tenant reconfigura webhook). `configureWebhook` ya es transaccional.
+- `/api/v1/hermes/settings` GET/DELETE legacy conserva contrato; sus tabs UI ya no emiten llaves.
 - La compra self-serve de planes comerciales y la identidad A2A de tenants siguen pendientes (sección 4).
+- `pk_live_` legadas con permisos `["read","deploy"]` (S'Narai) o `["deploy","read"]` (test-client) siguen en DB; `integrationGuard` rechaza toda `pk_` en rutas server-side, pero conviene degradar permisos en próxima limpieza.

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { resolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { DeveloperDomainService } from '@/lib/platform/developers.service';
+import { checkRateLimit } from '@/lib/deal-signing/rate-limit';
 import type { DevHubActionResult, DevHubEnvironment } from '@/lib/platform/developer-hub-types';
 
 function fail(error: unknown): DevHubActionResult {
@@ -23,6 +24,25 @@ async function serviceFor(organizationSlug: string): Promise<DeveloperDomainServ
   return new DeveloperDomainService(portalCtx.tenant);
 }
 
+async function enforceRateLimit(
+  organizationSlug: string,
+  action: string,
+  limit: number,
+): Promise<DevHubActionResult | null> {
+  const result = await checkRateLimit(
+    `devhub:${action}:${organizationSlug}`,
+    limit,
+    60_000,
+    { failClosed: true },
+  );
+  if (result.allowed) return null;
+  const retryAfter = Math.max(1, Math.ceil(result.retryAfterMs / 1000));
+  return {
+    success: false,
+    error: `RATE_LIMITED: demasiadas solicitudes para ${action}. Reintenta en ${retryAfter}s.`,
+  };
+}
+
 export async function generateKeyAction(
   organizationSlug: string,
   name: string,
@@ -30,6 +50,8 @@ export async function generateKeyAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'generate-key', 15);
+    if (limited) return limited;
     const result = await service.generateKey(name, environment);
     revalidate(organizationSlug);
     return {
@@ -50,6 +72,8 @@ export async function revokeKeyAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'revoke-key', 20);
+    if (limited) return limited;
     await service.revokeKey(keyId);
     revalidate(organizationSlug);
     return { success: true, message: 'Llave revocada. Las aplicaciones que la usaban perdieron acceso.' };
@@ -64,6 +88,8 @@ export async function ensurePublicKeyAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'public-key', 10);
+    if (limited) return limited;
     const result = await service.ensurePublicKey();
     revalidate(organizationSlug);
     return {
@@ -84,6 +110,8 @@ export async function activateSandboxAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'activate-sandbox', 5);
+    if (limited) return limited;
     const entitlement = await service.activateSandbox();
     revalidate(organizationSlug);
     return {
@@ -103,6 +131,8 @@ export async function activateProductionAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'activate-production', 5);
+    if (limited) return limited;
     const result = await service.activateProduction();
     revalidate(organizationSlug);
     return {
@@ -127,6 +157,8 @@ export async function configureWebhookAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'configure-webhook', 10);
+    if (limited) return limited;
     const result = await service.configureWebhook(environment, callbackUrl, rotateSecret);
     revalidate(organizationSlug);
     return {
@@ -149,6 +181,8 @@ export async function testWebhookAction(
 ): Promise<DevHubActionResult> {
   try {
     const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'test-webhook', 5);
+    if (limited) return limited;
     const ping = await service.testWebhook(environment);
     return {
       success: ping.success,
