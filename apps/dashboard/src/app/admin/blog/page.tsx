@@ -2,6 +2,7 @@ import React from 'react';
 import { AdminAccessGate } from '../AdminAccessGate';
 import { resolveBlogScope } from '@/lib/blog/scope';
 import { listAdminPosts, type BlogPostRow } from '@/lib/blog/posts';
+import { ContentRunwayPanel } from '@/components/content/ContentRunwayPanel';
 import BlogAdminClient from './BlogAdminClient';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,8 @@ export default async function AdminBlogPage() {
           <p>Borrar un post lo saca del blog; los borradores no son visibles al público.</p>
         </div>
       </details>
+
+      <ContentRunwayPanel org={scope.orgId} variant="admin" />
 
       {error && (
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 font-mono text-xs text-rose-200">

@@ -3,6 +3,7 @@ import { getNexusAuthContext } from '@saasfly/shared';
 import { AdminAccessGate } from '../AdminAccessGate';
 import { ensureXPosts } from '@/lib/content/x-publisher';
 import { normalizeOrgSlug } from '@/lib/governance/autonomy';
+import { ContentRunwayPanel } from '@/components/content/ContentRunwayPanel';
 import ContentApprovalClient, { type ContentItem } from './ContentApprovalClient';
 
 export const dynamic = 'force-dynamic';
@@ -125,6 +126,8 @@ export default async function AdminContentPage({
           </span>
         </p>
       </div>
+
+      <ContentRunwayPanel org={org} variant="admin" />
 
       {error && (
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-mono text-rose-200">

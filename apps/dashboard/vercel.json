@@ -25,6 +25,14 @@
       "schedule": "0 */6 * * *"
     },
     {
+      "path": "/api/cron/content-runway",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/content-runway",
+      "schedule": "0 20 * * *"
+    },
+    {
       "path": "/api/cron/publish-x",
       "schedule": "0 * * * *"
     },

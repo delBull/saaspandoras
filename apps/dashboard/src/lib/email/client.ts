@@ -7,6 +7,7 @@ interface SendEmailParams {
     to: string | string[];
     subject: string;
     html: string;
+    text?: string;
     from?: string;
     attachments?: {
         content: string; // Base64 or plain content if using Resend SDK, but via API it expects `content` (base64) + `filename`.
@@ -15,11 +16,12 @@ interface SendEmailParams {
     }[];
 }
 
-export async function sendEmail({ to, subject, html, from = FROM_EMAIL, attachments }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, text, from = FROM_EMAIL, attachments }: SendEmailParams) {
     const result = await sharedSendEmail({
         to,
         subject,
         html,
+        text,
         from,
         attachments,
     });

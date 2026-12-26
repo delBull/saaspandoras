@@ -111,6 +111,12 @@ Estado tras el lote `3efa75f9`:
   SMTP) y DNS si usa dominio propio.
 - **Lista de pendientes no-code para seguimiento de prospectos:**
   `docs/PENDIENTES-PROSPECTOS-TENANTS-2026-12-26.md`.
+- **Radar de agotamiento de contenido (código local, pendiente deploy):**
+  `/api/cron/content-runway` 2×/día (08:00 y 14:00 CDMX), alertas a Telegram
+  del equipo con fallback Discord, tarjeta en `/admin/content`,
+  `/admin/blog` y `/portal/[slug]/media`, y digest semanal por correo lunes
+  08:00. Dedupe/cooldown en `content_runway_alerts`. Ver
+  `docs/CONTENT-RUNWAY-RADAR-2026-12-26.md`.
 - **X (Twitter)**: sigue pendiente; requiere app OAuth de X y decisión de scopes;
   deshabilitado en el Hub (no se ofrece conexión).
 - **Fase A (migrar fila manual de S'Narai):** el Hub ya permite rotar la fila
