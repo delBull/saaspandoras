@@ -277,7 +277,13 @@ export function middleware(request: NextRequest) {
   // 2. Admin Route Protection — redirect unauthenticated users or block unauthenticated API calls
   // Public webhooks under /api/admin (e.g. Resend) are authenticated via cryptographic signature (HMAC)
   const isPublicAdminWebhook = pathname === "/api/admin/marketing/resend-webhook";
-  if ((pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) && !isPublicAdminWebhook) {
+  // La consola de lanzamientos manuales se abre desde Discord en el dominio
+  // dash; su layout ya tiene AdminAccessGate (wallet) y la página/acciones
+  // re-verifican autoridad. Sin esta excepción el middleware la mandaba a `/`
+  // (que redirige a la landing /v3) cuando aún no había cookie de admin.
+  const isLaunchEventsAdmin =
+    pathname === "/admin/launch-events" || pathname.startsWith("/admin/launch-events/");
+  if ((pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) && !isPublicAdminWebhook && !isLaunchEventsAdmin) {
     const token = request.cookies.get('__pbox_sid')?.value ||
       request.cookies.get('auth_token')?.value ||
       request.cookies.get('pandoras_nexus_token')?.value ||

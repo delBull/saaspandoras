@@ -15,7 +15,7 @@ import { PortalSidebar } from '@/components/hermes-portal/PortalSidebar';
 import { SovereignHeader } from '@/components/sovereign-mesh/SovereignHeader';
 import { PortalInspector } from '@/components/hermes-portal/PortalInspector';
 import { HermesTerminalBar } from '@/components/hermes-portal/HermesTerminalBar';
-import { Menu, X } from 'lucide-react';
+import { ChevronRight, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { InspectorProvider } from './InspectorContext';
 import { TrialCockpitBanner } from './trial/TrialCockpitBanner';
@@ -124,8 +124,6 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
       {/* Main content area (including Header and Inspector) */}
       <div className="flex-1 flex flex-col h-full max-h-full w-full relative pt-14 md:pt-0 overflow-hidden min-w-0">
         
-        <TenantNotificationsBanner organizationSlug={context.organization.slug} />
-
         {/* Global Top Bar (Spans full width above Inspector) */}
         <div className="hidden md:block z-30 shrink-0 border-b border-white/[0.06]">
           <SovereignHeader
@@ -133,6 +131,11 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
             organizationSlug={context.organization.slug}
             activeModules={activeModules}
           />
+        </div>
+
+        {/* Avisos del tenant DEBAJO del header (no encima del top bar) */}
+        <div className="z-20 shrink-0">
+          <TenantNotificationsBanner organizationSlug={context.organization.slug} />
         </div>
 
         {/* Trial Readiness & Pre-Activation Banner */}
@@ -170,7 +173,19 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
 
         {/* Content Row: Main Page + Optional Inspector */}
         <div className="flex-1 flex flex-row overflow-hidden relative min-h-0 min-w-0">
-          <main className="flex-1 h-full overflow-y-auto pb-12 mr-0 sm:mr-2 min-w-0">
+          {/* Botón flotante para reabrir el sidebar cuando el Inspector lo colapsó */}
+          {desktopCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={tr('Abrir barra lateral', 'Open sidebar')}
+              title={tr('Abrir barra lateral', 'Open sidebar')}
+              className="hidden md:flex fixed left-[72px] top-[72px] z-[60] h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#12121A] text-zinc-300 shadow-lg transition hover:bg-white/10 hover:text-white"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
+          <main className="flex-1 h-full overflow-y-auto pb-12 px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 min-w-0">
             {children}
           </main>
 

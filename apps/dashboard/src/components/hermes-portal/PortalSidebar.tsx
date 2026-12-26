@@ -33,7 +33,9 @@ import {
   Landmark,
   Code2,
   Users,
-  MessageSquare
+  MessageSquare,
+  MessageCircle,
+  Send
 } from 'lucide-react';
 
 interface NavItem {
@@ -83,6 +85,24 @@ const NAV_ITEMS: NavItem[] = [
     requiredPermission: 'organization.read',
     section: 'primary',
     requiredProducts: ['HERMES', 'GROWTH_OS'],
+  },
+  {
+    label: 'Conversaciones WhatsApp',
+    labelEn: 'WhatsApp Conversations',
+    href: '/conversations',
+    icon: MessageCircle,
+    requiredPermission: 'conversations.read',
+    section: 'primary',
+    requiredProducts: ['HERMES'],
+  },
+  {
+    label: 'Mensajes y seguimientos',
+    labelEn: 'Messages & follow-ups',
+    href: '/messages',
+    icon: Send,
+    requiredPermission: 'settings.read',
+    section: 'primary',
+    requiredProducts: ['HERMES'],
   },
   {
     label: 'Knowledge Base',
@@ -379,7 +399,7 @@ export function PortalSidebar({
       </aside>
 
       {/* DESKTOP SIDEBAR */}
-      <aside className={`hidden md:flex flex-col items-center py-3 h-screen bg-[#09090C] border-r border-white/10 shrink-0 z-30 select-none transition-all duration-300 ${collapsed ? 'w-16' : 'w-64 items-start px-3'}`}>
+      <aside className={`hidden md:flex flex-col items-center pt-3 pb-12 h-screen bg-[#09090C] border-r border-white/10 shrink-0 z-30 select-none transition-all duration-300 overflow-hidden ${collapsed ? 'w-16' : 'w-64 items-start px-3'}`}>
         <div className={`mb-4 ${collapsed ? '' : 'w-full px-2 mt-2'}`}>
           <Link
             href={`/ecosystem/${organizationSlug}`}
@@ -398,7 +418,7 @@ export function PortalSidebar({
           </Link>
         </div>
         
-        <div className={`flex-1 flex flex-col gap-0.5 w-full ${collapsed ? 'items-center' : 'px-1'}`}>
+        <div className={`flex-1 min-h-0 overflow-y-auto flex flex-col gap-0.5 w-full ${collapsed ? 'items-center' : 'px-1'}`}>
             {primaryItems.map((item) => {
                 const active = isActive(item.href);
                 const Icon = item.icon;
@@ -461,7 +481,7 @@ export function PortalSidebar({
         </div>
         
         {/* FOOTER CONFIG SECTION */}
-        <div className={`mt-auto pt-2 w-full flex flex-col gap-0.5 border-t border-white/10 ${collapsed ? 'items-center' : 'px-1'}`}>
+        <div className={`mt-auto pt-2 w-full shrink-0 flex flex-col gap-0.5 border-t border-white/10 ${collapsed ? 'items-center' : 'px-1'}`}>
            {visibleFooter.map((item) => {
                 const active = isActive(item.href);
                 const Icon = item.icon;
@@ -488,7 +508,7 @@ export function PortalSidebar({
         </div>
 
         {/* Standardized Seamless Collapse Toggle */}
-        <div className="mt-auto pt-2 pb-2 px-2 w-full border-t border-white/5">
+        <div className="mt-auto pt-2 pb-2 px-2 w-full shrink-0 border-t border-white/5">
           <button 
             onClick={onToggle}
             className={`w-full flex items-center ${

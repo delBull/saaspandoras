@@ -191,6 +191,11 @@ export async function resolveCanonicalAuthSession(
   req?: NextRequest,
   requestedOrganizationSlug?: string
 ): Promise<CanonicalAuthSession | null> {
+  // El cliente/rutas internas pueden mandar `org_<slug>`; para resolver la
+  // autoridad se normaliza el prefijo de ruta (nunca se usa como autoridad).
+  const requestedSlug = requestedOrganizationSlug
+    ? requestedOrganizationSlug.trim().replace(/^org_/i, '')
+    : undefined;
   // Try retrieving headers and cookies (from NextRequest or Next.js app router context)
   const reqHeaders = req ? req.headers : await headers();
   const cookieStore = req ? { get: (name: string) => req.cookies.get(name) } : await cookies();
@@ -204,7 +209,7 @@ export async function resolveCanonicalAuthSession(
 
   // 1. Fallback: Web3 Wallet / Admin Dashboard Session (Highest precedence if requested)
   // Only attempt if we know what organization is requested
-  if (!sessionToken && requestedOrganizationSlug) {
+  if (!sessionToken && requestedSlug) {
     try {
       const auth = await getAuth(reqHeaders);
       const callerWallet = auth.session?.address?.toLowerCase() ||
@@ -212,10 +217,10 @@ export async function resolveCanonicalAuthSession(
 
       if (callerWallet) {
         const isUserAdmin = await isAdmin(callerWallet);
-        const isTenantAuthorized = await isWalletAuthorizedForTenant(callerWallet, requestedOrganizationSlug);
+        const isTenantAuthorized = await isWalletAuthorizedForTenant(callerWallet, requestedSlug);
 
         if (isUserAdmin || isTenantAuthorized) {
-          const organization = await OrganizationSDK.resolve(requestedOrganizationSlug, 'HERMES');
+          const organization = await OrganizationSDK.resolve(requestedSlug, 'HERMES');
           
           return {
             actorId: `wallet_${callerWallet.slice(0, 10)}`,
@@ -237,7 +242,7 @@ export async function resolveCanonicalAuthSession(
   // 2. Validate Portal Session (colaborador firmado pcs.* o instalación ps_*)
   if (sessionToken) {
     if (sessionToken.startsWith('pcs.')) {
-      const collaboratorSession = await resolveCollaboratorCanonicalSession(sessionToken, requestedOrganizationSlug);
+      const collaboratorSession = await resolveCollaboratorCanonicalSession(sessionToken, requestedSlug);
       if (collaboratorSession) return collaboratorSession;
     }
     const session = await validatePortalSession(sessionToken);
@@ -274,13 +279,15 @@ export async function resolveCanonicalAuthSession(
     return null;
   }
 
-  // Double check matching if requestedOrganizationSlug is provided
-  if (requestedOrganizationSlug) {
-    const isAuthorized = tenantIdentifier === requestedOrganizationSlug;
+  // Double check matching if requestedSlug is provided (normalizado sin org_)
+  if (requestedSlug) {
+    const isAuthorized =
+      tenantIdentifier === requestedSlug ||
+      tenantIdentifier.toLowerCase().replace(/^org_/, '') === requestedSlug.toLowerCase();
     if (!isAuthorized) {
        // Could be that tenantIdentifier is the UUID and requested is slug, we resolve it safely
        const org = await OrganizationSDK.resolve(tenantIdentifier, 'HERMES');
-       if (!org || (org.slug !== requestedOrganizationSlug && org.organizationId !== requestedOrganizationSlug)) {
+       if (!org || (org.slug.toLowerCase() !== requestedSlug.toLowerCase() && org.organizationId !== requestedSlug)) {
           return null; // Cross-tenant spoofing rejected
        }
        tenantIdentifier = String(org.organizationId);

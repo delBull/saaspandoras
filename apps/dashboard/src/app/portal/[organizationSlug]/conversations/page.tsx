@@ -110,6 +110,20 @@ export default async function ConversationsPage({
             `WhatsApp for ${portalCtx.organization.name}. Read-only: replying still goes through Hermes, which validates the number and tenant signature.`,
           )}
         </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          <Link
+            href={`/portal/${organizationSlug}/messages`}
+            className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-1.5 font-medium text-amber-200 hover:bg-amber-500/20"
+          >
+            {copy('Configurar seguimiento y cierre en Mensajes →', 'Configure follow-up & close messages →')}
+          </Link>
+          <Link
+            href={`/growth-os/organizations/${organizationSlug}/pipeline`}
+            className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 font-medium text-zinc-300 hover:bg-white/10"
+          >
+            {copy('Ver seguimientos en Pipeline & CRM →', 'See follow-ups in Pipeline & CRM →')}
+          </Link>
+        </div>
       </div>
 
       {error && (

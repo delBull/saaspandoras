@@ -13,7 +13,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
-  CalendarDays,
   Target,
   Users,
   Mail,
@@ -29,7 +28,6 @@ import {
   Lock,
   ShieldCheck,
   Compass,
-  Code2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
@@ -98,10 +96,8 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
     { label: 'Overview', labelEn: 'Overview', href: '', icon: LayoutDashboard, section: 'ops' },
     { label: 'SMAV & Visibilidad', labelEn: 'SMAV & Visibility', href: '/smav', icon: Compass, section: 'ops' },
     { label: 'Campañas de Crecimiento', labelEn: 'Growth Campaigns', href: '/growth/marketing', icon: BarChart2, section: 'ops', capability: 'growth.email' },
-    { label: 'Calendario', labelEn: 'Calendar', href: '/calendar', icon: CalendarDays, section: 'ops' },
     { label: 'Mission Control', labelEn: 'Mission Control', href: '/missions', icon: Target, section: 'ops' },
     { label: 'Pipeline & CRM', labelEn: 'Pipeline & CRM', href: '/pipeline', icon: Users, section: 'ops', capability: 'growth.crm' },
-    { label: 'Developer Hub', labelEn: 'Developer Hub', href: '/developer', icon: Code2, section: 'ops' },
     { label: 'Aprobaciones', labelEn: 'Approvals', href: '/approvals', icon: ShieldCheck, section: 'gov' },
     { label: 'Email Marketing', labelEn: 'Email Marketing', href: '/email', icon: Mail, section: 'ops', capability: 'growth.email' },
     { label: 'NFT Lab & Passes', labelEn: 'NFT Lab & Passes', href: '/nft-lab', icon: Sparkles, section: 'ops', capability: 'growth.nft' },
