@@ -11,25 +11,21 @@ export function getDashboardDomain() {
   // sets NEXT_PUBLIC_APP_URL=http://localhost:<port>.
   const configured = process.env.NEXT_PUBLIC_DASHBOARD_DOMAIN || process.env.NEXT_PUBLIC_APP_URL;
   if (configured) {
+    let candidate = '';
     try {
-      const parsed = new URL(configured);
-      if (parsed.host) return parsed.host;
+      candidate = new URL(configured).host;
     } catch {
-      const trimmed = configured.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-      if (trimmed) return trimmed;
+      candidate = configured.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    }
+    // Never publish localhost URLs in public snippets/docs, even when running
+    // local staging with NEXT_PUBLIC_APP_URL=http://localhost:<port>.
+    if (candidate && !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(candidate)) {
+      return candidate;
     }
   }
 
-  if (typeof window === 'undefined') return 'dash.pandoras.finance';
-  const host = window.location.host;
-  const hostname = window.location.hostname;
-
-  if (hostname.includes('staging')) {
+  if (typeof window !== 'undefined' && window.location.hostname.includes('staging')) {
     return 'staging.dash.pandoras.finance';
-  }
-
-  if (hostname.includes('localhost') || hostname.includes('127.0.0.1')) {
-    return host; // Includes port if present
   }
 
   return 'dash.pandoras.finance';

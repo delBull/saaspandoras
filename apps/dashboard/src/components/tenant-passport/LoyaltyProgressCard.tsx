@@ -4,6 +4,7 @@ import React from 'react';
 import { useGamification } from '@pandoras/gamification';
 import { Loader2, Sparkles, WifiOff } from 'lucide-react';
 import type { LoyaltyBlock } from './passport-view';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 const TIERS: Array<{ key: string; label: string; xp: number }> = [
   { key: 'explorer', label: 'Explorer', xp: 0 },
@@ -25,16 +26,17 @@ function resolveTier(xp: number) {
 }
 
 export function LoyaltyProgressCard({ block }: { block: LoyaltyBlock }) {
+  const { tr } = usePortalI18n();
   if (block.state === 'loading' || block.state === 'unavailable' || block.state === 'restricted') {
     const copy =
       block.state === 'loading'
-        ? 'Consultando tu nivel de lealtad…'
-        : block.message || 'Panel de lealtad no disponible en este momento.';
+        ? tr('Consultando tu nivel de lealtad…', 'Loading your loyalty level…')
+        : block.message || tr('Panel de lealtad no disponible en este momento.', 'Loyalty panel is unavailable right now.');
     return (
       <section className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="h-4 w-4 text-amber-300" />
-          Lealtad &amp; Progreso
+          {tr('Lealtad & Progreso', 'Loyalty & Progress')}
         </h3>
         <div
           className={`flex items-center gap-2 text-sm text-zinc-400 ${block.state === 'loading' ? '' : 'h-full'}`}
@@ -53,6 +55,7 @@ export function LoyaltyProgressCard({ block }: { block: LoyaltyBlock }) {
 }
 
 function LoyaltyProgressCardClient({ userId }: { userId: string }) {
+  const { tr, locale } = usePortalI18n();
   const { profile, isLoading, error } = useGamification({ userId, autoRefresh: false });
 
   if (isLoading) {
@@ -60,11 +63,11 @@ function LoyaltyProgressCardClient({ userId }: { userId: string }) {
       <section className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="h-4 w-4 text-amber-300" />
-          Lealtad &amp; Progreso
+          {tr('Lealtad & Progreso', 'Loyalty & Progress')}
         </h3>
         <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Consultando tu nivel de lealtad…
+          {tr('Consultando tu nivel de lealtad…', 'Loading your loyalty level…')}
         </p>
       </section>
     );
@@ -75,11 +78,11 @@ function LoyaltyProgressCardClient({ userId }: { userId: string }) {
       <section className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="h-4 w-4 text-amber-300" />
-          Lealtad &amp; Progreso
+          {tr('Lealtad & Progreso', 'Loyalty & Progress')}
         </h3>
         <p className="mt-3 flex items-center gap-2 text-sm text-zinc-400">
           <WifiOff className="h-4 w-4" />
-          El motor de lealtad aún no está activo para tu cuenta.
+          {tr('El motor de lealtad aún no está activo para tu cuenta.', 'The loyalty engine is not active for your account yet.')}
         </p>
       </section>
     );
@@ -96,19 +99,19 @@ function LoyaltyProgressCardClient({ userId }: { userId: string }) {
     <section className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5">
       <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
         <Sparkles className="h-4 w-4 text-amber-300" />
-        Lealtad &amp; Progreso
+        {tr('Lealtad & Progreso', 'Loyalty & Progress')}
       </h3>
 
       <div className="mb-4 flex items-end justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-500">Nivel actual</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-500">{tr('Nivel actual', 'Current level')}</p>
           <p className="text-[15px] font-semibold text-zinc-100">
-            Nivel {profile.currentLevel} · {tier.current.label}
+            {tr(`Nivel ${profile.currentLevel}`, `Level ${profile.currentLevel}`)} · {tier.current.label}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-500">XP acumulada</p>
-          <p className="text-lg font-semibold tabular-nums text-amber-300">{xp.toLocaleString('es-MX')}</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-500">{tr('XP acumulada', 'Accumulated XP')}</p>
+          <p className="text-lg font-semibold tabular-nums text-amber-300">{xp.toLocaleString(locale === 'en' ? 'en-US' : 'es-MX')}</p>
         </div>
       </div>
 
@@ -121,12 +124,12 @@ function LoyaltyProgressCardClient({ userId }: { userId: string }) {
       <p className="mt-2 text-xs text-zinc-500">
         {tier.next
           ? profile.pointsToNextLevel
-            ? `${profile.pointsToNextLevel.toLocaleString('es-MX')} XP para ${tier.next.label}`
-            : `${(tier.next.xp - xp).toLocaleString('es-MX')} XP para ${tier.next.label}`
-          : 'Has alcanzado el nivel máximo. ¡Bienvenido al Sovereign Insider!'}
+            ? tr(`${profile.pointsToNextLevel.toLocaleString('es-MX')} XP para ${tier.next.label}`, `${profile.pointsToNextLevel.toLocaleString('en-US')} XP to ${tier.next.label}`)
+            : tr(`${(tier.next.xp - xp).toLocaleString('es-MX')} XP para ${tier.next.label}`, `${(tier.next.xp - xp).toLocaleString('en-US')} XP to ${tier.next.label}`)
+          : tr('Has alcanzado el nivel máximo. ¡Bienvenido al Sovereign Insider!', 'You reached the highest level. Welcome to Sovereign Insider!')}
       </p>
-      <p className="mt-3 text-[11px] text-zinc-600">
-        La XP es una métrica de participación; no otorga permisos administrativos.
+      <p className="mt-3 text-[11px] text-zinc-500">
+        {tr('La XP es una métrica de participación; no otorga permisos administrativos.', 'XP is an engagement metric; it does not grant administrative permissions.')}
       </p>
     </section>
   );

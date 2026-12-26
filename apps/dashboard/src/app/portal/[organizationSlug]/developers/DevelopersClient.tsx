@@ -100,12 +100,12 @@ export function DevelopersClient({ initialKeys, organizationSlug }: { initialKey
                       <Key size={18} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-white font-medium text-sm flex flex-wrap items-center gap-2">
+                      <h2 className="text-white font-medium text-sm flex flex-wrap items-center gap-2">
                         <span className="break-words">{k.name}</span>
                         <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${k.environment === 'production' ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
                           {k.environment}
                         </span>
-                      </h3>
+                      </h2>
                       <div className="text-xs text-zinc-500 font-mono mt-1 break-all">
                         {k.keyFingerprint} • {tr('Creada', 'Created')} {new Date(k.createdAt).toISOString().slice(0, 10)}
                       </div>

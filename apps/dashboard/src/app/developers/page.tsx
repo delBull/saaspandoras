@@ -511,7 +511,7 @@ console.log("Historial de entregas:", logs);`
   ];
 
   return (
-    <div className="relative min-h-screen bg-zinc-950/50">
+    <main className="relative min-h-screen bg-zinc-950/50">
       {/* Background Decorative Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-500/10 blur-[120px] rounded-full translate-x-1/2 -translate-y-1/2" />
@@ -610,11 +610,11 @@ console.log("Historial de entregas:", logs);`
                 <Shield className="w-3 h-3" />
                 {hasLiveEntitlement ? "Suscripción Activa" : "Paquete DEV_ACCESS · Acceso Headless"}
               </div>
-              <h3 className="text-xl md:text-2xl font-bold text-white">
+              <h2 className="text-xl md:text-2xl font-bold text-white">
                 {hasLiveEntitlement 
                   ? "Plan Comercial Activo: Entorno LIVE Habilitado"
                   : "Desbloquea Producción: Plan Starter ($99/mes)"}
-              </h3>
+              </h2>
               <p className="text-xs md:text-sm text-zinc-400 font-light leading-relaxed">
                 {hasLiveEntitlement
                   ? "Tu proyecto cuenta con suscripción comercial activa. Puedes activar o usar credenciales LIVE (sk_live_...) con hasta 50,000 eventos/mes y despacho Anti-SSRF en tiempo real."
@@ -1320,7 +1320,7 @@ console.log("Historial de entregas:", logs);`
         <button
           type="button"
           onClick={() => setHermesDrawerOpen(true)}
-          aria-label="Abrir Hermes Dev Copilot"
+          aria-label="Hermes Copilot — Abrir"
           className="flex-[1.4] flex flex-col items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 py-2 text-[11px] font-bold text-white active:scale-95"
         >
           <Bot className="w-5 h-5" />
@@ -1332,7 +1332,6 @@ console.log("Historial de entregas:", logs);`
         <button
           onClick={() => setHermesDrawerOpen(!hermesDrawerOpen)}
           className="group relative flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white rounded-full shadow-2xl shadow-indigo-500/30 border border-white/20 transition-all hover:scale-105 active:scale-95"
-          aria-label="Abrir Hermes Dev Copilot"
         >
           <div className="relative">
             <Bot className="w-5 h-5 text-white animate-pulse" />
@@ -1346,7 +1345,7 @@ console.log("Historial de entregas:", logs);`
       </div>
 
       </div>
-    </div>
+    </main>
   );
 }
 

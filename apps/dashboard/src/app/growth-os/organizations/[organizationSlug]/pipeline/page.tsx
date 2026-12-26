@@ -114,7 +114,7 @@ export default async function PipelinePage({
 
       {/* Filtro por vertical (mismo CRM, sin pipelines paralelos) */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Vertical</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Vertical</span>
         {VERTICAL_FILTERS.map((option) => {
           const active = verticalFilter === option.key;
           const href =
@@ -143,7 +143,7 @@ export default async function PipelinePage({
         {pipelineData.stages.map((stage) => (
           <div key={stage.id} className="relative rounded-3xl border border-white/5 bg-[#09090D]/80 backdrop-blur-md p-5 shadow-xl overflow-hidden group hover:border-indigo-500/30 transition-all">
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" />
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono relative z-10">{stage.label}</p>
+            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono relative z-10">{stage.label}</p>
             <p className="text-3xl font-black text-white font-mono mt-2 tracking-tighter relative z-10">{stage.count}</p>
             <p className="text-xs text-indigo-400 font-mono mt-1 font-bold relative z-10">
               ${(stage.totalValue || 0).toLocaleString()} USD
@@ -160,7 +160,7 @@ export default async function PipelinePage({
             Prospectos Activos ({pipelineData.leads.length}
             {verticalFilter !== 'all' ? ` · ${verticalFilter.toUpperCase()}` : ''})
           </h2>
-          <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider font-mono bg-white/5 px-3 py-1 rounded-md border border-white/10">Sincronizado con Hermes Relational Mesh</span>
+          <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider font-mono bg-white/5 px-3 py-1 rounded-md border border-white/10">Sincronizado con Hermes Relational Mesh</span>
         </div>
 
         {pipelineData.leads.length === 0 ? (
@@ -188,7 +188,7 @@ export default async function PipelinePage({
                   <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 font-mono">
                     {lead.email && <span className="bg-white/5 px-2 py-0.5 rounded border border-white/10">{lead.email}</span>}
                     {lead.phone && <span className="bg-white/5 px-2 py-0.5 rounded border border-white/10">{lead.phone}</span>}
-                    <span className="text-zinc-500 uppercase">Origen: {lead.source}</span>
+                    <span className="text-zinc-400 uppercase">Origen: {lead.source}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {lead.vertical && (
@@ -210,7 +210,7 @@ export default async function PipelinePage({
                       {lead.stage}
                     </span>
                     {lead.ownerName && (
-                      <span className="text-[10px] font-mono text-zinc-500 mt-1 block">Resp. {lead.ownerName}</span>
+                      <span className="text-[10px] font-mono text-zinc-400 mt-1 block">Resp. {lead.ownerName}</span>
                     )}
                     {lead.nextStep && (
                       <span className="text-[10px] font-mono text-amber-300/80 mt-1 block max-w-[180px] truncate">

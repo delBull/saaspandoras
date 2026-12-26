@@ -13,8 +13,8 @@
 import jwt from 'jsonwebtoken';
 import { db } from '@saasfly/db-core';
 import { installedProducts, projects } from '@saasfly/db-core/schema';
-import { eq, and } from "@saasfly/db-core";
-import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
+import { eq, and, sql } from "@saasfly/db-core";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'crypto';
 
 const PORTAL_JWT_SECRET = process.env.PORTAL_JWT_SECRET || process.env.NEXTAUTH_SECRET || '';
 const PORTAL_SESSION_DURATION_DAYS = 30;
@@ -154,9 +154,36 @@ export async function consumePortalToken(token: string): Promise<PortalSession> 
     throw new Error('[PortalAuth] JWT validation failed: invalid signature or expired');
   }
 
-  // 3. Find installed product and check token matches & hasn't been used in DB
+  // 3. Per-token single-use registry (cross-instance, race-safe).
+  //    A global installedProducts.portalTokenUsed boolean breaks concurrent
+  //    logins for the same email because issuing a new link overwrites the
+  //    previous token. Each token hash is consumed atomically instead.
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const consumedKey = `consumed_token:${tokenHash}`;
+  try {
+    const result: any = await db.execute(sql`
+      INSERT INTO portal_magic_link_limits (limit_key, window_start, count, updated_at)
+      VALUES (${consumedKey}, now(), 1, now())
+      ON CONFLICT (limit_key) DO NOTHING
+      RETURNING limit_key
+    `);
+    const rows = Array.isArray(result) ? result : (result?.rows ?? []);
+    if (!rows || rows.length === 0) {
+      throw new Error('[PortalAuth] Portal token has already been consumed');
+    }
+  } catch (consumeErr: any) {
+    if (String(consumeErr?.message || '').includes('already been consumed')) {
+      throw consumeErr;
+    }
+    // Fail closed: without the consumed-token registry single-use cannot be guaranteed.
+    console.error('[PortalAuth] Token registry unavailable:', consumeErr);
+    throw new Error('[PortalAuth] Unable to verify token single-use state.');
+  }
+  consumedTokensCache.add(token);
+
+  // 4. Find installed product for session context (token single-use already checked above).
   let installed: any = null;
-  
+
   // Basic UUID regex to prevent Postgres crash on invalid input syntax
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.sub);
 
@@ -165,25 +192,13 @@ export async function consumePortalToken(token: string): Promise<PortalSession> 
       const existingProduct = await db.query.installedProducts.findFirst({
         where: eq(installedProducts.id, payload.sub)
       });
-
-      if (existingProduct) {
-        if (existingProduct.portalTokenUsed) {
-          throw new Error('[PortalAuth] Portal token has already been consumed');
-        }
-        installed = existingProduct;
-      }
+      if (existingProduct) installed = existingProduct;
     } catch (dbErr: any) {
-      if (dbErr?.message?.includes('already been consumed')) {
-        throw dbErr;
-      }
       console.warn('[PortalAuth] installedProducts query failed, using payload fallback context:', dbErr);
     }
   } else {
     console.warn(`[PortalAuth] Skipping installedProducts query because sub (${payload.sub}) is not a valid UUID, falling back to payload context.`);
   }
-
-  // Mark token as consumed in-memory
-  consumedTokensCache.add(token);
 
   const actualProjectId = installed?.projectId || payload.projectId;
   if (!actualProjectId) {

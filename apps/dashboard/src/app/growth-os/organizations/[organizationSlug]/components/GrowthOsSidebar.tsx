@@ -183,7 +183,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-              <div className="px-2 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
+              <div className="px-2 pb-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono">
                 {tr('Operaciones', 'Operations')}
               </div>
               {opsItems.map((item) => {
@@ -203,7 +203,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     }}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                       !access 
-                        ? 'opacity-50 cursor-not-allowed text-zinc-500' 
+                        ? 'cursor-not-allowed text-zinc-400' 
                         : active
                         ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 font-semibold'
                         : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
@@ -216,7 +216,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                 );
               })}
 
-              <div className="px-2 pt-4 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
+              <div className="px-2 pt-4 pb-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono">
 {tr('Gobernanza & Auditoría', 'Governance & Audit')}
               </div>
               {govItems.map((item) => {
@@ -236,7 +236,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                     }}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                       !access 
-                        ? 'opacity-50 cursor-not-allowed text-zinc-500' 
+                        ? 'cursor-not-allowed text-zinc-400' 
                         : active
                         ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 font-semibold'
                         : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
@@ -285,7 +285,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
 
         <nav className={`flex-1 py-4 space-y-1.5 overflow-y-auto w-full ${isCollapsed ? 'px-1 items-center' : 'px-3'}`}>
           {!isCollapsed && (
-            <div className="px-2 pt-1 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
+            <div className="px-2 pt-1 pb-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono">
               {tr('Operaciones', 'Operations')}
             </div>
           )}
@@ -307,7 +307,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                   isCollapsed ? 'justify-center p-3 w-12 h-12 mx-auto' : 'gap-3 px-3 py-2.5'
                 } rounded-xl text-sm font-medium transition-all ${
                   !access 
-                    ? 'opacity-50 cursor-not-allowed text-zinc-500' 
+                    ? 'cursor-not-allowed text-zinc-400' 
                     : active
                     ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 font-semibold shadow-sm'
                     : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
@@ -316,7 +316,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                 <div className="relative">
                   <Icon className={`w-4 h-4 ${!access ? 'text-zinc-600' : active ? 'text-violet-400' : 'text-zinc-400'} shrink-0`} />
                   {!access && isCollapsed && (
-                    <Lock className="w-2.5 h-2.5 text-zinc-500 absolute -bottom-1 -right-1" />
+                    <Lock className="w-2.5 h-2.5 text-zinc-400 absolute -bottom-1 -right-1" />
                   )}
                 </div>
                 {!isCollapsed && <span className="truncate flex-1">{labelOf(item)}</span>}
@@ -326,7 +326,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
           })}
 
           {!isCollapsed && (
-            <div className="px-2 pt-4 pb-1 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
+            <div className="px-2 pt-4 pb-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono">
               Gobernanza & Auditoría
             </div>
           )}
@@ -348,7 +348,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                   isCollapsed ? 'justify-center p-3 w-12 h-12 mx-auto' : 'gap-3 px-3 py-2.5'
                 } rounded-xl text-sm font-medium transition-all ${
                   !access 
-                    ? 'opacity-50 cursor-not-allowed text-zinc-500' 
+                    ? 'cursor-not-allowed text-zinc-400' 
                     : active
                     ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 font-semibold shadow-sm'
                     : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
@@ -357,7 +357,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
                 <div className="relative">
                   <Icon className={`w-4 h-4 ${!access ? 'text-zinc-600' : active ? 'text-violet-400' : 'text-zinc-400'} shrink-0`} />
                   {!access && isCollapsed && (
-                    <Lock className="w-2.5 h-2.5 text-zinc-500 absolute -bottom-1 -right-1" />
+                    <Lock className="w-2.5 h-2.5 text-zinc-400 absolute -bottom-1 -right-1" />
                   )}
                 </div>
                 {!isCollapsed && <span className="truncate flex-1">{labelOf(item)}</span>}
@@ -374,16 +374,16 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
             onClick={() => setIsCollapsed(!isCollapsed)}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center py-2.5' : 'justify-between px-3 py-2'
-            } rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
+            } rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
             title={isCollapsed ? tr('Expandir barra lateral', 'Expand sidebar') : tr('Comprimir barra lateral', 'Collapse sidebar')}
             aria-label={isCollapsed ? tr('Expandir barra lateral', 'Expand sidebar') : tr('Comprimir barra lateral', 'Collapse sidebar')}
           >
             {!isCollapsed && (
-              <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
+              <span className="text-[11px] text-zinc-400 group-hover:text-zinc-300 transition-colors">
                 {tr('Comprimir', 'Collapse')}
               </span>
             )}
-            <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-500 group-hover:text-white transition-all ${isCollapsed ? '' : 'ml-auto'}`}>
+            <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-400 group-hover:text-white transition-all ${isCollapsed ? '' : 'ml-auto'}`}>
               {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
             </div>
           </button>

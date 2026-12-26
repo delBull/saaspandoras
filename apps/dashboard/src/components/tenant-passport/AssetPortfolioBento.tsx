@@ -4,6 +4,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Award, BadgeCheck, Fingerprint, Globe, KeyRound, Loader2, Lock, WifiOff } from 'lucide-react';
 import type { AssetBlock, PassportAsset, PassportAssetKind } from './passport-view';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 const KIND_ICONS: Record<PassportAssetKind, React.ReactNode> = {
   certificate: <Award className="h-4 w-4 text-amber-300" />,
@@ -28,13 +29,14 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function BlockStateNotice({ state, message }: { state: string; message?: string }) {
+  const { tr } = usePortalI18n();
   const copy =
     message ||
     ({
-      loading: 'Consultando tus activos…',
-      empty: 'Aún no tienes activos registrados en este tenant.',
-      unavailable: 'No pudimos consultar tus activos en este momento. Inténtalo más tarde.',
-      restricted: 'No tienes acceso de lectura a este bloque.',
+      loading: tr('Consultando tus activos…', 'Loading your assets…'),
+      empty: tr('Aún no tienes activos registrados en este tenant.', 'You have no assets registered in this tenant yet.'),
+      unavailable: tr('No pudimos consultar tus activos en este momento. Inténtalo más tarde.', 'We could not load your assets right now. Please try again later.'),
+      restricted: tr('No tienes acceso de lectura a este bloque.', 'You do not have read access to this block.'),
     } as Record<string, string | undefined>)[state];
 
   return (
@@ -48,13 +50,15 @@ function BlockStateNotice({ state, message }: { state: string; message?: string 
 }
 
 export function AssetPortfolioBento({ block }: { block: AssetBlock }) {
+  const { tr, locale } = usePortalI18n();
+  const numberLocale = locale === 'en' ? 'en-US' : 'es-MX';
   if (block.state !== 'available' || !block.assets?.length) {
     const fallbackState = block.state === 'available' ? 'empty' : block.state;
     return (
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-zinc-500">
-            Sovereign Asset Vault
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-zinc-400">
+            {tr('Bóveda Soberana de Activos', 'Sovereign Asset Vault')}
           </h2>
         </div>
         <BlockStateNotice state={fallbackState} message={block.message} />
@@ -66,20 +70,20 @@ export function AssetPortfolioBento({ block }: { block: AssetBlock }) {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-zinc-500">
-            Sovereign Asset Vault
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-zinc-400">
+            {tr('Bóveda Soberana de Activos', 'Sovereign Asset Vault')}
           </h2>
           <p className="text-xs text-zinc-400">
-            Títulos, certificados notarizados y derechos de propiedad registrados.
+            {tr('Títulos, certificados notarizados y derechos de propiedad registrados.', 'Registered titles, notarized certificates and ownership rights.')}
           </p>
         </div>
         {block.totalUnits !== undefined && block.totalUnits > 0 && (
           <div className="flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs">
-            <span className="text-zinc-400">Tenencia total:</span>
-            <strong className="text-white">{block.totalUnits} unidades</strong>
+            <span className="text-zinc-400">{tr('Tenencia total:', 'Total holdings:')}</span>
+            <strong className="text-white">{tr(`${block.totalUnits} unidades`, `${block.totalUnits} units`)}</strong>
             {block.totalValueUsd !== undefined && (
               <span className="text-emerald-400 font-medium">
-                · ${block.totalValueUsd.toLocaleString()} USD
+                · ${block.totalValueUsd.toLocaleString(numberLocale)} USD
               </span>
             )}
           </div>
@@ -115,11 +119,11 @@ export function AssetPortfolioBento({ block }: { block: AssetBlock }) {
                   {KIND_ICONS[asset.kind]}
                   <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
                     {asset.kind === 'certificate'
-                      ? 'Certificado'
+                      ? tr('Certificado', 'Certificate')
                       : asset.kind === 'membership'
-                        ? 'Membresía'
+                        ? tr('Membresía', 'Membership')
                         : asset.kind === 'ownership'
-                          ? 'Título Global'
+                          ? tr('Título Global', 'Global Title')
                           : asset.kind}
                   </span>
                 </div>
@@ -152,7 +156,10 @@ export function AssetPortfolioBento({ block }: { block: AssetBlock }) {
                     STATUS_STYLES[asset.status] || STATUS_STYLES.unknown
                   }`}
                 >
-                  {STATUS_LABELS[asset.status] || STATUS_LABELS.unknown}
+                  {tr(
+                    STATUS_LABELS[asset.status] || STATUS_LABELS.unknown || 'Sin estado',
+                    ({ active: 'Active', pending: 'Pending', expired: 'Expired', unknown: 'No status' } as Record<string, string>)[asset.status] || 'No status',
+                  )}
                 </span>
 
                 {(asset.legalPortalUrl || asset.explorerUrl) && (
@@ -162,7 +169,7 @@ export function AssetPortfolioBento({ block }: { block: AssetBlock }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 underline-offset-4 hover:underline"
                   >
-                    <span>Ver Certificado Notarizado</span>
+                    <span>{tr('Ver Certificado Notarizado', 'View Notarized Certificate')}</span>
                     <span aria-hidden="true">&rarr;</span>
                   </a>
                 )}

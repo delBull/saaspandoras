@@ -13,6 +13,7 @@ import {
   Gift,
 } from 'lucide-react';
 import type { PerksBlock, RewardsBlock } from './passport-view';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 interface PerksAndClaimsCardProps {
   rewardsBlock: RewardsBlock;
@@ -23,6 +24,8 @@ export function PerksAndClaimsCard({
   rewardsBlock,
   perksBlock,
 }: PerksAndClaimsCardProps) {
+  const { tr, locale } = usePortalI18n();
+  const numberLocale = locale === 'en' ? 'en-US' : 'es-MX';
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* 1. Card de Recompensas y Rendimientos */}
@@ -44,13 +47,13 @@ export function PerksAndClaimsCard({
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                Rendimientos & Recompensas
+                {tr('Rendimientos & Recompensas', 'Yield & Rewards')}
               </p>
-              <h3 className="text-base font-semibold text-white">Balance Reclamable</h3>
+              <h3 className="text-base font-semibold text-white">{tr('Balance Reclamable', 'Claimable Balance')}</h3>
             </div>
           </div>
           <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            {rewardsBlock.state === 'available' ? 'Sincronizado' : 'En espera'}
+            {rewardsBlock.state === 'available' ? tr('Sincronizado', 'Synced') : tr('En espera', 'Pending')}
           </span>
         </div>
 
@@ -61,15 +64,15 @@ export function PerksAndClaimsCard({
               <span>
                 {rewardsBlock.message ||
                   (rewardsBlock.state === 'restricted'
-                    ? 'Recompensas no visibles para esta wallet en este tenant.'
-                    : 'Recompensas no disponibles en este momento.')}
+                    ? tr('Recompensas no visibles para esta wallet en este tenant.', 'Rewards are not visible for this wallet in this tenant.')
+                    : tr('Recompensas no disponibles en este momento.', 'Rewards are unavailable right now.'))}
               </span>
             </div>
           </div>
         ) : (
         <>
         <div className="mb-6 rounded-2xl border border-white/5 bg-black/30 p-5">
-          <p className="text-xs text-zinc-400">Utilidades acumuladas en wallet</p>
+          <p className="text-xs text-zinc-400">{tr('Utilidades acumuladas en wallet', 'Accumulated wallet earnings')}</p>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-3xl font-bold tracking-tight text-white">
               {rewardsBlock.rewardsDisplay || '0.00 USDC'}
@@ -77,11 +80,11 @@ export function PerksAndClaimsCard({
           </div>
           <div className="mt-3 flex items-center gap-2 border-t border-white/5 pt-3 text-xs text-zinc-400">
             <Vote className="h-4 w-4 text-violet-400" />
-            <span>Poder de voto DAO:</span>
+            <span>{tr('Poder de voto DAO:', 'DAO voting power:')}</span>
             <strong className="text-zinc-200">
               {rewardsBlock.votingPower
-                ? `${rewardsBlock.votingPower.toLocaleString()} votos`
-                : '0 votos'}
+                ? tr(`${rewardsBlock.votingPower.toLocaleString(numberLocale)} votos`, `${rewardsBlock.votingPower.toLocaleString(numberLocale)} votes`)
+                : tr('0 votos', '0 votes')}
             </strong>
           </div>
         </div>
@@ -90,9 +93,9 @@ export function PerksAndClaimsCard({
           <p className="text-xs text-zinc-400 leading-relaxed">
             {rewardsBlock.claimWired
               ? rewardsBlock.canClaim
-                ? 'Tienes dividendos disponibles para ser retirados directamente a tu wallet.'
-                : 'Los rendimientos se acreditan automáticamente tras los cierres periódicos del tenant.'
-              : 'El canje de rendimientos se habilitará cuando la liquidación activa del tenant esté operativa (Fase 3).'}
+                ? tr('Tienes dividendos disponibles para ser retirados directamente a tu wallet.', 'You have dividends available to withdraw directly to your wallet.')
+                : tr('Los rendimientos se acreditan automáticamente tras los cierres periódicos del tenant.', 'Yield is credited automatically after each periodic tenant close.')
+              : tr('El canje de rendimientos se habilitará cuando la liquidación activa del tenant esté operativa (Fase 3).', 'Yield redemption will be enabled when active tenant settlement is operational (Phase 3).')}
           </p>
 
           <button
@@ -105,7 +108,7 @@ export function PerksAndClaimsCard({
                 : 'cursor-not-allowed border border-white/10 bg-white/5 text-zinc-500')
             }
           >
-            <span>{rewardsBlock.claimWired && rewardsBlock.canClaim ? 'Reclamar' : 'Próximamente'}</span>
+            <span>{rewardsBlock.claimWired && rewardsBlock.canClaim ? tr('Reclamar', 'Claim') : tr('Próximamente', 'Coming soon')}</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -135,16 +138,16 @@ export function PerksAndClaimsCard({
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                Privilegios de Membresía
+                {tr('Privilegios de Membresía', 'Membership Privileges')}
               </p>
               <h3 className="text-base font-semibold text-white">
-                Tier: {perksBlock.currentTier || 'Titular'}
+                {tr('Tier', 'Tier')}: {perksBlock.currentTier || tr('Titular', 'Holder')}
               </h3>
             </div>
           </div>
           {perksBlock.nextTier && (
             <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-[11px] font-medium text-violet-300">
-              Siguiente: {perksBlock.nextTier}
+              {tr('Siguiente:', 'Next:')} {perksBlock.nextTier}
             </span>
           )}
         </div>
@@ -192,7 +195,7 @@ export function PerksAndClaimsCard({
 
           {(!perksBlock.perks || perksBlock.perks.length === 0) && (
             <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-5 text-center text-xs text-zinc-500">
-              {perksBlock.message || 'No hay beneficios configurados para este nivel todavía.'}
+              {perksBlock.message || tr('No hay beneficios configurados para este nivel todavía.', 'No benefits configured for this tier yet.')}
             </div>
           )}
         </div>

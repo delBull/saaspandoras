@@ -6,6 +6,7 @@ import { TenantPassportView } from '@/components/tenant-passport/TenantPassportV
 import { ProductEntryStrip } from '@/components/portal/ProductEntryStrip';
 import { DashApi } from '@/lib/dash-api';
 import type { HermesOverviewView } from '@saasfly/shared';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
 
 export default async function PortalOverviewSubPage({
   params,
@@ -51,7 +52,8 @@ export default async function PortalOverviewSubPage({
     }
 
     const { getTenantPassportData } = await import('@/lib/tenant-passport/get-passport-data');
-    const passportData = await getTenantPassportData(organizationSlug, callerWallet);
+    const locale = await resolvePortalLocale(organizationSlug);
+    const passportData = await getTenantPassportData(organizationSlug, callerWallet, locale);
 
     return (
       <>

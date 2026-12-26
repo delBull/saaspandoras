@@ -201,7 +201,7 @@ export function PortalInspector({
         </div>
         <div className="flex-1 flex flex-col items-center justify-start gap-4">
           <WrenchScrewdriverIcon className="w-5 h-5 text-purple-400" />
-          <div className="writing-vertical-rl rotate-180 text-[11px] font-bold text-zinc-500 uppercase tracking-widest mt-4">
+          <div className="writing-vertical-rl rotate-180 text-[11px] font-bold text-zinc-300 uppercase tracking-widest mt-4">
             Inspector
           </div>
         </div>
@@ -257,13 +257,13 @@ export function PortalInspector({
 
         {Object.keys(dynamicAttributes).length > 0 && (
           <div className="space-y-2.5">
-            <h4 className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider">
+            <h4 className="text-[10px] font-mono font-bold text-zinc-300 uppercase tracking-wider">
               Parámetros de Inspección
             </h4>
             <div className="space-y-2">
               {Object.entries(dynamicAttributes).map(([key, val]) => (
                 <div key={key} data-magnifier-target="true" className="bg-black/40 border border-white/[0.06] p-2.5 rounded-xl space-y-0.5 hover:border-white/10 transition-colors">
-                  <div className="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">{key}</div>
+                  <div className="text-[10px] text-zinc-300 uppercase tracking-wider font-mono">{key}</div>
                   <div className="text-xs text-zinc-200 font-mono break-all">{String(val)}</div>
                 </div>
               ))}
@@ -274,7 +274,7 @@ export function PortalInspector({
         {/* Sovereign Display Controls Panel */}
         <div className="pt-2 border-t border-white/[0.06]">
           <details className="group">
-            <summary className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider cursor-pointer list-none flex items-center justify-between hover:text-zinc-300 transition-colors py-1">
+            <summary className="text-[10px] font-mono font-bold text-zinc-300 uppercase tracking-wider cursor-pointer list-none flex items-center justify-between hover:text-zinc-300 transition-colors py-1">
               <span>Sovereign Display Controls</span>
               <span className="text-zinc-600 group-open:rotate-90 transition-transform">▸</span>
             </summary>

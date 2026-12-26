@@ -12,14 +12,14 @@ interface EcosystemFooterProps {
 export function EcosystemFooter({ organization }: EcosystemFooterProps) {
   const { tr } = usePortalI18n();
   return (
-    <footer className="h-10 bg-[#07070A] border-t border-white/10 flex items-center justify-between px-4 sm:px-6 fixed bottom-0 left-0 right-0 z-30 text-[11px] font-mono text-zinc-500 backdrop-blur-md">
+    <footer className="h-10 bg-[#07070A] border-t border-white/10 flex items-center justify-between px-4 sm:px-6 fixed bottom-0 left-0 right-0 z-30 text-[11px] font-mono text-zinc-400 backdrop-blur-md">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-1.5 text-zinc-400">
           <Shield className="w-3.5 h-3.5 text-amber-400" />
           <span>SOVEREIGN MESH V9.0</span>
         </div>
         <span className="hidden sm:inline text-zinc-700">•</span>
-        <span className="hidden sm:inline text-zinc-500">Tenant: <strong className="text-zinc-300">{organization.slug}</strong></span>
+        <span className="hidden sm:inline text-zinc-400">Tenant: <strong className="text-zinc-300">{organization.slug}</strong></span>
       </div>
 
       <div className="flex items-center gap-4">

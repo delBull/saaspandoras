@@ -175,7 +175,7 @@ function PortalLoginContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#08080C] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
+    <main className="min-h-screen bg-[#08080C] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute top-4 right-4 z-20">
         <PortalLanguageToggle />
       </div>
@@ -323,6 +323,6 @@ function PortalLoginContent() {
           </span>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

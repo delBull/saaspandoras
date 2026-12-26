@@ -157,6 +157,7 @@ export function NotificationChannelsCard({ organizationSlug }: { organizationSlu
 
       <form onSubmit={save} className="mt-5 grid gap-3 sm:grid-cols-[140px_1fr_auto]">
         <select
+          aria-label="Tipo de canal de notificación"
           value={kind}
           onChange={(e) => setKind(e.target.value)}
           className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12px] text-white outline-none focus:border-white/25"
@@ -168,6 +169,7 @@ export function NotificationChannelsCard({ organizationSlug }: { organizationSlu
           ))}
         </select>
         <input
+          aria-label="URL del webhook"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://discord.com/api/webhooks/…"

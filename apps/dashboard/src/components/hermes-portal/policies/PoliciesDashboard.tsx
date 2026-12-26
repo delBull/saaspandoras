@@ -95,7 +95,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
             {icon}
             {title}
           </h2>
-          <p className="text-xs text-white/40">{desc}</p>
+          <p className="text-xs text-white/70">{desc}</p>
         </div>
         <button 
           onClick={() => setEditingPolicy({ key, title, value })}
@@ -186,7 +186,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
               <ShieldAlert className="w-5 h-5 text-emerald-400" />
               {tr('Nivel de Seguridad', 'Safety Level')}
             </h2>
-            <p className="text-xs text-white/40 mb-6">{tr('Rigor global de las barreras aplicadas al modelo.', 'Global guardrail strictness applied to the model.')}</p>
+            <p className="text-xs text-white/70 mb-6">{tr('Rigor global de las barreras aplicadas al modelo.', 'Global guardrail strictness applied to the model.')}</p>
             
             <div className="space-y-3">
               <label className={`flex items-start gap-3 p-4 rounded-xl cursor-pointer border transition-colors ${safetyLevel === 'STRICT' ? 'bg-rose-500/10 border-rose-500/30' : 'bg-transparent border-white/[0.06] hover:border-white/20'}`}>
@@ -200,7 +200,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                 />
                 <div>
                   <div className="text-sm font-medium text-white">{tr('Estricto (Recomendado)', 'Strict (Recommended)')}</div>
-                  <div className="text-xs text-white/40 mt-1">{tr('Máxima protección contra inyección de prompts y consultas fuera de tema.', 'Maximum protection against prompt injection and off-topic queries.')}</div>
+                  <div className="text-xs text-white/70 mt-1">{tr('Máxima protección contra inyección de prompts y consultas fuera de tema.', 'Maximum protection against prompt injection and off-topic queries.')}</div>
                 </div>
               </label>
 
@@ -215,7 +215,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                 />
                 <div>
                   <div className="text-sm font-medium text-white">{tr('Balanceado', 'Balanced')}</div>
-                  <div className="text-xs text-white/40 mt-1">{tr('Permite conversación casual pero bloquea violaciones evidentes de políticas.', 'Allows casual chatter but blocks overt policy violations.')}</div>
+                  <div className="text-xs text-white/70 mt-1">{tr('Permite conversación casual pero bloquea violaciones evidentes de políticas.', 'Allows casual chatter but blocks overt policy violations.')}</div>
                 </div>
               </label>
             </div>
@@ -240,7 +240,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                 type="button"
                 onClick={() => setEditingPolicy(null)}
                 aria-label="Cerrar edición de política"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white/40 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-all"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white/70 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-all"
               >
                 <X size={20} />
               </button>

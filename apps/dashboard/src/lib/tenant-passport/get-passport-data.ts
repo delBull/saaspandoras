@@ -19,6 +19,7 @@ import {
 } from '@saasfly/db-core';
 import { eq, and, desc, or, ilike } from '@saasfly/db-core';
 import { ProgressionEngine, type Tier } from '../protocol-engine/progression';
+import { pickPortalCopy, type PortalLocale } from '@/lib/i18n/portal';
 import type {
   AssetBlock,
   PassportAsset,
@@ -36,9 +37,11 @@ export interface TenantPassportData {
 
 export async function getTenantPassportData(
   organizationSlug: string,
-  walletAddress?: string | null
+  walletAddress?: string | null,
+  locale: PortalLocale = 'es'
 ): Promise<TenantPassportData> {
   const normalizedWallet = walletAddress?.trim().toLowerCase() || null;
+  const t = (es: string, en: string) => pickPortalCopy(locale, es, en);
 
   try {
     // 1. Obtener proyecto canónico por slug
@@ -57,15 +60,15 @@ export async function getTenantPassportData(
       return {
         assetBlock: {
           state: 'unavailable',
-          message: 'No pudimos localizar la información del proyecto para este tenant.',
+          message: t('No pudimos localizar la información del proyecto para este tenant.', 'We could not locate the project information for this tenant.'),
         },
         rewardsBlock: {
           state: 'unavailable',
-          message: 'Balance de recompensas no disponible.',
+          message: t('Balance de recompensas no disponible.', 'Rewards balance is unavailable.'),
         },
         perksBlock: {
           state: 'unavailable',
-          message: 'Catálogo de beneficios no disponible.',
+          message: t('Catálogo de beneficios no disponible.', 'Benefits catalog is unavailable.'),
         },
         userWallet: normalizedWallet,
       };
@@ -77,7 +80,7 @@ export async function getTenantPassportData(
         assetBlock: {
           state: 'empty',
           assets: [],
-          message: 'Conecta tu wallet para consultar tus certificados y títulos de propiedad.',
+          message: t('Conecta tu wallet para consultar tus certificados y títulos de propiedad.', 'Connect your wallet to view your certificates and ownership titles.'),
         },
         rewardsBlock: {
           state: 'available',
@@ -85,9 +88,9 @@ export async function getTenantPassportData(
           rewardsValue: 0,
           canClaim: false,
           votingPower: 0,
-          message: 'Conecta tu wallet para consultar recompensas acumuladas.',
+          message: t('Conecta tu wallet para consultar recompensas acumuladas.', 'Connect your wallet to view accumulated rewards.'),
         },
-        perksBlock: resolvePerksFromConfig(project.w2eConfig, 0),
+        perksBlock: resolvePerksFromConfig(project.w2eConfig, 0, locale),
         userWallet: null,
       };
     }
@@ -160,10 +163,10 @@ export async function getTenantPassportData(
 
       assets.push({
         id: `purchase-${p.id}`,
-        title: `Certificado de Adquisición #${agreementId.slice(0, 8)}`,
+        title: t(`Certificado de Adquisición #${agreementId.slice(0, 8)}`, `Acquisition Certificate #${agreementId.slice(0, 8)}`),
         kind: 'certificate',
         status: isCertified ? 'active' : isPending ? 'pending' : 'active',
-        detail: `${units} ${units === 1 ? 'unidad' : 'unidades'} · $${amount.toLocaleString()} USD`,
+        detail: t(`${units} ${units === 1 ? 'unidad' : 'unidades'} · $${amount.toLocaleString('es-MX')} USD`, `${units} ${units === 1 ? 'unit' : 'units'} · $${amount.toLocaleString('en-US')} USD`),
         cid: agreementHash,
         explorerUrl: legalUrl,
         units,
@@ -171,7 +174,7 @@ export async function getTenantPassportData(
         date: p.createdAt,
         agreementHash,
         legalPortalUrl: legalUrl,
-        badge: isCertified ? 'Notarizado K25' : isPending ? 'En Proceso' : 'Confirmado',
+        badge: isCertified ? t('Notarizado K25', 'Notarized K25') : isPending ? t('En Proceso', 'In Progress') : t('Confirmado', 'Confirmed'),
       });
     }
 
@@ -180,12 +183,12 @@ export async function getTenantPassportData(
     if (daoMember && votingPower > 0) {
       assets.push({
         id: `dao-${project.id}-${normalizedWallet.slice(2, 8)}`,
-        title: 'Membresía DAO & Poder de Voto',
+        title: t('Membresía DAO & Poder de Voto', 'DAO Membership & Voting Power'),
         kind: 'membership',
         status: 'active',
-        detail: `${votingPower.toLocaleString()} Votos de Gobernanza Activos`,
+        detail: t(`${votingPower.toLocaleString('es-MX')} Votos de Gobernanza Activos`, `${votingPower.toLocaleString('en-US')} Active Governance Votes`),
         votingPower,
-        badge: 'Gobernanza',
+        badge: t('Gobernanza', 'Governance'),
       });
     }
 
@@ -193,15 +196,15 @@ export async function getTenantPassportData(
     if (assets.filter((a) => a.kind === 'certificate').length > 1 && totalUnits > 0) {
       assets.unshift({
         id: `global-${project.id}-${normalizedWallet.slice(2, 8)}`,
-        title: 'Título Global Consolidado',
+        title: t('Título Global Consolidado', 'Consolidated Global Title'),
         kind: 'ownership',
         status: 'active',
-        detail: `${totalUnits} unidades totales · $${totalValueUsd.toLocaleString()} USD`,
+        detail: t(`${totalUnits} unidades totales · $${totalValueUsd.toLocaleString('es-MX')} USD`, `${totalUnits} total units · $${totalValueUsd.toLocaleString('en-US')} USD`),
         units: totalUnits,
         amountUsd: totalValueUsd,
         legalPortalUrl: `/legal/certificate/global-${normalizedWallet}?project=${project.slug}&units=${totalUnits}`,
         explorerUrl: `/legal/certificate/global-${normalizedWallet}?project=${project.slug}&units=${totalUnits}`,
-        badge: 'Consolidado',
+        badge: t('Consolidado', 'Consolidated'),
       });
     }
 
@@ -212,7 +215,7 @@ export async function getTenantPassportData(
       totalValueUsd,
       message:
         assets.length === 0
-          ? 'No se encontraron certificados ni participaciones activas para esta wallet en este tenant.'
+          ? t('No se encontraron certificados ni participaciones activas para esta wallet en este tenant.', 'No active certificates or participations were found for this wallet in this tenant.')
           : undefined,
     };
 
@@ -231,7 +234,7 @@ export async function getTenantPassportData(
       canClaim,
       claimWired: false,
       currency: 'USDC',
-      scopeNote: 'Balance global de tu cuenta en la plataforma (incluye todos los tenants).',
+      scopeNote: t('Balance global de tu cuenta en la plataforma (incluye todos los tenants).', 'Global platform account balance (includes all tenants).'),
       votingPower,
     };
 
@@ -253,22 +256,22 @@ export async function getTenantPassportData(
         assetBlock: {
           state: 'restricted',
           assets: [],
-          message: 'Esta wallet no tiene relación activa con este tenant. Si crees que es un error, contacta al equipo del proyecto.',
+          message: t('Esta wallet no tiene relación activa con este tenant. Si crees que es un error, contacta al equipo del proyecto.', 'This wallet has no active relationship with this tenant. If you believe this is a mistake, contact the project team.'),
         },
         rewardsBlock: {
           state: 'restricted',
-          message: 'Recompensas no visibles para esta wallet en este tenant.',
+          message: t('Recompensas no visibles para esta wallet en este tenant.', 'Rewards are not visible for this wallet in this tenant.'),
         },
         perksBlock: {
           state: 'restricted',
-          message: 'Beneficios no visibles para esta wallet en este tenant.',
+          message: t('Beneficios no visibles para esta wallet en este tenant.', 'Benefits are not visible for this wallet in this tenant.'),
         },
         userWallet: normalizedWallet,
       };
     }
 
     // 6. Beneficios y Perks según unidades adquiridas
-    const perksBlock = resolvePerksFromConfig(project.w2eConfig, totalUnits);
+    const perksBlock = resolvePerksFromConfig(project.w2eConfig, totalUnits, locale);
 
     return {
       assetBlock,
@@ -281,55 +284,57 @@ export async function getTenantPassportData(
     return {
       assetBlock: {
         state: 'unavailable',
-        message: 'Ocurrió un error al cargar tus activos. Inténtalo de nuevo más tarde.',
+        message: t('Ocurrió un error al cargar tus activos. Inténtalo de nuevo más tarde.', 'An error occurred while loading your assets. Please try again later.'),
       },
       rewardsBlock: {
         state: 'unavailable',
-        message: 'No pudimos consultar tus recompensas en este momento.',
+        message: t('No pudimos consultar tus recompensas en este momento.', 'We could not load your rewards right now.'),
       },
       perksBlock: {
         state: 'unavailable',
-        message: 'No pudimos consultar tus beneficios en este momento.',
+        message: t('No pudimos consultar tus beneficios en este momento.', 'We could not load your benefits right now.'),
       },
       userWallet: normalizedWallet,
     };
   }
 }
 
-function resolvePerksFromConfig(w2eConfig: any, userUnits: number): PerksBlock {
+function resolvePerksFromConfig(w2eConfig: any, userUnits: number, locale: PortalLocale = 'es'): PerksBlock {
+  const trCopy = (es: string, en: string) => pickPortalCopy(locale, es, en);
+  const t = trCopy;
   const rawTiers = (w2eConfig?.tiers || w2eConfig?.packages || []) as any[];
 
   if (!rawTiers.length) {
     // Si el proyecto no tiene tiers configurados, presentamos los beneficios base de la membresía
     return {
       state: 'available',
-      currentTier: userUnits > 0 ? 'Holder Titular' : 'Visitante',
+      currentTier: userUnits > 0 ? t('Holder Titular', 'Title Holder') : t('Visitante', 'Visitor'),
       perks: [
         {
           id: 'perk-notarized-cert',
-          title: 'Certificado Digital Notarizado (K25)',
-          description: 'Acreditación legal descentralizada registrada en IPFS.',
+          title: t('Certificado Digital Notarizado (K25)', 'Notarized Digital Certificate (K25)'),
+          description: t('Acreditación legal descentralizada registrada en IPFS.', 'Decentralized legal accreditation registered on IPFS.'),
           unlocked: userUnits > 0,
           minUnits: 1,
         },
         {
           id: 'perk-dao-governance',
-          title: 'Acceso a Votación y Gobernanza',
-          description: 'Poder de decisión en propuestas clave del tenant.',
+          title: t('Acceso a Votación y Gobernanza', 'Voting & Governance Access'),
+          description: t('Poder de decisión en propuestas clave del tenant.', 'Decision power on key tenant proposals.'),
           unlocked: userUnits > 0,
           minUnits: 1,
         },
         {
           id: 'perk-usdc-yields',
-          title: 'Distribución Pro-Rata de Rendimientos',
-          description: 'Recepción directa de utilidades generadas en USDC.',
+          title: t('Distribución Pro-Rata de Rendimientos', 'Pro-Rata Yield Distribution'),
+          description: t('Recepción directa de utilidades generadas en USDC.', 'Direct receipt of USDC-generated earnings.'),
           unlocked: userUnits > 0,
           minUnits: 1,
         },
         {
           id: 'perk-concierge-priority',
-          title: 'Asistencia Prioritaria Concierge AI',
-          description: 'Canal directo de resolución e inteligencia operativa.',
+          title: t('Asistencia Prioritaria Concierge AI', 'Priority Concierge AI Assistance'),
+          description: t('Canal directo de resolución e inteligencia operativa.', 'Direct resolution and operational intelligence channel.'),
           unlocked: userUnits >= 5,
           minUnits: 5,
         },
@@ -354,7 +359,7 @@ function resolvePerksFromConfig(w2eConfig: any, userUnits: number): PerksBlock {
       perksList.push({
         id: `perk-${t.id}-${idx}`,
         title: pText,
-        description: `Beneficio nivel ${t.name}`,
+        description: trCopy(`Beneficio nivel ${t.name}`, `Tier benefit: ${t.name}`),
         unlocked: userUnits >= t.artifactCountThreshold,
         minUnits: t.artifactCountThreshold,
         badge: t.name,
@@ -364,7 +369,7 @@ function resolvePerksFromConfig(w2eConfig: any, userUnits: number): PerksBlock {
 
   return {
     state: 'available',
-    currentTier: progression.currentTier?.name || 'Comunidad',
+    currentTier: progression.currentTier?.name || trCopy('Comunidad', 'Community'),
     nextTier: progression.nextTier?.name || undefined,
     progressPercentage: progression.progressPercentage,
     perks: perksList,

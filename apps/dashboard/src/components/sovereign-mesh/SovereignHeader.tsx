@@ -102,7 +102,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
           </div>
           <div>
             <span className="font-bold text-sm text-white tracking-tight">Hermes OS</span>
-            <p className="text-[10px] text-zinc-500 font-mono truncate max-w-[120px] sm:max-w-[160px]">{organization.name}</p>
+            <p className="text-[10px] text-zinc-400 font-mono truncate max-w-[120px] sm:max-w-[160px]">{organization.name}</p>
           </div>
         </div>
       ) : isGrowthPortal ? (
@@ -112,7 +112,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
           </div>
           <div>
             <span className="font-bold text-sm text-white tracking-tight">Growth OS</span>
-            <p className="text-[10px] text-zinc-500 font-mono truncate max-w-[120px] sm:max-w-[160px]">{organization.name}</p>
+            <p className="text-[10px] text-zinc-400 font-mono truncate max-w-[120px] sm:max-w-[160px]">{organization.name}</p>
           </div>
         </div>
       ) : (
@@ -133,7 +133,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
                 {tr('Hub Central', 'Hub Central')}
               </span>
             </div>
-            <p className="text-[10px] text-zinc-500 font-mono">{tr('Orquestador Sovereign Mesh', 'Sovereign Mesh Orchestrator')}</p>
+            <p className="text-[10px] text-zinc-400 font-mono">{tr('Orquestador Sovereign Mesh', 'Sovereign Mesh Orchestrator')}</p>
           </div>
         </Link>
       )}
@@ -154,9 +154,9 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent"
             title={tr('Hermes AI OS (No provisionado) - Clic para adquirir', 'Hermes AI OS (not provisioned) - Click to purchase')}
           >
-            <Bot className="w-4 h-4 text-zinc-500" />
+            <Bot className="w-4 h-4 text-zinc-400" />
             <span>Hermes AI</span>
-            <Lock className="w-3 h-3 text-zinc-500 ml-0.5" />
+            <Lock className="w-3 h-3 text-zinc-400 ml-0.5" />
           </button>
         )}
         
@@ -176,9 +176,9 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all text-xs font-semibold text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent"
             title={tr('Growth OS (No provisionado) - Clic para adquirir', 'Growth OS (not provisioned) - Click to purchase')}
           >
-            <Rocket className="w-4 h-4 text-zinc-500" />
+            <Rocket className="w-4 h-4 text-zinc-400" />
             <span>Growth OS</span>
-            <Lock className="w-3 h-3 text-zinc-500 ml-0.5" />
+            <Lock className="w-3 h-3 text-zinc-400 ml-0.5" />
           </button>
         )}
 
@@ -219,7 +219,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
                 : 'text-zinc-400 hover:text-white hover:bg-white/[0.06] border-white/10'
             }`}
             title={tr('Controles Visuales y Accesibilidad (Sovereign Display)', 'Display & Accessibility Controls (Sovereign Display)')}
-            aria-label={tr('Controles Visuales y Accesibilidad', 'Display and Accessibility Controls')}
+            aria-label={tr('Display — Controles Visuales y Accesibilidad', 'Display — Display and Accessibility Controls')}
             aria-expanded={displayControlsOpen}
           >
             <Sliders className="w-3.5 h-3.5" />
@@ -239,7 +239,7 @@ export function SovereignHeader({ organization, organizationSlug, activeModules 
         </div>
         <button
           onClick={handleLogout}
-          className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
           title={tr('Cerrar Sesión', 'Sign out')}
           aria-label={tr('Cerrar Sesión', 'Sign out')}
         >

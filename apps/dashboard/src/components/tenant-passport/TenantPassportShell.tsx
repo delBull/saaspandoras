@@ -1,6 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Compass } from 'lucide-react';
+import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
+import { pickPortalCopy } from '@/lib/i18n/portal';
 
 export interface TenantPassportShellProps {
   organization: {
@@ -12,8 +14,9 @@ export interface TenantPassportShellProps {
   children: React.ReactNode;
 }
 
-export function TenantPassportShell({ organization, children }: TenantPassportShellProps) {
+export async function TenantPassportShell({ organization, children }: TenantPassportShellProps) {
   const display = organization.name || organization.slug.toUpperCase();
+  const locale = await resolvePortalLocale(organization.slug);
 
   return (
     <div className="min-h-screen bg-[#06060a] text-zinc-100 antialiased">
@@ -38,19 +41,19 @@ export function TenantPassportShell({ organization, children }: TenantPassportSh
             )}
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold leading-tight">{display}</p>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-300">Tenant Passport</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-300">{pickPortalCopy(locale, 'Pasaporte del Tenant', 'Tenant Passport')}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300 sm:flex">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Sesión verificada
+              {pickPortalCopy(locale, 'Sesión verificada', 'Verified session')}
             </span>
             <Link
               href="/portal/login"
               className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/10"
             >
-              Cuenta
+              {pickPortalCopy(locale, 'Cuenta', 'Account')}
             </Link>
           </div>
         </div>
@@ -60,7 +63,7 @@ export function TenantPassportShell({ organization, children }: TenantPassportSh
 
       <footer className="border-t border-white/5 py-6">
         <p className="mx-auto max-w-6xl px-5 text-center text-xs text-zinc-400 sm:px-8">
-          Pandora&apos;s Sovereign Portal · Tu activos son solo lectura aquí · Acceso aislado a {display}
+          {pickPortalCopy(locale, `Pandora's Sovereign Portal · Tus activos son solo lectura aquí · Acceso aislado a ${display}`, `Pandora's Sovereign Portal · Your assets are read-only here · Isolated access to ${display}`)}
         </p>
       </footer>
     </div>

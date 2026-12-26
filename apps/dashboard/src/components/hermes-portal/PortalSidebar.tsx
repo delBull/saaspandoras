@@ -268,24 +268,24 @@ export function PortalSidebar({
                         onClick={(e) => { if (!hasAccess) e.preventDefault(); }}
                         className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-11 gap-3'} rounded-xl transition-all group ${
                             !hasAccess
-                                ? 'opacity-50 cursor-not-allowed text-zinc-500 border border-transparent'
+                                ? 'cursor-not-allowed text-zinc-400 border border-transparent'
                                 : active 
                                 ? 'text-purple-400 bg-purple-500/10 border border-purple-500/30 shadow-[0_0_12px_rgba(168,85,247,0.15)]' 
-                                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+                                : 'text-zinc-300 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
                         }`}
                         title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                     >
                         <div className="relative shrink-0">
                           <Icon className="w-5 h-5" />
                           {!hasAccess && collapsed && (
-                            <Lock className="w-3 h-3 text-zinc-500 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
+                            <Lock className="w-3 h-3 text-zinc-300 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
                           )}
                         </div>
                         {collapsed ? (
                            <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                         ) : (
                            <>
-                             <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
+                             <span className="text-sm font-medium tracking-wide  flex-1 truncate">{labelOf(item)}</span>
                              {!hasAccess && <Lock className="w-4 h-4 text-zinc-600 shrink-0" />}
                            </>
                         )}
@@ -295,7 +295,7 @@ export function PortalSidebar({
 
           {internalItems.length > 0 && (
               <div className="mt-4 mb-2">
-                  <div className="text-[10px] font-mono tracking-wider text-emerald-500/60 uppercase px-3">
+                  <div className="text-[10px] font-mono tracking-wider text-emerald-300 uppercase px-3">
                       Growth OS
                   </div>
                   {internalItems.map((item) => {
@@ -310,24 +310,24 @@ export function PortalSidebar({
                                 onClick={(e) => { if (!hasAccess) e.preventDefault(); }}
                                 className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-11 gap-3'} rounded-xl transition-all group ${
                                     !hasAccess
-                                        ? 'opacity-50 cursor-not-allowed text-zinc-500 border border-transparent'
+                                        ? 'cursor-not-allowed text-zinc-400 border border-transparent'
                                         : active 
                                         ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.15)]' 
-                                        : 'text-zinc-500 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
+                                        : 'text-zinc-300 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
                                 }`}
                                 title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                             >
                                 <div className="relative shrink-0">
                                   <Icon className="w-5 h-5" />
                                   {!hasAccess && collapsed && (
-                                    <Lock className="w-3 h-3 text-zinc-500 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
+                                    <Lock className="w-3 h-3 text-zinc-300 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
                                   )}
                                 </div>
                                 {collapsed ? (
                                    <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                                 ) : (
                                    <>
-                                     <span className="text-sm font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
+                                     <span className="text-sm font-medium tracking-wide  flex-1 truncate">{labelOf(item)}</span>
                                      {!hasAccess && <Lock className="w-4 h-4 text-zinc-600 shrink-0" />}
                                    </>
                                 )}
@@ -351,24 +351,24 @@ export function PortalSidebar({
                         onClick={(e) => { if (!hasAccess) e.preventDefault(); }}
                         className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-10 gap-3'} rounded-xl transition-all group ${
                             !hasAccess
-                                ? 'opacity-50 cursor-not-allowed text-zinc-500 border border-transparent'
+                                ? 'cursor-not-allowed text-zinc-400 border border-transparent'
                                 : active 
                                 ? 'text-zinc-200 bg-white/10 border border-white/20' 
-                                : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
+                                : 'text-zinc-300 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
                         }`}
                         title={collapsed ? (hasAccess ? labelOf(item) : `${labelOf(item)} (${tr('Bloqueado', 'Locked')}) - ${tr('Adquiere este módulo', 'Upgrade to unlock')}`) : undefined}
                     >
                         <div className="relative shrink-0">
                           <Icon className="w-4 h-4" />
                           {!hasAccess && collapsed && (
-                            <Lock className="w-2.5 h-2.5 text-zinc-500 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
+                            <Lock className="w-2.5 h-2.5 text-zinc-300 absolute -bottom-1 -right-1 bg-[#09090C] rounded-full p-0.5" />
                           )}
                         </div>
                         {collapsed ? (
                            <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 3)}</span>
                         ) : (
                            <>
-                             <span className="text-[13px] font-medium tracking-wide opacity-90 flex-1 truncate">{labelOf(item)}</span>
+                             <span className="text-[13px] font-medium tracking-wide  flex-1 truncate">{labelOf(item)}</span>
                              {!hasAccess && <Lock className="w-3.5 h-3.5 text-zinc-600 shrink-0" />}
                            </>
                         )}
@@ -392,7 +392,7 @@ export function PortalSidebar({
             {!collapsed && (
               <div className="flex-1 overflow-hidden">
                 <div className="text-sm font-semibold text-white truncate group-hover:text-amber-300 transition-colors">Hermes OS</div>
-                <div className="text-[10px] text-zinc-500 font-mono truncate group-hover:text-zinc-400">← Hub Central ({organization.name})</div>
+                <div className="text-[10px] text-zinc-300 font-mono truncate group-hover:text-zinc-400">← Hub Central ({organization.name})</div>
               </div>
             )}
           </Link>
@@ -409,7 +409,7 @@ export function PortalSidebar({
                         className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-11 gap-3'} rounded-xl transition-all group ${
                             active 
                                 ? 'text-purple-400 bg-purple-500/10 border border-purple-500/30 shadow-[0_0_12px_rgba(168,85,247,0.15)]' 
-                                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
+                                : 'text-zinc-300 hover:text-zinc-200 hover:bg-white/5 border border-transparent'
                         }`}
                         title={collapsed ? labelOf(item) : undefined}
                     >
@@ -417,7 +417,7 @@ export function PortalSidebar({
                         {collapsed ? (
                            <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                         ) : (
-                           <span className="text-sm font-medium tracking-wide opacity-90">{labelOf(item)}</span>
+                           <span className="text-sm font-medium tracking-wide ">{labelOf(item)}</span>
                         )}
                     </Link>
                 );
@@ -428,7 +428,7 @@ export function PortalSidebar({
                 <div className={`mt-4 mb-2 w-full flex flex-col ${collapsed ? 'items-center' : ''}`}>
                     <div className={`w-8 h-px bg-emerald-500/20 my-2 ${!collapsed && 'w-full'}`} />
                     {!collapsed && (
-                        <span className="px-3 py-1 text-[10px] font-mono tracking-wider text-emerald-500/60 uppercase">
+                        <span className="px-3 py-1 text-[10px] font-mono tracking-wider text-emerald-300 uppercase">
                             Growth OS
                         </span>
                     )}
@@ -443,7 +443,7 @@ export function PortalSidebar({
                                 className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-11 gap-3'} rounded-xl transition-all group ${
                                     active 
                                         ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.15)]' 
-                                        : 'text-zinc-500 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
+                                        : 'text-zinc-300 hover:text-emerald-400/80 hover:bg-emerald-500/5 border border-transparent'
                                 }`}
                                 title={collapsed ? labelOf(item) : undefined}
                             >
@@ -451,7 +451,7 @@ export function PortalSidebar({
                                 {collapsed ? (
                                    <span className="text-[9px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 4)}</span>
                                 ) : (
-                                   <span className="text-sm font-medium tracking-wide opacity-90">{labelOf(item)}</span>
+                                   <span className="text-sm font-medium tracking-wide ">{labelOf(item)}</span>
                                 )}
                             </Link>
                         );
@@ -472,7 +472,7 @@ export function PortalSidebar({
                         className={`relative flex ${collapsed ? 'flex-col items-center justify-center p-3 w-14 h-14' : 'items-center justify-start px-3 py-3 w-full h-10 gap-3'} rounded-xl transition-all group ${
                             active 
                                 ? 'text-zinc-200 bg-white/10 border border-white/20' 
-                                : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
+                                : 'text-zinc-300 hover:text-zinc-300 hover:bg-white/5 border border-transparent'
                         }`}
                         title={collapsed ? labelOf(item) : undefined}
                     >
@@ -480,7 +480,7 @@ export function PortalSidebar({
                         {collapsed ? (
                            <span className="text-[8px] font-mono mt-1 opacity-70 group-hover:opacity-100">{labelOf(item).slice(0, 3)}</span>
                         ) : (
-                           <span className="text-[13px] font-medium tracking-wide opacity-90">{labelOf(item)}</span>
+                           <span className="text-[13px] font-medium tracking-wide ">{labelOf(item)}</span>
                         )}
                     </Link>
                 );
@@ -493,16 +493,16 @@ export function PortalSidebar({
             onClick={onToggle}
             className={`w-full flex items-center ${
               collapsed ? 'justify-center py-2.5' : 'justify-between px-3 py-2'
-            } rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
+            } rounded-xl text-zinc-300 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
             title={collapsed ? "Expandir barra lateral" : "Comprimir barra lateral"}
             aria-label={collapsed ? "Expandir barra lateral" : "Comprimir barra lateral"}
           >
             {!collapsed && (
-              <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
+              <span className="text-[11px] text-zinc-300 group-hover:text-zinc-300 transition-colors">
                 Comprimir
               </span>
             )}
-            <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-500 group-hover:text-white transition-all ${collapsed ? '' : 'ml-auto'}`}>
+            <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-300 group-hover:text-white transition-all ${collapsed ? '' : 'ml-auto'}`}>
               {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
             </div>
           </button>

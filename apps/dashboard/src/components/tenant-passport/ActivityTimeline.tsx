@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
 import { CheckCircle2, Clock3, Loader2, WifiOff, XCircle } from 'lucide-react';
+import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 import type { ActivityBlock } from './passport-view';
 
 const STATE_ICON: Record<string, React.ReactNode> = {
@@ -10,18 +13,19 @@ const STATE_ICON: Record<string, React.ReactNode> = {
 };
 
 export function ActivityTimeline({ block }: { block: ActivityBlock }) {
+  const { tr } = usePortalI18n();
   const state = block.state === 'available' && !block.items?.length ? 'empty' : block.state;
   const copy =
     state === 'empty'
-      ? 'Sin actividad reciente todavía.'
+      ? tr('Sin actividad reciente todavía.', 'No recent activity yet.')
       : block.message ||
         (state === 'loading'
-          ? 'Consultando actividad…'
-          : 'Historial de actividad no disponible en este momento.');
+          ? tr('Consultando actividad…', 'Loading activity…')
+          : tr('Historial de actividad no disponible en este momento.', 'Activity history is unavailable right now.'));
 
   return (
     <section className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-5">
-      <h3 className="mb-4 text-sm font-semibold">Actividad reciente</h3>
+      <h3 className="mb-4 text-sm font-semibold">{tr('Actividad reciente', 'Recent activity')}</h3>
 
       {block.state !== 'available' || !block.items?.length ? (
         <div className="flex items-center gap-2 text-sm text-zinc-400">
@@ -38,7 +42,7 @@ export function ActivityTimeline({ block }: { block: ActivityBlock }) {
               </span>
               <p className="text-sm leading-snug">{item.title}</p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
-                {new Date(item.at).toLocaleString('es-MX')} · {item.state}
+                {new Date(item.at).toISOString().slice(0, 16).replace('T', ' ')} UTC · {item.state}
               </p>
               {item.detail && <p className="mt-0.5 text-xs text-zinc-500">{item.detail}</p>}
             </li>

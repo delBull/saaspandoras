@@ -287,14 +287,14 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all text-[11px] font-medium relative ${
               hasHermesAccess
                 ? 'text-zinc-400 hover:text-emerald-300 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20'
-                : 'text-zinc-600 cursor-not-allowed opacity-70 border border-transparent'
+                : 'text-zinc-400 cursor-not-allowed opacity-70 border border-transparent'
             }`}
             title={!hasHermesAccess ? "Hermes AI OS (Bloqueado) - Adquiere el add-on para habilitar IA conversacional" : "Hermes AI OS"}
             onClick={(e) => { if (!hasHermesAccess) e.preventDefault(); }}
           >
-            <Bot className={`w-3.5 h-3.5 ${hasHermesAccess ? 'text-emerald-400' : 'text-zinc-500'}`} />
+            <Bot className={`w-3.5 h-3.5 ${hasHermesAccess ? 'text-emerald-400' : 'text-zinc-400'}`} />
             <span>Hermes AI</span>
-            {!hasHermesAccess && <Lock className="w-2.5 h-2.5 text-zinc-500 ml-0.5" />}
+            {!hasHermesAccess && <Lock className="w-2.5 h-2.5 text-zinc-400 ml-0.5" />}
           </Link>
           <div className="h-3 w-px bg-white/10" />
           <Link
@@ -302,14 +302,14 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all text-[11px] font-medium relative ${
               hasGrowthAccess
                 ? 'text-zinc-400 hover:text-violet-300 hover:bg-violet-500/10 border border-transparent hover:border-violet-500/20'
-                : 'text-zinc-600 cursor-not-allowed opacity-70 border border-transparent'
+                : 'text-zinc-400 cursor-not-allowed opacity-70 border border-transparent'
             }`}
             title={!hasGrowthAccess ? "Growth OS (Bloqueado) - Activa la vertical de Growth para acceder a CRM y Campañas" : "Growth OS Hub"}
             onClick={(e) => { if (!hasGrowthAccess) e.preventDefault(); }}
           >
-            <Rocket className={`w-3.5 h-3.5 ${hasGrowthAccess ? 'text-violet-400' : 'text-zinc-500'}`} />
+            <Rocket className={`w-3.5 h-3.5 ${hasGrowthAccess ? 'text-violet-400' : 'text-zinc-400'}`} />
             <span>Growth OS</span>
-            {!hasGrowthAccess && <Lock className="w-2.5 h-2.5 text-zinc-500 ml-0.5" />}
+            {!hasGrowthAccess && <Lock className="w-2.5 h-2.5 text-zinc-400 ml-0.5" />}
           </Link>
         </div>
 
@@ -372,7 +372,7 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
         >
           <nav className="flex-1 py-4 space-y-1 w-full overflow-y-auto">
             {!isSidebarCollapsed && (
-              <div className="px-2 pb-2 text-[10px] font-bold text-zinc-500 uppercase tracking-wider font-mono">
+              <div className="px-2 pb-2 text-[10px] font-bold text-zinc-400 uppercase tracking-wider font-mono">
                 Módulos de Capital
               </div>
             )}
@@ -402,7 +402,7 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
                     </span>
                   ) : null}
                   {isSidebarCollapsed && (
-                    <span className="text-[8px] font-mono text-zinc-500 absolute bottom-1">{tab.short}</span>
+                    <span className="text-[8px] font-mono text-zinc-400 absolute bottom-1">{tab.short}</span>
                   )}
                 </button>
               );
@@ -433,16 +433,16 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
               className={`w-full flex items-center ${
                 isSidebarCollapsed ? 'justify-center py-2.5' : 'justify-between px-3 py-2'
-              } rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
+              } rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] border border-transparent hover:border-white/5 transition-all text-xs font-mono group cursor-pointer`}
               title={isSidebarCollapsed ? 'Expandir barra lateral' : 'Comprimir barra lateral'}
               aria-label={isSidebarCollapsed ? 'Expandir barra lateral' : 'Comprimir barra lateral'}
             >
               {!isSidebarCollapsed && (
-                <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 transition-colors">
+                <span className="text-[11px] text-zinc-400 group-hover:text-zinc-300 transition-colors">
                   Comprimir
                 </span>
               )}
-              <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-500 group-hover:text-white transition-all ${isSidebarCollapsed ? '' : 'ml-auto'}`}>
+              <div className={`p-1 rounded-md bg-white/[0.02] group-hover:bg-white/[0.08] text-zinc-400 group-hover:text-white transition-all ${isSidebarCollapsed ? '' : 'ml-auto'}`}>
                 {isSidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
               </div>
             </button>
@@ -527,7 +527,7 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
         )}
 
         {/* RIGHT MAIN CONTENT AREA */}
-        <main className="flex-1 h-full overflow-y-auto min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="flex-1 h-full overflow-y-auto min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {/* Active Tab Viewport */}
           <div className="min-h-[500px] pb-10">
             <AnimatePresence mode="wait">
@@ -628,20 +628,20 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
               </motion.div>
             </AnimatePresence>
           </div>
-        </main>
+        </div>
       </div>
 
       {/* ── BOTTOM FOOTBAR (TERMINAL STATUS BAR) ── */}
-      <footer className="h-10 bg-[#07070A] border-t border-white/10 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 text-[11px] font-mono text-zinc-500 backdrop-blur-md">
+      <footer className="h-10 bg-[#07070A] border-t border-white/10 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 text-[11px] font-mono text-zinc-400 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5 text-zinc-400">
             <Shield className="w-3.5 h-3.5 text-indigo-400" />
             <span>TOKENOMICS PLANE V9.0</span>
           </div>
           <span className="hidden sm:inline text-zinc-700">•</span>
-          <span className="hidden sm:inline text-zinc-500">Red: <strong className="text-emerald-400">{chainName}</strong></span>
+          <span className="hidden sm:inline text-zinc-400">Red: <strong className="text-emerald-400">{chainName}</strong></span>
           <span className="hidden sm:inline text-zinc-700">•</span>
-          <span className="hidden sm:inline text-zinc-500">
+          <span className="hidden sm:inline text-zinc-400">
             Smart Contract:{' '}
             <strong className="text-zinc-300">
               {project.contractAddress
@@ -658,14 +658,14 @@ export default function ProjectFounderDashboard({ project, hasGrowthOs: _hasGrow
               <span className="text-emerald-400 font-semibold">{account.address.slice(0, 6)}...{account.address.slice(-4)}</span>
               <button
                 onClick={copyAddress}
-                className="p-1 rounded text-zinc-500 hover:text-white"
+                className="p-1 rounded text-zinc-400 hover:text-white"
                 title="Copiar Wallet"
               >
                 {copiedWallet ? <CheckCircle2 className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
               </button>
             </div>
           ) : (
-            <span className="text-zinc-500">Wallet no conectada</span>
+            <span className="text-zinc-400">Wallet no conectada</span>
           )}
         </div>
       </footer>
@@ -912,7 +912,7 @@ function OverviewTab({
             <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-1">
               <p className="text-xs font-mono text-zinc-400">Total Recaudado</p>
               <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">
-                ${raised.toLocaleString('en-US')} <span className="text-xs text-zinc-500">USDC</span>
+                ${raised.toLocaleString('en-US')} <span className="text-xs text-zinc-400">USDC</span>
               </p>
               <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden mt-3">
                 <div
@@ -920,15 +920,15 @@ function OverviewTab({
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <p className="text-[10px] text-zinc-500 font-mono text-right pt-1">{progressPercent}% del objetivo</p>
+              <p className="text-[10px] text-zinc-400 font-mono text-right pt-1">{progressPercent}% del objetivo</p>
             </div>
             <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-1">
               <p className="text-xs font-mono text-zinc-400">Valuación Objetivo</p>
               <p className="text-2xl sm:text-3xl font-black font-mono text-white">
                 ${target > 0 ? target.toLocaleString('en-US') : '0'}{' '}
-                <span className="text-xs text-zinc-500">USD</span>
+                <span className="text-xs text-zinc-400">USD</span>
               </p>
-              <p className="text-[11px] text-zinc-500 pt-2 font-mono">
+              <p className="text-[11px] text-zinc-400 pt-2 font-mono">
                 Tipo: {project.tokenType ?? 'PAS-721 / ERC-20'}
               </p>
             </div>
@@ -939,7 +939,7 @@ function OverviewTab({
         <div className="bg-white/[0.02] border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Fases de Venta Activas</h3>
-            <span className="text-xs text-zinc-500 font-mono">Fast Lane Protocol</span>
+            <span className="text-xs text-zinc-400 font-mono">Fast Lane Protocol</span>
           </div>
 
           <div className="space-y-3">
@@ -968,7 +968,7 @@ function OverviewTab({
                       className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold ${
                         phase.isActive
                           ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-zinc-800 text-zinc-500 border border-zinc-700'
+                          : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
                       }`}
                     >
                       {phase.isActive ? 'ACTIVA' : 'INACTIVA'}
@@ -989,7 +989,7 @@ function OverviewTab({
               ))
             ) : (
               <div className="p-8 text-center bg-white/[0.01] border border-dashed border-white/10 rounded-2xl">
-                <p className="text-xs text-zinc-500 font-mono">No hay fases de venta configuradas.</p>
+                <p className="text-xs text-zinc-400 font-mono">No hay fases de venta configuradas.</p>
               </div>
             )}
           </div>
@@ -1002,15 +1002,15 @@ function OverviewTab({
           <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-widest font-mono">Despliegue On-Chain</h3>
           <div className="space-y-3 font-mono text-xs">
             <div className="flex justify-between items-center py-1 border-b border-white/5">
-              <span className="text-zinc-500">Red</span>
+              <span className="text-zinc-400">Red</span>
               <span className="text-emerald-400 font-bold">{chainName}</span>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-white/5">
-              <span className="text-zinc-500">Fecha Registro</span>
+              <span className="text-zinc-400">Fecha Registro</span>
               <span className="text-zinc-300">{creationDate}</span>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-white/5">
-              <span className="text-zinc-500">Smart Contract</span>
+              <span className="text-zinc-400">Smart Contract</span>
               <span className="text-zinc-300 font-mono">
                 {project.contractAddress
                   ? `${project.contractAddress.slice(0, 6)}...${project.contractAddress.slice(-4)}`
@@ -1056,7 +1056,7 @@ function TreasuryTab({ project, address }: { project: DashboardProjectData; addr
 
   if (!address)
     return (
-      <div className="p-12 text-center bg-white/[0.02] rounded-3xl border border-white/10 text-zinc-500 font-mono">
+      <div className="p-12 text-center bg-white/[0.02] rounded-3xl border border-white/10 text-zinc-400 font-mono">
         No hay dirección de tesorería asignada. Configura la tesorería del protocolo.
       </div>
     );
@@ -1167,7 +1167,7 @@ function TreasuryTab({ project, address }: { project: DashboardProjectData; addr
 export function GovernanceTab({ address, project: _project }: { address?: string; project: DashboardProjectData }) {
   if (!address)
     return (
-      <div className="p-12 text-center bg-white/[0.02] rounded-3xl border border-white/10 text-zinc-500 font-mono">
+      <div className="p-12 text-center bg-white/[0.02] rounded-3xl border border-white/10 text-zinc-400 font-mono">
         No hay contrato de gobernanza configurado.
       </div>
     );
@@ -1179,7 +1179,7 @@ export function GovernanceTab({ address, project: _project }: { address?: string
         <p className="text-xs font-mono text-zinc-400">Contrato Governor</p>
         <p className="font-mono text-sm text-emerald-400 pt-1">{address}</p>
       </div>
-      <p className="text-xs text-zinc-500 font-mono">
+      <p className="text-xs text-zinc-400 font-mono">
         Las propuestas de votación se gestionan a través del módulo Sovereign Governance.
       </p>
     </div>
@@ -1196,7 +1196,7 @@ function SettingsTab({ project }: { project: DashboardProjectData }) {
         <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex justify-between items-center">
           <div>
             <p className="font-bold text-white">Slug Identificador</p>
-            <p className="text-zinc-500">{project.slug}</p>
+            <p className="text-zinc-400">{project.slug}</p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
             Inmutable
@@ -1205,7 +1205,7 @@ function SettingsTab({ project }: { project: DashboardProjectData }) {
         <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex justify-between items-center">
           <div>
             <p className="font-bold text-white">ID de Proyecto</p>
-            <p className="text-zinc-500">#{project.id}</p>
+            <p className="text-zinc-400">#{project.id}</p>
           </div>
         </div>
       </div>
@@ -1271,7 +1271,7 @@ function PurchasesTab({ project, onUpdatePending }: { project: DashboardProjectD
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-zinc-500 font-mono animate-pulse">
+      <div className="p-12 text-center text-zinc-400 font-mono animate-pulse">
         Cargando solicitudes de compra...
       </div>
     );
@@ -1286,7 +1286,7 @@ function PurchasesTab({ project, onUpdatePending }: { project: DashboardProjectD
       </div>
 
       {purchases.length === 0 ? (
-        <div className="p-12 text-center text-zinc-500 font-mono">
+        <div className="p-12 text-center text-zinc-400 font-mono">
           No hay compras pendientes de reconciliación en este momento.
         </div>
       ) : (
@@ -1300,7 +1300,7 @@ function PurchasesTab({ project, onUpdatePending }: { project: DashboardProjectD
                 <p className="text-zinc-400">
                   Monto: <span className="text-emerald-400 font-bold">${p.amount} USDC</span> · Tokens: {p.tokenCount}
                 </p>
-                <p className="text-zinc-500 text-[10px]">{new Date(p.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</p>
+                <p className="text-zinc-400 text-[10px]">{new Date(p.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</p>
               </div>
               <div>
                 <button
