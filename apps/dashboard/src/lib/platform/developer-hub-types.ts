@@ -53,12 +53,63 @@ export interface DevHubUsage {
   };
 }
 
+export interface TenantA2AAgentView {
+  agentId: string;
+  name: string;
+  walletAddress: string | null;
+  capabilities: string[];
+  isActive: boolean;
+  createdAt: string;
+  expiresAt: string | null;
+  limits: {
+    perHour: number;
+    perDay: number;
+    usedThisHour: number;
+    usedToday: number;
+    suspendedAt: string | null;
+  } | null;
+}
+
+export interface DevHubA2A {
+  enabled: boolean;
+  canonicalOrgId: string;
+  agents: TenantA2AAgentView[];
+  catalog: Array<{ id: string; label: string; detail: string }>;
+  limits: { perHour: number; perDay: number; maxDays: number; maxAgents: number };
+}
+
+export interface DevHubChannel {
+  id: string;
+  channel: string;
+  accountName: string;
+  accountHandle: string;
+  status: string;
+  supportedCapabilities: string[];
+  credentialFingerprint: string | null;
+  lastVerifiedAt: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+}
+
+export interface DevHubChannels {
+  channels: DevHubChannel[];
+  catalog: Array<{
+    channel: string;
+    displayName: string;
+    description: string;
+    defaultCapabilities: string[];
+    connectionType: string;
+  }>;
+}
+
 export interface DevHubErrors {
   keys?: string;
   webhook?: string;
   logs?: string;
   usage?: string;
   publicKey?: string;
+  a2a?: string;
+  channels?: string;
 }
 
 export interface DevHubData {
@@ -74,6 +125,8 @@ export interface DevHubData {
   webhook: DevHubWebhook | null;
   logs: DevHubLog[];
   usage: DevHubUsage | null;
+  a2a: DevHubA2A;
+  channels: DevHubChannels;
   errors: DevHubErrors;
 }
 

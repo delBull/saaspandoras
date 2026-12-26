@@ -24,6 +24,7 @@ import {
   type DevAccessEntitlement,
 } from '@/lib/platform/dev-access';
 import type {
+  DevHubA2A,
   DevHubData,
   DevHubEnvironment,
   DevHubErrors,
@@ -33,6 +34,19 @@ import type {
   DevHubUsage,
   DevHubWebhook,
 } from '@/lib/platform/developer-hub-types';
+import {
+  TENANT_A2A_CATALOG,
+  TENANT_A2A_LIMITS,
+  createTenantA2AAgent,
+  listTenantA2AAgents,
+  revokeTenantA2AAgent,
+  rotateTenantA2AAgentSecret,
+} from '@/lib/platform/tenant-a2a';
+import {
+  connectTenantChannel,
+  listTenantChannelsState,
+  revokeTenantChannel,
+} from '@/lib/platform/tenant-channels';
 
 const ENVIRONMENTS: DevHubEnvironment[] = ['staging', 'production'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -846,6 +860,143 @@ export class DeveloperDomainService {
     return { plan: target, billingPath: `/portal/${project.slug}/billing` };
   }
 
+  private async requireTenantA2A(): Promise<{
+    project: { id: number; slug: string; title: string; isSimulationMode: boolean };
+    entitlement: DevAccessEntitlement;
+  }> {
+    const { project, entitlement } = await this.requireActiveDevAccess();
+    assertPortalPermission(this.context.permissions, 'settings.write');
+    if (entitlement.capabilities.hermes_a2a !== true) {
+      throw new Error(
+        'PLAN_REQUIRED: La identidad A2A de agentes está incluida en el plan Enterprise.',
+      );
+    }
+    return { project, entitlement };
+  }
+
+  async getTenantA2AState(): Promise<DevHubA2A> {
+    const { project, entitlement } = await this.requireActiveDevAccess();
+    const enabled = entitlement.capabilities.hermes_a2a === true;
+    const catalog = TENANT_A2A_CATALOG.map((capability) => ({
+      id: capability.id,
+      label: capability.label,
+      detail: capability.detail,
+    }));
+    const limits = { ...TENANT_A2A_LIMITS };
+    if (!enabled) {
+      return { enabled: false, canonicalOrgId: project.slug, agents: [], catalog, limits };
+    }
+    const agents = await listTenantA2AAgents(project.slug);
+    return { enabled: true, canonicalOrgId: project.slug, agents, catalog, limits };
+  }
+
+  async createTenantA2AAgent(input: {
+    agentId: unknown;
+    name: unknown;
+    walletAddress: unknown;
+    capabilities: unknown;
+    days?: unknown;
+  }): Promise<{
+    agent: DevHubA2A['agents'][number];
+    secret: string;
+    limits: DevHubA2A['limits'];
+  }> {
+    const { project } = await this.requireTenantA2A();
+    const result = await createTenantA2AAgent({
+      canonicalOrgId: project.slug,
+      agentId: input.agentId,
+      name: input.name,
+      walletAddress: input.walletAddress,
+      capabilities: input.capabilities,
+      days: input.days,
+    });
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'TENANT_A2A_AGENT_CREATED',
+      agentId: result.agent.agentId,
+      canonicalOrgId: project.slug,
+      capabilities: result.agent.capabilities,
+    });
+    return result;
+  }
+
+  async rotateTenantA2AAgentSecret(agentId: string): Promise<{ agentId: string; secret: string }> {
+    const { project } = await this.requireTenantA2A();
+    const result = await rotateTenantA2AAgentSecret({
+      canonicalOrgId: project.slug,
+      agentId,
+    });
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'TENANT_A2A_AGENT_SECRET_ROTATED',
+      agentId: result.agentId,
+      canonicalOrgId: project.slug,
+    });
+    return result;
+  }
+
+  async revokeTenantA2AAgent(agentId: string, reason?: string): Promise<{ agentId: string }> {
+    const { project } = await this.requireTenantA2A();
+    const result = await revokeTenantA2AAgent({
+      canonicalOrgId: project.slug,
+      agentId,
+      reason,
+    });
+    await this.audit('CREDENTIAL_REVOKED', 'WARN', {
+      action: 'TENANT_A2A_AGENT_REVOKED',
+      agentId: result.agentId,
+      canonicalOrgId: project.slug,
+    });
+    return result;
+  }
+
+  async getTenantChannelsState() {
+    const { entitlement } = await this.requireActiveDevAccess();
+    assertPortalPermission(this.context.permissions, 'channels.read');
+    // tenant_social_integrations.tenant_id guarda el UUID canónico de la org.
+    return listTenantChannelsState(this.context.organizationId);
+  }
+
+  async connectTenantChannel(input: {
+    channel: unknown;
+    accountName: unknown;
+    accountHandle: unknown;
+    credentials: unknown;
+    supportedCapabilities?: unknown;
+  }) {
+    const { entitlement } = await this.requireActiveDevAccess();
+    if (entitlement.capabilities.api_access === false) {
+      throw new Error('PLAN_LIMIT: Los canales requieren el paquete Developer activo.');
+    }
+    assertPortalPermission(this.context.permissions, 'channels.connect');
+    const connected = await connectTenantChannel({
+      canonicalOrgId: this.context.organizationId,
+      actorId: this.context.actorId,
+      ...input,
+    });
+    await this.audit('CREDENTIAL_ISSUED', 'INFO', {
+      action: 'TENANT_CHANNEL_CONNECTED',
+      channel: connected.channel,
+      integrationId: connected.id,
+      organizationId: this.context.organizationId,
+    });
+    return connected;
+  }
+
+  async revokeTenantChannel(integrationId: string) {
+    await this.requireActiveDevAccess();
+    assertPortalPermission(this.context.permissions, 'channels.disconnect');
+    const result = await revokeTenantChannel({
+      canonicalOrgId: this.context.organizationId,
+      integrationId,
+      actorId: this.context.actorId,
+    });
+    await this.audit('CREDENTIAL_REVOKED', 'WARN', {
+      action: 'TENANT_CHANNEL_REVOKED',
+      integrationId: result.integrationId,
+      organizationId: this.context.organizationId,
+    });
+    return result;
+  }
+
   /**
    * Activa el paquete DEV_ACCESS en plan sandbox/trial (gratis) para la
    * organización actual. Sólo el owner (`settings.write`) puede activarlo.
@@ -908,6 +1059,18 @@ export class DeveloperDomainService {
       webhook: null,
       logs: [],
       usage: null,
+      a2a: {
+        enabled: false,
+        canonicalOrgId: project.slug,
+        agents: [],
+        catalog: TENANT_A2A_CATALOG.map((capability) => ({
+          id: capability.id,
+          label: capability.label,
+          detail: capability.detail,
+        })),
+        limits: { ...TENANT_A2A_LIMITS },
+      },
+      channels: { channels: [], catalog: [] },
       errors,
     };
 
@@ -915,12 +1078,14 @@ export class DeveloperDomainService {
 
     // Las secciones son independientes y comparten el caché de proyecto/
     // entitlement del servicio: se cargan en paralelo para no sumar latencias.
-    const [keysRes, publicKeyRes, webhookRes, logsRes, usageRes] = await Promise.allSettled([
+    const [keysRes, publicKeyRes, webhookRes, logsRes, usageRes, a2aRes, channelsRes] = await Promise.allSettled([
       this.getKeys(),
       this.getPublicKeyInfo(),
       this.getWebhookConfig(activeEnvironment),
       this.getLogs(30),
       this.getUsage(activeEnvironment),
+      this.getTenantA2AState(),
+      this.getTenantChannelsState(),
     ]);
 
     if (keysRes.status === 'fulfilled') data.keys = keysRes.value;
@@ -944,6 +1109,12 @@ export class DeveloperDomainService {
 
     if (usageRes.status === 'fulfilled') data.usage = usageRes.value;
     else errors.usage = errorMessage(usageRes.reason);
+
+    if (a2aRes.status === 'fulfilled') data.a2a = a2aRes.value;
+    else errors.a2a = errorMessage(a2aRes.reason);
+
+    if (channelsRes.status === 'fulfilled') data.channels = channelsRes.value;
+    else errors.channels = errorMessage(channelsRes.reason);
 
     return data;
   }

@@ -126,6 +126,123 @@ export async function activateSandboxAction(
   }
 }
 
+export async function connectTenantChannelAction(
+  organizationSlug: string,
+  input: {
+    channel: string;
+    accountName: string;
+    accountHandle: string;
+    credentials: Record<string, unknown>;
+    supportedCapabilities?: string[];
+  },
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'connect-channel', 5);
+    if (limited) return limited;
+    const connected = await service.connectTenantChannel(input);
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      message: `Canal ${connected.channel} conectado y credenciales cifradas (${connected.accountHandle}).`,
+    };
+  } catch (error) {
+    console.error('[developers] connectTenantChannelAction falló:', error);
+    return fail(error);
+  }
+}
+
+export async function revokeTenantChannelAction(
+  organizationSlug: string,
+  integrationId: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'revoke-channel', 10);
+    if (limited) return limited;
+    await service.revokeTenantChannel(integrationId);
+    revalidate(organizationSlug);
+    return { success: true, message: 'Canal revocado y credenciales destruidas criptográficamente.' };
+  } catch (error) {
+    console.error('[developers] revokeTenantChannelAction falló:', error);
+    return fail(error);
+  }
+}
+
+export async function createTenantA2AAgentAction(
+  organizationSlug: string,
+  input: {
+    agentId: string;
+    name: string;
+    walletAddress: string;
+    capabilities: string[];
+    days?: number;
+  },
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'create-a2a-agent', 5);
+    if (limited) return limited;
+    const result = await service.createTenantA2AAgent({
+      agentId: input.agentId,
+      name: input.name,
+      walletAddress: input.walletAddress,
+      capabilities: input.capabilities,
+      days: input.days,
+    });
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      rawSecret: result.secret,
+      message: `Agente A2A ${result.agent.agentId} creado (auto-aprobado por owner). Copia el secreto AGENT_SECRET ahora.`,
+    };
+  } catch (error) {
+    console.error('[developers] createTenantA2AAgentAction falló:', error);
+    return fail(error);
+  }
+}
+
+export async function rotateTenantA2AAgentSecretAction(
+  organizationSlug: string,
+  agentId: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'rotate-a2a-agent', 5);
+    if (limited) return limited;
+    const result = await service.rotateTenantA2AAgentSecret(agentId);
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      rawSecret: result.secret,
+      message: `Secreto del agente ${result.agentId} rotado. El anterior deja de funcionar al instante.`,
+    };
+  } catch (error) {
+    console.error('[developers] rotateTenantA2AAgentSecretAction falló:', error);
+    return fail(error);
+  }
+}
+
+export async function revokeTenantA2AAgentAction(
+  organizationSlug: string,
+  agentId: string,
+): Promise<DevHubActionResult> {
+  try {
+    const service = await serviceFor(organizationSlug);
+    const limited = await enforceRateLimit(organizationSlug, 'revoke-a2a-agent', 5);
+    if (limited) return limited;
+    const result = await service.revokeTenantA2AAgent(agentId, 'Revocado desde Developer Hub del tenant');
+    revalidate(organizationSlug);
+    return {
+      success: true,
+      message: `Agente ${result.agentId} revocado. Su siguiente petición será rechazada.`,
+    };
+  } catch (error) {
+    console.error('[developers] revokeTenantA2AAgentAction falló:', error);
+    return fail(error);
+  }
+}
+
 export async function requestPlanUpgradeAction(
   organizationSlug: string,
   plan: string,

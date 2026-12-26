@@ -62,12 +62,21 @@ Producción (lectura, 2026-12-26):
   facturación mensual (`lib/billing/subscription.ts`) factura el plan destino y el checkout
   on-chain existente del portal cobra 30 días; al verificar el pago, `markSubscriptionPaid` ejecuta
   `applyPendingProductPlan` y activa plan/capabilities. No hay prorrateo; Enterprise se pacta.
-- **A2A de agentes para tenants**: la identidad de agente A2A (`AgentAccessPanel`,
-  `A2AConnectionPanel`, `/api/nexus/agent/a2a`) es de Nexus (colaboradores internos) y no se
-  replicó. El hub muestra la capability `hermes_a2a` y el contrato, con aviso de aprovisionamiento
-  asistido para Enterprise.
-- **Canales/voz del documento `TENANT-DEVELOPER-HUB.md`** (conectar IG/WhatsApp/voz con vault):
-  sigue siendo especificación separada; no se abrió superficie de secretos de canales.
+- **A2A de agentes para tenants (IMPLEMENTADO):** panel self-serve en Developer Hub (Enterprise)
+  sobre `hermes_agents` + `a2a_agent_limits` + `createAgent` de hermes-core. El owner auto-aprueba
+  (`settings.write`), alcance por `canonicalOrgId` del proyecto (slug, convención existente), wallet
+  EIP-191 obligatoria, secreto HMAC mostrado una sola vez, rotación y revocación con scope de tenant,
+  máximo 3 agentes activos / 90 días / 120 req·h / 1000 req·d. Capacidades: catálogo operativo del
+  tenant (status, knowledge.query, contacts.read, deals.read, artifact.share/request, escalation,
+  agenda.meeting.create, tasks.read/write, community.publish_post, deals.create, dealPods.create);
+  se excluye la elevada `hermes.knowledge.grant`. No se crean agentes internos de Nexus.
+- **Canales sociales del tenant — Fase B inicial (IMPLEMENTADO):** pestaña Canales en Developer Hub
+  sobre `tenant_social_integrations` + `channelVaultAdapter` (AES-256-GCM con AAD del tenant):
+  lista sanitizada, conexión de Telegram (getMe), Instagram (Graph API/Instagram API) y Newsletter
+  (API key), revocación con destrucción criptográfica; secretos nunca vuelven al navegador.
+  Pendiente siguiente fase: rotación atómica con estado `NEEDS_REAUTH`, verificación de newsletter
+  contra proveedor y X (OAuth). **Voz:** se queda como está (Whisper); no se abre superficie de voz
+  ElevenLabs.
 - **`/api/v1/hermes/settings` GET/DELETE** siguen existiendo por compatibilidad; POST está gateado
   por entitlement. Las tabs de API keys en Settings/Identity ya no emiten/revocan llaves: muestran
   un enlace al hub canónico `/portal/<slug>/developers`.
@@ -106,6 +115,7 @@ Hallazgos adicionales de la revisión del diff y correcciones aplicadas antes de
 Riesgos residuales aceptados (documentados, no bloquean deploy):
 - `generateKey` inserta la llave y luego hereda webhook en pasos separados; si falla la herencia se registra y la llave sigue siendo válida (el tenant reconfigura webhook). `configureWebhook` ya es transaccional.
 - `/api/v1/hermes/settings` GET/DELETE legacy conserva contrato; sus tabs UI ya no emiten llaves.
-- La identidad A2A de tenants y los canales sociales/voz siguen pendientes (sección 4); el checkout
-  self-serve Starter/Growth ya está implementado sobre `pendingPlan` + facturación existente.
+- El checkout self-serve Starter/Growth está implementado sobre `pendingPlan` + facturación
+  existente; A2A de tenants y la primera fase de canales sociales también. Quedan pendientes de
+  canales: rotación atómica/NEEDS_REAUTH, verificación de newsletter y X OAuth; voz no se toca.
 - `pk_live_` legadas con permisos `["read","deploy"]` (S'Narai) o `["deploy","read"]` (test-client) siguen en DB; `integrationGuard` rechaza toda `pk_` en rutas server-side, pero conviene degradar permisos en próxima limpieza.

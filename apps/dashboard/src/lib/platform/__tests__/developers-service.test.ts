@@ -82,6 +82,14 @@ vi.mock('@saasfly/shared', () => ({
     crypto_gateway: false,
   }),
   PRODUCT_REGISTRY: { DEV_ACCESS: { pricing: {} } },
+  A2A_CAPABILITIES: [
+    { id: 'hermes.status.read', label: 'Estado', detail: 'status' },
+    { id: 'hermes.tasks.write', label: 'Tareas', detail: 'tasks' },
+    { id: 'hermes.knowledge.grant', label: 'Elevada', detail: 'grant' },
+  ],
+  a2aLimitsForRole: () => ({ perHour: 120, perDay: 1000, maxDays: 90 }),
+  isValidAgentId: (value: unknown) =>
+    typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{2,63}$/i.test(value),
 }));
 
 vi.mock('@/lib/integrations/auth', () => ({
@@ -100,6 +108,8 @@ vi.mock('@/lib/integrations/webhook-secret', () => ({
 vi.mock('@pandoras/core-webhooks', () => ({ sendWebhook: vi.fn() }));
 vi.mock('@saasfly/hermes-core', () => ({
   SecurityAuditLogger: { logEvent: vi.fn().mockResolvedValue(undefined) },
+  createAgent: vi.fn(),
+  encryptSecret: vi.fn(),
 }));
 
 function context(permissions: string[]) {
@@ -207,5 +217,37 @@ describe('DeveloperDomainService · seguridad', () => {
       }),
     );
     expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it('A2A de tenant no está habilitado en plan sandbox/growth', async () => {
+    mockEntitlement('growth', 'active');
+    const service = new DeveloperDomainService(context(OWNER_PERMS));
+    const state = await service.getTenantA2AState();
+    expect(state.enabled).toBe(false);
+    expect(state.agents).toEqual([]);
+  });
+
+  it('createTenantA2AAgent exige Enterprise y owner', async () => {
+    mockEntitlement('growth', 'active');
+    const service = new DeveloperDomainService(context(OWNER_PERMS));
+    await expect(
+      service.createTenantA2AAgent({
+        agentId: 'agente-1',
+        name: 'Agente',
+        walletAddress: '0x' + '1'.repeat(40),
+        capabilities: ['hermes.tasks.write'],
+      }),
+    ).rejects.toThrow('PLAN_REQUIRED');
+
+    mockEntitlement('enterprise', 'active');
+    const admin = new DeveloperDomainService(context(['developer.api']));
+    await expect(
+      admin.createTenantA2AAgent({
+        agentId: 'agente-2',
+        name: 'Agente',
+        walletAddress: '0x' + '1'.repeat(40),
+        capabilities: ['hermes.tasks.write'],
+      }),
+    ).rejects.toThrow('PERMISSION_DENIED');
   });
 });

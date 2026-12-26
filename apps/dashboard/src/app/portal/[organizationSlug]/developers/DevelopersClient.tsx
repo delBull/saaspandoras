@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Bot,
   CheckCircle2,
+  Globe,
   Key,
   Plus,
   RefreshCw,
@@ -21,10 +22,15 @@ import {
   activateProductionAction,
   activateSandboxAction,
   configureWebhookAction,
+  connectTenantChannelAction,
+  createTenantA2AAgentAction,
   ensurePublicKeyAction,
   generateKeyAction,
   requestPlanUpgradeAction,
   revokeKeyAction,
+  revokeTenantA2AAgentAction,
+  revokeTenantChannelAction,
+  rotateTenantA2AAgentSecretAction,
   testWebhookAction,
 } from './actions';
 import Link from 'next/link';
@@ -34,7 +40,7 @@ import type {
   DevHubKey,
 } from '@/lib/platform/developer-hub-types';
 
-type Tab = 'KEYS' | 'WEBHOOKS' | 'LOGS' | 'AGENT';
+type Tab = 'KEYS' | 'WEBHOOKS' | 'CHANNELS' | 'LOGS' | 'AGENT';
 type Feedback = { tone: 'ok' | 'error'; text: string };
 type SecretReveal = { title: string; value: string; hint: string } | null;
 
@@ -77,6 +83,21 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
   const [keyName, setKeyName] = useState('');
   const [keyEnv, setKeyEnv] = useState<DevHubEnvironment>('staging');
   const [urlInput, setUrlInput] = useState(hub.webhook?.callbackUrl ?? '');
+  const [agentIdInput, setAgentIdInput] = useState('');
+  const [agentNameInput, setAgentNameInput] = useState('');
+  const [agentWalletInput, setAgentWalletInput] = useState('');
+  const [agentDaysInput, setAgentDaysInput] = useState(hub.a2a.limits.maxDays);
+  const [agentCaps, setAgentCaps] = useState<string[]>(
+    hub.a2a.catalog.map((capability) => capability.id),
+  );
+  const [channelType, setChannelType] = useState<'telegram' | 'newsletter' | 'instagram'>('telegram');
+  const [channelAccountName, setChannelAccountName] = useState('');
+  const [channelAccountHandle, setChannelAccountHandle] = useState('');
+  const [telegramToken, setTelegramToken] = useState('');
+  const [telegramChatId, setTelegramChatId] = useState('');
+  const [newsletterApiKey, setNewsletterApiKey] = useState('');
+  const [instagramUserId, setInstagramUserId] = useState('');
+  const [instagramAccessToken, setInstagramAccessToken] = useState('');
 
   useEffect(() => {
     setUrlInput(hub.webhook?.callbackUrl ?? '');
@@ -186,6 +207,143 @@ export function DevelopersClient({ hub }: { hub: DevHubData }) {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function handleConnectChannel(e: React.FormEvent) {
+    e.preventDefault();
+    const credentials =
+      channelType === 'telegram'
+        ? { botToken: telegramToken, chatId: telegramChatId }
+        : channelType === 'instagram'
+          ? { igUserId: instagramUserId, accessToken: instagramAccessToken }
+          : { apiKey: newsletterApiKey };
+    setBusy('channel-connect');
+    setFeedback(null);
+    try {
+      const result = await connectTenantChannelAction(hub.organizationSlug, {
+        channel: channelType,
+        accountName: channelAccountName,
+        accountHandle: channelAccountHandle,
+        credentials,
+      });
+      if (result.success) {
+        setChannelAccountName('');
+        setChannelAccountHandle('');
+        setTelegramToken('');
+        setTelegramChatId('');
+        setNewsletterApiKey('');
+        setInstagramUserId('');
+        setInstagramAccessToken('');
+      }
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRevokeChannel(integrationId: string, label: string) {
+    const ok = window.confirm(
+      tr(
+        `¿Revocar el canal «${label}»? Se destruye la credencial cifrada y deja de publicar.`,
+        `Revoke channel "${label}"? The encrypted credential is destroyed and publishing stops.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy(`channel-revoke-${integrationId}`);
+    setFeedback(null);
+    try {
+      const result = await revokeTenantChannelAction(hub.organizationSlug, integrationId);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCreateA2AAgent(e: React.FormEvent) {
+    e.preventDefault();
+    const ok = window.confirm(
+      tr(
+        `¿Crear y auto-aprobar el agente A2A «${agentIdInput.trim().toLowerCase()}» para ${hub.organizationSlug}? El secreto se mostrará una sola vez.`,
+        `Create and self-approve the A2A agent "${agentIdInput.trim().toLowerCase()}" for ${hub.organizationSlug}? The secret will be shown once.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy('a2a-create');
+    setFeedback(null);
+    try {
+      const result = await createTenantA2AAgentAction(hub.organizationSlug, {
+        agentId: agentIdInput,
+        name: agentNameInput,
+        walletAddress: agentWalletInput,
+        capabilities: agentCaps,
+        days: agentDaysInput,
+      });
+      if (result.success) {
+        setAgentIdInput('');
+        setAgentNameInput('');
+        setAgentWalletInput('');
+        setAgentDaysInput(hub.a2a.limits.maxDays);
+      }
+      handleResult(result, {
+        title: tr('Secreto A2A creado', 'A2A secret created'),
+        hint: tr(
+          'Copia AGENT_SECRET ahora. No se volverá a mostrar. Configura AGENT_ID, AGENT_SECRET y PRIVATE_KEY en el servidor del agente; el tenant canónico es el indicado abajo.',
+          'Copy AGENT_SECRET now. It will not be shown again. Set AGENT_ID, AGENT_SECRET and PRIVATE_KEY on the agent server; the canonical tenant is shown below.',
+        ),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRotateA2ASecret(agentId: string) {
+    const ok = window.confirm(
+      tr(
+        `¿Rotar el secreto del agente ${agentId}? El secreto anterior deja de funcionar de inmediato.`,
+        `Rotate the secret for agent ${agentId}? The previous secret stops working immediately.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy(`a2a-rotate-${agentId}`);
+    setFeedback(null);
+    try {
+      const result = await rotateTenantA2AAgentSecretAction(hub.organizationSlug, agentId);
+      handleResult(result, {
+        title: tr('Secreto A2A rotado', 'A2A secret rotated'),
+        hint: tr(
+          'Copia el nuevo AGENT_SECRET ahora. El anterior ya no funciona.',
+          'Copy the new AGENT_SECRET now. The previous one no longer works.',
+        ),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleRevokeA2AAgent(agentId: string) {
+    const ok = window.confirm(
+      tr(
+        `¿Revocar el agente ${agentId}? Su siguiente petición A2A será rechazada.`,
+        `Revoke agent ${agentId}? Its next A2A request will be rejected.`,
+      ),
+    );
+    if (!ok) return;
+    setBusy(`a2a-revoke-${agentId}`);
+    setFeedback(null);
+    try {
+      const result = await revokeTenantA2AAgentAction(hub.organizationSlug, agentId);
+      handleResult(result);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function toggleAgentCapability(capabilityId: string) {
+    setAgentCaps((current) =>
+      current.includes(capabilityId)
+        ? current.filter((id) => id !== capabilityId)
+        : [...current, capabilityId],
+    );
   }
 
   async function handleRequestPlan(plan: 'starter' | 'growth') {
@@ -504,6 +662,7 @@ PANDORAS_PROJECT_ID=${hub.projectId}`;
               [
                 { id: 'KEYS', label: tr('Llaves de API', 'API Keys'), icon: Key },
                 { id: 'WEBHOOKS', label: 'Webhooks', icon: Webhook },
+                { id: 'CHANNELS', label: tr('Canales', 'Channels'), icon: Globe },
                 { id: 'LOGS', label: tr('Logs y consumo', 'Logs & usage'), icon: Activity },
                 { id: 'AGENT', label: tr('Conectar', 'Connect'), icon: Bot },
               ] as const
@@ -864,6 +1023,215 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
             </div>
           )}
 
+          {activeTab === 'CHANNELS' && (
+            <div className="space-y-5">
+              {hub.errors.channels && (
+                <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                  UNAVAILABLE · {hub.errors.channels}
+                </div>
+              )}
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    {tr('Canales sociales del tenant', 'Tenant social channels')}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                    {tr(
+                      'Conecta canales propios con credenciales cifradas en el vault (AES-256-GCM con AAD del tenant). El secreto nunca vuelve al navegador; sólo se muestra el fingerprint. Voz sigue con Whisper (sin cambios); X queda pendiente de OAuth.',
+                      'Connect your own channels with credentials encrypted in the vault (AES-256-GCM with tenant AAD). Secrets never return to the browser; only the fingerprint is shown. Voice stays on Whisper (unchanged); X is pending OAuth.',
+                    )}
+                  </p>
+                </div>
+
+                {hub.channels.channels.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    {tr('Aún no hay canales conectados.', 'No channels connected yet.')}
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {hub.channels.channels.map((channel) => (
+                      <div
+                        key={channel.id}
+                        className="rounded-xl border border-white/10 bg-black/30 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-white">{channel.accountName}</span>
+                            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] uppercase text-zinc-300">
+                              {channel.channel}
+                            </span>
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] uppercase text-emerald-300">
+                              {channel.status}
+                            </span>
+                          </div>
+                          <p className="mt-1 break-all font-mono text-[10px] text-zinc-500">
+                            {channel.accountHandle} · {tr('fingerprint', 'fingerprint')}{' '}
+                            {channel.credentialFingerprint ?? '—'} · {tr('verificado', 'verified')}{' '}
+                            {formatDate(channel.lastVerifiedAt)}
+                          </p>
+                          <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                            {channel.supportedCapabilities.join(' · ')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRevokeChannel(channel.id, `${channel.channel} ${channel.accountHandle}`)}
+                          disabled={busy === `channel-revoke-${channel.id}`}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/15 disabled:opacity-40 sm:self-center"
+                        >
+                          <Trash2 size={13} />
+                          {tr('Revocar', 'Revoke')}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <form
+                onSubmit={handleConnectChannel}
+                className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5"
+              >
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    {tr('Conectar canal', 'Connect channel')}
+                  </h3>
+                  <p className="mt-1 text-[11px] text-zinc-500">
+                    {tr(
+                      'Telegram e Instagram se verifican contra el proveedor antes de guardar. Newsletter valida la API key; X se habilitará con OAuth.',
+                      'Telegram and Instagram are verified against the provider before saving. Newsletter validates the API key; X will be enabled with OAuth.',
+                    )}
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="channel-type" className="mb-1 block text-xs text-zinc-400">
+                      {tr('Canal', 'Channel')}
+                    </label>
+                    <select
+                      id="channel-type"
+                      value={channelType}
+                      onChange={(e) => setChannelType(e.target.value as 'telegram' | 'newsletter' | 'instagram')}
+                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-violet-500/50"
+                    >
+                      <option value="telegram">Telegram</option>
+                      <option value="newsletter">Newsletter</option>
+                      <option value="instagram">Instagram</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="channel-account-name" className="mb-1 block text-xs text-zinc-400">
+                      {tr('Nombre de la cuenta', 'Account name')}
+                    </label>
+                    <input
+                      id="channel-account-name"
+                      required
+                      value={channelAccountName}
+                      onChange={(e) => setChannelAccountName(e.target.value)}
+                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="channel-account-handle" className="mb-1 block text-xs text-zinc-400">
+                      {tr('Handle', 'Handle')}
+                    </label>
+                    <input
+                      id="channel-account-handle"
+                      required
+                      value={channelAccountHandle}
+                      onChange={(e) => setChannelAccountHandle(e.target.value)}
+                      placeholder="@cuenta"
+                      className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-violet-500/50"
+                    />
+                  </div>
+                  {channelType === 'telegram' && (
+                    <>
+                      <div>
+                        <label htmlFor="channel-telegram-token" className="mb-1 block text-xs text-zinc-400">
+                          Bot token
+                        </label>
+                        <input
+                          id="channel-telegram-token"
+                          required
+                          type="password"
+                          value={telegramToken}
+                          onChange={(e) => setTelegramToken(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="channel-telegram-chat" className="mb-1 block text-xs text-zinc-400">
+                          Chat ID
+                        </label>
+                        <input
+                          id="channel-telegram-chat"
+                          required
+                          value={telegramChatId}
+                          onChange={(e) => setTelegramChatId(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                        />
+                      </div>
+                    </>
+                  )}
+                  {channelType === 'newsletter' && (
+                    <div className="sm:col-span-2">
+                      <label htmlFor="channel-newsletter-key" className="mb-1 block text-xs text-zinc-400">
+                        API key (Resend/SMTP)
+                      </label>
+                      <input
+                        id="channel-newsletter-key"
+                        required
+                        type="password"
+                        value={newsletterApiKey}
+                        onChange={(e) => setNewsletterApiKey(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                      />
+                    </div>
+                  )}
+                  {channelType === 'instagram' && (
+                    <>
+                      <div>
+                        <label htmlFor="channel-ig-user" className="mb-1 block text-xs text-zinc-400">
+                          Instagram user ID
+                        </label>
+                        <input
+                          id="channel-ig-user"
+                          required
+                          value={instagramUserId}
+                          onChange={(e) => setInstagramUserId(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="channel-ig-token" className="mb-1 block text-xs text-zinc-400">
+                          Access token
+                        </label>
+                        <input
+                          id="channel-ig-token"
+                          required
+                          type="password"
+                          value={instagramAccessToken}
+                          onChange={(e) => setInstagramAccessToken(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy === 'channel-connect'}
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
+                >
+                  <Plus size={14} />
+                  {busy === 'channel-connect'
+                    ? tr('Verificando y guardando…', 'Verifying & saving…')
+                    : tr('Conectar y cifrar credenciales', 'Connect & encrypt credentials')}
+                </button>
+              </form>
+            </div>
+          )}
+
           {activeTab === 'LOGS' && (
             <div className="space-y-5">
               {hub.errors.usage && (
@@ -1042,31 +1410,241 @@ x-core-timestamp: <unix_seconds>`}</code></pre>
                 )}
               </section>
 
-              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white">A2A</h3>
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      {tr('Agentes A2A de tu organización', 'Your organization A2A agents')}
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      {tr(
+                        'Identidad propia (agentId + wallet + secreto HMAC) para que tu IA hable por POST /api/v1/a2a/messages con scope estricto de tu tenant. El owner auto-aprueba; no se crean agentes internos de Pandora’s.',
+                        'Own identity (agentId + wallet + HMAC secret) so your AI can call POST /api/v1/a2a/messages with strict tenant scope. The owner self-approves; no internal Pandora’s agents are created.',
+                      )}
+                    </p>
+                  </div>
                   <span
                     className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase ${
-                      entitlement.capabilities.hermes_a2a
+                      hub.a2a.enabled
                         ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
                         : 'border-white/10 bg-white/[0.02] text-zinc-500'
                     }`}
                   >
-                    {entitlement.capabilities.hermes_a2a
-                      ? tr('Incluido en tu plan', 'Included in your plan')
+                    {hub.a2a.enabled
+                      ? tr('Habilitado (Enterprise)', 'Enabled (Enterprise)')
                       : tr('Requiere Enterprise', 'Requires Enterprise')}
                   </span>
                 </div>
+
+                {hub.errors.a2a && (
+                  <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 font-mono text-xs text-rose-200">
+                    UNAVAILABLE · {hub.errors.a2a}
+                  </div>
+                )}
+
+                {!hub.a2a.enabled ? (
+                  <p className="text-xs leading-relaxed text-zinc-400">
+                    {tr(
+                      'La identidad A2A de agentes para tenants está incluida en el plan Enterprise. Puedes integrar tu agente hoy con llaves de API y webhooks; al activar Enterprise aparecerá aquí el alta self-serve.',
+                      'Tenant A2A agent identity is included in the Enterprise plan. You can integrate your agent today with API keys and webhooks; once Enterprise is active, self-serve provisioning appears here.',
+                    )}
+                  </p>
+                ) : (
+                  <>
+                    <p className="font-mono text-[10px] text-zinc-500">
+                      {tr('Tenant canónico', 'Canonical tenant')}: <span className="text-zinc-300">{hub.a2a.canonicalOrgId}</span> ·{' '}
+                      {tr('Límite', 'Limit')}: {hub.a2a.agents.length}/{hub.a2a.limits.maxAgents}{' '}
+                      {tr('agentes activos', 'active agents')} · {hub.a2a.limits.perHour} req/h ·{' '}
+                      {hub.a2a.limits.perDay} req/d · {tr('caducidad máx.', 'max expiry')}{' '}
+                      {hub.a2a.limits.maxDays} {tr('días', 'days')}
+                    </p>
+
+                    {hub.a2a.agents.length > 0 && (
+                      <div className="space-y-3">
+                        {hub.a2a.agents.map((agent) => (
+                          <div
+                            key={agent.agentId}
+                            className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-semibold text-white">{agent.name}</span>
+                                  <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] text-zinc-300">
+                                    {agent.agentId}
+                                  </span>
+                                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9px] uppercase text-emerald-300">
+                                    {tr('Activo', 'Active')}
+                                  </span>
+                                </div>
+                                <p className="mt-1 break-all font-mono text-[10px] text-zinc-500">
+                                  {tr('Wallet', 'Wallet')}: {agent.walletAddress ?? '—'} ·{' '}
+                                  {tr('Creado', 'Created')} {formatDate(agent.createdAt)}
+                                  {agent.expiresAt
+                                    ? ` · ${tr('Expira', 'Expires')} ${formatDate(agent.expiresAt)}`
+                                    : ''}
+                                </p>
+                                <p className="mt-1 font-mono text-[10px] text-zinc-600">
+                                  {agent.capabilities.join(' · ')}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRotateA2ASecret(agent.agentId)}
+                                  disabled={busy === `a2a-rotate-${agent.agentId}`}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.03] px-3 py-2 text-xs text-zinc-200 hover:bg-white/10 disabled:opacity-40"
+                                >
+                                  <RefreshCw size={13} />
+                                  {tr('Rotar secreto', 'Rotate secret')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRevokeA2AAgent(agent.agentId)}
+                                  disabled={busy === `a2a-revoke-${agent.agentId}`}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/15 disabled:opacity-40"
+                                >
+                                  <Trash2 size={13} />
+                                  {tr('Revocar', 'Revoke')}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {hub.canManagePackage ? (
+                      <form
+                        onSubmit={handleCreateA2AAgent}
+                        className="space-y-4 rounded-xl border border-white/10 bg-black/30 p-4"
+                      >
+                        <div>
+                          <h4 className="text-sm font-semibold text-white">
+                            {tr('Crear agente A2A (auto-aprobado por owner)', 'Create A2A agent (owner self-approved)')}
+                          </h4>
+                          <p className="mt-1 text-[11px] text-zinc-500">
+                            {tr(
+                              'El agente queda limitado a tu tenant; no incluye la capability elevada hermes.knowledge.grant ni permisos de administración de plataforma.',
+                              'The agent is scoped to your tenant; it excludes the elevated hermes.knowledge.grant capability and platform administration permissions.',
+                            )}
+                          </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label htmlFor="a2a-agent-id" className="mb-1 block text-xs text-zinc-400">
+                              {tr('agentId', 'agentId')}
+                            </label>
+                            <input
+                              id="a2a-agent-id"
+                              required
+                              value={agentIdInput}
+                              onChange={(e) => setAgentIdInput(e.target.value)}
+                              placeholder="mi-agente-01"
+                              pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,63}"
+                              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="a2a-agent-name" className="mb-1 block text-xs text-zinc-400">
+                              {tr('Nombre', 'Name')}
+                            </label>
+                            <input
+                              id="a2a-agent-name"
+                              required
+                              minLength={2}
+                              maxLength={120}
+                              value={agentNameInput}
+                              onChange={(e) => setAgentNameInput(e.target.value)}
+                              placeholder={tr('Agente de mi equipo', 'My team agent')}
+                              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-violet-500/50"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="a2a-agent-wallet" className="mb-1 block text-xs text-zinc-400">
+                              {tr('Wallet del agente (EIP-191)', 'Agent wallet (EIP-191)')}
+                            </label>
+                            <input
+                              id="a2a-agent-wallet"
+                              required
+                              value={agentWalletInput}
+                              onChange={(e) => setAgentWalletInput(e.target.value)}
+                              placeholder="0x..."
+                              pattern="0x[a-fA-F0-9]{40}"
+                              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 font-mono text-xs text-white outline-none focus:border-violet-500/50"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="a2a-agent-days" className="mb-1 block text-xs text-zinc-400">
+                              {tr('Vigencia (días)', 'Expiry (days)')}
+                            </label>
+                            <input
+                              id="a2a-agent-days"
+                              type="number"
+                              min={1}
+                              max={hub.a2a.limits.maxDays}
+                              value={agentDaysInput}
+                              onChange={(e) => setAgentDaysInput(Number(e.target.value))}
+                              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white outline-none focus:border-violet-500/50"
+                            />
+                          </div>
+                        </div>
+                        <fieldset>
+                          <legend className="mb-2 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                            {tr('Capacidades del tenant', 'Tenant capabilities')}
+                          </legend>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {hub.a2a.catalog.map((capability) => (
+                              <label
+                                key={capability.id}
+                                className="flex cursor-pointer items-start gap-2 rounded-lg border border-white/10 bg-white/[0.02] p-2.5 text-xs text-zinc-300"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={agentCaps.includes(capability.id)}
+                                  onChange={() => toggleAgentCapability(capability.id)}
+                                  className="mt-0.5"
+                                />
+                                <span className="min-w-0">
+                                  <span className="block font-mono text-[10px] text-zinc-200">{capability.id}</span>
+                                  <span className="block text-[11px] text-zinc-500">{capability.detail}</span>
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                        <button
+                          type="submit"
+                          disabled={
+                            busy === 'a2a-create' ||
+                            agentCaps.length === 0 ||
+                            !agentIdInput.trim() ||
+                            !agentNameInput.trim() ||
+                            !/^0x[a-fA-F0-9]{40}$/.test(agentWalletInput.trim())
+                          }
+                          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/15 px-4 py-2.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/25 disabled:opacity-40"
+                        >
+                          <Plus size={14} />
+                          {busy === 'a2a-create'
+                            ? tr('Creando…', 'Creating…')
+                            : tr('Crear y auto-aprobar agente', 'Create & self-approve agent')}
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="text-xs text-zinc-500">
+                        {tr(
+                          'Sólo el owner de la organización puede crear o rotar agentes A2A.',
+                          'Only the organization owner can create or rotate A2A agents.',
+                        )}
+                      </p>
+                    )}
+                  </>
+                )}
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  {entitlement.capabilities.hermes_a2a
-                    ? tr(
-                        'El contrato A2A está disponible en POST /api/v1/a2a/messages. El alta de una identidad de agente A2A para tu organización se coordina con el equipo de Pandora’s (firma EIP-191 + HMAC y scope por tenant).',
-                        'The A2A contract is available at POST /api/v1/a2a/messages. Provisioning an A2A agent identity for your organization is coordinated with the Pandora’s team (EIP-191 signature + HMAC and tenant scope).',
-                      )
-                    : tr(
-                        'La identidad A2A forma parte del plan Enterprise. Mientras tanto, integra tu agente con las llaves y webhooks de este hub.',
-                        'A2A identity is part of the Enterprise plan. In the meantime, integrate your agent with this hub’s keys and webhooks.',
-                      )}
+                  {tr(
+                    'Endpoint: POST /api/v1/a2a/messages (envelope v1.1 con HMAC del AGENT_SECRET + firma EIP-191 con la wallet del agente). El servidor fuerza el tenant del agente y valida capability + rate limit.',
+                    'Endpoint: POST /api/v1/a2a/messages (v1.1 envelope with AGENT_SECRET HMAC + EIP-191 signature from the agent wallet). The server forces the agent tenant and validates capability + rate limit.',
+                  )}
                 </p>
                 <a
                   href="/developers/docs"
