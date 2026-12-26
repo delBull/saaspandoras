@@ -886,7 +886,7 @@ function OverviewTab({
 
   const rawCreatedAt = project.createdAt ?? project.created_at;
   const creationDate = rawCreatedAt
-    ? new Date(rawCreatedAt).toLocaleDateString()
+    ? new Date(rawCreatedAt).toISOString().slice(0, 10)
     : 'Activo';
 
   const raised = parseSafeNumber(project.raised_amount ?? project.raisedAmount);
@@ -912,7 +912,7 @@ function OverviewTab({
             <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-1">
               <p className="text-xs font-mono text-zinc-400">Total Recaudado</p>
               <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">
-                ${raised.toLocaleString()} <span className="text-xs text-zinc-500">USDC</span>
+                ${raised.toLocaleString('en-US')} <span className="text-xs text-zinc-500">USDC</span>
               </p>
               <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden mt-3">
                 <div
@@ -925,7 +925,7 @@ function OverviewTab({
             <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-1">
               <p className="text-xs font-mono text-zinc-400">Valuación Objetivo</p>
               <p className="text-2xl sm:text-3xl font-black font-mono text-white">
-                ${target > 0 ? target.toLocaleString() : '0'}{' '}
+                ${target > 0 ? target.toLocaleString('en-US') : '0'}{' '}
                 <span className="text-xs text-zinc-500">USD</span>
               </p>
               <p className="text-[11px] text-zinc-500 pt-2 font-mono">
@@ -1300,7 +1300,7 @@ function PurchasesTab({ project, onUpdatePending }: { project: DashboardProjectD
                 <p className="text-zinc-400">
                   Monto: <span className="text-emerald-400 font-bold">${p.amount} USDC</span> · Tokens: {p.tokenCount}
                 </p>
-                <p className="text-zinc-500 text-[10px]">{new Date(p.createdAt).toLocaleString()}</p>
+                <p className="text-zinc-500 text-[10px]">{new Date(p.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</p>
               </div>
               <div>
                 <button

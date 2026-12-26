@@ -14,6 +14,8 @@ const nextConfig = {
     '/api/public/deals/**': ['./private/**/*'],
   },
   poweredByHeader: false,
+  // Hide the Next.js dev tools badge so it never overlaps app UI in local/staging runs.
+  devIndicators: false,
 
   // Prevent heavy server-only libs from being bundled into every serverless function.
   // These are required at runtime but should not be inlined into the lambda bundle,

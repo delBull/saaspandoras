@@ -23,9 +23,9 @@ export default async function PortalDevelopersPage({ params }: { params: Promise
   const keys = await service.getKeys();
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
+    <div className="w-full max-w-5xl mx-auto min-w-0 space-y-6 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold text-white tracking-tight">API Keys</h1>
           <p className="text-sm text-zinc-400 mt-1">
             Manage your developer keys to integrate {portalCtx.organization.name} into custom applications.

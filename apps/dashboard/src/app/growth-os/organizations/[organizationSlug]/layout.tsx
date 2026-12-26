@@ -116,7 +116,7 @@ export default async function ControlPlaneLayout({
         )}
 
         {/* Main Workspace Frame */}
-        <div className="flex-1 flex flex-row min-w-0 overflow-hidden relative">
+        <div className="flex-1 flex flex-col md:flex-row min-w-0 overflow-hidden relative">
           <GrowthOsSidebar 
             slugId={slugId} 
             orgName={overview.name} 

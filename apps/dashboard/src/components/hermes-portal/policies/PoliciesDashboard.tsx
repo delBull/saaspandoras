@@ -167,7 +167,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                   value="STRICT"
                   checked={safetyLevel === 'STRICT'}
                   onChange={(e) => setSafetyLevel(e.target.value)}
-                  className="mt-0.5 accent-rose-500"
+                  className="mt-0.5 w-6 h-6 min-w-[24px] min-h-[24px] accent-rose-500"
                 />
                 <div>
                   <div className="text-sm font-medium text-white">Strict (Recommended)</div>
@@ -182,7 +182,7 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
                   value="BALANCED"
                   checked={safetyLevel === 'BALANCED'}
                   onChange={(e) => setSafetyLevel(e.target.value)}
-                  className="mt-0.5 accent-rose-500"
+                  className="mt-0.5 w-6 h-6 min-w-[24px] min-h-[24px] accent-rose-500"
                 />
                 <div>
                   <div className="text-sm font-medium text-white">Balanced</div>
@@ -208,14 +208,17 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
             <div className="flex items-center justify-between p-6 border-b border-white/[0.06]">
               <h3 className="text-lg font-medium text-white">{editingPolicy.title}</h3>
               <button 
+                type="button"
                 onClick={() => setEditingPolicy(null)}
-                className="text-white/40 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-all"
+                aria-label="Cerrar edición de política"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white/40 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-all"
               >
                 <X size={20} />
               </button>
             </div>
             <div className="p-6 flex-1 flex flex-col min-h-0">
               <textarea 
+                aria-label={`Editar ${editingPolicy.title}`}
                 value={editingPolicy.value}
                 onChange={(e) => setEditingPolicy(prev => prev ? { ...prev, value: e.target.value } : null)}
                 className="w-full h-full bg-[#0C0C12] border border-white/10 rounded-xl p-6 text-sm text-white placeholder-white/20 focus:outline-none focus:border-rose-500/50 transition-colors resize-none font-mono"
@@ -224,14 +227,16 @@ export function PoliciesDashboard({ policies, organizationSlug, onSavePolicy }: 
             </div>
             <div className="p-6 border-t border-white/[0.06] flex flex-col sm:flex-row sm:justify-end gap-3 bg-[#0C0C12]/50 rounded-b-2xl">
               <button 
+                type="button"
                 onClick={() => setEditingPolicy(null)}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl font-medium text-white/60 hover:text-white transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl font-medium text-white/60 hover:text-white transition-colors"
               >
                 Cancel
               </button>
               <button 
+                type="button"
                 onClick={handleSaveModal}
-                className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium transition-all shadow-lg shadow-rose-900/20"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-medium transition-all shadow-lg shadow-rose-900/20"
               >
                 Done
               </button>

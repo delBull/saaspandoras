@@ -8,8 +8,11 @@ export type SovereignDisplayProfile = {
   reducedMotion: boolean;
 };
 
+export type SovereignDisplaySyncStatus = "local" | "syncing" | "synced" | "error";
+
 export type SovereignDisplayContextType = {
   profile: SovereignDisplayProfile;
   setProfile: (profile: Partial<SovereignDisplayProfile>) => void;
   resetToDefaults: () => void;
+  syncStatus: SovereignDisplaySyncStatus;
 };

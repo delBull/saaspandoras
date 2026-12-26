@@ -30,6 +30,7 @@ function PortalLoginContent() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const consumedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -42,9 +43,23 @@ function PortalLoginContent() {
     }
   }, []);
 
-  // Token consumption logic
+  // Token consumption logic. The ref guard prevents React StrictMode (dev) or
+  // repeated renders from firing the single-use token exchange twice.
   useEffect(() => {
     if (!token) return;
+    if (consumedTokenRef.current === token) return;
+    consumedTokenRef.current = token;
+
+    async function resolveTarget(data: any): Promise<string> {
+      if (returnPath && returnPath.startsWith('/') && returnPath !== '/portal') return returnPath;
+      if (data?.organization?.slug) {
+        const isDraft = data.organization.projectStatus === 'draft' || data.organization.onboardingStage;
+        return isDraft
+          ? `/onboarding/${data.organization.slug}`
+          : `/portal/${data.organization.slug}/media`;
+      }
+      return '/portal';
+    }
 
     async function consumeToken() {
       try {
@@ -53,33 +68,35 @@ function PortalLoginContent() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token })
         });
-        
+
         if (!res.ok) {
-          const data = await res.json();
-      if (data?.code === 'NOT_PROVISIONED') {
-        setNeedsWalletAccess(true);
-      }
+          const data = await res.json().catch(() => ({}));
+          if (data?.code === 'NOT_PROVISIONED') {
+            setNeedsWalletAccess(true);
+          }
+
+          // The link may have been consumed by a previous tab/reload while the
+          // httpOnly cookie is already valid. Recover the existing session
+          // instead of showing a false "already consumed" error.
+          const message = String(data?.error || '');
+          if (/already been consumed/i.test(message)) {
+            const check = await fetch('/api/v1/portal/auth');
+            const status = await check.json().catch(() => ({}));
+            if (status?.authenticated) {
+              window.location.href = await resolveTarget({ organization: null });
+              return;
+            }
+          }
+
           throw new Error(data.error || 'Token inválido o expirado.');
         }
 
         const data = await res.json();
-        
+
         if (data.sessionToken) {
           // La cookie httpOnly la fija el servidor en /api/v1/portal/auth.
           // No se guarda el token en localStorage (evita exposición por XSS).
-          
-          // Determine specific target URL
-          let target = returnPath && returnPath.startsWith('/') && returnPath !== '/portal' ? returnPath : '';
-          if (!target && data.organization?.slug) {
-            const isDraft = data.organization.projectStatus === 'draft' || data.organization.onboardingStage;
-            target = isDraft
-              ? `/onboarding/${data.organization.slug}`
-              : `/portal/${data.organization.slug}/media`;
-          }
-          if (!target) {
-            target = '/portal';
-          }
-          window.location.href = target;
+          window.location.href = await resolveTarget(data);
         } else {
           throw new Error('No se recibió token de sesión válido.');
         }
@@ -205,8 +222,9 @@ function PortalLoginContent() {
             )}
 
             <button
+              type="button"
               onClick={() => { setSentSuccess(false); setGeneratedLink(null); }}
-              className="mt-5 text-sm text-white/50 hover:text-white underline transition-colors"
+              className="mt-5 inline-flex min-h-[44px] items-center text-sm text-white/50 hover:text-white underline transition-colors"
             >
               Usar otro correo
             </button>
@@ -231,10 +249,12 @@ function PortalLoginContent() {
             )}
 
             <div className="mb-5 relative" ref={wrapperRef}>
-              <label className="block text-sm font-semibold text-white/80 mb-2">
+              <label htmlFor="portal-login-email" className="block text-sm font-semibold text-white/80 mb-2">
                 Correo Electrónico de Cliente
               </label>
               <input
+                id="portal-login-email"
+                name="email"
                 ref={inputRef}
                 type="email"
                 required
@@ -247,7 +267,7 @@ function PortalLoginContent() {
               />
               
               {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-[#0C0C12] border border-white/10 rounded-xl overflow-hidden shadow-2xl z-20">
+                <div className="mt-2 bg-[#0C0C12] border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-44 overflow-y-auto">
                   <div className="px-3.5 py-2 text-[11px] font-bold text-white/40 uppercase tracking-wider">
                     Usados recientemente
                   </div>

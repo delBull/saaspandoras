@@ -151,9 +151,9 @@ export function SettingsClient({
     <div className="w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
       {/* Header */}
       <div className="border-b border-white/5 pb-6">
-        <div className="flex items-center gap-3 mb-1">
+        <div className="flex flex-wrap items-center gap-3 mb-1">
           <h1 className="text-2xl font-bold text-white tracking-tight">System Preferences & Tenant Kernel</h1>
-          <span className="text-xs bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-500/30">
+          <span className="max-w-full truncate text-xs bg-indigo-500/20 text-indigo-300 font-mono px-2 py-0.5 rounded-full border border-indigo-500/30">
             {organizationSlug}
           </span>
         </div>
@@ -163,7 +163,7 @@ export function SettingsClient({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-white/5">
+      <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-white/5">
         {(
           [
             { id: 'GENERAL', label: 'General & Whitelabel', icon: Globe },
@@ -208,8 +208,10 @@ export function SettingsClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Nombre del Proyecto / Organización</label>
+                <label htmlFor="settings-title" className="text-xs font-medium text-zinc-300">Nombre del Proyecto / Organización</label>
                 <input
+                  id="settings-title"
+                  name="title"
                   type="text"
                   value={formData.title || ''}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -219,8 +221,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Tagline / Lema Institucional</label>
+                <label htmlFor="settings-tagline" className="text-xs font-medium text-zinc-300">Tagline / Lema Institucional</label>
                 <input
+                  id="settings-tagline"
+                  name="tagline"
                   type="text"
                   value={formData.tagline || ''}
                   onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
@@ -230,8 +234,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-medium text-zinc-300">Descripción del Proyecto</label>
+                <label htmlFor="settings-description" className="text-xs font-medium text-zinc-300">Descripción del Proyecto</label>
                 <textarea
+                  id="settings-description"
+                  name="description"
                   rows={3}
                   value={formData.description || ''}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -241,8 +247,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Sitio Web Oficial</label>
+                <label htmlFor="settings-website" className="text-xs font-medium text-zinc-300">Sitio Web Oficial</label>
                 <input
+                  id="settings-website"
+                  name="website"
                   type="url"
                   value={formData.website || ''}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
@@ -252,8 +260,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">WhatsApp Oficial de Atención</label>
+                <label htmlFor="settings-whatsapp" className="text-xs font-medium text-zinc-300">WhatsApp Oficial de Atención</label>
                 <input
+                  id="settings-whatsapp"
+                  name="whatsappPhone"
                   type="text"
                   value={formData.whatsappPhone || ''}
                   onChange={(e) => setFormData({ ...formData, whatsappPhone: e.target.value })}
@@ -279,8 +289,10 @@ export function SettingsClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Idioma Principal de Respuesta</label>
+                <label htmlFor="settings-language" className="text-xs font-medium text-zinc-300">Idioma Principal de Respuesta</label>
                 <select
+                  id="settings-language"
+                  name="language"
                   value={formData.language}
                   onChange={(e) => setFormData({ ...formData, language: e.target.value })}
                   className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500/50"
@@ -291,8 +303,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Preconfiguración de Tono Base</label>
+                <label htmlFor="settings-tone" className="text-xs font-medium text-zinc-300">Preconfiguración de Tono Base</label>
                 <select
+                  id="settings-tone"
+                  name="tonePreset"
                   value={formData.tonePreset}
                   onChange={(e) => setFormData({ ...formData, tonePreset: e.target.value })}
                   className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500/50"
@@ -304,8 +318,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Contacto para Human Gate / Escalación</label>
+                <label htmlFor="settings-handoff" className="text-xs font-medium text-zinc-300">Contacto para Human Gate / Escalación</label>
                 <input
+                  id="settings-handoff"
+                  name="humanHandoffContact"
                   type="text"
                   value={formData.humanHandoffContact || ''}
                   onChange={(e) => setFormData({ ...formData, humanHandoffContact: e.target.value })}
@@ -318,8 +334,10 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-300">Límite de Tokens por Respuesta</label>
+                <label htmlFor="settings-max-tokens" className="text-xs font-medium text-zinc-300">Límite de Tokens por Respuesta</label>
                 <input
+                  id="settings-max-tokens"
+                  name="maxResponseTokens"
                   type="number"
                   min={256}
                   max={4096}
@@ -388,7 +406,7 @@ export function SettingsClient({
                       <div className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
                         <span>Fingerprint: {key.keyFingerprint}</span>
                         <span>·</span>
-                        <span>Creada: {new Date(key.createdAt).toLocaleDateString()}</span>
+                        <span>Creada: {new Date(key.createdAt).toISOString().slice(0, 10)}</span>
                       </div>
                     </div>
 
@@ -501,7 +519,7 @@ export function SettingsClient({
                     <span>Persistencia Dual (Cloud & Local)</span>
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Tus preferencias se guardan al instante en tu navegador y se respaldan en tu cuenta soberana para que disfrutes de la misma ergonomía en cualquier dispositivo.
+                    Tus preferencias se guardan al instante en tu navegador y se sincronizan con tu cuenta cuando hay una sesión iniciada; si no, permanecen solo en este dispositivo.
                   </p>
                 </div>
               </div>

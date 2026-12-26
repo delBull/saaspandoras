@@ -821,7 +821,7 @@ console.log("Historial de entregas:", logs);`
                     <pre className="space-y-1">
                       <div className="text-zinc-600">// Direct Lead & Platform Event Ingestion via REST API</div>
                       <div>
-                        <span className="text-purple-400">await</span> <span className="text-blue-400">fetch</span>(<span className="text-emerald-300">"https://${getDashboardDomain()}/api/v1/integrations/events"</span>, {'{'}<br/>
+                        <span className="text-purple-400">await</span> <span className="text-blue-400">fetch</span>(<span className="text-emerald-300">{`"https://${getDashboardDomain()}/api/v1/integrations/events"`}</span>, {'{'}<br/>
                         {'  method: '}<span className="text-emerald-300">"POST"</span>,<br/>
                         {'  headers: { '}<span className="text-emerald-300">"Authorization"</span>{': '}<span className="text-emerald-300">"Bearer {publicKey}"</span>{', '}<span className="text-emerald-300">"Content-Type"</span>{': '}<span className="text-emerald-300">"application/json"</span>{' },'}<br/>
                         {'  body: '}<span className="text-blue-400">JSON</span>.<span className="text-indigo-400">stringify</span>({'{'}<br/>
@@ -989,7 +989,7 @@ console.log("Historial de entregas:", logs);`
                     <pre className="space-y-4">
                       <div>
                         <div className="text-zinc-600 mb-2">// Lee el State del proyecto para acceder al Knowledge Center</div>
-                        <span className="text-purple-400">const</span> response = <span className="text-purple-400">await</span> <span className="text-blue-400">fetch</span>(<span className="text-emerald-300">"https://${getDashboardDomain()}/api/public/project/{projectSlug}/state"</span>);<br/>
+                        <span className="text-purple-400">const</span> response = <span className="text-purple-400">await</span> <span className="text-blue-400">fetch</span>(<span className="text-emerald-300">{`"https://${getDashboardDomain()}/api/public/project/${projectSlug}/state"`}</span>);<br/>
                         <span className="text-purple-400">const</span> state = <span className="text-purple-400">await</span> response.<span className="text-blue-400">json</span>();<br/>
                         <br/>
                         <span className="text-purple-400">if</span> (state.knowledgeCenter?.isActive) {'{'}<br/>
@@ -1030,7 +1030,7 @@ console.log("Historial de entregas:", logs);`
                           </div>
                           <div className="text-[10px] text-zinc-500 font-mono flex justify-between">
                             <span>Restantes: {usageMetrics?.monthlyEvents?.remaining === -1 ? "Ilimitados" : (usageMetrics?.monthlyEvents?.remaining ?? 50000)}</span>
-                            <span>Reset: {usageMetrics?.monthlyEvents?.resetDate ? new Date(usageMetrics.monthlyEvents.resetDate).toLocaleDateString() : "Fin de mes"}</span>
+                            <span>Reset: {usageMetrics?.monthlyEvents?.resetDate ? new Date(usageMetrics.monthlyEvents.resetDate).toISOString().slice(0, 10) : "Fin de mes"}</span>
                           </div>
                         </div>
 
@@ -1115,7 +1115,7 @@ console.log("Historial de entregas:", logs);`
                                     </td>
                                     <td className="p-3 text-zinc-400">{item.attempts || 1}</td>
                                     <td className="p-3 text-zinc-500 text-[11px] whitespace-nowrap">
-                                      {new Date(item.createdAt).toLocaleTimeString()}
+                                      {new Date(item.createdAt).toISOString().slice(11, 19)} UTC
                                     </td>
                                     <td className="p-3 text-zinc-400 max-w-xs truncate">
                                       {JSON.stringify(item.payload)}
@@ -1133,7 +1133,7 @@ console.log("Historial de entregas:", logs);`
                       <div className="text-zinc-600">&lt;!-- Drop this in your &lt;body&gt; --&gt;</div>
                       <div>
                         <span className="text-zinc-400">&lt;</span><span className="text-blue-400">script</span><br/>
-                        <span className="pl-6 text-indigo-400">src</span>=<span className="text-emerald-300">"https://${getDashboardDomain()}/api/widget/v1.js"</span><br/>
+                        <span className="pl-6 text-indigo-400">src</span>=<span className="text-emerald-300">{`"https://${getDashboardDomain()}/api/widget/v1.js"`}</span><br/>
                         <span className="pl-6 text-indigo-400">data-project-id</span>=<span className="text-emerald-300">"{projectSlug}"</span><br/>
                         <span className="pl-6 text-indigo-400">data-api-key</span>=<span className="text-emerald-300">"{publicKey}"</span><br/>
                         <span className="pl-6 text-indigo-400">data-theme</span>=<span className="text-emerald-300">"premium"</span><br/>
@@ -1209,7 +1209,7 @@ console.log("Historial de entregas:", logs);`
             <div className="max-w-2xl space-y-6 relative z-10">
               <h3 className="text-3xl md:text-4xl font-bold text-white">¿Construyendo algo ambicioso?</h3>
               <p className="text-lg text-zinc-400 font-light">
-                Nuestro equipo de **Core Engine** está aceptando socios beta para las nuevas APIs de Tokenización y Gobernanza. Únete al canal #developers-beta en nuestro Discord para obtener early access y colaborar directamente con nosotros.
+                Nuestro equipo de <strong className="text-zinc-200">Core Engine</strong> está aceptando socios beta para las nuevas APIs de Tokenización y Gobernanza. Únete al canal #developers-beta en nuestro Discord para obtener early access y colaborar directamente con nosotros.
               </p>
               <div className="flex flex-wrap gap-4 pt-4">
                 <Button onClick={() => setShowBetaModal(true)} className="bg-indigo-600 hover:bg-indigo-700 h-12 px-10 rounded-2xl font-bold shadow-lg shadow-indigo-500/20">

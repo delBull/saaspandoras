@@ -30,6 +30,7 @@ export default function CollaboratorsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [disabled, setDisabled] = useState(false);
 
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -45,10 +46,17 @@ export default function CollaboratorsPage() {
         { credentials: 'include' },
       );
       const body = await res.json();
+      if (body?.code === 'COLLABORATORS_NOT_ENABLED') {
+        setDisabled(true);
+        setError(body.error ?? 'La gestión de colaboradores no está habilitada en este entorno.');
+        setCollaborators([]);
+        return;
+      }
       if (!res.ok || !body.success) {
         setError(body.error ?? 'No se pudo cargar el equipo.');
         return;
       }
+      setDisabled(false);
       setCollaborators(body.collaborators ?? []);
     } catch {
       setError('No se pudo cargar el equipo.');
@@ -117,6 +125,7 @@ export default function CollaboratorsPage() {
         </div>
       )}
 
+      {!disabled && (
       <form
         onSubmit={invite}
         className="mb-10 rounded-xl border border-white/10 bg-white/[0.02] p-5"
@@ -128,6 +137,7 @@ export default function CollaboratorsPage() {
           <input
             type="text"
             required
+            aria-label="Nombre"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Nombre"
@@ -136,12 +146,14 @@ export default function CollaboratorsPage() {
           <input
             type="email"
             required
+            aria-label="Correo electrónico"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="correo@empresa.com"
             className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-zinc-600"
           />
           <select
+            aria-label="Rol"
             value={role}
             onChange={(event) => setRole(event.target.value as (typeof ROLES)[number])}
             className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
@@ -164,6 +176,7 @@ export default function CollaboratorsPage() {
           </button>
         </div>
       </form>
+      )}
 
       <section className="rounded-xl border border-white/10">
         <table className="w-full text-left text-sm">

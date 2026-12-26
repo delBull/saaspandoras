@@ -7,7 +7,12 @@ export function GamificationDebugger() {
     const account = useActiveAccount();
     const gamification = useRealGamification(account?.address);
 
-    if (process.env.NODE_ENV !== "development") return null;
+    if (
+        process.env.NODE_ENV !== "development" ||
+        process.env.NEXT_PUBLIC_ENABLE_DEBUG_TOOLS !== "true"
+    ) {
+        return null;
+    }
 
     return (
         <div className="fixed bottom-4 right-4 p-4 bg-black/90 border border-green-500 rounded-lg z-50 text-xs font-mono max-w-sm overflow-auto max-h-[300px] shadow-xl">

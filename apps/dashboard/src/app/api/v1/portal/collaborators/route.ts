@@ -21,8 +21,7 @@ function disabled() {
     {
       success: false,
       code: 'COLLABORATORS_NOT_ENABLED',
-      error:
-        'La gestión de colaboradores no está habilitada: activa P0_1_COLLABORATORS_ENABLED tras revisar el flujo de invitación.',
+      error: 'La gestión de colaboradores no está habilitada en este entorno.',
     },
     { status: 503 },
   );

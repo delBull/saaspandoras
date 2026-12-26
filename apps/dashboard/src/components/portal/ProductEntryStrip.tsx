@@ -46,8 +46,8 @@ export function ProductEntryStrip({
   return (
     <section aria-label="Tus productos" className="mb-6">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[11px] uppercase tracking-[0.14em] text-zinc-500">Tus productos</h2>
-        <span className="text-[11px] text-zinc-600">{products.length} instalado(s)</span>
+        <h2 className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">Tus productos</h2>
+        <span className="text-[11px] text-zinc-400">{products.length} instalado(s)</span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -72,7 +72,7 @@ export function ProductEntryStrip({
                 )}
               </div>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">{PRODUCT_BLURB[product]}</p>
-              <p className="mt-3 text-[11px] text-zinc-500 group-hover:text-zinc-300">
+              <p className="mt-3 text-[11px] text-zinc-400 group-hover:text-zinc-200">
                 Entrar →
               </p>
             </Link>

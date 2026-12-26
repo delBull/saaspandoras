@@ -29,7 +29,9 @@ import {
   Lock,
   ShieldCheck,
   Compass,
+  Code2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface GrowthOsSidebarProps {
   slugId: string;
@@ -61,15 +63,20 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
     setLoadingIntent(capability);
 
     try {
-      await fetch('/api/v1/growth/upgrade-intent', {
+      const res = await fetch('/api/v1/growth/upgrade-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ capability, label })
       });
-      // Optionally show a toast here to the user
-      console.log(`Upgrade intent sent for ${capability}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      toast.info(
+        `"${label || 'Este módulo'}" no está incluido en tu plan actual. Registramos tu interés para el equipo.`,
+      );
     } catch (error) {
       console.error('Failed to send upgrade intent', error);
+      toast.error(
+        `"${label || 'Este módulo'}" no está disponible en tu plan actual. No se pudo registrar la solicitud.`,
+      );
     } finally {
       setTimeout(() => setLoadingIntent(null), 1000);
     }
@@ -84,6 +91,7 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
     { label: 'Calendario', href: '/calendar', icon: CalendarDays, section: 'ops' },
     { label: 'Mission Control', href: '/missions', icon: Target, section: 'ops' },
     { label: 'Pipeline & CRM', href: '/pipeline', icon: Users, section: 'ops', capability: 'growth.crm' },
+    { label: 'Developer Hub', href: '/developer', icon: Code2, section: 'ops' },
     { label: 'Aprobaciones', href: '/approvals', icon: ShieldCheck, section: 'gov' },
     { label: 'Email Marketing', href: '/email', icon: Mail, section: 'ops', capability: 'growth.email' },
     { label: 'NFT Lab & Passes', href: '/nft-lab', icon: Sparkles, section: 'ops', capability: 'growth.nft' },
@@ -320,6 +328,11 @@ export function GrowthOsSidebar({ slugId, orgName, hasHermes: _hasHermes, enable
               <Link
                 key={item.href}
                 href={access ? `${basePath}${item.href}` : '#'}
+                onClick={(e) => {
+                  if (!access) {
+                    void handleLockedClick(e, item.capability, item.label);
+                  }
+                }}
                 title={isCollapsed ? (access ? item.label : `${item.label} (Locked)`) : undefined}
                 className={`flex items-center ${
                   isCollapsed ? 'justify-center p-3 w-12 h-12 mx-auto' : 'gap-3 px-3 py-2.5'

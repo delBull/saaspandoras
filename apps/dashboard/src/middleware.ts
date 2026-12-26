@@ -450,7 +450,8 @@ export function middleware(request: NextRequest) {
       // diseño (el middleware exceptúa su X-Frame-Options: DENY).
       "worker-src 'self' blob:",
       "manifest-src 'self'",
-      "upgrade-insecure-requests",
+      // `upgrade-insecure-requests` is ignored in report-only policies and only
+      // emits a console error; enforced upgrades live in next.config.mjs.
     ].join('; ')
   );
 

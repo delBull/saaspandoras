@@ -11,7 +11,7 @@ export interface DisplayControlsWidgetProps {
 }
 
 export const DisplayControlsWidget = ({ variant = "card", className = "", onClose }: DisplayControlsWidgetProps) => {
-  const { profile, setProfile, resetToDefaults } = useSovereignDisplay();
+  const { profile, setProfile, resetToDefaults, syncStatus } = useSovereignDisplay();
 
   const handleScaleChange = (scale: SovereignDisplayScale) => {
     setProfile({ scale });
@@ -31,7 +31,7 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold">Sovereign Display</h3>
           {onClose && (
-            <button onClick={onClose} className="p-1 hover:bg-[var(--display-bg)] rounded text-[var(--display-text-muted)] hover:text-[var(--display-text)] transition-colors">
+            <button type="button" onClick={onClose} aria-label="Cerrar controles de visualización" className="p-1 hover:bg-[var(--display-bg)] rounded text-[var(--display-text-muted)] hover:text-[var(--display-text)] transition-colors">
               ✕
             </button>
           )}
@@ -45,6 +45,7 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
           {(["100", "115", "130"] as SovereignDisplayScale[]).map(s => (
             <button 
               key={s}
+              type="button"
               onClick={() => handleScaleChange(s)}
               className={`px-3 py-1 text-sm border rounded ${profile.scale === s ? 'bg-[var(--display-primary)] text-white border-[var(--display-primary)]' : 'border-[var(--display-border)] hover:bg-[var(--display-bg)]'} focus:outline-none focus:ring-2 focus:ring-[var(--display-primary)]`}
               aria-pressed={profile.scale === s}
@@ -80,7 +81,7 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
             type="checkbox" 
             checked={profile.magnifier}
             onChange={(e) => setProfile({ magnifier: e.target.checked })}
-            className="w-4 h-4 accent-[var(--display-primary)] focus:ring-[var(--display-primary)]"
+            className="w-6 h-6 min-w-[24px] min-h-[24px] accent-[var(--display-primary)] focus:ring-[var(--display-primary)]"
           />
           <span className="text-sm">Smart Focus (Seleccionador)</span>
         </label>
@@ -89,7 +90,7 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
             type="checkbox" 
             checked={profile.reducedMotion}
             onChange={(e) => setProfile({ reducedMotion: e.target.checked })}
-            className="w-4 h-4 accent-[var(--display-primary)] focus:ring-[var(--display-primary)]"
+            className="w-6 h-6 min-w-[24px] min-h-[24px] accent-[var(--display-primary)] focus:ring-[var(--display-primary)]"
           />
           <span className="text-sm">Reducir Movimiento</span>
         </label>
@@ -126,9 +127,20 @@ export const DisplayControlsWidget = ({ variant = "card", className = "", onClos
         </details>
       </div>
 
+      <p className="mb-2 text-[11px] text-[var(--display-text-muted)]" role="status">
+        {syncStatus === "syncing"
+          ? "Guardando preferencias…"
+          : syncStatus === "synced"
+            ? "Preferencias sincronizadas con tu cuenta."
+            : syncStatus === "error"
+              ? "Guardado solo en este navegador (no se pudo sincronizar)."
+              : "Preferencias guardadas en este navegador."}
+      </p>
+
       <button 
+        type="button"
         onClick={resetToDefaults}
-        className="w-full py-2 text-sm text-[var(--display-text-muted)] hover:text-[var(--display-text)] border border-transparent hover:border-[var(--display-border)] rounded focus:outline-none focus:ring-2 focus:ring-[var(--display-primary)] transition-colors"
+        className="w-full min-h-[44px] py-2 text-sm text-[var(--display-text-muted)] hover:text-[var(--display-text)] border border-transparent hover:border-[var(--display-border)] rounded focus:outline-none focus:ring-2 focus:ring-[var(--display-primary)] transition-colors"
       >
         Restaurar Valores por Defecto
       </button>

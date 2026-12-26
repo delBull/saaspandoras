@@ -1,10 +1,71 @@
 import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
-import { users } from "@saasfly/db-core";
+import { users, installedProducts } from "@saasfly/db-core";
 import { eq } from "@saasfly/db-core";
 import { getAuth } from "@saasfly/auth-sdk";
+import { validatePortalSession } from "@/lib/platform/portal-auth";
 
 export const runtime = "nodejs";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function resolveCurrentUser(req: Request) {
+  // 1. Wallet / platform session (existing behavior)
+  try {
+    const { session, isVerified } = await getAuth(req);
+    if (isVerified && session?.address) {
+      const walletAddress = session.address.toLowerCase();
+      const user = await db.query.users.findFirst({
+        where: eq(users.walletAddress, walletAddress),
+      });
+      if (user) return { user, via: "wallet" as const };
+    }
+  } catch {
+    // Fall through to portal session.
+  }
+
+  // 2. Portal session cookie (tenant owner/operator signed in via magic link)
+  try {
+    const cookie = req.headers.get("cookie") || "";
+    const match = cookie.match(/(?:^|;\s*)pandoras_portal_session=([^;]+)/);
+    if (!match?.[1]) return null;
+
+    const portalSession = await validatePortalSession(decodeURIComponent(match[1]));
+    if (!portalSession) return null;
+
+    let installed: any = null;
+    if (portalSession.installedProductId && UUID_RE.test(portalSession.installedProductId)) {
+      [installed] = await db
+        .select()
+        .from(installedProducts)
+        .where(eq(installedProducts.id, portalSession.installedProductId))
+        .limit(1);
+    }
+    if (!installed && portalSession.projectId) {
+      const products = await db
+        .select()
+        .from(installedProducts)
+        .where(eq(installedProducts.projectId, portalSession.projectId))
+        .limit(5);
+      installed = products.find((p: any) => {
+        const cfg = (p.config as any) || {};
+        const manifest = (p.runtimeManifest as any) || {};
+        return Boolean(cfg.email || manifest.context?.adminEmail);
+      }) || null;
+    }
+
+    const cfg = (installed?.config as any) || {};
+    const manifest = (installed?.runtimeManifest as any) || {};
+    const email = String(cfg.email || manifest.context?.adminEmail || "").trim().toLowerCase();
+    if (!email) return null;
+
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    if (!user) return null;
+    return { user, via: "portal" as const };
+  } catch {
+    return null;
+  }
+}
 
 const VALID_SCALES = ["100", "115", "130"] as const;
 const VALID_THEMES = ["base", "high-contrast", "sepia", "grayscale", "low-light"] as const;
@@ -46,22 +107,12 @@ function extractProfileFromTags(tags: unknown): DisplayProfile {
  */
 export async function GET(req: Request) {
   try {
-    const { session, isVerified } = await getAuth(req);
-
-    if (!isVerified || !session.address) {
+    const resolved = await resolveCurrentUser(req);
+    if (!resolved) {
       return NextResponse.json({ profile: DEFAULT_PROFILE, authenticated: false });
     }
 
-    const walletAddress = session.address.toLowerCase();
-    const user = await db.query.users.findFirst({
-      where: eq(users.walletAddress, walletAddress),
-    });
-
-    if (!user) {
-      return NextResponse.json({ profile: DEFAULT_PROFILE, authenticated: false });
-    }
-
-    const profile = extractProfileFromTags(user.tags);
+    const profile = extractProfileFromTags(resolved.user.tags);
     return NextResponse.json({ profile, authenticated: true });
   } catch (error: any) {
     console.error("❌ [DisplayPreferences GET] Error:", error);
@@ -79,11 +130,12 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
-    const { session, isVerified } = await getAuth(req);
+    const resolved = await resolveCurrentUser(req);
 
-    if (!isVerified || !session.address) {
+    if (!resolved) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const user = resolved.user;
 
     const body = await req.json();
     if (!body || typeof body !== "object") {
@@ -123,15 +175,6 @@ export async function POST(req: Request) {
       magnifier,
       reducedMotion,
     };
-
-    const walletAddress = session.address.toLowerCase();
-    const user = await db.query.users.findFirst({
-      where: eq(users.walletAddress, walletAddress),
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
 
     // Retain existing user tags and replace only the display preference tag
     const currentTags = Array.isArray(user.tags) ? user.tags : [];

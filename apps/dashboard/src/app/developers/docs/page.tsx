@@ -13,9 +13,9 @@ export default function DocsPage() {
     <div className="min-h-screen bg-zinc-950 flex flex-col md:flex-row font-sans text-zinc-300">
       
       {/* Sidebar Navigation (Gitbook style) */}
-      <aside className="w-full md:w-64 border-r border-white/5 bg-zinc-900/50 flex flex-col h-auto md:h-screen sticky top-0">
+      <aside className="w-full md:w-64 border-r border-white/5 bg-zinc-950 md:bg-zinc-900 flex flex-col h-auto md:h-screen md:sticky md:top-0 shrink-0 z-10">
         <div className="p-6 border-b border-white/5">
-          <Link href="/developers" className="flex items-center text-xs font-bold text-zinc-500 hover:text-white transition-colors uppercase tracking-widest mb-6">
+          <Link href="/developers" className="inline-flex min-h-[44px] items-center text-xs font-bold text-zinc-400 hover:text-white transition-colors uppercase tracking-widest mb-4">
             <ArrowLeft className="w-4 h-4 mr-2" /> Volver al Hub
           </Link>
           <div className="flex items-center gap-3">
@@ -26,7 +26,7 @@ export default function DocsPage() {
           </div>
         </div>
         
-        <nav className="p-4 space-y-1 overflow-y-auto">
+        <nav className="p-4 space-y-1 overflow-y-auto flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-hidden">
           <SectionLink 
             id="auth" 
             title="Autenticación" 
@@ -66,7 +66,7 @@ export default function DocsPage() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-8 md:p-16 lg:p-24 overflow-y-auto h-screen bg-zinc-950">
+      <main className="flex-1 min-w-0 p-6 sm:p-8 md:p-16 lg:p-24 md:overflow-y-auto md:h-screen bg-zinc-950">
         <div className="max-w-3xl space-y-12 pb-32">
           
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} key={activeSection}>
@@ -217,8 +217,9 @@ export default function DocsPage() {
 function SectionLink({ id, title, icon, active, onClick }: { id: string, title: string, icon: React.ReactNode, active: boolean, onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+      className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
         active 
           ? 'bg-white/5 text-white shadow-sm border border-white/10' 
           : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'

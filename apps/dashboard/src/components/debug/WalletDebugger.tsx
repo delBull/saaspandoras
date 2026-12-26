@@ -9,8 +9,10 @@ export function WalletDebugger() {
     const chain = useActiveWalletChain();
     const [isVisible, setIsVisible] = useState(false);
 
-    // Only show in dev (Localhost)
-    const shouldShow = process.env.NODE_ENV === 'development';
+    // Only show in dev (Localhost) when explicitly opted in
+    const shouldShow =
+        process.env.NODE_ENV === 'development' &&
+        process.env.NEXT_PUBLIC_ENABLE_DEBUG_TOOLS === 'true';
 
     useEffect(() => {
         if (account || wallet) {

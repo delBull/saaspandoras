@@ -1,7 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { SovereignDisplayContextType, SovereignDisplayProfile } from "./types";
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import { SovereignDisplayContextType, SovereignDisplayProfile, SovereignDisplaySyncStatus } from "./types";
 import { DEFAULT_DISPLAY_PROFILE, LOCAL_STORAGE_KEY } from "./constants";
 import { sanitizeProfile, applyProfileToDom } from "./engine";
 
@@ -17,13 +17,18 @@ export const SovereignDisplayProvider = ({
   const [profile, setProfileState] = useState<SovereignDisplayProfile>(
     initialProfile || DEFAULT_DISPLAY_PROFILE
   );
+  const [syncStatus, setSyncStatus] = useState<SovereignDisplaySyncStatus>("local");
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   // 1. Hidratación segura desde localStorage (Origin-Bound Cache)
   useEffect(() => {
     try {
       const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (cached) {
-        setProfileState(sanitizeProfile(JSON.parse(cached)));
+        const hydrated = sanitizeProfile(JSON.parse(cached));
+        profileRef.current = hydrated;
+        setProfileState(hydrated);
       } else if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         // Fallback al SO para a11y
         setProfileState((prev) => ({ ...prev, reducedMotion: true }));
@@ -42,13 +47,13 @@ export const SovereignDisplayProvider = ({
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.authenticated && data.profile && isMounted) {
-          setProfileState((prev) => ({
-            ...prev,
-            ...sanitizeProfile(data.profile),
-          }));
+          const serverProfile = sanitizeProfile(data.profile);
+          profileRef.current = serverProfile;
+          setProfileState(serverProfile);
+          setSyncStatus("synced");
         }
       } catch {
-        // Fail-safe silencioso si no hay red o está fuera del contexto dashboard
+        // Fail-safe: keep local preferences when offline.
       }
     };
     fetchServerProfile();
@@ -58,27 +63,34 @@ export const SovereignDisplayProvider = ({
   }, []);
 
   const setProfile = (updates: Partial<SovereignDisplayProfile>) => {
-    setProfileState((prev) => {
-      const safeCache = sanitizeProfile({ ...prev, ...updates });
-      try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(safeCache));
-      } catch (err) {
-        // Ignore quota or security errors for localStorage
-      }
+    const safeCache = sanitizeProfile({ ...profileRef.current, ...updates });
+    profileRef.current = safeCache;
+    setProfileState(safeCache);
 
-      // Sincronizar con el servidor de forma fail-safe
-      try {
-        fetch("/api/v1/user/display-preferences", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(safeCache),
-        }).catch(() => {});
-      } catch {
-        // No-op
-      }
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(safeCache));
+    } catch {
+      // Ignore quota or security errors for localStorage
+    }
 
-      return safeCache;
-    });
+    setSyncStatus("syncing");
+    fetch("/api/v1/user/display-preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(safeCache),
+    })
+      .then((res) => {
+        if (res.ok) {
+          setSyncStatus("synced");
+        } else if (res.status === 401) {
+          // No authenticated session: local-only preference, not a false sync.
+          setSyncStatus("local");
+        } else {
+          setSyncStatus("error");
+        }
+      })
+      .catch(() => setSyncStatus("error"));
   };
 
   const resetToDefaults = () => {
@@ -91,7 +103,7 @@ export const SovereignDisplayProvider = ({
   }, [profile]);
 
   return (
-    <SovereignDisplayContext.Provider value={{ profile, setProfile, resetToDefaults }}>
+    <SovereignDisplayContext.Provider value={{ profile, setProfile, resetToDefaults, syncStatus }}>
       {children}
     </SovereignDisplayContext.Provider>
   );
