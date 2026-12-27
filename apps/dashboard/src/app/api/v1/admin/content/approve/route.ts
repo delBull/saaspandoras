@@ -18,7 +18,15 @@ export async function POST(req: NextRequest) {
   if (!body.series || typeof body.approved !== "boolean") {
     return NextResponse.json({ ok: false, error: "faltan series o approved" }, { status: 400 });
   }
-  const orgId = body.orgId || "pandoras";
+  const orgId = (body.orgId || "pandoras").trim().toLowerCase().replace(/^org_/, "");
+  // La aprobación de contenido de otros tenants corresponde a su portal.
+  // El admin sólo aprueba el contenido propio de Pandora's.
+  if (orgId !== "pandoras") {
+    return NextResponse.json(
+      { ok: false, error: "ADMIN_SCOPE_ONLY_PANDORAS" },
+      { status: 403 },
+    );
+  }
   try {
     const row = await setApproval(orgId, body.series, body.approved, "portal");
     return NextResponse.json({ ok: true, row });

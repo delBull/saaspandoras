@@ -26,6 +26,14 @@ Commits de referencia: `43bb544a`, `34bb78b7`, `610eb2ea`.
 > - **Enterprise (#3):** propuesta documentada en
 >   `docs/ENTERPRISE-SELF-SERVE-PROPUESTA.md` (Enterprise asistido con intake
 >   self-serve + activación canónica tras pago/contrato). No implementada.
+> - **Content Hub + medición (2026-12-27):** Content Studio consolidado en
+>   `/portal/[slug]/calendar` (calendario, pipeline, producción, campañas,
+>   keywords, SEO); planner migrado a `content_calendar_items` (migración 0147 +
+>   seed de 30 piezas en prod DB); aprobación tenant-scoped en
+>   `/api/v1/portal/[slug]/content/approve`; admin limita aprobación a
+>   `pandoras` y deja otros tenants en supervisión de solo lectura; embudo y
+>   selector dinámico de organizaciones en admin y en `/portal/[slug]/reportes`.
+>   Ver `docs/CONTENT-HUB-Y-MEDICION-2026-12-27.md`.
 >
 > **Actualización 2026-12-26 (lote de deploy `dpl_4tUy1NC8qxhLS2kGGYHTwBAwCYay`):**
 > - Se desplegaron también `53e3a7e6` (fixes portal/Growth), `51e73634` (secuencia

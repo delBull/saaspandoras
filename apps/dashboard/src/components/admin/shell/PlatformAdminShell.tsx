@@ -41,6 +41,7 @@ import {
   MailCheck,
   FileText,
   CalendarClock,
+  BarChart3,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -148,6 +149,14 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       icon: Sparkles,
       active: currentTab === 'marketing',
       allowedRoles: ['SUPER_ADMIN', 'ADMIN_MARKETING', 'MARKETING', 'ADMIN'] as PlatformRole[],
+    },
+    {
+      id: 'funnel',
+      label: 'Embudo & medición',
+      href: '/admin/marketing/funnel',
+      icon: BarChart3,
+      active: pathname.startsWith('/admin/marketing/funnel'),
+      allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING'] as PlatformRole[],
     },
     {
       id: 'launch-events',
@@ -273,7 +282,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
   // El estado abierto/cerrado es UI local (no persistencia). La sección que
   // contiene la ruta activa se abre automáticamente.
   const platformSectionDefs: { id: string; label: string; itemIds: string[] }[] = [
-    { id: 'operacion', label: 'Operación', itemIds: ['overview', 'crm', 'marketing', 'launch-events', 'outreach'] },
+    { id: 'operacion', label: 'Operación', itemIds: ['overview', 'crm', 'marketing', 'funnel', 'launch-events', 'outreach'] },
     { id: 'finanzas', label: 'Finanzas', itemIds: ['payments', 'billing', 'media-usage'] },
     { id: 'personas', label: 'Personas', itemIds: ['identity', 'collaborators', 'academy'] },
     { id: 'sistema', label: 'Sistema', itemIds: ['hermes', 'security', 'operations', 'guides', 'growth'] },

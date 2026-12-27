@@ -19,6 +19,32 @@ export type PortalPublication = {
   permalink: string | null;
 };
 
+export type HubPublication = PortalPublication & {
+  approved_by: string | null;
+  approved_at: string | null;
+  error: string | null;
+  scheduled_at: string;
+};
+
+/** Todas las publicaciones de la organización para el Content Hub (sólo lectura). */
+export async function listAllPublications(orgId: string, limit = 300): Promise<HubPublication[]> {
+  const db = sql();
+  try {
+    return await db<HubPublication[]>`
+      select id, series, title, kind, scheduled_at, status, approved, approved_by,
+             approved_at, ig_audio, permalink, error
+      from content_publications
+      where canonical_org_id = ${orgId}
+      order by scheduled_at desc
+      limit ${limit}
+    `;
+  } catch {
+    return [];
+  } finally {
+    await db.end({ timeout: 5 });
+  }
+}
+
 export async function listPublications(orgId = "pandoras", limit = 10): Promise<PortalPublication[]> {
   const db = sql();
   try {

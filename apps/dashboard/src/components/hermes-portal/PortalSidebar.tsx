@@ -36,7 +36,8 @@ import {
   MessageSquare,
   MessageCircle,
   Send,
-  Bot
+  Bot,
+  BarChart3
 } from 'lucide-react';
 
 interface NavItem {
@@ -131,6 +132,14 @@ const NAV_ITEMS: NavItem[] = [
     requiredPermission: 'identity.read',
     section: 'primary',
     requiredProducts: ['HERMES', 'GROWTH_OS'],
+  },
+  {
+    label: 'Reportes y medición',
+    labelEn: 'Reports & measurement',
+    href: '/reportes',
+    icon: BarChart3,
+    requiredPermission: 'organization.read',
+    section: 'primary',
   },
   {
     label: 'Growth OS',

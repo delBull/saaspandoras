@@ -25,12 +25,15 @@ export function ApprovalList({organizationSlug, initial}: {organizationSlug: str
     const toggle = (series: string, approved: boolean) => {
         setError(null);
         startTransition(async () => {
-            const response = await fetch('/api/v1/admin/content/approve', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                credentials: 'include',
-                body: JSON.stringify({orgId: organizationSlug, series, approved}),
-            });
+            const response = await fetch(
+                `/api/v1/portal/${encodeURIComponent(organizationSlug)}/content/approve`,
+                {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    credentials: 'include',
+                    body: JSON.stringify({series, approved}),
+                },
+            );
             if (!response.ok) {
                 setError('No se pudo cambiar la aprobación.');
                 return;

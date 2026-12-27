@@ -56,6 +56,12 @@ export async function POST(request: Request) {
   }
 
   const org = normalizeOrgSlug(typeof body.org === "string" ? body.org : "pandoras");
+  // El admin de plataforma sólo aprueba el contenido de Pandora's. Cada tenant
+  // aprueba el suyo desde su portal (endpoint tenant-scoped); aquí no se
+  // administra el contenido interno de otros tenants.
+  if (org !== "pandoras") {
+    return NextResponse.json({ error: "ADMIN_SCOPE_ONLY_PANDORAS" }, { status: 403 });
+  }
   const platform = String(body.platform ?? "").toLowerCase();
   const decision = String(body.decision ?? "").toUpperCase();
   const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : [];
