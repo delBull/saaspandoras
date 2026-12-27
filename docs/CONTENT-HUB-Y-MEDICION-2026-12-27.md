@@ -66,9 +66,33 @@ Seed: `apps/dashboard/scripts/seed-planner-to-calendar.ts` (lee
 - Sin cookies ni PII; límites honestos ya documentados en
   `docs/SNARAI-PANDORAS-IG-FUNNEL-2026-12-27.md`.
 
+## Auditoría y endurecimiento (2026-12-27)
+
+Cambios posteriores a la primera entrega:
+
+- **Embudo:** normalización de keyword igual que Instagram (`AÑO` → `ANO`) para unir
+  `dm_sent` y `page_view` en la misma fila; resumen por canal (`channels`) en el
+  reporte; poda del mapa de rate limit en `/api/marketing/track`.
+- **Newsletter plataforma:** `channel-health` ya no reconecta canales Newsletter
+  revocados por el tenant; aísla errores por tenant; `connect/rotate` exigen
+  `tenantSlug` para `platform_resend`; `verifyTenantChannel` revalida que el
+  `emailIdentity` actual siga verificado y coincida con el `fromEmail` guardado
+  antes de dar el canal por sano (si cambió, pasa a `NEEDS_REAUTH`).
+- **Admin:** enlace al Content Hub del tenant con URL absoluta de
+  `dash.pandoras.finance`; `landing_events` solo se muestra en vista global o
+  `pandoras`; `approve`/`approve-batch` tienen prueba de ámbito
+  (`ADMIN_SCOPE_ONLY_PANDORAS`).
+- **Content Hub:** `ApprovalList` recibe todas las piezas pendientes/fallidas (no
+  solo 10); `ContentKeywordsView` cuenta por keyword de atribución de
+  `publish_config` cuando existe.
+- **Schema:** las sentencias de la migración 0147 también están en
+  `/api/v1/admin/schema/ensure` para entornos que no corran la migración a mano.
+- **Deuda pendiente:** revisada en `Deuda Técnica Aceptada/README.md` (auditoría
+  2026-12-27): 006 resuelta; 001–005, 007 y 008 siguen abiertas por trigger.
+
 ## Verificación
 
-- `bunx vitest run` (21 suites tocadas): 135 passed / 0 failed.
+- `bunx vitest run` (22 suites tocadas): 152 passed / 0 failed.
 - `bunx tsc --noEmit` dashboard: 0 errores nuevos; 20 preexistentes ajenos.
 - `bunx vercel build --prod`: EXIT 0, 12/12 tareas.
-- Migración 0147 + seed planner aplicados en la base de producción.
+- Migración 0147 + seed planner aplicados en la base de producción (30 piezas).

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ExternalLandingRow, FunnelReportRow } from '@/lib/marketing/funnel';
+import type { ExternalLandingRow, FunnelChannelRow, FunnelReportRow } from '@/lib/marketing/funnel';
 
 function pct(part: number, total: number): string {
   if (!total) return '—';
@@ -20,16 +20,33 @@ function formatDuration(ms: number | null): string {
 export function FunnelReportView({
   rows,
   externalLandings,
+  channels = [],
   days,
   showOrg = true,
 }: {
   rows: FunnelReportRow[];
   externalLandings: ExternalLandingRow[];
+  channels?: FunnelChannelRow[];
   days: number;
   showOrg?: boolean;
 }) {
   return (
     <div className="space-y-6">
+      {channels.length > 0 ? (
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {channels.map((item) => (
+            <div key={item.channel} className="rounded-xl border border-white/10 bg-[#09090D] p-4">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{item.channel}</p>
+              <p className="mt-1 text-sm font-semibold text-white">
+                {item.dmSent} DMs · {item.landingSessions} landings · {item.formSessions} capturas
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Conversión landing: {pct(item.formSessions, item.landingSessions)}
+              </p>
+            </div>
+          ))}
+        </section>
+      ) : null}
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-[#09090D] p-6 text-sm text-zinc-400">
           Todavía no hay eventos del embudo para este filtro en los últimos {days} días. Los

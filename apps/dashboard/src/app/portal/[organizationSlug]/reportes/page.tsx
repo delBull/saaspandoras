@@ -131,6 +131,7 @@ export default async function PortalReportsPage({
               // `landing_events` es de las landings de Pandora's (sin columna de
               // organización): no se expone a otros tenants.
               externalLandings={org === 'pandoras' ? funnel.externalLandings : []}
+              channels={funnel.channels}
               days={days}
               showOrg={false}
             />

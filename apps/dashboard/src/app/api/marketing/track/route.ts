@@ -49,6 +49,14 @@ const payloadSchema = z.object({
 const hits = new Map<string, { count: number; resetAt: number }>();
 function rateLimited(ip: string): boolean {
   const now = Date.now();
+  // Poda acotada: evita que un mapa en memoria crezca sin límite en la
+  // instancia serverless cuando hay muchas IPs distintas.
+  if (hits.size > 2000) {
+    for (const [key, value] of hits) {
+      if (now > value.resetAt) hits.delete(key);
+    }
+    if (hits.size > 4000) hits.clear();
+  }
   const entry = hits.get(ip);
   if (!entry || now > entry.resetAt) {
     hits.set(ip, { count: 1, resetAt: now + 60_000 });

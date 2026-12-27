@@ -108,6 +108,20 @@ const STATEMENTS = [
   `alter table email_consents add column if not exists deliverable_code varchar(8)`,
   `alter table email_consents add column if not exists keyword varchar(64)`,
   `create index if not exists email_sends_due on email_sends (status, scheduled_at)`,
+  // Planner migrado a content_calendar_items (misma migración que drizzle/0147).
+  `alter table content_calendar_items add column if not exists account varchar(160)`,
+  `alter table content_calendar_items add column if not exists lane varchar(32)`,
+  `alter table content_calendar_items add column if not exists pillar varchar(160)`,
+  `alter table content_calendar_items add column if not exists season varchar(200)`,
+  `alter table content_calendar_items add column if not exists copy text`,
+  `alter table content_calendar_items add column if not exists url text`,
+  `alter table content_calendar_items add column if not exists notes text`,
+  `alter table content_calendar_items add column if not exists media jsonb`,
+  `alter table content_calendar_items add column if not exists source varchar(64)`,
+  `alter table content_calendar_items add column if not exists external_id varchar(160)`,
+  `alter table content_calendar_items alter column scheduled_for drop not null`,
+  `create unique index if not exists content_calendar_items_org_external_idx on content_calendar_items (organization_id, external_id)`,
+  `create index if not exists content_calendar_items_org_source_idx on content_calendar_items (organization_id, source)`,
 ];
 
 let done: Promise<void> | null = null;

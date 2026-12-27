@@ -16,6 +16,7 @@ export interface HubCalendarItem {
   source: string | null;
   copy: string | null;
   url: string | null;
+  keyword?: string | null;
 }
 
 export interface HubPublicationItem {
@@ -352,9 +353,23 @@ export function ContentKeywordsView({
                 {keywordNames.map((keyword) => {
                   const code = community.keywords[keyword] ?? null;
                   const deliverable = code ? byCode[code] : undefined;
+                  const normalizedKeyword = keyword
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim()
+                    .toUpperCase();
                   const pieces = calendar.filter((item) => {
+                    if (item.keyword) {
+                      return (
+                        item.keyword
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .trim()
+                          .toUpperCase() === normalizedKeyword
+                      );
+                    }
                     const text = `${item.title} ${item.copy ?? ''} ${item.pillar ?? ''}`.toUpperCase();
-                    return text.includes(keyword.toUpperCase());
+                    return text.includes(normalizedKeyword);
                   }).length;
                   return (
                     <tr key={keyword}>

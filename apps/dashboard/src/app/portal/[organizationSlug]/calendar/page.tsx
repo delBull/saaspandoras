@@ -13,7 +13,7 @@ import {
   ContentSeoView,
 } from '@/components/content/ContentHubViews';
 import { listXQueue } from '@/lib/content/x-queue';
-import { listAllPublications, listPublications } from '@/lib/content/publications';
+import { listAllPublications } from '@/lib/content/publications';
 import { contentCalendarItems } from '@/lib/content/calendar-schema';
 import { getSeoSnapshots, getTenantCommunityConfig } from '@/lib/content/hub';
 import { listUpcoming } from '@/lib/marketing/launches';
@@ -40,6 +40,24 @@ type HubView = (typeof VIEWS)[number];
 
 function parseView(raw: string | undefined): HubView {
   return (VIEWS as readonly string[]).includes(raw ?? '') ? (raw as HubView) : 'calendar';
+}
+
+/** Extrae la keyword de atribución del `publish_config` de la pieza. */
+function extractCalendarKeyword(publishConfig: unknown): string | null {
+  if (!publishConfig || typeof publishConfig !== 'object' || Array.isArray(publishConfig)) return null;
+  const config = publishConfig as Record<string, unknown>;
+  const attribution =
+    config.attribution && typeof config.attribution === 'object' && !Array.isArray(config.attribution)
+      ? (config.attribution as Record<string, unknown>)
+      : null;
+  const raw =
+    typeof attribution?.keyword === 'string'
+      ? attribution.keyword
+      : typeof config.keyword === 'string'
+        ? config.keyword
+        : '';
+  const text = raw.trim();
+  return text || null;
 }
 
 const TABS: Array<{ id: HubView; es: string; en: string }> = [
@@ -104,6 +122,7 @@ export default async function CalendarPage({
     source: row.source ?? null,
     copy: row.copy ?? null,
     url: row.url ?? null,
+    keyword: extractCalendarKeyword(row.publishConfig),
   }));
 
   const [publishing, xQueue, launches, community, seo] = await Promise.all([
@@ -114,10 +133,6 @@ export default async function CalendarPage({
     getSeoSnapshots(org, 6),
   ]);
 
-  // En la vista de calendario se conservan las piezas pendientes cercanas
-  // (comportamiento previo del portal) y la agenda manual.
-  const upcomingPublications = view === 'calendar' ? await listPublications(org, 10).catch(() => []) : [];
-
   const publications = publishing.map((item) => ({
     id: item.id,
     series: item.series,
@@ -127,8 +142,12 @@ export default async function CalendarPage({
     status: item.status,
     approved: Boolean(item.approved),
     approved_by: item.approved_by ?? null,
+    ig_audio: item.ig_audio ?? null,
     permalink: item.permalink ?? null,
   }));
+  const upcomingPublications = publications.filter(
+    (item) => item.status === 'pending' || item.status === 'failed',
+  );
   const launchItems = launches.map((item) => ({
     id: item.id,
     title: item.title,

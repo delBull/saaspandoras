@@ -287,6 +287,7 @@ async function normalizeAndVerifyInput(
     credentials,
     metadata: {
       provider,
+      ...(tenantSlug ? { tenantSlug: String(tenantSlug) } : {}),
       ...(typeof credentials.fromEmail === 'string' && credentials.fromEmail
         ? { fromEmail: credentials.fromEmail }
         : {}),
@@ -489,6 +490,26 @@ export async function verifyTenantChannel(input: {
     throw new Error('VALIDATION_ERROR: Este canal no admite verificación en esta fase.');
   }
   try {
+    // `platform_resend` usa el alias del tenant: si el emailIdentity cambió o
+    // dejó de estar verificado, el canal ya no es válido aunque la llave de
+    // plataforma siga respondiendo. Se revalida antes de verificar la llave.
+    const provider = String(credentials?.provider ?? '').trim().toLowerCase();
+    if (current.channel === 'newsletter' && (provider === 'platform_resend' || provider === 'platform_email')) {
+      const tenantSlug = String(current.metadata?.tenantSlug ?? '').trim();
+      const identity = tenantSlug ? await resolveEmailIdentity(tenantSlug) : null;
+      const storedFrom = String(credentials?.fromEmail ?? '').trim().toLowerCase();
+      if (
+        !tenantSlug ||
+        !identity ||
+        identity.status !== 'VERIFIED' ||
+        identity.source !== 'tenant' ||
+        identity.address.toLowerCase() !== storedFrom
+      ) {
+        throw new Error(
+          'INVALID_CREDENTIALS: la identidad de correo del tenant cambió o ya no está verificada; reconecta el canal Newsletter.',
+        );
+      }
+    }
     await verifyChannelCredentials(current.channel, credentials);
     const updated = await tenantChannelService.markChannelConnected(
       input.canonicalOrgId,

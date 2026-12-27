@@ -108,6 +108,7 @@ export default async function AdminFunnelPage({
           // `landing_events` es de las landings de Pandora's (sin columna de
           // organización): no se mezcla con el filtro de otro tenant.
           externalLandings={!org || org === 'pandoras' ? report.externalLandings : []}
+          channels={report.channels}
           days={days}
           showOrg={!org}
         />

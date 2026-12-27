@@ -248,10 +248,21 @@ export interface ExternalLandingRow {
   submits: number;
 }
 
+export interface FunnelChannelRow {
+  channel: string;
+  dmSent: number;
+  landingSessions: number;
+  formSessions: number;
+}
+
 export async function collectFunnelReport(options: {
   org?: string | null;
   sinceDays?: number;
-} = {}): Promise<{ rows: FunnelReportRow[]; externalLandings: ExternalLandingRow[] }> {
+} = {}): Promise<{
+  rows: FunnelReportRow[];
+  externalLandings: ExternalLandingRow[];
+  channels: FunnelChannelRow[];
+}> {
   await ensureFunnelSchema();
   const db = sql();
   const org = options.org ? normalizeFunnelOrg(options.org) : null;
@@ -361,6 +372,23 @@ export async function collectFunnelReport(options: {
      order by 1, 2, 3
   `;
 
+  const channelRows = await db<Array<{
+    channel: string;
+    dm_sent: number;
+    landing_sessions: number;
+    form_sessions: number;
+  }>>`
+    select coalesce(nullif(channel, ''), 'direct') as channel,
+           count(*) filter (where event = 'dm_sent')::int as dm_sent,
+           count(distinct session_id) filter (where event = 'page_view')::int as landing_sessions,
+           count(distinct session_id) filter (where event = 'form_submit')::int as form_sessions
+      from marketing_funnel_events
+     where created_at >= ${since}
+       and (${org}::text is null or canonical_org_id = ${org})
+     group by 1
+     order by 1
+  `;
+
   let externalLandings: ExternalLandingRow[] = [];
   try {
     const [reg] = await db<Array<{ table_name: string | null }>>`
@@ -402,5 +430,11 @@ export async function collectFunnelReport(options: {
       avgMaxScroll: row.avg_max_scroll === null ? null : Number(row.avg_max_scroll),
     })),
     externalLandings,
+    channels: channelRows.map((row) => ({
+      channel: String(row.channel),
+      dmSent: Number(row.dm_sent),
+      landingSessions: Number(row.landing_sessions),
+      formSessions: Number(row.form_sessions),
+    })),
   };
 }
