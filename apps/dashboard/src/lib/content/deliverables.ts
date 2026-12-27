@@ -26,6 +26,8 @@ export interface DeliverableConfig {
   summary: string;
   bullets: string[];
   pdfUrl: string;
+  /** Página externa opcional (p. ej. pandoras.finance) para extender el embudo. */
+  landingUrl: string | null;
 }
 
 function asRecord(value: unknown): Record<string, any> {
@@ -59,6 +61,7 @@ export function readDeliverables(community: unknown): Record<string, Deliverable
         ? entry.bullets.filter((item: unknown): item is string => typeof item === "string" && item.trim().length > 0)
         : [],
       pdfUrl,
+      landingUrl: safeHttpUrl(entry.landingUrl),
     };
   }
   return result;

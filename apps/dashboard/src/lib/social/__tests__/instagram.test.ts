@@ -82,6 +82,14 @@ vi.mock('@saasfly/db-core/schema', () => ({
   tenantSocialIntegrations: 'tenant_social_integrations',
 }));
 
+vi.mock('@/lib/marketing/funnel', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/marketing/funnel')>();
+  return {
+    ...actual,
+    recordFunnelEvent: vi.fn(async () => undefined),
+  };
+});
+
 import {
   buildDmText,
   handleInstagramEvent,

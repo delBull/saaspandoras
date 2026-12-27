@@ -15,6 +15,7 @@ import {
   webPageSchema,
 } from '@/lib/seo/structured-data';
 import CaptureForm from './CaptureForm';
+import { FunnelTracker } from '@/components/marketing/FunnelTracker';
 import { findDeliverable, getTenantDeliverables } from '@/lib/content/deliverables';
 
 export const dynamic = 'force-dynamic';
@@ -119,6 +120,13 @@ export default async function CapturePage({
 
   return (
     <main className="min-h-screen bg-[#0A151F] text-[#F5F2EA] flex items-center justify-center p-6">
+      <FunnelTracker
+        org={profile.slug}
+        path={path}
+        deliverableCode={requested?.code ?? null}
+        keyword={requested?.keyword ?? null}
+        channel={src?.startsWith('ig_') ? 'instagram_dm' : null}
+      />
       <JsonLd
         data={[
           breadcrumbSchema([

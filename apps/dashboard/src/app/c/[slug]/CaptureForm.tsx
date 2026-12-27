@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2 } from 'lucide-react';
+import { sendFunnelEvent } from '@/lib/marketing/funnel-client';
 
 export default function CaptureForm({
   org,
@@ -19,6 +20,19 @@ export default function CaptureForm({
   const [status, setStatus] = useState<'idle' | 'ok' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const startedRef = useRef(false);
+
+  const markFormStart = () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    sendFunnelEvent({
+      org,
+      event: 'form_start',
+      deliverableCode,
+      keyword,
+      metadata: { source },
+    });
+  };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,6 +61,13 @@ export default function CaptureForm({
         }
         setStatus('ok');
         setMessage(null);
+        sendFunnelEvent({
+          org,
+          event: 'form_submit',
+          deliverableCode,
+          keyword,
+          metadata: { source },
+        });
 
         /**
          * Conversión del lado del servidor: se ancla al correo que la persona
@@ -95,7 +116,9 @@ export default function CaptureForm({
         type="email"
         required
         value={email}
+        onFocus={markFormStart}
         onChange={(event) => {
+          markFormStart();
           setEmail(event.target.value);
           setStatus('idle');
         }}

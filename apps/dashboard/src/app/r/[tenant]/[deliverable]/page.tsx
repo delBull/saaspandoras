@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileText } from "lucide-react";
 import CaptureForm from "@/app/c/[slug]/CaptureForm";
+import { FunnelTracker } from "@/components/marketing/FunnelTracker";
 import {
   findDeliverable,
   getTenantDeliverables,
@@ -77,6 +78,12 @@ export default async function DeliverableLandingPage({
 
   return (
     <main className="min-h-screen bg-[#0A151F] text-[#F5F2EA]">
+      <FunnelTracker
+        org={profile.slug}
+        path={`/r/${profile.slug}/${item.slug}`}
+        deliverableCode={item.code}
+        keyword={item.keyword}
+      />
       <div className="mx-auto max-w-4xl px-6 py-10 sm:py-14">
         <Link
           href={`/resources/${profile.slug}`}
@@ -106,6 +113,16 @@ export default async function DeliverableLandingPage({
               <Download className="h-4 w-4" />
               Abrir PDF
             </a>
+            {item.landingUrl && (
+              <a
+                href={item.landingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-xs font-semibold text-[#F5F2EA] transition-colors hover:bg-white/5"
+              >
+                Conocer más
+              </a>
+            )}
             <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
               <FileText className="h-4 w-4" />
               Documento para leer con calma

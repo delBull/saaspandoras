@@ -28,9 +28,11 @@ import {
   COMMUNITY_DM_LINE_MARKER,
   extractDiscordInvite,
 } from '@/lib/community/discord';
+import { buildTrackedUrl, recordFunnelEvent } from '@/lib/marketing/funnel';
 
 const GRAPH = 'https://graph.instagram.com/v21.0';
 const PLATFORM_SLUG = 'pandoras';
+const APP_BASE = (process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance').replace(/\/+$/, '');
 
 export interface InstagramEvent {
   kind: 'comment' | 'message';
@@ -1167,10 +1169,38 @@ export async function handleInstagramEvent(input: {
   }
 
   const projectTitle = project?.title || identity.tenantSlug;
-  const captureUrl = withCaptureContext(template?.captureUrl ?? config.captureUrl, {
+  const keywordSlug = String(match.keyword || '').trim().toLowerCase();
+  const trackingParams = {
+    utm_source: 'instagram_dm',
+    utm_medium: 'dm',
+    utm_campaign: `keyword_${keywordSlug}`,
+    utm_content: event.externalId,
+    src: `ig_${keywordSlug}`,
+    ...(deliverableCode ? { d: deliverableCode } : {}),
+  };
+  const rawCaptureUrl = withCaptureContext(template?.captureUrl ?? config.captureUrl, {
     deliverableCode,
     keyword: match.keyword,
   });
+  const captureUrl = rawCaptureUrl
+    ? buildTrackedUrl(rawCaptureUrl, trackingParams) ?? rawCaptureUrl
+    : null;
+
+  // El DM siempre enlaza a una landing medible: si el entregable apunta a un
+  // PDF directo (p. ej. keywords de Pandora's), se usa la landing `/r/<org>/<code>`
+  // que muestra el PDF, el resumen y el formulario de captura.
+  let trackedDeliverableUrl: string | null = deliverable?.url ?? null;
+  if (trackedDeliverableUrl && deliverable && deliverableCode) {
+    const isPdf =
+      /\.pdf(\?|$)/i.test(trackedDeliverableUrl) ||
+      /blob\.vercel-storage\.com/i.test(trackedDeliverableUrl);
+    const isDashboardLanding = trackedDeliverableUrl.includes(`/r/${identity.tenantSlug}/`);
+    const base = !isDashboardLanding && isPdf
+      ? `${APP_BASE}/r/${encodeURIComponent(identity.tenantSlug)}/${encodeURIComponent(deliverableCode.toLowerCase())}`
+      : trackedDeliverableUrl;
+    trackedDeliverableUrl = buildTrackedUrl(base, trackingParams) ?? base;
+  }
+
   const text = template
     ? renderDmTemplate(template, {
         projectTitle,
@@ -1180,7 +1210,7 @@ export async function handleInstagramEvent(input: {
         captureUrl,
         deliverableCode,
         deliverableTitle: deliverable?.title ?? null,
-        deliverableUrl: deliverable?.url ?? null,
+        deliverableUrl: trackedDeliverableUrl,
       })
     : buildDmText({
         projectTitle,
@@ -1196,6 +1226,36 @@ export async function handleInstagramEvent(input: {
       'SENT',
       `${event.kind} → ${event.externalId} · ${match.keyword}${deliverableCode ? ` · ${deliverableCode}` : ''}`,
     );
+    try {
+      let landingPath: string | null = null;
+      if (trackedDeliverableUrl) {
+        try {
+          landingPath = new URL(trackedDeliverableUrl).pathname;
+        } catch {
+          landingPath = null;
+        }
+      }
+      await recordFunnelEvent({
+        org: identity.tenantSlug,
+        sessionId: `ig:${event.externalId}`,
+        channel: 'instagram_dm',
+        event: 'dm_sent',
+        path: landingPath,
+        deliverableCode,
+        keyword: match.keyword,
+        externalId: event.externalId,
+        utmSource: 'instagram_dm',
+        utmMedium: 'dm',
+        utmCampaign: `keyword_${keywordSlug}`,
+        utmContent: event.externalId,
+        metadata: { kind: event.kind },
+      });
+    } catch (funnelErr) {
+      console.error(
+        '[InstagramWebhook] No se pudo registrar dm_sent en el embudo:',
+        funnelErr instanceof Error ? funnelErr.message : funnelErr,
+      );
+    }
     // El acuse público va después del DM: nunca prometer un DM que no salió.
     if (event.kind === 'comment') {
       await ackCommentPublicly(identity, event);

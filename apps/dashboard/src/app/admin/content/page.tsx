@@ -125,6 +125,14 @@ export default async function AdminContentPage({
             {pendingWithoutApproval} sin aprobar
           </span>
         </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          <a
+            href="/admin/marketing/funnel"
+            className="rounded-lg border border-[#C5A059]/30 bg-[#C5A059]/10 px-3 py-1.5 text-[#E4C88A] hover:bg-[#C5A059]/20"
+          >
+            Ver embudo y medición (IG → landing → captura) →
+          </a>
+        </div>
       </div>
 
       <ContentRunwayPanel org={org} variant="admin" />
