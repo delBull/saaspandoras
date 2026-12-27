@@ -104,7 +104,7 @@ function planLabel(plan: string): string {
 }
 
 type NewsletterFormState = {
-  provider: 'resend' | 'smtp';
+  provider: 'resend' | 'smtp' | 'platform_resend';
   apiKey: string;
   fromEmail: string;
   fromName: string;
@@ -128,6 +128,9 @@ const EMPTY_NEWSLETTER_FORM: NewsletterFormState = {
 };
 
 function newsletterCredentialsFrom(form: NewsletterFormState): Record<string, unknown> {
+  if (form.provider === 'platform_resend') {
+    return { provider: 'platform_resend' };
+  }
   if (form.provider === 'smtp') {
     return {
       provider: 'smtp',
@@ -170,13 +173,27 @@ function NewsletterCredentialFields({
         <select
           id={`${idPrefix}-provider`}
           value={value.provider}
-          onChange={(e) => onChange({ provider: e.target.value as 'resend' | 'smtp' })}
+          onChange={(e) =>
+            onChange({ provider: e.target.value as 'resend' | 'smtp' | 'platform_resend' })
+          }
           className={inputClass}
         >
           <option value="resend">Resend (API key)</option>
           <option value="smtp">SMTP</option>
+          <option value="platform_resend">
+            {tr('Alias de plataforma (Resend)', 'Platform alias (Resend)')}
+          </option>
         </select>
       </div>
+      {value.provider === 'platform_resend' ? (
+        <div className="sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-[11px] leading-relaxed text-zinc-400">
+          {tr(
+            'Usa el alias de correo verificado del tenant (emailIdentity, p. ej. snarai@pandoras.finance) con la llave Resend de la plataforma. No se guarda ninguna llave del tenant; requiere identidad de correo autorizada.',
+            'Uses the tenant’s verified email alias (emailIdentity, e.g. snarai@pandoras.finance) with the platform Resend key. No tenant key is stored; requires an authorized email identity.',
+          )}
+        </div>
+      ) : (
+        <>
       <div>
         <label htmlFor={`${idPrefix}-from-email`} className="mb-1 block text-xs text-zinc-400">
           {tr('Correo remitente (From)', 'From email')}
@@ -285,6 +302,8 @@ function NewsletterCredentialFields({
               className={inputClass}
             />
           </div>
+        </>
+      )}
         </>
       )}
     </>

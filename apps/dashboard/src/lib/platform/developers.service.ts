@@ -972,6 +972,7 @@ export class DeveloperDomainService {
     const connected = await connectTenantChannel({
       canonicalOrgId: this.context.organizationId,
       actorId: this.context.actorId,
+      tenantSlug: this.context.organizationSlug,
       ...input,
     });
     await this.audit('CREDENTIAL_ISSUED', 'INFO', {
@@ -1017,6 +1018,7 @@ export class DeveloperDomainService {
       canonicalOrgId: this.context.organizationId,
       integrationId,
       actorId: this.context.actorId,
+      tenantSlug: this.context.organizationSlug,
       ...input,
     });
     await this.audit('CREDENTIAL_ISSUED', 'INFO', {

@@ -146,6 +146,14 @@ function validateChannelCredentials(channel: ChannelType, credentials: Record<st
   }
 
   if (channel === 'newsletter') {
+    const provider = String(credentials?.provider || '').trim().toLowerCase();
+    if (provider === 'platform_resend' || provider === 'platform_email') {
+      const fromEmail = String(credentials?.fromEmail || '').trim();
+      if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(fromEmail)) {
+        throw new Error('[TenantChannelService] Newsletter platform fromEmail is required.');
+      }
+      return 'CONNECTED';
+    }
     const apiKey = credentials?.apiKey as string;
     if (!apiKey || typeof apiKey !== 'string' || apiKey.trim().length < 8) {
       throw new Error('[TenantChannelService] Newsletter API key is required and must be valid.');

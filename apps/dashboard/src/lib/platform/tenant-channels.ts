@@ -1,5 +1,6 @@
 import { tenantChannelService, verifySmtpConnection } from '@saasfly/hermes-core';
 import type { DevHubChannel, DevHubChannels } from '@/lib/platform/developer-hub-types';
+import { resolveEmailIdentity } from '@/lib/email/identity';
 
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
 
@@ -134,13 +135,45 @@ async function verifySmtpCredentials(raw: Record<string, unknown>): Promise<void
  */
 async function normalizeNewsletterCredentials(
   raw: Record<string, unknown>,
+  options: { tenantSlug?: string | null } = {},
 ): Promise<Record<string, unknown>> {
   const explicitProvider = String(raw.provider ?? '').trim().toLowerCase();
   const hostRaw = String(raw.host ?? '').trim();
-  const looksSmtp = explicitProvider === 'smtp' || (explicitProvider !== 'resend' && hostRaw.length > 0);
-
   const rawFromEmail = String(raw.fromEmail ?? '').trim().toLowerCase();
   const rawFromName = String(raw.fromName ?? '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 120);
+
+  if (explicitProvider === 'platform_resend' || explicitProvider === 'platform_email') {
+    const envKey = String(process.env.RESEND_API_KEY ?? '').trim();
+    if (!envKey) {
+      throw new Error('NOT_CONFIGURED: falta RESEND_API_KEY de la plataforma.');
+    }
+    let fromEmail = rawFromEmail;
+    let fromName = rawFromName;
+    let replyTo = '';
+    if (options.tenantSlug) {
+      const identity = await resolveEmailIdentity(options.tenantSlug);
+      if (identity.status !== 'VERIFIED' || identity.source !== 'tenant') {
+        throw new Error(
+          `VALIDATION_ERROR: el tenant ${options.tenantSlug} no tiene emailIdentity verificado/autorizado.`,
+        );
+      }
+      fromEmail = identity.address;
+      fromName = identity.fromName ?? fromName;
+      replyTo = identity.replyTo ?? '';
+    }
+    if (!fromEmail || !EMAIL_RE.test(fromEmail)) {
+      throw new Error('VALIDATION_ERROR: fromEmail de plataforma inválido.');
+    }
+    await verifyNewsletterApiKey(envKey);
+    return {
+      provider: 'platform_resend',
+      fromEmail,
+      ...(fromName ? { fromName } : {}),
+      ...(replyTo ? { replyTo } : {}),
+    };
+  }
+
+  const looksSmtp = explicitProvider === 'smtp' || (explicitProvider !== 'resend' && hostRaw.length > 0);
 
   if (looksSmtp) {
     const host = hostRaw.toLowerCase();
@@ -201,6 +234,7 @@ async function normalizeNewsletterCredentials(
 async function normalizeAndVerifyInput(
   channel: ConnectableChannel,
   inputCredentials: Record<string, unknown>,
+  tenantSlug?: string | null,
 ): Promise<{ credentials: Record<string, unknown>; metadata?: Record<string, unknown> }> {
   if (channel === 'telegram') {
     const botToken = String(inputCredentials.botToken ?? '').trim();
@@ -222,8 +256,13 @@ async function normalizeAndVerifyInput(
       },
     };
   }
-  const credentials = await normalizeNewsletterCredentials(inputCredentials);
-  const provider = credentials.provider === 'smtp' || typeof credentials.host === 'string' ? 'smtp' : 'resend';
+  const credentials = await normalizeNewsletterCredentials(inputCredentials, { tenantSlug });
+  const provider =
+    credentials.provider === 'platform_resend'
+      ? 'platform_resend'
+      : credentials.provider === 'smtp' || typeof credentials.host === 'string'
+        ? 'smtp'
+        : 'resend';
   return {
     credentials,
     metadata: {
@@ -239,7 +278,7 @@ export async function verifyChannelCredentials(
   channel: ConnectableChannel,
   credentials: Record<string, unknown>,
 ): Promise<void> {
-  await normalizeAndVerifyInput(channel, credentials);
+  await normalizeAndVerifyInput(channel, credentials, null);
 }
 
 function toDevHubChannel(dto: {
@@ -288,6 +327,7 @@ export async function listTenantChannelsState(canonicalOrgId: string): Promise<D
 export async function connectTenantChannel(input: {
   canonicalOrgId: string;
   actorId: string;
+  tenantSlug?: string;
   channel: unknown;
   accountName: unknown;
   accountHandle: unknown;
@@ -313,7 +353,7 @@ export async function connectTenantChannel(input: {
       ? (input.credentials as Record<string, unknown>)
       : {};
 
-  const normalized = await normalizeAndVerifyInput(channel, creds);
+  const normalized = await normalizeAndVerifyInput(channel, creds, input.tenantSlug);
 
   const supportedCapabilities = Array.isArray(input.supportedCapabilities)
     ? input.supportedCapabilities.map((value) => String(value)).filter(Boolean)
@@ -342,6 +382,7 @@ export async function rotateTenantChannel(input: {
   canonicalOrgId: string;
   integrationId: string;
   actorId: string;
+  tenantSlug?: string;
   credentials: unknown;
   accountName?: unknown;
   accountHandle?: unknown;
@@ -360,7 +401,7 @@ export async function rotateTenantChannel(input: {
     input.credentials && typeof input.credentials === 'object'
       ? (input.credentials as Record<string, unknown>)
       : {};
-  const normalized = await normalizeAndVerifyInput(channel, creds);
+  const normalized = await normalizeAndVerifyInput(channel, creds, input.tenantSlug);
 
   const accountName =
     typeof input.accountName === 'string' && input.accountName.trim()
@@ -612,4 +653,65 @@ export async function revokeTenantChannel(input: {
     input.actorId,
   );
   return { integrationId: input.integrationId };
+}
+
+/**
+ * Conecta el canal Newsletter de plataforma (Resend + alias `emailIdentity`
+ * verificado del tenant) cuando el tenant aún no tiene newsletter activo.
+ * No inventa credenciales: exige `RESEND_API_KEY` y `emailIdentity` autorizado.
+ * Pensado para correr en `/api/cron/channel-health`.
+ */
+export async function provisionPlatformNewsletterChannels(): Promise<
+  Array<{ slug: string; created: boolean; integrationId?: string; reason?: string }>
+> {
+  const { db } = await import('@saasfly/db-core');
+  const { projects } = await import('@saasfly/db-core/schema');
+  const rows = await db
+    .select({
+      slug: projects.slug,
+      organizationId: projects.organizationId,
+      runtime: projects.tenantRuntimeConfig,
+      extra: projects.extraConfig,
+    })
+    .from(projects);
+
+  const results: Array<{ slug: string; created: boolean; integrationId?: string; reason?: string }> = [];
+  for (const row of rows) {
+    const slug = String(row.slug ?? '').trim().toLowerCase();
+    const runtime = (row.runtime as Record<string, unknown> | null) ?? null;
+    const extra = (row.extra as Record<string, unknown> | null) ?? null;
+    if (!slug || (!runtime?.emailIdentity && !extra?.emailIdentity)) continue;
+
+    const identity = await resolveEmailIdentity(slug);
+    if (identity.status !== 'VERIFIED' || identity.source !== 'tenant') {
+      results.push({ slug, created: false, reason: identity.note ?? 'EMAIL_IDENTITY_NOT_VERIFIED' });
+      continue;
+    }
+
+    const { channels } = await tenantChannelService.listChannels(String(row.organizationId));
+    if (channels.some((channel) => channel.channel === 'newsletter' && channel.status !== 'REVOKED')) {
+      results.push({ slug, created: false, reason: 'ALREADY_CONNECTED' });
+      continue;
+    }
+
+    try {
+      const connected = await connectTenantChannel({
+        canonicalOrgId: String(row.organizationId),
+        actorId: 'system_platform_email',
+        tenantSlug: slug,
+        channel: 'newsletter',
+        accountName: `${identity.fromName ?? identity.domain} Newsletter`,
+        accountHandle: identity.address,
+        credentials: { provider: 'platform_resend' },
+      });
+      results.push({ slug, created: true, integrationId: connected.id });
+    } catch (error) {
+      results.push({
+        slug,
+        created: false,
+        reason: error instanceof Error ? error.message : 'PROVISION_FAILED',
+      });
+    }
+  }
+  return results;
 }

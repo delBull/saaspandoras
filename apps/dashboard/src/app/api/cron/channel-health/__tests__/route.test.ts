@@ -4,6 +4,7 @@ const listVerifiableChannels = vi.fn();
 const listLegacyChannelsForMigration = vi.fn();
 const verifyTenantChannel = vi.fn();
 const migrateLegacyChannelsFromEnv = vi.fn();
+const provisionPlatformNewsletterChannels = vi.fn();
 
 vi.mock('@saasfly/hermes-core', () => ({
   tenantChannelService: {
@@ -15,6 +16,7 @@ vi.mock('@saasfly/hermes-core', () => ({
 vi.mock('@/lib/platform/tenant-channels', () => ({
   verifyTenantChannel: (...args: any[]) => verifyTenantChannel(...args),
   migrateLegacyChannelsFromEnv: (...args: any[]) => migrateLegacyChannelsFromEnv(...args),
+  provisionPlatformNewsletterChannels: (...args: any[]) => provisionPlatformNewsletterChannels(...args),
 }));
 
 import { GET } from '../route';
@@ -31,6 +33,7 @@ describe('cron channel-health', () => {
     vi.stubEnv('CRON_SECRET', 'cron-secret-test');
     listLegacyChannelsForMigration.mockResolvedValue([]);
     migrateLegacyChannelsFromEnv.mockResolvedValue([]);
+    provisionPlatformNewsletterChannels.mockResolvedValue([]);
     listVerifiableChannels.mockResolvedValue([]);
   });
   afterEach(() => {

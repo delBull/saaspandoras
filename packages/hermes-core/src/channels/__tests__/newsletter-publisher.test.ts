@@ -92,6 +92,33 @@ describe('NewsletterPublisher · consentimiento y baja firmada', () => {
     expect(sender.send).not.toHaveBeenCalled();
   });
 
+  it('usa Resend de plataforma con el alias del tenant sin guardar la llave', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_platform_test_123');
+    vi.stubEnv('EMAIL_UNSUBSCRIBE_SECRET', 'secreto-baja');
+    const sender: ISenderProvider = {
+      name: 'mock',
+      send: vi.fn().mockResolvedValue({ messageId: 'msg-platform' }),
+    };
+    const audience: IAudienceProvider = {
+      name: 'mock-audience',
+      resolveAudience: vi.fn().mockResolvedValue({
+        recipients: ['uno@example.com'],
+        audienceCount: 1,
+        consentIds: { 'uno@example.com': 'c-uno' },
+      }),
+    };
+    const publisher = new NewsletterPublisher(sender, audience);
+    const receipt = await publisher.publish(
+      { provider: 'platform_resend', fromEmail: 'snarai@pandoras.finance' },
+      { text: 'hola', contentType: 'text', idempotencyKey: 'platform-1' },
+      { canonicalOrgId: 'org-uuid', integrationId: 'int-news', accountHandle: 'S-Narai Newsletter' },
+    );
+    expect(receipt.success).toBe(true);
+    expect(sender.send).toHaveBeenCalledWith(
+      expect.objectContaining({ apiKey: 're_platform_test_123', from: 'snarai@pandoras.finance' }),
+    );
+  });
+
   it('rechaza audiencia vacía sin llamar al transporte', async () => {
     const sender: ISenderProvider = {
       name: 'mock',

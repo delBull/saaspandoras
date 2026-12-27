@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { tenantChannelService } from '@saasfly/hermes-core';
 import {
   migrateLegacyChannelsFromEnv,
+  provisionPlatformNewsletterChannels,
   verifyTenantChannel,
 } from '@/lib/platform/tenant-channels';
 
@@ -55,6 +56,18 @@ export async function GET(req: Request) {
       legacy = await migrateLegacyChannelsFromEnv(limit);
     }
 
+    let newsletterChannels: Array<{ slug: string; created: boolean; integrationId?: string; reason?: string }> = [];
+    if (!dryRun) {
+      try {
+        newsletterChannels = await provisionPlatformNewsletterChannels();
+      } catch (error) {
+        console.error(
+          '[cron/channel-health] No se pudieron provisionar canales Newsletter:',
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+
     const channels = await tenantChannelService.listVerifiableChannels(limit);
     let verified = 0;
     let needsReauth = 0;
@@ -91,6 +104,7 @@ export async function GET(req: Request) {
     }
 
     const legacyMigrated = legacy.filter((item) => item.migrated).length;
+    const newsletterProvisioned = newsletterChannels.filter((item) => item.created).length;
     console.log(
       '[cron/channel-health]',
       JSON.stringify({
@@ -100,6 +114,7 @@ export async function GET(req: Request) {
         needsReauth,
         unavailable,
         legacyMigrated,
+        newsletterProvisioned,
         legacy: legacy.map((item) => ({
           integrationId: item.integrationId,
           channel: item.channel,
@@ -107,6 +122,7 @@ export async function GET(req: Request) {
           migrated: item.migrated,
           reason: item.reason,
         })),
+        newsletterChannels,
       }),
     );
 
@@ -118,7 +134,9 @@ export async function GET(req: Request) {
       needsReauth,
       unavailable,
       legacyMigrated,
+      newsletterProvisioned,
       legacy,
+      newsletterChannels,
       results,
     });
   } catch (error) {

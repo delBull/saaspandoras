@@ -3,6 +3,30 @@
 Estado: documentado para ejecutar cuando estén las personas/decisiones requeridas.
 Commits de referencia: `43bb544a`, `34bb78b7`, `610eb2ea`.
 
+> **Actualización 2026-12-27 (pendiente de deploy):**
+> - **Embudo de marketing (#tracking):** implementado `marketing_funnel_events`
+>   (eventos anónimos por sesión, sin cookies ni PII), `POST /api/marketing/track`,
+>   `FunnelTracker` en `/r/[tenant]/[deliverable]` y `/c/[slug]`, instrumentación
+>   de `CaptureForm`, UTM + `src=ig_<keyword>` + `dm_sent` en el webhook de
+>   Instagram y tablero `/admin/marketing/funnel` (con enlace desde
+>   `/admin/content`). DMs de Pandora's que apuntaban a PDF directo ahora enrutan
+>   a `/r/pandoras/<code>`. Ver `docs/SNARAI-PANDORAS-IG-FUNNEL-2026-12-27.md`.
+> - **Newsletter de plataforma:** nuevo proveedor `platform_resend` (Resend de
+>   plataforma + `emailIdentity` verificado del tenant, sin guardar llave del
+>   tenant) en publisher, TenantChannelService, Developer Hub y
+>   autoprovisión en `/api/cron/channel-health` para S'Narai y Pandora's.
+>   Pendiente de deploy + trigger del cron para conectar los canales en prod.
+> - **Deuda 006 RESUELTA:** suite completa `packages/hermes-core` 775 passed /
+>   347 skipped / 0 failed. Las deudas 001–005, 007 y 008 siguen abiertas por
+>   sus triggers/decisiones.
+> - **Blog (#8):** insertados en prod DB 3 traducciones ES draft de posts EN,
+>   4 drafts nuevos de Pandora's, 2 posts publicados de S'Narai como material
+>   de newsletter y 2 drafts de S'Narai. Radar sin alertas (`pandoras`
+>   newsletter=unknown por 0 suscriptores; `snarai` ok).
+> - **Enterprise (#3):** propuesta documentada en
+>   `docs/ENTERPRISE-SELF-SERVE-PROPUESTA.md` (Enterprise asistido con intake
+>   self-serve + activación canónica tras pago/contrato). No implementada.
+>
 > **Actualización 2026-12-26 (lote de deploy `dpl_4tUy1NC8qxhLS2kGGYHTwBAwCYay`):**
 > - Se desplegaron también `53e3a7e6` (fixes portal/Growth), `51e73634` (secuencia
 >   automática de seguimientos del cerrador por WhatsApp + tablero `/closer`) y

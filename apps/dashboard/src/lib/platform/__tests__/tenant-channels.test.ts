@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tenantChannelService, verifySmtpConnection } from '@saasfly/hermes-core';
+import { resolveEmailIdentity } from '@/lib/email/identity';
 import {
   connectTenantChannel,
   listTenantChannelsState,
@@ -8,6 +9,10 @@ import {
   rotateTenantChannel,
   verifyTenantChannel,
 } from '../tenant-channels';
+
+vi.mock('@/lib/email/identity', () => ({
+  resolveEmailIdentity: vi.fn(),
+}));
 
 vi.mock('@saasfly/hermes-core', () => ({
   tenantChannelService: {
@@ -208,6 +213,71 @@ describe('Canales sociales del tenant', () => {
           password: 'secreto',
           fromEmail: 'no-es-correo',
         },
+      }),
+    ).rejects.toThrow('VALIDATION_ERROR');
+  });
+
+  it('conecta Newsletter de plataforma usando emailIdentity verificado sin guardar llave', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_platform_key_123');
+    (resolveEmailIdentity as any).mockResolvedValue({
+      from: "S'Narai <snarai@pandoras.finance>",
+      address: 'snarai@pandoras.finance',
+      fromName: "S'Narai",
+      replyTo: null,
+      domain: 'pandoras.finance',
+      source: 'tenant',
+      status: 'VERIFIED',
+    });
+    (global.fetch as any).mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: [] }) });
+    (tenantChannelService.connectChannel as any).mockResolvedValue({
+      ...baseDto,
+      channel: 'newsletter',
+      accountHandle: 'snarai@pandoras.finance',
+    });
+
+    const result = await connectTenantChannel({
+      canonicalOrgId: 'org-uuid',
+      actorId: 'actor',
+      tenantSlug: 'snarai',
+      channel: 'newsletter',
+      accountName: "S'Narai Newsletter",
+      accountHandle: 'snarai@pandoras.finance',
+      credentials: { provider: 'platform_resend' },
+    });
+
+    expect(result.channel).toBe('newsletter');
+    expect(tenantChannelService.connectChannel).toHaveBeenCalledWith(
+      'org-uuid',
+      'actor',
+      expect.objectContaining({
+        credentials: expect.objectContaining({
+          provider: 'platform_resend',
+          fromEmail: 'snarai@pandoras.finance',
+        }),
+        metadata: expect.objectContaining({
+          provider: 'platform_resend',
+          fromEmail: 'snarai@pandoras.finance',
+        }),
+      }),
+    );
+    expect(JSON.stringify((tenantChannelService.connectChannel as any).mock.calls[0])).not.toContain(
+      're_platform_key_123',
+    );
+
+    (resolveEmailIdentity as any).mockResolvedValueOnce({
+      status: 'NOT_CONFIGURED',
+      source: 'platform',
+      note: 'sin emailIdentity',
+    });
+    await expect(
+      connectTenantChannel({
+        canonicalOrgId: 'org-uuid',
+        actorId: 'actor',
+        tenantSlug: 'otro',
+        channel: 'newsletter',
+        accountName: 'Otro',
+        accountHandle: 'news@otro.com',
+        credentials: { provider: 'platform_resend' },
       }),
     ).rejects.toThrow('VALIDATION_ERROR');
   });

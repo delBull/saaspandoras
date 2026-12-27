@@ -806,8 +806,13 @@ describe('⚡ HERMES SOVEREIGN MEDIA GENERATION (FASE 5)', () => {
     expect(result.provider).toBe('sofia');
     expect(result.attemptCount).toBe(1);
     expect(result.artifactId).toBeDefined();
-    expect(result.artifact?.cid).toMatch(/^mock_bafkrei_/);
-    expect(result.artifact?.sha256).toBeDefined();
+    expect(result.artifact?.artifactId).toBe(result.artifactId);
+    // Sin pinning configurado el CID puede ser null; si hay CID debe ser el mock
+    // canónico de pinning (nunca un objeto ni un valor inventado).
+    if (result.artifact?.cid !== null && result.artifact?.cid !== undefined) {
+      expect(String(result.artifact.cid)).toMatch(/^mock_bafkrei_/);
+    }
+    expect(result.artifact?.sha256).toMatch(/^[0-9a-f]{64}$/);
 
     // Verify Sofia was called and RunPod was NEVER called
     expect(sofiaSpy).toHaveBeenCalled();

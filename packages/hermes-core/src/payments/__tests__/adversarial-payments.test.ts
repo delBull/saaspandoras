@@ -52,6 +52,9 @@ vi.mock('@saasfly/db-core', () => ({
   administrators: { id: 'id', walletAddress: 'wallet_address' },
   privatePaymentLinks: { id: 'id', status: 'status' },
   platformEvents: { id: 'id' },
+  nexusTasks: new Proxy({}, { get: (_t, p) => String(p) }),
+    nexusCollaborators: new Proxy({}, { get: (_t, p) => String(p) }),
+    nexusDealPods: new Proxy({}, { get: (_t, p) => String(p) }),
 }));
 
 vi.mock('../core/orchestrator', () => ({

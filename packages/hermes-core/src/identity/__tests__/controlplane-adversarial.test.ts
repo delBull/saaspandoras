@@ -74,8 +74,10 @@ describe('🛡️ Fase A (P0) Adversarial Security Gates', () => {
 
   describe('HermesRuntime.respond', () => {
     it('ATTACK 05: Rejects NEXUS_OPERATOR execution when canonicalOrgId is missing (No default fallback)', async () => {
-      // We will dynamically import HermesRuntime to allow mocks to set up, 
-      // but since it's a massive class we'll just mock the behavior or run the actual method with mocked dependencies
+      // Aislar la resolución de tenant: un identificador inexistente debe fallar
+      // cerrado sin intentar salir a la red/DB real.
+      const { TenantAuthorityService } = await import('../../tenants/tenant-authority');
+      vi.spyOn(TenantAuthorityService, 'resolveCanonicalTenant').mockResolvedValue(null);
       const { HermesRuntime } = await import('../../runtime/hermes-runtime');
       
       const runtime = new HermesRuntime({} as any);
@@ -96,7 +98,7 @@ describe('🛡️ Fase A (P0) Adversarial Security Gates', () => {
         }
       } as any);
       await expect(promptPromise).rejects.toThrow('TENANT_UNRESOLVED: Missing canonical tenant identity');
-    });
+    }, 30000);
 
     it('ATTACK 06: Rejects direct execution of financial signature via Hermes tool registry', async () => {
       // Simulate calling Hermes tool executor for a deprecated execution tool

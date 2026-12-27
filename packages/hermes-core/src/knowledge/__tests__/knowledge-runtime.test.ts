@@ -71,6 +71,9 @@ vi.mock('@saasfly/db-core', () => {
     and: (...args: any[]) => args,
     or: (...args: any[]) => args,
     sql: (strings: TemplateStringsArray, ...values: any[]) => ({ strings, values }),
+    nexusTasks: new Proxy({}, { get: (_t, p) => String(p) }),
+    nexusCollaborators: new Proxy({}, { get: (_t, p) => String(p) }),
+    nexusDealPods: new Proxy({}, { get: (_t, p) => String(p) }),
   };
 });
 

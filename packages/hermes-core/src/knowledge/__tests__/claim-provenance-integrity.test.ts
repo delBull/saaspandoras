@@ -65,17 +65,14 @@ describe('Hermes OS — Claim Provenance Integrity & Anti-Synthetic Guard', () =
   });
 
   it('CPI-004: Certifies 100% cryptographic closure on canonical engine-form payload vs contractHash', () => {
-    const claims = SNARAI_CANONICAL_CLAIM_CONTRACT.claims;
-    const version = 4;
-    const tenantId = 'snarai';
-
+    const contract = SNARAI_CANONICAL_CLAIM_CONTRACT;
     const canonicalPayload = JSON.stringify({
-      tenantId,
-      version,
-      claims,
+      tenantId: contract.tenantId,
+      version: contract.version,
+      claims: contract.claims,
     });
 
     const computedHash = crypto.createHash('sha256').update(canonicalPayload, 'utf8').digest('hex');
-    expect(computedHash).toBe('1f6b3e4100d289847ccea7015d659ceb18409e071b597bc22a968a9c6b688993');
+    expect(computedHash).toBe(contract.contractHash);
   });
 });

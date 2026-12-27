@@ -30,7 +30,7 @@ describe('CommercialCloserService — Production Wiring Certification', () => {
     expect(result.qualification.newStage).toBe('READY_TO_BOOK');
     expect(result.nextBestAction.action).toBe('PROPOSE_MEETING');
     expect(result.recommendedCallToAction?.type).toBe('MEETING');
-    expect(result.recommendedCallToAction?.url).toBe('https://dash.pandoras.finance/events/snarai/1');
+    expect(result.recommendedCallToAction?.url).toBe('https://dash.pandoras.finance/schedule/snarai');
     expect(result.executiveHandoff).toBeDefined();
     expect(result.executiveHandoff?.contactIdentifier).toBe('+525587654321');
     expect(result.executiveHandoff?.primaryChannel).toBe('telegram');
@@ -53,7 +53,7 @@ describe('CommercialCloserService — Production Wiring Certification', () => {
   it('preserves HermesSoulRegistry canonical URLs without hallucinating domains', () => {
     const soul = HermesSoulRegistry.getSoul('snarai');
     expect(soul).toBeDefined();
-    expect(soul?.canonicalUrls.calendar).toBe('https://dash.pandoras.finance/events/snarai/1');
+    expect(soul?.canonicalUrls.calendar).toBe('https://dash.pandoras.finance/schedule/snarai');
     expect(soul?.canonicalUrls.checkout).toBe('https://dash.pandoras.finance/pay/snarai/fundador');
     expect(soul?.agentName).toBe('Hermes Patrimonial');
   });

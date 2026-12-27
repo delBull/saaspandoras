@@ -262,15 +262,42 @@ export class NewsletterPublisher implements IChannelPublisher {
     payload: PublicationPayload,
     context: PublisherContext
   ): Promise<PublicationReceipt> {
-    const smtpConfig = isSmtpCredentials(credentials)
+    const provider = String(credentials?.provider ?? '').trim().toLowerCase();
+    const usesPlatformResend = provider === 'platform_resend' || provider === 'platform_email';
+    const smtpConfig = !usesPlatformResend && isSmtpCredentials(credentials)
       ? normalizeSmtpConfig(credentials)
       : null;
-    const apiKey = typeof credentials?.apiKey === 'string' ? credentials.apiKey.trim() : '';
+    const apiKey = usesPlatformResend
+      ? String(process.env.RESEND_API_KEY ?? '').trim()
+      : typeof credentials?.apiKey === 'string'
+        ? credentials.apiKey.trim()
+        : '';
+    const explicitFrom = String(credentials?.fromEmail || context.metadata?.fromEmail || '').trim();
     const fromAddress =
-      String(credentials?.fromEmail || context.metadata?.fromEmail || '').trim() ||
-      (smtpConfig ? '' : 'Hermes Dispatch <updates@pandoras.finance>');
+      explicitFrom || (smtpConfig || usesPlatformResend ? '' : 'Hermes Dispatch <updates@pandoras.finance>');
 
-    if (smtpConfig) {
+    if (usesPlatformResend) {
+      if (!apiKey) {
+        return {
+          success: false,
+          channel: this.channel,
+          idempotencyKey: payload.idempotencyKey,
+          errorCode: 'PROVIDER_AUTH_INVALID',
+          errorMessage: 'NOT_CONFIGURED: falta RESEND_API_KEY de la plataforma.',
+          retryable: false,
+        };
+      }
+      if (!explicitFrom) {
+        return {
+          success: false,
+          channel: this.channel,
+          idempotencyKey: payload.idempotencyKey,
+          errorCode: 'PROVIDER_AUTH_INVALID',
+          errorMessage: 'Missing platform newsletter fromEmail.',
+          retryable: false,
+        };
+      }
+    } else if (smtpConfig) {
       if (!smtpConfig.fromEmail) {
         return {
           success: false,
@@ -383,7 +410,8 @@ export class NewsletterPublisher implements IChannelPublisher {
     }
 
     const sender =
-      this.sender ?? (smtpConfig ? new SmtpSenderProvider() : new ResendSenderProvider());
+      this.sender ??
+      (smtpConfig ? new SmtpSenderProvider() : new ResendSenderProvider());
 
     try {
       const { messageId } = await sender.send({
