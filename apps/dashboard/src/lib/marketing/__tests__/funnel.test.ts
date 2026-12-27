@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrackedUrl, normalizeFunnelOrg } from '../funnel';
+import { buildTrackedUrl, normalizeFunnelKeyword, normalizeFunnelOrg } from '../funnel';
 
 describe('Embudo de marketing · utilidades', () => {
   it('normaliza organización y rechaza scheme no http', () => {
     expect(normalizeFunnelOrg('org_SNarai')).toBe('snarai');
     expect(normalizeFunnelOrg('Pandora\'s!')).toBe('pandoras');
     expect(buildTrackedUrl('javascript:alert(1)', { utm_source: 'x' })).toBeNull();
+  });
+
+  it('normaliza keywords del DM y de la landing por igual (AÑO → ANO)', () => {
+    expect(normalizeFunnelKeyword('AÑO')).toBe('ANO');
+    expect(normalizeFunnelKeyword(' ano ')).toBe('ANO');
+    expect(normalizeFunnelKeyword('  ')).toBeNull();
   });
 
   it('añade UTMs y conserva query existente', () => {

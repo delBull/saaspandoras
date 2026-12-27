@@ -133,6 +133,21 @@ export function normalizeFunnelOrg(value: unknown): string {
     .slice(0, 60);
 }
 
+/**
+ * Normaliza la keyword igual que el webhook de Instagram (`AÑO` → `ANO`).
+ * Sin esto, el `dm_sent` (keyword normalizada) y la landing (keyword de
+ * configuración con acento) caían en filas distintas del embudo.
+ */
+export function normalizeFunnelKeyword(value: unknown): string | null {
+  const text = String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .slice(0, 64);
+  return text || null;
+}
+
 const knownOrgCache = new Map<string, { ok: boolean; at: number }>();
 /** El endpoint público sólo acepta organizaciones reales (caché 5 min). */
 export async function isKnownFunnelOrg(rawOrg: string): Promise<boolean> {
@@ -174,7 +189,7 @@ export async function recordFunnelEvent(input: FunnelEventInput): Promise<void> 
        ${input.event},
        ${clean(input.path, 240)},
        ${clean(input.deliverableCode, 32)},
-       ${clean(input.keyword, 64)},
+       ${normalizeFunnelKeyword(input.keyword)},
        ${clean(input.externalId, 160)},
        ${clean(input.utmSource, 120)},
        ${clean(input.utmMedium, 120)},

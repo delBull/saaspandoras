@@ -231,6 +231,26 @@ async function normalizeNewsletterCredentials(
   };
 }
 
+/**
+ * `platform_resend` usa el alias verificado del tenant; sin `tenantSlug` no hay
+ * forma de resolver `emailIdentity` y se rechaza (no se acepta un fromEmail
+ * arbitrario bajo la llave de plataforma).
+ */
+function assertPlatformNewsletterTenant(
+  channel: ConnectableChannel,
+  credentials: Record<string, unknown>,
+  tenantSlug?: string | null,
+): void {
+  if (channel !== 'newsletter') return;
+  const provider = String(credentials.provider ?? '').trim().toLowerCase();
+  if (provider !== 'platform_resend' && provider !== 'platform_email') return;
+  if (!tenantSlug || !String(tenantSlug).trim()) {
+    throw new Error(
+      'VALIDATION_ERROR: platform_resend requiere tenantSlug para resolver emailIdentity.',
+    );
+  }
+}
+
 async function normalizeAndVerifyInput(
   channel: ConnectableChannel,
   inputCredentials: Record<string, unknown>,
@@ -352,6 +372,7 @@ export async function connectTenantChannel(input: {
     input.credentials && typeof input.credentials === 'object'
       ? (input.credentials as Record<string, unknown>)
       : {};
+  assertPlatformNewsletterTenant(channel, creds, input.tenantSlug);
 
   const normalized = await normalizeAndVerifyInput(channel, creds, input.tenantSlug);
 
@@ -401,6 +422,7 @@ export async function rotateTenantChannel(input: {
     input.credentials && typeof input.credentials === 'object'
       ? (input.credentials as Record<string, unknown>)
       : {};
+  assertPlatformNewsletterTenant(channel, creds, input.tenantSlug);
   const normalized = await normalizeAndVerifyInput(channel, creds, input.tenantSlug);
 
   const accountName =
@@ -682,19 +704,29 @@ export async function provisionPlatformNewsletterChannels(): Promise<
     const extra = (row.extra as Record<string, unknown> | null) ?? null;
     if (!slug || (!runtime?.emailIdentity && !extra?.emailIdentity)) continue;
 
-    const identity = await resolveEmailIdentity(slug);
-    if (identity.status !== 'VERIFIED' || identity.source !== 'tenant') {
-      results.push({ slug, created: false, reason: identity.note ?? 'EMAIL_IDENTITY_NOT_VERIFIED' });
-      continue;
-    }
-
-    const { channels } = await tenantChannelService.listChannels(String(row.organizationId));
-    if (channels.some((channel) => channel.channel === 'newsletter' && channel.status !== 'REVOKED')) {
-      results.push({ slug, created: false, reason: 'ALREADY_CONNECTED' });
-      continue;
-    }
-
     try {
+      const identity = await resolveEmailIdentity(slug);
+      if (identity.status !== 'VERIFIED' || identity.source !== 'tenant') {
+        results.push({ slug, created: false, reason: identity.note ?? 'EMAIL_IDENTITY_NOT_VERIFIED' });
+        continue;
+      }
+
+      const { channels } = await tenantChannelService.listChannels(String(row.organizationId));
+      const existingNewsletter = channels.find((channel) => channel.channel === 'newsletter');
+      if (existingNewsletter) {
+        // No se resucita un canal revocado por el tenant: si revocó Newsletter,
+        // reconectarlo es una decisión explícita (UI/API), no efecto de un cron.
+        results.push({
+          slug,
+          created: false,
+          reason:
+            existingNewsletter.status === 'REVOKED'
+              ? 'REVOKED_REQUIRES_MANUAL_CONNECT'
+              : 'ALREADY_CONNECTED',
+        });
+        continue;
+      }
+
       const connected = await connectTenantChannel({
         canonicalOrgId: String(row.organizationId),
         actorId: 'system_platform_email',
@@ -706,6 +738,7 @@ export async function provisionPlatformNewsletterChannels(): Promise<
       });
       results.push({ slug, created: true, integrationId: connected.id });
     } catch (error) {
+      // Un tenant con error no debe impedir provisionar a los demás.
       results.push({
         slug,
         created: false,

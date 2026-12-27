@@ -117,6 +117,7 @@ export default async function AdminContentPage({
   const org = normalizeOrgSlug(params.org ?? 'pandoras');
   const orgs = await listHubOrgs();
   const canApprove = org === 'pandoras';
+  const portalBase = (process.env.NEXT_PUBLIC_APP_URL || 'https://dash.pandoras.finance').replace(/\/+$/, '');
   const { ig, x, error } = await loadItems(org);
   const pendingWithoutApproval = [...ig, ...x].filter((item) => !item.approved).length;
 
@@ -182,12 +183,14 @@ export default async function AdminContentPage({
               El admin de plataforma no aprueba el contenido interno de otros tenants. Esta vista
               sirve para supervisar el estado; la aprobación se hace en el portal del tenant.
             </p>
-            <Link
-              href={`/portal/${encodeURIComponent(org)}/calendar`}
+            <a
+              href={`${portalBase}/portal/${encodeURIComponent(org)}/calendar`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-block text-xs text-[#E4C88A] hover:underline"
             >
               Abrir Content Hub del tenant ({org}) →
-            </Link>
+            </a>
           </div>
 
           {ig.length === 0 && x.length === 0 ? (
