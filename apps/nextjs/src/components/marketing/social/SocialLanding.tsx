@@ -452,6 +452,34 @@ export function SocialLanding({ motivo, locale, copy, defaultVertical }: SocialL
           </div>
         </section>
 
+        {copy.faq && copy.faq.length > 0 ? (
+          <section
+            id="preguntas"
+            aria-labelledby="social-faq-title"
+            className="border-t border-white/[0.06] px-5 py-16 md:px-8 md:py-20"
+          >
+            <div className="mx-auto max-w-3xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-zinc-500">
+                FAQ
+              </p>
+              <h2
+                id="social-faq-title"
+                className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl"
+              >
+                {copy.faqTitle ?? "Preguntas frecuentes"}
+              </h2>
+              <dl className="mt-8 divide-y divide-white/[0.06] border-y border-white/[0.06]">
+                {copy.faq.map((item) => (
+                  <div key={item.q} className="py-5">
+                    <dt className="text-sm font-semibold text-white">{item.q}</dt>
+                    <dd className="mt-2 text-sm leading-relaxed text-zinc-400">{item.a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        ) : null}
+
         <section id="formulario" className="border-t border-white/[0.06] px-5 py-16 md:px-8 md:py-24">
           <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-[0.9fr_1.1fr]">
             <div>

@@ -74,6 +74,9 @@ export interface SocialLandingCopy {
   existingBody?: string;
   linksTitle: string;
   links: SocialLink[];
+  /** FAQ visible + FAQPage JSON-LD (sólo en landings de conversión). */
+  faqTitle?: string;
+  faq?: Array<{ q: string; a: string }>;
   disclaimer: string;
 }
 
@@ -131,6 +134,25 @@ export const SOCIAL_LANDINGS: Record<SocialMotivo, Record<SocialLocale, SocialLa
         { label: "Growth · captación, CRM y contenido", href: "/es/growth" },
         { label: "Pandora's Finance", href: "/v3" },
       ],
+      faqTitle: "Preguntas frecuentes",
+      faq: [
+        {
+          q: "¿Qué tipo de proyectos o equipos atienden?",
+          a: "Equipos y negocios que quieren ordenar atención, captación, seguimiento o contenido. Empezamos por un proceso concreto y definimos el alcance en conversación.",
+        },
+        {
+          q: "¿Tengo que reemplazar mis herramientas actuales?",
+          a: "No. Conectamos lo que ya usas o reemplazamos sólo lo que no funciona; el alcance se define en conversación.",
+        },
+        {
+          q: "¿Automatizan todas las decisiones?",
+          a: "No. Los agentes responden con conocimiento autorizado y proponen acciones; lo sensible requiere aprobación humana.",
+        },
+        {
+          q: "¿Qué pasa cuando envío mi solicitud?",
+          a: "Tu mensaje entra al CRM con su origen y consentimiento. Te respondemos por correo para revisar el siguiente paso.",
+        },
+      ],
       disclaimer:
         "Pandora's Finance · Sin promesas de resultados ni disponibilidad garantizada; el alcance se define en conversación.",
     },
@@ -185,6 +207,25 @@ export const SOCIAL_LANDINGS: Record<SocialMotivo, Record<SocialLocale, SocialLa
         { label: "Hermes · AI attention and follow-up", href: "/en/hermes" },
         { label: "Growth · capture, CRM and content", href: "/en/growth" },
         { label: "Pandora's Finance", href: "/v3" },
+      ],
+      faqTitle: "Frequently asked questions",
+      faq: [
+        {
+          q: "What kind of projects or teams do you work with?",
+          a: "Teams and businesses that want to organize customer attention, capture, follow-up or content. We start with one concrete process and define scope in conversation.",
+        },
+        {
+          q: "Do I have to replace my current tools?",
+          a: "No. We connect what you already use or replace only what is not working; scope is defined in conversation.",
+        },
+        {
+          q: "Do you automate every decision?",
+          a: "No. Agents answer with authorized business knowledge and propose actions; sensitive steps require human approval.",
+        },
+        {
+          q: "What happens after I submit my request?",
+          a: "Your message enters the CRM with its source and consent. We reply by email to review the next step.",
+        },
       ],
       disclaimer:
         "Pandora's Finance · No promises of results or guaranteed availability; scope is defined in conversation.",
@@ -245,6 +286,25 @@ export const SOCIAL_LANDINGS: Record<SocialMotivo, Record<SocialLocale, SocialLa
         { label: "Cómo funciona la plataforma", href: "/v3" },
         { label: "Pandora's Finance", href: "/v3" },
       ],
+      faqTitle: "Preguntas frecuentes",
+      faq: [
+        {
+          q: "¿Qué significa acceso anticipado?",
+          a: "Es la solicitud para revisar oportunidades antes de que lleguen al mercado público. El acceso se abre por fases y con reglas publicadas.",
+        },
+        {
+          q: "¿Pandora's garantiza resultados?",
+          a: "No. La participación conlleva riesgos y no garantiza resultados. No mostramos cifras ni proyectos sin autorización.",
+        },
+        {
+          q: "¿Cómo se revisa mi solicitud?",
+          a: "Revisamos tu solicitud con el contexto que compartas. No todos avanzan a la siguiente fase; te escribimos por correo si hay un siguiente paso.",
+        },
+        {
+          q: "¿Dónde consulto las condiciones de cada oportunidad?",
+          a: "Cada oportunidad publica sus reglas y condiciones cuando está verificada. Nada se decide con una diapositiva.",
+        },
+      ],
       disclaimer:
         "La información contenida en este sitio es de carácter informativo y no constituye asesoramiento financiero, legal o de inversión. La participación en cualquier proyecto conlleva riesgos. Pandora's Finance no garantiza resultados específicos. El acceso a ciertas funciones puede estar restringido en determinadas jurisdicciones.",
     },
@@ -301,6 +361,25 @@ export const SOCIAL_LANDINGS: Record<SocialMotivo, Record<SocialLocale, SocialLa
       links: [
         { label: "How the platform works", href: "/v3" },
         { label: "Pandora's Finance", href: "/v3" },
+      ],
+      faqTitle: "Frequently asked questions",
+      faq: [
+        {
+          q: "What does early access mean?",
+          a: "It is the request to review opportunities before they reach the public market. Access opens in phases with published rules.",
+        },
+        {
+          q: "Does Pandora's guarantee results?",
+          a: "No. Participation involves risk and does not guarantee results. We do not show figures or projects without permission.",
+        },
+        {
+          q: "How is my request reviewed?",
+          a: "We review your request with the context you share. Not everyone advances to the next phase; we email you if there is a next step.",
+        },
+        {
+          q: "Where can I read each opportunity's terms?",
+          a: "Each opportunity publishes its rules and conditions once verified. Nothing is decided from a slide.",
+        },
       ],
       disclaimer:
         "The information on this site is for informational purposes only and does not constitute financial, legal or investment advice. Participation in any project involves risk. Pandora's Finance does not guarantee specific results. Access to certain features may be restricted in some jurisdictions.",

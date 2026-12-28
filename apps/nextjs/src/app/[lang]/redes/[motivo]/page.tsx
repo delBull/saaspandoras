@@ -74,12 +74,33 @@ export default async function RedesMotivoPage({
   const copy = SOCIAL_LANDINGS[motivo][locale];
   const defaultVertical = defaultSocialVertical(query?.vertical);
 
+  const faqJsonLd =
+    copy.faq && copy.faq.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: copy.faq.map((item) => ({
+            "@type": "Question",
+            name: item.q,
+            acceptedAnswer: { "@type": "Answer", text: item.a },
+          })),
+        }
+      : null;
+
   return (
-    <SocialLanding
-      motivo={motivo}
-      locale={locale}
-      copy={copy}
-      defaultVertical={defaultVertical}
-    />
+    <>
+      {faqJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      ) : null}
+      <SocialLanding
+        motivo={motivo}
+        locale={locale}
+        copy={copy}
+        defaultVertical={defaultVertical}
+      />
+    </>
   );
 }
