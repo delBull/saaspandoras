@@ -48,6 +48,27 @@ export const ENGAGEMENT_DRAFT_STATUSES = ['draft', 'edited', 'posted', 'discarde
 export type EngagementDraftStatus = (typeof ENGAGEMENT_DRAFT_STATUSES)[number];
 
 /** Candidato de la cola, ya unido a su borrador vivo (si lo tiene). */
+export type EngagementWatchlistEntry = {
+  id: string;
+  canonical_org_id: string;
+  kind: 'account' | 'search';
+  name: string;
+  segment: string | null;
+  company: string | null;
+  role: string | null;
+  profile_url: string | null;
+  search_url: string | null;
+  topics: string | null;
+  priority: 'alta' | 'media' | 'baja';
+  status: 'active' | 'paused';
+  last_checked_at: string | null;
+  last_comment_url: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type EngagementTargetRow = {
   id: string;
   canonical_org_id: string;
@@ -123,6 +144,28 @@ const SCHEMA_STATEMENTS = [
      created_at       timestamptz not null default now(),
      updated_at       timestamptz not null default now(),
      unique (canonical_org_id, notice_kind, notice_date))`,
+  `create table if not exists engagement_watchlist (
+     id               uuid primary key default gen_random_uuid(),
+     canonical_org_id text not null,
+     kind             text not null default 'account' check (kind in ('account','search')),
+     name             text not null,
+     segment          text,
+     company          text,
+     role             text,
+     profile_url      text,
+     search_url       text,
+     topics           text,
+     priority         text not null default 'media' check (priority in ('alta','media','baja')),
+     status           text not null default 'active' check (status in ('active','paused')),
+     last_checked_at  timestamptz,
+     last_comment_url text,
+     notes            text,
+     created_by       text,
+     created_at       timestamptz not null default now(),
+     updated_at       timestamptz not null default now(),
+     unique (canonical_org_id, kind, name))`,
+  `create index if not exists engagement_watchlist_org_status_idx
+     on engagement_watchlist (canonical_org_id, status, priority, created_at)`,
 ];
 
 let ready: Promise<void> | null = null;
@@ -499,6 +542,7 @@ export function buildEngagementNotice(input: {
   counts: Record<EngagementPlatform, number>;
   first: EngagementTargetRow | null;
   date: string;
+  watchlistDue?: EngagementWatchlistEntry[];
 }): string {
   const total = ENGAGEMENT_PLATFORMS.reduce((sum, platform) => sum + input.counts[platform], 0);
   const lines: string[] = [
@@ -508,6 +552,26 @@ export function buildEngagementNotice(input: {
     ).join(' · '),
     `${total} pendiente${total === 1 ? '' : 's'} · el ritmo es dos al día, no diez`,
   ];
+
+  const watchlist = input.watchlistDue ?? [];
+  if (watchlist.length) {
+    lines.push(
+      '',
+      `<b>Watchlist LinkedIn · ${watchlist.length} por revisar</b>`,
+      'Busca un post reciente que cumpla el criterio y agrégalo a la cola. Si en 10 minutos no hay candidato, se salta.',
+    );
+    for (const entry of watchlist.slice(0, 6)) {
+      const link = entry.profile_url || entry.search_url;
+      const label = entry.kind === 'search' ? 'búsqueda' : 'cuenta';
+      const who = link
+        ? `<a href="${escapeHtml(link)}">${escapeHtml(entry.name)}</a>`
+        : escapeHtml(entry.name);
+      lines.push(
+        `• ${who} · ${label}${entry.segment ? ` · ${escapeHtml(entry.segment)}` : ''}${entry.priority === 'alta' ? ' · prioridad alta' : ''}`,
+      );
+    }
+    if (watchlist.length > 6) lines.push(`… y ${watchlist.length - 6} más en la watchlist del portal.`);
+  }
 
   const first = input.first;
   if (first) {
@@ -532,6 +596,71 @@ export function buildEngagementNotice(input: {
 
   lines.push('', `<code>/portal/${input.orgId}/engagement</code> · ${input.date}`);
   return lines.join('\n');
+}
+
+/** Cuentas y búsquedas guardadas de la watchlist LinkedIn (sólo lectura). */
+export async function listWatchlist(
+  orgId: string,
+  options: { includePaused?: boolean } = {},
+): Promise<EngagementWatchlistEntry[]> {
+  await ensureEngagementSchema();
+  const db = sql();
+  const includePaused = options.includePaused === true;
+  return db<EngagementWatchlistEntry[]>`
+    select id, canonical_org_id, kind, name, segment, company, role, profile_url,
+           search_url, topics, priority, status, last_checked_at, last_comment_url,
+           notes, created_by, created_at::text, updated_at::text
+    from engagement_watchlist
+    where canonical_org_id = ${orgId}
+      and (${includePaused} or status = 'active')
+    order by case priority when 'alta' then 0 when 'media' then 1 else 2 end,
+             last_checked_at nulls first, created_at
+  `;
+}
+
+export async function createWatchlistEntry(
+  orgId: string,
+  input: {
+    kind?: 'account' | 'search';
+    name: string;
+    segment?: string | null;
+    company?: string | null;
+    role?: string | null;
+    profileUrl?: string | null;
+    searchUrl?: string | null;
+    topics?: string | null;
+    priority?: 'alta' | 'media' | 'baja';
+    notes?: string | null;
+  },
+  createdBy: string | null,
+): Promise<{ id: string }> {
+  await ensureEngagementSchema();
+  const db = sql();
+  const rows = await db<{ id: string }[]>`
+    insert into engagement_watchlist
+      (canonical_org_id, kind, name, segment, company, role, profile_url, search_url,
+       topics, priority, notes, created_by)
+    values
+      (${orgId}, ${input.kind ?? 'account'}, ${clean(input.name, 200) ?? input.name},
+       ${clean(input.segment, 200)}, ${clean(input.company, 200)}, ${clean(input.role, 200)},
+       ${clean(input.profileUrl, 500)}, ${clean(input.searchUrl, 700)},
+       ${clean(input.topics, 400)}, ${input.priority ?? 'media'}, ${clean(input.notes, 1000)},
+       ${createdBy})
+    returning id
+  `;
+  return rows[0]!;
+}
+
+export async function markWatchlistChecked(orgId: string, id: string): Promise<boolean> {
+  await ensureEngagementSchema();
+  const db = sql();
+  const rows = await db<{ id: string }[]>`
+    update engagement_watchlist
+       set last_checked_at = now(), updated_at = now()
+     where id = ${id}::uuid and canonical_org_id = ${orgId}
+    returning id
+  `;
+  return rows.length > 0;
 }
 
 /**
@@ -597,6 +726,7 @@ export type EngagementDigestRun = {
   date: string;
   counts: Record<EngagementPlatform, number>;
   pending: number;
+  watchlistDue: number;
   /** Candidato que encabeza el aviso. */
   targetId: string | null;
   text: string | null;
@@ -634,11 +764,26 @@ export async function runEngagementDigest(
   }
   const pending = queue.length;
   const first = queue[0] ?? null;
-  const text = buildEngagementNotice({ orgId, counts, first, date });
+  const watchlist = await listWatchlist(orgId).catch(() => []);
+  const dueWatchlist = watchlist.filter((entry) => {
+    if (entry.status !== 'active') return false;
+    if (!entry.last_checked_at) return true;
+    return Date.now() - new Date(entry.last_checked_at).getTime() > 7 * 86_400_000;
+  });
+  const text = buildEngagementNotice({ orgId, counts, first, date, watchlistDue: dueWatchlist });
 
-  const base = { dryRun, orgId, date, counts, pending, targetId: first?.id ?? null, text };
+  const base = {
+    dryRun,
+    orgId,
+    date,
+    counts,
+    pending,
+    watchlistDue: dueWatchlist.length,
+    targetId: first?.id ?? null,
+    text,
+  };
 
-  if (pending === 0) {
+  if (pending === 0 && dueWatchlist.length === 0) {
     return { ...base, delivered: 0, status: 'empty' };
   }
 
@@ -649,6 +794,7 @@ export async function runEngagementDigest(
   const claimed = await claimDailyNotice(orgId, date, {
     pending,
     counts,
+    watchlistDue: dueWatchlist.length,
     targetId: first?.id ?? null,
   });
   if (!claimed) {

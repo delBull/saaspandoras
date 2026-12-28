@@ -37,6 +37,19 @@ describe('Política SEO/AEO/GEO por tenant', () => {
     expect(findSensitiveSeoTerms('Precios públicos del servicio', getTenantSeoPolicy('pandoras')).includes('precio')).toBe(false);
   });
 
+  it('no marca como sensibles las negaciones de cumplimiento ni los montos que se revisan en sesión', () => {
+    const policy = getTenantSeoPolicy('snarai');
+    expect(
+      findSensitiveSeoTerms(
+        'No hay retorno fijo ni garantizado. Sin retorno garantizado. Las condiciones, montos y disponibilidad se revisan en sesión con el equipo.',
+        policy,
+      ),
+    ).toEqual([]);
+    expect(findSensitiveSeoTerms('Retorno garantizado del 15% anual', policy)).toEqual(
+      expect.arrayContaining(['retorno', 'garantizado']),
+    );
+  });
+
   it('SeoSchemaEngine rechaza Offer en S\'Narai y no inventa ofertas/precios al recomendar', async () => {
     const html = `<html><head><title>S'Narai</title>
       <script type="application/ld+json">{"@context":"https://schema.org","@type":"Offer","price":"10"}</script>

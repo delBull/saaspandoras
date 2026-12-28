@@ -200,6 +200,8 @@ if (clientPath) {
 } else if (arg("sitemaps")) {
   const site = arg("sitemaps");
   await api(`/sites/${encodeURIComponent(site)}/sitemaps`);
+} else if (arg("inspect")) {
+  await inspect(arg("inspect"), arg("site") || "sc-domain:snarai.aztecaz.xyz");
 } else if (arg("submit-sitemap")) {
   const submitArg = arg("submit-sitemap");
   const site =

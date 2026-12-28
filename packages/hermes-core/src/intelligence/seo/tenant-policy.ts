@@ -221,6 +221,13 @@ export function getTenantSeoPolicy(tenantId?: string | null, url?: string | null
   return GENERIC_POLICY;
 }
 
+/**
+ * Términos sensibles en contexto **afirmativo**. Reportar la palabra suelta
+ * marcaba como alerta frases de cumplimiento como «sin retorno garantizado»,
+ * «no hay resultado garantizado» o «los montos se revisan en sesión». Se
+ * inspecciona la ventana inmediata: si hay negación antes del término o una
+ * fórmula de no-publicación después, no es una afirmación sensible.
+ */
 export function findSensitiveSeoTerms(
   text: string,
   policy: TenantSeoPolicy,
@@ -228,10 +235,27 @@ export function findSensitiveSeoTerms(
   const lower = String(text || '').toLowerCase();
   if (!lower) return [];
   const found: string[] = [];
+  const NEGATION_BEFORE =
+    /(?:\b(?:sin|no|ni|nunca|jamás|no\s+hay|no\s+promete|no\s+representa|no\s+ofrece|no\s+garantiza|ausencia\s+de|cero)\b[^.;:\n]{0,70})$/;
+  const NON_PUBLIC_AFTER = /^[^.;:\n]{0,90}\b(?:se\s+revisan?\s+en\s+sesi[oó]n|se\s+revisan?\s+con\s+el\s+equipo|no\s+son\s+datos\s+p[uú]blicos|no\s+se\s+publican?|condiciones\s+en\s+sesi[oó]n)\b/;
+  const PRICING_TERMS = new Set([
+    'precio', 'precios', 'costo', 'costos', 'monto', 'montos', 'tasa', 'tasas',
+  ]);
   for (const term of policy.sensitiveTerms) {
     const needle = term.toLowerCase();
     if (!needle) continue;
-    if (lower.includes(needle) && !found.includes(term)) found.push(term);
+    let searchFrom = 0;
+    while (searchFrom < lower.length) {
+      const index = lower.indexOf(needle, searchFrom);
+      if (index < 0) break;
+      searchFrom = index + needle.length;
+      const before = lower.slice(Math.max(0, index - 80), index);
+      const after = lower.slice(index + needle.length, index + needle.length + 110);
+      if (NEGATION_BEFORE.test(before)) continue;
+      if (PRICING_TERMS.has(needle) && NON_PUBLIC_AFTER.test(after)) continue;
+      if (!found.includes(term)) found.push(term);
+      break;
+    }
   }
   return found;
 }

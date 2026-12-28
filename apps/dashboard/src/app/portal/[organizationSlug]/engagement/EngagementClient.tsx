@@ -3,8 +3,20 @@
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CopyButton } from '@/components/marketing/CopyButton';
-import { createTarget, draftComment, markPosted, skipTarget, updateDraft } from './actions';
-import type { EngagementPlatform, EngagementTargetRow } from '@/lib/marketing/engagement';
+import {
+  createTarget,
+  createWatchlistAccount,
+  draftComment,
+  markPosted,
+  markWatchlistCheckedAction,
+  skipTarget,
+  updateDraft,
+} from './actions';
+import type {
+  EngagementPlatform,
+  EngagementTargetRow,
+  EngagementWatchlistEntry,
+} from '@/lib/marketing/engagement';
 import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 
 /**
@@ -469,17 +481,236 @@ function ComposeForm({
   );
 }
 
+function WatchlistPanel({
+  organizationSlug,
+  entries,
+  canWrite,
+}: {
+  organizationSlug: string;
+  entries: EngagementWatchlistEntry[];
+  canWrite: boolean;
+}) {
+  const { tr } = usePortalI18n();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [segment, setSegment] = useState('');
+  const [company, setCompany] = useState('');
+  const [role, setRole] = useState('');
+  const [profileUrl, setProfileUrl] = useState('');
+  const [topics, setTopics] = useState('');
+  const [priority, setPriority] = useState<'alta' | 'media' | 'baja'>('media');
+  const [notes, setNotes] = useState('');
+  const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const add = () => {
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await createWatchlistAccount(organizationSlug, {
+        name,
+        segment: segment.trim() || null,
+        company: company.trim() || null,
+        role: role.trim() || null,
+        profileUrl: profileUrl.trim() || null,
+        topics: topics.trim() || null,
+        priority,
+        notes: notes.trim() || null,
+      });
+      if (!result.success) {
+        setFeedback({ kind: 'error', message: result.error ?? tr('No se pudo guardar.', 'Could not save.') });
+        return;
+      }
+      setName(''); setSegment(''); setCompany(''); setRole('');
+      setProfileUrl(''); setTopics(''); setNotes(''); setPriority('media');
+      setOpen(false);
+      setFeedback({ kind: 'ok', message: tr('Cuenta agregada a la watchlist.', 'Account added to the watchlist.') });
+      router.refresh();
+    });
+  };
+
+  const markChecked = (id: string) => {
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await markWatchlistCheckedAction(organizationSlug, id);
+      if (!result.success) {
+        setFeedback({ kind: 'error', message: result.error ?? tr('No se pudo marcar.', 'Could not mark.') });
+        return;
+      }
+      setFeedback({ kind: 'ok', message: tr('Revisada: saldrá del aviso 7 días.', 'Reviewed: off the reminder for 7 days.') });
+      router.refresh();
+    });
+  };
+
+  const inputClass =
+    'w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-[#C5A059]/40';
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-white/10 bg-[#09090D] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-white">
+            {tr('Watchlist LinkedIn', 'LinkedIn watchlist')}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
+            {tr(
+              'Cuentas y búsquedas guardadas para revisar una vez por semana en desktop. Si una cuenta cumple el criterio, agrega su post a la cola de abajo; si no, márcala revisada.',
+              'Saved accounts and searches to review once a week on desktop. If an account posts a fit, add it to the queue below; otherwise mark it reviewed.',
+            )}
+          </p>
+        </div>
+        {canWrite && (
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A]"
+          >
+            {open ? tr('cerrar', 'close') : tr('+ agregar cuenta', '+ add account')}
+          </button>
+        )}
+      </div>
+
+      {open && canWrite && (
+        <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Nombre o cuenta', 'Name or account')} *
+              </span>
+              <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Nombre de la persona o firma" />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('URL del perfil', 'Profile URL')}
+              </span>
+              <input value={profileUrl} onChange={(e) => setProfileUrl(e.target.value)} className={inputClass} placeholder="https://www.linkedin.com/in/…" />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Segmento', 'Segment')}
+              </span>
+              <input value={segment} onChange={(e) => setSegment(e.target.value)} className={inputClass} placeholder="Family office / RIA / gestor" />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Empresa', 'Company')}
+              </span>
+              <input value={company} onChange={(e) => setCompany(e.target.value)} className={inputClass} />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Rol', 'Role')}
+              </span>
+              <input value={role} onChange={(e) => setRole(e.target.value)} className={inputClass} placeholder="COO, Head of Ops…" />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Prioridad', 'Priority')}
+              </span>
+              <select value={priority} onChange={(e) => setPriority(e.target.value as 'alta' | 'media' | 'baja')} className={inputClass}>
+                <option value="alta">Alta</option>
+                <option value="media">Media</option>
+                <option value="baja">Baja</option>
+              </select>
+            </label>
+            <label className="space-y-1 sm:col-span-2">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Temas que le interesan', 'Topics')}
+              </span>
+              <input value={topics} onChange={(e) => setTopics(e.target.value)} className={inputClass} placeholder="reporteo, reconciliación, operaciones" />
+            </label>
+            <label className="space-y-1 sm:col-span-2">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                {tr('Notas de verificación', 'Verification notes')}
+              </span>
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputClass} placeholder="Fuente pública, por qué es objetivo" />
+            </label>
+          </div>
+          <button
+            type="button"
+            disabled={pending || name.trim().length < 2}
+            onClick={add}
+            className="rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#E4C88A] disabled:opacity-40"
+          >
+            {pending ? tr('guardando…', 'saving…') : tr('agregar a watchlist', 'add to watchlist')}
+          </button>
+        </div>
+      )}
+
+      {feedback && (
+        <p className={`text-[11px] leading-relaxed ${feedback.kind === 'error' ? 'text-rose-300' : 'text-zinc-400'}`}>
+          {feedback.message}
+        </p>
+      )}
+
+      {entries.length === 0 ? (
+        <p className="text-xs text-zinc-500">
+          {tr('Sin cuentas en la watchlist. Agrega la primera arriba.', 'No accounts in the watchlist yet. Add the first one above.')}
+        </p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {entries.map((entry) => {
+            const href = entry.profile_url || entry.search_url;
+            const checkedLabel = entry.last_checked_at
+              ? tr(`revisada ${new Date(entry.last_checked_at).toLocaleDateString('es-MX')}`, `checked ${new Date(entry.last_checked_at).toLocaleDateString('en-US')}`)
+              : tr('sin revisar', 'not reviewed');
+            return (
+              <article key={entry.id} className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-500">
+                    {entry.kind === 'search' ? tr('búsqueda', 'search') : tr('cuenta', 'account')}
+                  </span>
+                  {entry.priority === 'alta' && (
+                    <span className="rounded-full border border-[#C5A059]/30 bg-[#C5A059]/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#E4C88A]">
+                      prioridad alta
+                    </span>
+                  )}
+                  <span className="ml-auto font-mono text-[9px] uppercase tracking-wider text-zinc-600">{checkedLabel}</span>
+                </div>
+                <h3 className="mt-2 text-sm font-semibold text-white">
+                  {href ? (
+                    <a href={href} target="_blank" rel="noreferrer noopener" className="hover:text-[#E4C88A] hover:underline">
+                      {entry.name} ↗
+                    </a>
+                  ) : entry.name}
+                </h3>
+                <p className="mt-1 text-[11px] text-zinc-400">
+                  {[entry.role, entry.company, entry.segment].filter(Boolean).join(' · ') || '—'}
+                </p>
+                {entry.topics && <p className="mt-1 text-[11px] text-zinc-500">{tr('Temas', 'Topics')}: {entry.topics}</p>}
+                {entry.notes && <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">{entry.notes}</p>}
+                {canWrite && entry.kind === 'account' && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => markChecked(entry.id)}
+                    className="mt-3 rounded-full border border-white/10 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:border-white/30 disabled:opacity-40"
+                  >
+                    {tr('marcar revisada', 'mark reviewed')}
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function EngagementClient({
   organizationSlug,
   org,
   canWrite,
   groups,
+  watchlist,
   criteria,
 }: {
   organizationSlug: string;
   org: string;
   canWrite: boolean;
   groups: Group[];
+  watchlist: EngagementWatchlistEntry[];
   criteria: { reglas: string[]; prohibido: string[] };
 }) {
   const { tr } = usePortalI18n();
@@ -488,6 +719,7 @@ export default function EngagementClient({
   return (
     <div className="space-y-6">
       {canWrite && <ComposeForm groups={groups} organizationSlug={organizationSlug} />}
+      <WatchlistPanel organizationSlug={organizationSlug} entries={watchlist} canWrite={canWrite} />
 
       <details className="group rounded-2xl border border-white/10 bg-[#09090D]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm text-zinc-200 hover:text-white">

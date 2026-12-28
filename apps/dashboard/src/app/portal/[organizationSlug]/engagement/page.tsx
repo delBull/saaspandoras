@@ -6,8 +6,10 @@ import {
   ENGAGEMENT_PLATFORM_LABELS,
   ensureEngagementSchema,
   listQueue,
+  listWatchlist,
   type EngagementPlatform,
   type EngagementTargetRow,
+  type EngagementWatchlistEntry,
 } from '@/lib/marketing/engagement';
 import EngagementClient from './EngagementClient';
 import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
@@ -61,10 +63,12 @@ export default async function PortalEngagementPage({
   const criteria = criteriaFor(org);
 
   let queue: EngagementTargetRow[] = [];
+  let watchlist: EngagementWatchlistEntry[] = [];
   let error: string | null = null;
   try {
     await ensureEngagementSchema();
     queue = await listQueue(org);
+    watchlist = await listWatchlist(org, { includePaused: true });
   } catch (err) {
     // Un fallo de lectura no es «no hay nada»: se dice qué pasó.
     error = err instanceof Error ? err.message : 'UNAVAILABLE';
@@ -168,6 +172,7 @@ export default async function PortalEngagementPage({
           org={org}
           canWrite={scope.canWrite}
           groups={groups}
+          watchlist={watchlist}
           criteria={{ reglas: criteria.reglas, prohibido: criteria.prohibido }}
         />
       )}

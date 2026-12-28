@@ -3,6 +3,7 @@ import { sendInteractiveMessage, sendWhatsAppMessage } from "@saasfly/shared";
 import { sendEmail } from "@/lib/email/client";
 import { createTenantNotification } from "@/lib/notifications/tenant-notifications";
 import { formatWhatsAppText } from "./utils/formatter";
+import { reminderTemplateConfig, sendWhatsAppTemplate } from "./template-client";
 
 /**
  * Recordatorios personales del Fundador por WhatsApp.
@@ -908,6 +909,36 @@ export async function dispatchPersonalReminder(
         sent = fallback.success
           ? { success: true, messageId: fallback.messageId }
           : { success: false, error: fallback.error ?? sent.error ?? "WHATSAPP_FAILED" };
+      }
+      // Fuera de la ventana de 24 h Meta rechaza texto/interactive. Si hay una
+      // plantilla aprobada configurada, se usa como último intento explícito.
+      if (!sent.success) {
+        const template = reminderTemplateConfig();
+        if (template.configured) {
+          const when = new Date(r.remindAt).toLocaleString("es-MX", {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "America/Mexico_City",
+          });
+          const templated = await sendWhatsAppTemplate({
+            to: r.ownerPhone,
+            templateName: template.name,
+            language: template.language,
+            bodyParams: [r.title, r.notes || "—", when],
+          });
+          if (templated.success) {
+            results.whatsapp = {
+              ok: true,
+              detail: `${templated.messageId ?? "template"}:${template.name}`,
+            };
+            continue;
+          }
+          results.whatsapp = {
+            ok: false,
+            detail: `${sent.error ?? "WHATSAPP_FAILED"} · template:${templated.error ?? "failed"}`,
+          };
+          continue;
+        }
       }
       results.whatsapp = sent.success ? { ok: true, detail: sent.messageId } : { ok: false, detail: sent.error ?? "WHATSAPP_FAILED" };
     } else if (channel === "discord") {

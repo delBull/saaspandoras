@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   DISCORD_MESSAGE_BUDGET,
   buildLaunchDiscordComponents,
+  buildLaunchDiscordEmbed,
   buildLaunchNotice,
   fitLaunchNotice,
   launchAdminPath,
@@ -142,6 +143,34 @@ describe("🖼️ Media y descripción en avisos de lanzamiento", () => {
     );
     // Son enlaces (style 5): no llevan custom_id ni ejecutan nada en Discord.
     expect(row.components.every((button) => !("custom_id" in button))).toBe(true);
+  });
+
+  it("LN-11: el embed de Discord separa qué, cuándo, dónde, enlaces, copy y checklist", () => {
+    const embed = buildLaunchDiscordEmbed(
+      event({
+        payload: {
+          description: "Carrusel de identidad",
+          action: "Publicar desde la página de empresa",
+          target: "Seguidores de la página",
+          copy: "Texto del post",
+          first_comment: "https://pandoras.finance/es/hermes",
+          media: [{ label: "PDF", url: "https://cdn.example/p14.pdf" }],
+          checklist: ["Sin enlaces en el cuerpo", "Responder comentarios"],
+        },
+      }),
+      "1h",
+    ) as any;
+    expect(embed.title).toContain("Lanzamiento en 1 hora");
+    expect(embed.title).toContain("LinkedIn");
+    expect(embed.fields.map((field: any) => field.name)).toEqual(
+      expect.arrayContaining(["Cuándo", "Dónde", "Qué hacer", "Enlaces", "Copy", "Checklist"]),
+    );
+    const links = embed.fields.find((field: any) => field.name === "Enlaces").value;
+    expect(links).toContain("[Abrir canal](https://www.linkedin.com/feed/)");
+    expect(links).toContain("Abrir en Admin");
+    expect(links).toContain("[PDF](https://cdn.example/p14.pdf)");
+    expect(links).toContain("[Primer comentario](https://pandoras.finance/es/hermes)");
+    expect(embed.fields.find((field: any) => field.name === "Copy").value).toContain("Texto del post");
   });
 
   it("LN-10: canal no http(s) no genera botón y otro tenant no enlaza al admin", () => {

@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { probeMp4DurationMs } from "./video-duration";
-import { instagramMetricsToken } from "./instagram-credentials";
+import { resolveInstagramPublisherCredentials } from "./instagram-credentials";
 
 /**
  * Métricas de Instagram por ventana (24 h, 72 h, 168 h).
@@ -101,9 +101,10 @@ async function requestInsights(
   mediaId: string,
   metrics: string[],
   token: string,
+  apiBase: string = GRAPH,
 ): Promise<InsightsAttempt> {
   const response = await fetch(
-    `${GRAPH}/${mediaId}/insights?metric=${encodeURIComponent(metrics.join(","))}&access_token=${encodeURIComponent(token)}`,
+    `${apiBase}/${mediaId}/insights?metric=${encodeURIComponent(metrics.join(","))}&access_token=${encodeURIComponent(token)}`,
   );
   const payload = (await response.json().catch(() => null)) as
     | (GraphError & { data?: Array<{ name: string; values?: Array<{ value?: number }> }> })
@@ -131,9 +132,10 @@ async function requestInsights(
 async function fetchMediaProductType(
   mediaId: string,
   token: string,
+  apiBase: string = GRAPH,
 ): Promise<{ mediaType: string | null; productType: string | null }> {
   const response = await fetch(
-    `${GRAPH}/${mediaId}?fields=media_type,media_product_type&access_token=${encodeURIComponent(token)}`,
+    `${apiBase}/${mediaId}?fields=media_type,media_product_type&access_token=${encodeURIComponent(token)}`,
   );
   if (!response.ok) return { mediaType: null, productType: null };
   const payload = (await response.json().catch(() => null)) as
@@ -160,12 +162,13 @@ async function resolveSupported(
   productType: string,
   token: string,
   cache: Map<string, { supported: string[]; rejected: string[] }>,
+  apiBase: string = GRAPH,
 ): Promise<{ supported: string[]; rejected: string[]; unreachable: string | null }> {
   const cached = cache.get(productType);
   if (cached) return { ...cached, unreachable: null };
 
   const candidate = [...CORE_METRICS, ...(CANDIDATE_METRICS[productType] ?? CANDIDATE_METRICS.FEED!)];
-  const batch = await requestInsights(mediaId, candidate, token);
+  const batch = await requestInsights(mediaId, candidate, token, apiBase);
   if (batch.ok) {
     const resolved = { supported: candidate, rejected: [] as string[] };
     cache.set(productType, resolved);
@@ -183,7 +186,7 @@ async function resolveSupported(
   const supported: string[] = [];
   const rejected: string[] = [];
   for (const metric of candidate) {
-    const single = await requestInsights(mediaId, [metric], token);
+    const single = await requestInsights(mediaId, [metric], token, apiBase);
     if (single.ok) supported.push(metric);
     else if (single.code !== null && FATAL_CODES.has(single.code)) {
       throw new Error(`INSTAGRAM_API: ${single.message}`);
@@ -244,7 +247,7 @@ export async function collectIgDue(orgId: string | null = null) {
       order by published_at asc
     `;
     if (!posts.length) return { checked: 0, captured: 0, expired: [], deferred: 0 };
-    const tokens = new Map<string, string>();
+    const tokens = new Map<string, { token: string; apiBase: string }>();
 
     for (const [index, post] of posts.entries()) {
       if (Date.now() - startedAt > TIME_BUDGET_MS) {
@@ -255,16 +258,30 @@ export async function collectIgDue(orgId: string | null = null) {
       }
 
       const orgKey = String(post.canonical_org_id || 'pandoras').toLowerCase();
-      let token = tokens.get(orgKey);
-      if (!token) {
-        const resolvedToken = instagramMetricsToken(orgKey);
-        if (!resolvedToken) {
-          console.warn(`[ig-metrics] Sin token de Instagram para ${orgKey}; se omite ${post.series}.`);
+      let creds = tokens.get(orgKey);
+      if (!creds) {
+        let resolved;
+        try {
+          resolved = await resolveInstagramPublisherCredentials(orgKey);
+        } catch (error) {
+          console.warn(
+            `[ig-metrics] No se pudieron resolver credenciales de Instagram para ${orgKey}:`,
+            error instanceof Error ? error.message : error,
+          );
+          resolved = null;
+        }
+        if (!resolved) {
+          console.warn(`[ig-metrics] Sin credenciales de Instagram para ${orgKey}; se omite ${post.series}.`);
           continue;
         }
-        token = resolvedToken;
-        tokens.set(orgKey, token);
+        creds = {
+          token: resolved.token,
+          apiBase: (resolved.apiBase || GRAPH).replace(/\/$/, ""),
+        };
+        tokens.set(orgKey, creds);
       }
+      const token = creds.token;
+      const apiBase = creds.apiBase;
 
       const ageHours = (Date.now() - new Date(post.published_at).getTime()) / 3_600_000;
 
@@ -287,7 +304,7 @@ export async function collectIgDue(orgId: string | null = null) {
       }
       if (!dueWindows.length) continue;
 
-      const { mediaType, productType } = await fetchMediaProductType(post.media_id, token);
+      const { mediaType, productType } = await fetchMediaProductType(post.media_id, token, apiBase);
 
       // El tipo manda el set de métricas. Primero la API; si el nodo ya no
       // existe (historias pasadas 24 h) se usa lo que sí sabemos: cómo lo
@@ -306,12 +323,12 @@ export async function collectIgDue(orgId: string | null = null) {
       }
 
       for (const window of dueWindows) {
-        const resolved = await resolveSupported(post.media_id, type, token, capabilityCache);
+        const resolved = await resolveSupported(post.media_id, type, token, capabilityCache, apiBase);
 
         let values = new Map<string, number>();
         let raw: unknown = null;
         if (resolved.supported.length) {
-          const result = await requestInsights(post.media_id, resolved.supported, token);
+          const result = await requestInsights(post.media_id, resolved.supported, token, apiBase);
           if (!result.ok) {
             if (result.code !== null && FATAL_CODES.has(result.code)) {
               throw new Error(`INSTAGRAM_API: ${result.message}`);

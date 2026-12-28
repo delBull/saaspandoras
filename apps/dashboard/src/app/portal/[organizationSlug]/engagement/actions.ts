@@ -25,8 +25,10 @@ import { z } from 'zod';
 import { requirePortalEngagement } from '@/lib/marketing/engagement-scope';
 import {
   createTarget as insertTarget,
+  createWatchlistEntry,
   draftComment as buildDraft,
   markPosted as setPosted,
+  markWatchlistChecked,
   skipTarget as setSkipped,
   updateDraft as setDraftText,
   type EngagementPlatform,
@@ -178,6 +180,78 @@ export async function markPosted(
   } catch (error) {
     const message = error instanceof Error ? error.message : 'error';
     console.error('[engagement] markPosted', message);
+    return { success: false, error: message };
+  }
+}
+
+const watchlistSchema = z
+  .object({
+    name: z.string().trim().min(2).max(200),
+    segment: z.string().trim().max(200).optional().nullable(),
+    company: z.string().trim().max(200).optional().nullable(),
+    role: z.string().trim().max(200).optional().nullable(),
+    profileUrl: z.string().trim().max(500).optional().nullable(),
+    topics: z.string().trim().max(400).optional().nullable(),
+    priority: z.enum(['alta', 'media', 'baja']).optional(),
+    notes: z.string().trim().max(1000).optional().nullable(),
+  })
+  .refine((value) => !value.profileUrl || /^https?:\/\//i.test(value.profileUrl), {
+    message: 'La URL del perfil debe empezar por http(s)://',
+    path: ['profileUrl'],
+  });
+
+/** Alta de una cuenta en la watchlist LinkedIn. Autoridad: sesión del portal. */
+export async function createWatchlistAccount(
+  organizationSlug: string,
+  input: z.infer<typeof watchlistSchema>,
+): Promise<EngagementActionResult> {
+  const gate = await requireEngagementActor(organizationSlug);
+  if (!gate.ok) return { success: false, error: gate.error };
+  const parsed = watchlistSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos.' };
+  }
+  try {
+    const row = await createWatchlistEntry(
+      gate.orgId,
+      {
+        kind: 'account',
+        ...parsed.data,
+        searchUrl: parsed.data.profileUrl
+          ? null
+          : `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(parsed.data.name)}`,
+      },
+      gate.actor,
+    );
+    revalidatePath(`/portal/${gate.organizationSlug}/engagement`);
+    return { success: true, targetId: row.id };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'error';
+    if (/duplicate key|unique/i.test(message)) {
+      return { success: false, error: 'Esa cuenta ya está en la watchlist.' };
+    }
+    console.error('[engagement] createWatchlistAccount', message);
+    return { success: false, error: message };
+  }
+}
+
+/** Marca una cuenta/búsqueda como revisada hoy (sale del aviso por 7 días). */
+export async function markWatchlistCheckedAction(
+  organizationSlug: string,
+  id: string,
+): Promise<EngagementActionResult> {
+  const gate = await requireEngagementActor(organizationSlug);
+  if (!gate.ok) return { success: false, error: gate.error };
+  const parsed = uuid.safeParse(id);
+  if (!parsed.success) return { success: false, error: 'Identificador inválido.' };
+  try {
+    const ok = await markWatchlistChecked(gate.orgId, parsed.data);
+    if (!ok) return { success: false, error: 'La entrada no existe en esta organización.' };
+    revalidatePath(`/portal/${gate.organizationSlug}/engagement`);
+    return { success: true, targetId: parsed.data };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'error';
+    console.error('[engagement] markWatchlistChecked', message);
     return { success: false, error: message };
   }
 }

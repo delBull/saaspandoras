@@ -579,6 +579,139 @@ export type DiscordActionRow = {
  * (Chrome si es el predeterminado) en la consola admin, donde la sesión de
  * wallet autoriza y confirma el estado real del evento.
  */
+function truncateDiscord(value: string, max: number): string {
+  const text = String(value || "").trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
+}
+
+function isHttpLink(value: unknown): string | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  return /^https?:\/\//i.test(text) ? text : null;
+}
+
+/**
+ * Embed de Discord para avisos de lanzamiento (LinkedIn, HN, etc.).
+ *
+ * Reemplaza el muro de texto por una tarjeta escaneable: qué es, cuándo,
+ * dónde, qué hacer, enlaces accionables, copy y checklist. Los límites son los
+ * de Discord (title 256, field value 1024, descripción 4096).
+ */
+export function buildLaunchDiscordEmbed(
+  event: LaunchEvent,
+  notice: NoticeKey,
+): Record<string, unknown> {
+  const payload = event.payload ?? {};
+  const action = typeof payload.action === "string" ? payload.action.trim() : "";
+  const target = typeof payload.target === "string" ? payload.target.trim() : "";
+  const copy = typeof payload.copy === "string" ? payload.copy.trim() : "";
+  const description =
+    typeof payload.description === "string" ? payload.description.trim() : "";
+  const firstComment = isHttpLink(payload.first_comment);
+  const media = launchMedia(payload);
+  const channelUrl = isHttpLink(event.url);
+  const adminUrl = launchAdminUrl(event.id);
+  const color = notice === "overdue" ? 0xef4444 : notice === "1h" ? 0xf59e0b : 0x3b82f6;
+
+  const fields: Array<{ name: string; value: string; inline?: boolean }> = [];
+
+  if (notice === "overdue") {
+    const hours = Math.max(
+      1,
+      Math.round((Date.now() - new Date(event.scheduled_at).getTime()) / 3_600_000),
+    );
+    const days = Math.floor(hours / 24);
+    fields.push({
+      name: "Qué pasa",
+      value: truncateDiscord(
+        `Pasó hace ${days >= 1 ? `${days} día${days === 1 ? "" : "s"}` : `${hours} h`} y sigue como \`${event.status}\`. Si ya salió, confírmalo en Admin; si no, márcalo como \`skipped\` con una nota.`,
+        1024,
+      ),
+    });
+  } else {
+    fields.push({
+      name: "Cuándo",
+      value: formatWhen(event.scheduled_at),
+      inline: true,
+    });
+    fields.push({
+      name: "Dónde",
+      value: truncateDiscord(
+        [event.channel || "Canal externo", channelUrl ? `[Abrir canal](${channelUrl})` : null]
+          .filter(Boolean)
+          .join("\n"),
+        1024,
+      ),
+      inline: true,
+    });
+    fields.push({
+      name: "Qué hacer",
+      value: truncateDiscord(
+        [action || KIND_NOTICE[event.kind], target ? `Para: ${target}` : null]
+          .filter(Boolean)
+          .join("\n"),
+        1024,
+      ),
+    });
+    if (description) {
+      fields.push({ name: "Descripción", value: truncateDiscord(description, 1024) });
+    }
+  }
+
+  const links: string[] = [];
+  if (channelUrl) links.push(`[Abrir canal](${channelUrl})`);
+  links.push(`[Abrir en Admin · confirmar publicado](${adminUrl})`);
+  if (firstComment) links.push(`[Primer comentario](${firstComment})`);
+  for (const item of media.slice(0, 5)) {
+    const label = item.label || (item.url ? "Media" : "Archivo local");
+    if (item.url) links.push(`[${label}](${item.url})`);
+    else if (item.path) links.push(`\`${label}: ${item.path}\``);
+  }
+  if (links.length) {
+    fields.push({ name: "Enlaces", value: truncateDiscord(links.join("\n"), 1024) });
+  }
+
+  if (copy) {
+    const code = `\`\`\`\n${copy}\n\`\`\``;
+    const fits = code.length <= 1024;
+    fields.push({
+      name: "Copy",
+      value: fits
+        ? code
+        : `${truncateDiscord(copy, 880)}\n… copy completo en [Admin](${adminUrl})`,
+    });
+  }
+
+  const checklist = Array.isArray(payload.checklist) ? payload.checklist : [];
+  if (checklist.length) {
+    const items = checklist
+      .slice(0, 7)
+      .map((item) => `• ${truncateDiscord(String(item), 140)}`)
+      .join("\n");
+    fields.push({
+      name: "Checklist",
+      value: truncateDiscord(
+        checklist.length > 7 ? `${items}\n… ${checklist.length - 7} pasos más en Admin` : items,
+        1024,
+      ),
+    });
+  }
+
+  return {
+    title: truncateDiscord(
+      `${NOTICE_HEADING[notice]} · ${LAUNCH_KIND_LABELS[event.kind]}`,
+      256,
+    ),
+    url: channelUrl || adminUrl,
+    description: truncateDiscord(`**${event.title}**`, 4096),
+    color,
+    fields: fields.slice(0, 25),
+    footer: {
+      text: truncateDiscord(`${event.canonical_org_id} · ${event.id}`, 2048),
+    },
+  };
+}
+
 export function buildLaunchDiscordComponents(event: LaunchEvent): DiscordActionRow[] {
   const buttons: DiscordLinkButton[] = [];
   if (event.canonical_org_id === 'pandoras') {
@@ -812,6 +945,7 @@ export async function runLaunchReminders(
       ...fittedNotice,
       fullText: buildLaunchNotice(event, notice, { includeCopy: true }),
       discordComponents: buildLaunchDiscordComponents(event),
+      discordEmbed: buildLaunchDiscordEmbed(event, notice),
     };
   });
 
@@ -855,6 +989,7 @@ export async function runLaunchReminders(
     const delivered = await notifyTenant(item.orgId, item.fullText, {
       telegramText: item.text,
       discordComponents: item.discordComponents,
+      discordEmbeds: [item.discordEmbed],
     });
     if (delivered === 0) {
       // Sin destinatario o proveedor caído: se libera el claim para que el
@@ -893,7 +1028,12 @@ export async function runLaunchReminders(
 export async function notifyTenant(
   orgId: string,
   text: string,
-  options: { telegramText?: string; discordComponents?: DiscordActionRow[] } = {},
+  options: {
+    telegramText?: string;
+    discordComponents?: DiscordActionRow[];
+    /** Si viene, Discord recibe una tarjeta (embed) en lugar del texto plano. */
+    discordEmbeds?: Array<Record<string, unknown>>;
+  } = {},
 ): Promise<number> {
   // El webhook de Discord es del canal de Pandora's: sólo se usa para eventos
   // de esa organización. Un evento de otro tenant no debe aparecer ahí; cae a
@@ -905,6 +1045,39 @@ export async function notifyTenant(
 
   if (webhook) {
     try {
+      if (options.discordEmbeds?.length) {
+        const embedBody = (withComponents: boolean) =>
+          JSON.stringify({
+            embeds: options.discordEmbeds,
+            ...(withComponents && options.discordComponents?.length
+              ? { components: options.discordComponents }
+              : {}),
+          });
+        let res = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: embedBody(true),
+        });
+        if (!res.ok && options.discordComponents?.length) {
+          console.warn(
+            "[launches] Discord rechazó los botones del embed con",
+            res.status,
+            "· se reintenta sin componentes",
+          );
+          res = await fetch(webhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: embedBody(false),
+          });
+        }
+        if (res.ok) return 1;
+        console.warn(
+          "[launches] Discord rechazó el embed con",
+          res.status,
+          "· se intenta como texto",
+        );
+      }
+
       // Discord muestra el texto tal cual: el HTML del aviso se convierte y
       // se parte en mensajes ≤ 1990 caracteres para no cortar descripción,
       // media, copy o checklist a mitad de línea. Los botones de enlace van
