@@ -116,6 +116,26 @@ describe('🎯 Hermes SEO Intelligence Engine Suite (F4)', () => {
       expect(report.validationErrors.length).toBe(0);
     });
 
+    it('reconoce @graph válido y no marca falta de @type en la raíz', async () => {
+      const graphHtml = `<html><head><title>Pandora's</title>
+        <script type="application/ld+json">${JSON.stringify({
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'Organization', '@id': 'https://pandoras.finance/#organization', name: "Pandora's" },
+            { '@type': 'WebSite', '@id': 'https://pandoras.finance/#website' },
+          ],
+        })}</script></head><body><h1>Pandora's</h1></body></html>`;
+      const report = await SeoSchemaEngine.analyze({
+        html: graphHtml,
+        url: 'https://pandoras.finance/es/hermes',
+        tenantId: 'pandoras',
+      });
+      expect(report.validationErrors).toEqual([]);
+      expect(report.schemasFound).toEqual(expect.arrayContaining(['Organization', 'WebSite']));
+      expect(report.hasOrganizationSchema).toBe(true);
+      expect(report.recommendedJsonLd).toBeUndefined();
+    });
+
     it('debe generar bloque Schema.org recomendado si la página carece de datos estructurados', async () => {
       const emptyHtml = '<html><head><title>Villa Sin Schema</title></head><body><h1>Hola</h1></body></html>';
       const report = await SeoSchemaEngine.analyze({ html: emptyHtml, url: 'https://snarai.com/noschema' });

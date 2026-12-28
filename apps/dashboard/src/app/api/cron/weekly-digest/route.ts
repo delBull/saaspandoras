@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
   if (!authorized) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const orgId = req.nextUrl.searchParams.get("org") || "pandoras";
+  const orgLabel = orgId === "snarai" ? "S'Narai" : orgId === "pandoras" ? "Pandora's" : orgId;
   const dry = req.nextUrl.searchParams.get("dry") === "1";
   const db = sql();
 
@@ -209,6 +210,51 @@ export async function GET(req: NextRequest) {
 
     const whatsapp = await computeWhatsappMetrics(orgId, 7);
 
+    const [fb] = await db<Array<{ published: number; scheduled: number; failed: number }>>`
+      select
+        count(*) filter (where status = 'published' and updated_at > now() - interval '7 days')::int as published,
+        count(*) filter (where status = 'pending' and scheduled_at between now() and now() + interval '7 days')::int as scheduled,
+        count(*) filter (where status = 'failed')::int as failed
+      from facebook_posts where canonical_org_id = ${orgId}
+    `.catch(() => [{ published: 0, scheduled: 0, failed: 0 }] as Array<{ published: number; scheduled: number; failed: number }>);
+
+    const [fbQuality] = await db<Array<{ pieces: number; views: number | null; likes: number | null; comments: number | null }>>`
+      with latest as (
+        select distinct on (m.fb_post_id) m.fb_post_id, m.views, m.likes, m.comments
+        from fb_metrics m join facebook_posts p on p.id = m.fb_post_id
+        where p.canonical_org_id = ${orgId} and m.captured_at > now() - interval '7 days'
+        order by m.fb_post_id, m.window_hours desc
+      )
+      select count(*)::int as pieces, sum(views)::int as views, sum(likes)::int as likes, sum(comments)::int as comments from latest
+    `.catch(() => [{ pieces: 0, views: null, likes: null, comments: null }] as Array<{ pieces: number; views: number | null; likes: number | null; comments: number | null }>);
+
+    let funnel: { dmSent: number; landingSessions: number; formSessions: number } | null = null;
+    try {
+      const [row] = await db<Array<{ dm_sent: number; landing_sessions: number; form_sessions: number }>>`
+        select count(*) filter (where event = 'dm_sent')::int as dm_sent,
+               count(distinct session_id) filter (where event = 'page_view')::int as landing_sessions,
+               count(distinct session_id) filter (where event = 'form_submit')::int as form_sessions
+        from marketing_funnel_events
+        where canonical_org_id = ${orgId} and created_at > now() - interval '7 days'
+      `;
+      if (row) {
+        funnel = {
+          dmSent: Number(row.dm_sent ?? 0),
+          landingSessions: Number(row.landing_sessions ?? 0),
+          formSessions: Number(row.form_sessions ?? 0),
+        };
+      }
+    } catch {
+      funnel = null; // tabla aún no creada o sin permisos: se omite, no se inventa 0
+    }
+
+    const [launch] = await db<Array<{ published: number; upcoming: number }>>`
+      select
+        count(*) filter (where status = 'published' and updated_at > now() - interval '7 days')::int as published,
+        count(*) filter (where status in ('planned','ready') and scheduled_at between now() and now() + interval '7 days')::int as upcoming
+      from launch_events where canonical_org_id = ${orgId}
+    `.catch(() => [{ published: 0, upcoming: 0 }] as Array<{ published: number; upcoming: number }>);
+
     const recommendations = buildRecommendations({
       igPublished: ig?.published ?? 0,
       igScheduled: ig?.scheduled ?? 0,
@@ -229,10 +275,12 @@ export async function GET(req: NextRequest) {
     });
 
     const lines = [
-      "<b>Semana en S'Narai</b>",
+      `<b>Semana en ${orgLabel}</b>`,
       "",
       `<b>Instagram</b> · ${ig?.published ?? 0} publicadas · ${ig?.scheduled ?? 0} programadas · ${ig?.failed ?? 0} fallidas`,
+      `<b>Facebook</b> · ${fb?.published ?? 0} publicadas · ${fb?.scheduled ?? 0} programadas · ${fb?.failed ?? 0} fallidas`,
       `<b>X</b> · ${x?.published ?? 0} publicadas · ${x?.scheduled ?? 0} programadas · ${x?.failed ?? 0} fallidas`,
+      `<b>Lanzamientos</b> · ${launch?.published ?? 0} publicados · ${launch?.upcoming ?? 0} próximos (7 días)`,
       "",
       `<b>Métricas</b>`,
       `IG · ${igMetrics.pieces} piezas medidas · alcance ${fmt(igMetrics.totals.reach)}${coverageLabel(
@@ -250,6 +298,12 @@ export async function GET(req: NextRequest) {
       )}${coverageLabel(xMetrics.coverage.impressions ?? 0, xMetrics.pieces)} · me gusta ${fmt(
         xMetrics.totals.likes,
       )}${coverageLabel(xMetrics.coverage.likes ?? 0, xMetrics.pieces)}`,
+      `FB · ${fbQuality?.pieces ?? 0} piezas medidas · vistas ${fmt(
+        fbQuality?.views,
+      )} · me gusta ${fmt(fbQuality?.likes)} · comentarios ${fmt(fbQuality?.comments)}`,
+      funnel
+        ? `Embudo 7d · ${funnel.dmSent} DMs · ${funnel.landingSessions} landings · ${funnel.formSessions} capturas`
+        : `Embudo 7d · sin datos disponibles (tabla no inicializada)`,
       `IG · retención media ${
         igQuality?.retention != null ? `${igQuality.retention} %` : "—"
       }${countLabel(igQuality?.with_retention ?? 0, igQuality?.pieces ?? 0)} · visitas al perfil ${fmt(
@@ -304,9 +358,13 @@ export async function GET(req: NextRequest) {
       roles: ["SUPER_ADMIN", "ADMIN", "ADMIN_OPERATIONS", "ADMIN_MARKETING"],
     });
 
-    // Copia al Discord de S'Narai, donde ya vive la operación del tenant.
+    // Copia a Discord: S'Narai usa su canal de operación; Pandora's su webhook
+    // de alertas. Nunca se cruza el canal de una organización con otra.
     let discord = false;
-    const webhook = process.env.DISCORD_WEBHOOK_NARAI_BUCERIAS;
+    const webhook =
+      orgId === "snarai"
+        ? process.env.DISCORD_WEBHOOK_NARAI_BUCERIAS || process.env.DISCORD_WEBHOOK_URL
+        : process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS || process.env.DISCORD_WEBHOOK_URL;
     if (webhook) {
       try {
         const plain = text

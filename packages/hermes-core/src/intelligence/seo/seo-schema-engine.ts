@@ -22,13 +22,48 @@ export class SeoSchemaEngine {
     let hasOrganizationSchema = false;
     let hasFaqSchema = false;
 
+    // Un bloque JSON-LD válido puede venir como nodo suelto o como `@graph`
+    // (varios nodos tipados dentro de un mismo script). El validador anterior
+    // sólo miraba el `@type` de la raíz y marcaba como error cualquier
+    // `@graph` bien formado. Se expande el grafo conservando el `@context`
+    // heredado para validar cada nodo real.
+    const nodes: Array<Record<string, unknown>> = [];
     for (const block of extracted.jsonLd) {
       if (typeof block !== 'object' || block === null) {
         validationErrors.push('Bloque JSON-LD no es un objeto válido.');
         continue;
       }
-
       const raw = block as Record<string, unknown>;
+      if (Array.isArray(raw)) {
+        for (const entry of raw) {
+          if (typeof entry === 'object' && entry !== null && !Array.isArray(entry)) {
+            nodes.push(entry as Record<string, unknown>);
+          } else {
+            validationErrors.push('Bloque JSON-LD no es un objeto válido.');
+          }
+        }
+        continue;
+      }
+      if (Array.isArray(raw['@graph'])) {
+        const graphContext = raw['@context'];
+        for (const entry of raw['@graph'] as unknown[]) {
+          if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+            validationErrors.push('Nodo de @graph JSON-LD no es un objeto válido.');
+            continue;
+          }
+          const node = entry as Record<string, unknown>;
+          nodes.push(
+            node['@context'] === undefined && graphContext !== undefined
+              ? { ...node, '@context': graphContext }
+              : node,
+          );
+        }
+      } else {
+        nodes.push(raw);
+      }
+    }
+
+    for (const raw of nodes) {
       const ctx = String(raw['@context'] || '');
       if (!ctx.includes('schema.org')) {
         validationErrors.push(`@context debe ser "https://schema.org", recibido: "${ctx}"`);

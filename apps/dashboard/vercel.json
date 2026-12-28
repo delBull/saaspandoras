@@ -57,7 +57,11 @@
       "schedule": "0 0,4-23 * * *"
     },
     {
-      "path": "/api/cron/weekly-digest",
+      "path": "/api/cron/weekly-digest?org=pandoras",
+      "schedule": "0 14 * * 1"
+    },
+    {
+      "path": "/api/cron/weekly-digest?org=snarai",
       "schedule": "0 14 * * 1"
     },
     {
