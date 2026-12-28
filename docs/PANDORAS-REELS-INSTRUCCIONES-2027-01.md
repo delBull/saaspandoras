@@ -5,6 +5,52 @@ pendientes de producir en `/Users/Marco/Studio/ReelsStudio`. R04 ya tiene video
 `r04-filtro-2026-12-22-v2-consolidado.mp4` en Blob y caption actualizado; su
 instrucción queda como referencia por si se re-renderiza.
 
+## Cómo actualizar sin rehacer todo (decisión eficiente)
+
+ReelsStudio ya es modular: cada preset JSON tiene escenas independientes y
+`audioFile` apunta a una locución. **No hay que rediseñar el cuerpo ni volver a
+grabar todo el reel.**
+
+| Situación | Qué se toca | Qué NO se toca |
+|---|---|---|
+| **R05 / R06 (nuevos)** | Escena 0 (hook) + escena final (CTA) en el preset; nueva locución `r05-growth.mp3` / `r06-rwa.mp3`; caption | Plantilla visual (`PandoraKineticEditorialOS` / `PandoraBlueprintOS`), safe zones, renderer, duración base |
+| **R04 (video ya existente)** | Sólo caption en DB | Video, audio y preset; no re-render |
+| **Reels viejos ya publicados** | No tocar | — |
+| **Música de fondo** | Post-mezcla con ffmpeg (o prop `musicFile` si se agrega a la plantilla); no obliga a re-render | Voz y escenas |
+
+Para los nuevos, la vía más rápida es **duplicar el preset base**, cambiar sólo
+las escenas 0 y CTA + el `audioFile`, y renderizar una vez. Para videos ya
+renderizados que sólo necesiten un hook nuevo, se puede renderizar un clip de
+intro de ~2 s y concatenarlo con ffmpeg; no es necesario para R04 porque su
+caption ya comunica el hook y el video actual corresponde a FILTRO.
+
+### Música / audio (Pandora's)
+
+- Las plantillas actuales (`Pandora*OS`) reproducen `<Audio src={audioFile} />`
+  con la locución; **no traen cama musical**. Para R05/R06:
+  1. Generar locución con `bun run scripts/tts-gemini.ts` (Kore para R05, Charon
+     para R06; −14 LUFS ya lo aplica el script).
+  2. Agregar cama musical propia/licenciada a **−30 dB RMS** (~6 dB por debajo de
+     la voz) en post-mezcla; si se usa un archivo propio, p. ej.
+     `public/audio/music/bed-pandoras.mp3`, no usar música sin licencia.
+  3. Post-mezcla sin re-render (después de renderizar el MP4):
+```bash
+ffmpeg -y -i out/pandoras/r05-growth.mp4 -i public/audio/music/bed-pandoras.mp3 \
+  -filter_complex "[1:a]volume=-30dB,aloop=loop=-1:size=2e9[bed];[0:a][bed]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-16:TP=-2:LRA=11,alimiter=limit=0.85:level=false[a]" \
+  -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k out/pandoras/r05-growth-mix.mp4
+```
+  (Si no existe aún la cama, crear una vez y reutilizar; no inventar un archivo
+  que no esté en el repo.)
+- Para el clip de intro aislado (opcional, si algún día se agrega hook a un video
+  ya renderizado): renderizar a 1080×1920/30 fps con el mismo `audioFile` de la
+  voz del hook y concatenar con:
+```bash
+ffmpeg -y -i intro-hook.mp4 -i body.mp4 \
+  -filter_complex "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]" \
+  -map "[v]" -map "[a]" -c:v libx264 -crf 18 -preset veryfast -c:a aac -b:a 192k out/pandoras/pieza-con-hook.mp4
+```
+  Verificar que ambos MP4 sean 1080×1920, 30 fps, mismo sample rate de audio.
+
 ## 0. Decisiones aplicadas al calendario
 
 - Los reels publicados `R01`, `R02`, `R03` del 23 dic **no se reutilizan**: la
