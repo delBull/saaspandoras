@@ -4,7 +4,9 @@ import { resolvePortalContext } from '@/lib/portal/resolve-portal-context';
 import { resolvePortalLocale } from '@/lib/i18n/portal-locale.server';
 import { pickPortalCopy } from '@/lib/i18n/portal';
 import { collectFunnelReport } from '@/lib/marketing/funnel';
+import { buildTenantWeeklyAnalysis, type TenantWeeklyAnalysis } from '@/lib/reporting/tenant-weekly-analysis';
 import { FunnelReportView } from '@/components/marketing/FunnelReportView';
+import { TenantWeeklyAnalysisView } from '@/components/reporting/TenantWeeklyAnalysisView';
 import WeeklyReportClient from './WeeklyReportClient';
 
 export async function generateMetadata({
@@ -42,16 +44,25 @@ export default async function PortalReportsPage({
   const portalCtx = await resolvePortalContext(organizationSlug);
   const org = portalCtx.tenant.organizationSlug || portalCtx.organization.slug;
   const locale = await resolvePortalLocale(org);
-  const activeTab = tab === 'embudo' ? 'embudo' : 'reporte';
+  const activeTab = tab === 'embudo' ? 'embudo' : tab === 'analisis' ? 'analisis' : 'reporte';
   const days = Math.min(180, Math.max(1, Number(rawDays) || 30));
 
   let funnel: Awaited<ReturnType<typeof collectFunnelReport>> | null = null;
   let funnelError: string | null = null;
+  let analysis: TenantWeeklyAnalysis | null = null;
+  let analysisError: string | null = null;
   if (activeTab === 'embudo') {
     try {
       funnel = await collectFunnelReport({ org, sinceDays: days });
     } catch (error) {
       funnelError = error instanceof Error ? error.message : 'UNAVAILABLE';
+    }
+  }
+  if (activeTab === 'analisis') {
+    try {
+      analysis = await buildTenantWeeklyAnalysis(org);
+    } catch (error) {
+      analysisError = error instanceof Error ? error.message : 'UNAVAILABLE';
     }
   }
 
@@ -93,6 +104,16 @@ export default async function PortalReportsPage({
             {pickPortalCopy(locale, 'Embudo IG → landing → captura', 'Funnel IG → landing → capture')}
           </Link>
           <Link
+            href={`/portal/${encodeURIComponent(org)}/reportes?tab=analisis`}
+            className={`rounded-lg border px-3 py-1.5 ${
+              activeTab === 'analisis'
+                ? 'border-[#C5A059]/40 bg-[#C5A059]/10 text-[#E4C88A]'
+                : 'border-white/10 text-zinc-300 hover:bg-white/5'
+            }`}
+          >
+            {pickPortalCopy(locale, 'Análisis semanal · Hermes', 'Weekly analysis · Hermes')}
+          </Link>
+          <Link
             href={`/portal/${encodeURIComponent(org)}/calendar`}
             className="rounded-lg border border-white/10 px-3 py-1.5 text-zinc-400 hover:bg-white/5"
           >
@@ -102,6 +123,16 @@ export default async function PortalReportsPage({
       </header>
 
       {activeTab === 'reporte' ? <WeeklyReportClient /> : null}
+
+      {activeTab === 'analisis' ? (
+        analysisError ? (
+          <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 font-mono text-xs text-rose-200">
+            UNAVAILABLE · {analysisError}
+          </div>
+        ) : analysis ? (
+          <TenantWeeklyAnalysisView analysis={analysis} locale={locale === 'en' ? 'en' : 'es'} />
+        ) : null
+      ) : null}
 
       {activeTab === 'embudo' ? (
         <section className="space-y-4">

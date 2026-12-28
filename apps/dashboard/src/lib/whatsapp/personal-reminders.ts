@@ -825,9 +825,17 @@ export function formatReminderForHumans(r: PersonalReminder, options: { followUp
     timeStyle: "short",
     timeZone: "America/Mexico_City",
   });
-  const prefix = options.followUp ? "🔔 Sigue pendiente · recordatorio personal" : "⏰ Recordatorio personal";
-  const repeat = r.recurrence === "daily" ? "\nRepite: todos los días" : r.recurrence === "weekly" ? "\nRepite: cada semana" : "";
-  return `${prefix}\n${r.title}${r.notes ? `\n${r.notes}` : ""}${repeat}\n\n${when} · ${r.channels.join(", ")}`;
+  const lines = [
+    options.followUp ? "🔔 Sigue pendiente" : "⏰ Recordatorio personal",
+    "",
+    `**${r.title}**`,
+  ];
+  if (r.notes) lines.push("", r.notes);
+  lines.push("", `📅 ${when}`);
+  if (r.recurrence === "daily") lines.push("🔁 Todos los días");
+  else if (r.recurrence === "weekly") lines.push("🔁 Cada semana");
+  lines.push(`📣 ${r.channels.join(", ")}`);
+  return lines.join("\n");
 }
 
 /** Próxima ocurrencia de un recordatorio recurrente estrictamente futura. */
@@ -840,7 +848,10 @@ export function nextRecurrenceDate(remindAt: Date, recurrence: ReminderRecurrenc
   return next;
 }
 
-async function sendDiscord(text: string): Promise<{ ok: boolean; detail?: string }> {
+async function sendDiscord(
+  r: PersonalReminder,
+  options: { followUp?: boolean } = {},
+): Promise<{ ok: boolean; detail?: string }> {
   const webhook = (
     process.env.DISCORD_WEBHOOK_PERSONAL ||
     process.env.DISCORD_WEBHOOK_PANDORAS_ALERTS ||
@@ -849,13 +860,52 @@ async function sendDiscord(text: string): Promise<{ ok: boolean; detail?: string
     ""
   ).trim();
   if (!webhook) return { ok: false, detail: "DISCORD_NOT_CONFIGURED" };
+  const when = new Date(r.remindAt).toLocaleString("es-MX", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "America/Mexico_City",
+  });
+  const embed = {
+    title: options.followUp ? "🔔 Sigue pendiente" : "⏰ Recordatorio personal",
+    description: `**${String(r.title).slice(0, 240)}**${
+      r.notes ? `\n${String(r.notes).slice(0, 1500)}` : ""
+    }`,
+    color: options.followUp ? 0xf59e0b : 0x3b82f6,
+    fields: [
+      { name: "Cuándo", value: when, inline: true },
+      {
+        name: "Repite",
+        value:
+          r.recurrence === "daily"
+            ? "Todos los días"
+            : r.recurrence === "weekly"
+              ? "Cada semana"
+              : "Una vez",
+        inline: true,
+      },
+      { name: "Canales", value: r.channels.join(", ") || "—", inline: true },
+      {
+        name: "Cómo responder",
+        value: "En WhatsApp: **Listo** · **Entendido** · **Mantener 24h**",
+      },
+    ],
+    footer: { text: "Hermes · recordatorio personal" },
+  };
   try {
-    const content = `${text}\n\nResponde en WhatsApp: Listo · Entendido · Mantener 24h`.slice(0, 1900);
-    const res = await fetch(webhook, {
+    let res = await fetch(webhook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),
     });
+    if (!res.ok) {
+      // Fallback legible si el webhook no acepta embeds.
+      const content = `${formatReminderForHumans(r, options)}\n\nResponde en WhatsApp: Listo · Entendido · Mantener 24h`.slice(0, 1900);
+      res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      });
+    }
     return res.ok ? { ok: true } : { ok: false, detail: `DISCORD_${res.status}` };
   } catch (err) {
     return { ok: false, detail: (err as Error).message.slice(0, 160) };
@@ -942,7 +992,7 @@ export async function dispatchPersonalReminder(
       }
       results.whatsapp = sent.success ? { ok: true, detail: sent.messageId } : { ok: false, detail: sent.error ?? "WHATSAPP_FAILED" };
     } else if (channel === "discord") {
-      results.discord = await sendDiscord(text);
+      results.discord = await sendDiscord(r, options);
     } else if (channel === "email") {
       results.email = await sendReminderEmail(r);
     } else if (channel === "nexus") {
@@ -950,8 +1000,21 @@ export async function dispatchPersonalReminder(
         tenantId: "pandoras",
         kind: "SYSTEM",
         severity: "info",
-        title: `Recordatorio personal · ${r.title}`.slice(0, 180),
-        body: `${r.notes ? `${r.notes}\n\n` : ""}${new Date(r.remindAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })}\n\nResponde en WhatsApp: Listo · Entendido · Mantener 24h`,
+        title: `${options.followUp ? "Sigue pendiente" : "Recordatorio personal"} · ${r.title}`.slice(0, 180),
+        body: [
+          r.notes ? String(r.notes) : null,
+          "",
+          `📅 ${new Date(r.remindAt).toLocaleString("es-MX", { dateStyle: "full", timeStyle: "short", timeZone: "America/Mexico_City" })}`,
+          r.recurrence === "daily"
+            ? "🔁 Todos los días"
+            : r.recurrence === "weekly"
+              ? "🔁 Cada semana"
+              : null,
+          "",
+          "Responde en WhatsApp: Listo · Entendido · Mantener 24h",
+        ]
+          .filter((line): line is string => line !== null)
+          .join("\n"),
         link: "/nexus",
         dedupeKey: `personal_reminder:${r.id}`,
         metadata: { personalReminderId: r.id, channels: r.channels },
