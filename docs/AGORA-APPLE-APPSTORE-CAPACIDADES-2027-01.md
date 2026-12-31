@@ -24,7 +24,10 @@
 - **App record en App Store Connect:** el API key no tiene permiso `CREATE` sobre `apps` (403 FORBIDDEN); crear manualmente en App Store Connect → Apps → + → New App (iOS, nombre "Agora — By Pandora's" o "Agora", bundle `finance.pandoras.agora`, SKU `agora-ios-2027`) o generar API key con rol Admin.
 - **AASA publicado:** `apps/dashboard/public/.well-known/apple-app-site-association` con `appID FW97275K5X.finance.pandoras.agora`, paths `/listing/*` y `/marketplace/*` + `webcredentials`; header `Content-Type: application/json` en `apps/dashboard/vercel.json`. Smoke live: HTTP 200 `content-type: application/json`.
 - **Credenciales iOS EAS configuradas (ASC API key):** Distribution Certificate serial `6CFD54A480C139C010EAF104DBA8690B` (expira 31 dic 2027, Team `FW97275K5X`) y Provisioning Profile App Store `A7FZD9H6G8` activo (`finance.pandoras.agora`), creados vía `credentials:configure-build -p ios -e production`.
-- **Bundling iOS:** `ox` resuelto vía package exports/_esm en `metro.config.js`; `npx expo export --platform ios` local termina OK (bundle HBC 15MB). Build simulator EAS relanzado; build production EAS lanzado con credenciales.
+- **Bundling iOS:** `ox` resuelto vía package exports/_esm en `metro.config.js`; `npx expo export --platform ios` local termina OK (bundle HBC 15MB).
+- **Build simulator:** `cccff65c-6834-48d5-8c75-e5d5203878d5` SUCCESS; instalado/lanzado en iPhone 17 Pro Simulator; home carga S'Narai, 1 ficha, 1 oportunidad, 1 DAO space; captura `~/Downloads/agora-sim-home.png`.
+- **Build production:** `9c712ee6-8a0f-4e16-ada0-654dab3497c7` SUCCESS; `.ipa` en `https://expo.dev/artifacts/eas/3veDQr1eF7ae0gyX-DkZqp-LvJcEenwdxHJw31hdk4I.ipa`; `buildNumber=2`.
+- **Pendiente TestFlight:** crear app record en App Store Connect (API key sin permiso `apps:CREATE`) y luego `eas submit -p ios --profile production --latest --non-interactive` con `EXPO_ASC_*`.
 - **Assets:** `apps/agora-mobile/assets/{icon.png,logo-mark.svg,logo-mark.png,logo-lockup.svg,logo-lockup.png}` (icono 1024 opaco; logos transparentes); `app.json` con `icon` y plugin `expo-splash-screen`.
 - **Metro fix:** alias `ox → node_modules/ox/_esm` en `metro.config.js` para resolver subrutas `.js` de ox 0.7.0; build simulator iOS relanzado.
 
