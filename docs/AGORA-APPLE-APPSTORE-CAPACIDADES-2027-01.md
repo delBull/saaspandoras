@@ -16,18 +16,28 @@
 | **Analítica sin tracking cross-app** | `IMPLEMENTED` | Eventos anónimos first-party (`marketplace_events`); sin SDK de ads/IDFA → no requiere ATT (revisar al añadir SDKs). |
 | **Cámara/fotos/ubicación** | No aplica todavía | No se piden permisos; agregar `NSCameraUsageDescription`/`NSPhotoLibraryUsageDescription` sólo si se añade subir avatar/evidencia. |
 
+## 1.b Avance Apple (1 ene 2027)
+
+- **EAS project:** `@pandoras-finance/agora` ID `7909f92c-d6b8-4add-b93a-cf9f54ac3c05`; `app.json` con `owner`/`extra.eas.projectId`; env EAS production/preview/development: `EXPO_PUBLIC_AGORA_API_URL`, `EXPO_PUBLIC_THIRDWEB_CLIENT_ID`.
+- **App Store Connect API key validada:** `AuthKey_N7TA398ARA.p8` (keyId `N7TA398ARA`) con issuer `8312a285-9580-4baa-b1cb-75589f532ee0`; **Team ID `FW97275K5X`**.
+- **Bundle ID registrado:** `finance.pandoras.agora` (resource id `GXHXHA4CDF`) con capability **PUSH_NOTIFICATIONS** habilitada vía API.
+- **App record en App Store Connect:** el API key no tiene permiso `CREATE` sobre `apps` (403 FORBIDDEN); crear manualmente en App Store Connect → Apps → + → New App (iOS, nombre "Agora — By Pandora's" o "Agora", bundle `finance.pandoras.agora`, SKU `agora-ios-2027`) o generar API key con rol Admin.
+- **AASA publicado:** `apps/dashboard/public/.well-known/apple-app-site-association` con `appID FW97275K5X.finance.pandoras.agora`, paths `/listing/*` y `/marketplace/*` + `webcredentials`; header `Content-Type: application/json` en `apps/dashboard/vercel.json`.
+- **Assets:** `apps/agora-mobile/assets/{icon.png,logo-mark.svg,logo-mark.png,logo-lockup.svg,logo-lockup.png}` (icono 1024 opaco; logos transparentes); `app.json` con `icon` y plugin `expo-splash-screen`.
+- **Metro fix:** alias `ox → node_modules/ox/_esm` en `metro.config.js` para resolver subrutas `.js` de ox 0.7.0; build simulator iOS relanzado.
+
 ## 2. Pendientes que dependen de Apple/Google/EAS (no inventar valores)
 
-1. **Proyecto EAS / `projectId`:** ejecutar `eas init` en `apps/agora-mobile` (crea `extra.eas.projectId` en app.json) o definir `EXPO_PUBLIC_EAS_PROJECT_ID`. Sin esto `getExpoPushTokenAsync` falla honestamente y el toggle muestra el motivo.
-2. **Push Notifications capability + APNs key:** en Apple Developer habilitar Push Notifications para `finance.pandoras.agora` y subir la Auth Key `.p8` a EAS (`eas credentials`). En Android, configurar FCM (`google-services.json`) en EAS.
-3. **Associated Domains / AASA:** publicar `https://app.pandoras.finance/.well-known/apple-app-site-association` con `appID: <TEAM_ID>.finance.pandoras.agora` y paths `/listing/*` (requiere Apple Team ID real; para passkey/webcredentials añadir `webcredentials` si se habilita passkey nativa). Android: `/.well-known/assetlinks.json` con SHA-256 del certificado de firma.
-4. **Passkey nativa (opcional):** `react-native-passkey` está instalado pero no expuesto como botón de login; requiere `webcredentials:app.pandoras.finance` + AASA y `passkeyDomain` en `inAppWallet`. Hoy Face ID protege la app y OTP/Apple/Google autentica.
-5. **Eliminación de cuenta in-app (Guideline 5.1.1(v)):** **obligatoria** al permitir creación de cuenta. Requiere endpoint Core de eliminación/anonimización (revocar sesiones, borrar PII y push tokens, conservar ledger por integridad) y revisión legal; pendiente.
-6. **Icono 1024×1024, splash y capturas:** `app.json` aún no declara `icon`/`splash`; App Store Connect exige icono y capturas de dispositivo. Diseñar assets antes de build de tienda.
+1. **Proyecto EAS / `projectId`:** ✅ creado (`7909f92c-d6b8-4add-b93a-cf9f54ac3c05`).
+2. **Push Notifications capability + APNs key:** ✅ capability habilitada en bundle ID; **pendiente subir la Auth Key `.p8` a EAS** (`eas credentials`) para builds de distribución y envío real de push. Android queda en pausa por DUNS.
+3. **Associated Domains / AASA:** ✅ archivo publicado con Team ID `FW97275K5X`; verificar live `https://app.pandoras.finance/.well-known/apple-app-site-association` tras deploy. Android `assetlinks.json` queda en pausa.
+4. **Passkey nativa (opcional):** `react-native-passkey` está instalado pero no expuesto como botón de login; requiere `passkeyDomain` en `inAppWallet` y `webcredentials` (AASA ya lo incluye). Hoy Face ID protege la app y OTP/Apple/Google autentica.
+5. **Eliminación de cuenta in-app (Guideline 5.1.1(v)):** **obligatoria** al permitir creación de cuenta. Requiere endpoint Core de eliminación/anonimización (revocar sesiones, borrar PII y push tokens, conservar ledger por integridad) y revisión legal; pendiente de decisión.
+6. **Icono/splash:** ✅ assets generados y configurados (`icon.png` 1024 opaco, splash con `logo-mark.png`); capturas de App Store pendientes.
 7. **Privacidad:** publicar Privacy Policy URL + Support URL; App Privacy nutrition labels en App Store Connect; declarar recogida de email/wallet/identificadores de dispositivo/diagnóstico; verificar Privacy Manifests de SDKs (Expo/thirdweb/notifications) y `PrivacyInfo.xcprivacy` en build.
 8. **Cuenta demo/testers:** App Review requiere cuenta/demo o modo invitado funcional; el modo invitado ya explora catálogo/ofertas; para wallet/PBOX se necesita login (email OTP) y credenciales de revisión o explicar flujo.
 9. **Cumplimiento cripto/utility:** PBOX no se vende por fiat en la app, no hay redención cash ni IAP de PBOX; mantener copy de utilidad; revisar guideline 3.1.1/3.1.5 con counsel.
-10. **iOS deployment target / pods:** validar en `expo prebuild`/EAS que thirdweb, react-native-mmkv (nitro), aes-gcm y passkey compilan con Expo SDK 58/RN 0.88. El export Metro local falló por resolución de `ox` en `node_modules` raíz (entorno local), no por TypeScript; hacer build limpio EAS.
+10. **iOS build:** validar en EAS simulator/preview que thirdweb, react-native-mmkv (nitro), aes-gcm y passkey compilan con Expo SDK 58/RN 0.88. Primer intento falló en Bundle JS; relanzado con fix `ox`.
 
 ## 3. Orden recomendado antes de TestFlight
 
