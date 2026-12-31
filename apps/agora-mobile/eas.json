@@ -24,6 +24,11 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6854849023",
+        "appleTeamId": "FW97275K5X"
+      }
+    }
   }
 }
