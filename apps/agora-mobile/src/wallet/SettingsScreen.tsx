@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   Share,
@@ -9,8 +11,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
+import { deleteAgoraAccount } from '@/src/wallet/accountApi';
 import {
   disablePush,
   isPushEnabled,
@@ -51,6 +55,7 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +126,65 @@ export function SettingsScreen() {
   async function handleSignOut() {
     await auth.signOut();
     router.replace('/wallet');
+  }
+
+  async function performDeleteAccount() {
+    setDeleting(true);
+    try {
+      await deleteAgoraAccount();
+      try {
+        await AsyncStorage.multiRemove([
+          'agora.favorites.listings.v1',
+          'agora.push.enabled.v1',
+          'agora.push.token.v1',
+          'agora.biometric.enabled.v1',
+          'agora.biometric.prompted.v1',
+        ]);
+      } catch {
+        // La cuenta ya fue eliminada en servidor; limpiar preferencias locales es best-effort.
+      }
+      await auth.signOut();
+      Alert.alert(
+        'Cuenta eliminada',
+        'Tus datos personales fueron eliminados y tus sesiones revocadas. Los registros contables/ledger se conservan anonimizados por integridad.',
+      );
+      router.replace('/');
+    } catch (err) {
+      Alert.alert(
+        'No se pudo eliminar la cuenta',
+        err instanceof Error ? err.message : 'Intenta de nuevo o escribe a privacy@pandoras.finance.',
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      'Eliminar mi cuenta',
+      'Se borrarán tus datos personales, tokens push e identidades vinculadas, y se revocarán tus sesiones. Los registros de ledger/auditoría se conservan anonimizados. Esta acción no se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar cuenta',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              '¿Confirmas eliminar tu cuenta?',
+              'No podrás recuperar el acceso a esta cuenta de Agora.',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Sí, eliminar',
+                  style: 'destructive',
+                  onPress: () => void performDeleteAccount(),
+                },
+              ],
+            );
+          },
+        },
+      ],
+    );
   }
 
   return (
@@ -228,6 +292,40 @@ export function SettingsScreen() {
           ni precio y no se redime por dinero fiat. Los reclamos están sujetos a topes diarios y
           pueden pausarse.
         </Text>
+        <View style={styles.row}>
+          <Pressable
+            style={styles.row}
+            onPress={() => void Linking.openURL('https://app.pandoras.finance/privacy')}
+          >
+            <Text style={styles.rowTitle}>Aviso de Privacidad</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.row, { marginLeft: 'auto' }]}
+            onPress={() => void Linking.openURL('https://app.pandoras.finance/support')}
+          >
+            <Text style={styles.rowTitle}>Soporte</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.dangerCard}>
+        <Text style={styles.sectionLabel}>ELIMINAR CUENTA</Text>
+        <Text style={styles.helper}>
+          Borra tus datos personales, revoca tus sesiones, elimina tokens push e identidades
+          vinculadas y anonimiza leads asociados. El ledger/auditoría PBOX se conserva
+          anonimizado por integridad.
+        </Text>
+        <Pressable
+          style={[styles.deleteButton, deleting && styles.deleteButtonDisabled]}
+          onPress={confirmDeleteAccount}
+          disabled={deleting}
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color={W.red} />
+          ) : (
+            <Text style={styles.deleteButtonText}>Eliminar mi cuenta</Text>
+          )}
+        </Pressable>
       </View>
 
       <Pressable style={styles.signOutButton} onPress={() => void handleSignOut()}>
@@ -275,6 +373,24 @@ const styles = StyleSheet.create({
   },
   pillButtonText: { color: W.white, fontSize: 11, fontWeight: '700' },
   divider: { height: 1, backgroundColor: W.border },
+  dangerCard: {
+    backgroundColor: W.card,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    padding: 16,
+    gap: 10,
+  },
+  deleteButton: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    backgroundColor: W.redSoft,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  deleteButtonDisabled: { opacity: 0.5 },
+  deleteButtonText: { color: W.red, fontSize: 13, fontWeight: '800' },
   signOutButton: {
     borderRadius: 999,
     backgroundColor: W.redSoft,

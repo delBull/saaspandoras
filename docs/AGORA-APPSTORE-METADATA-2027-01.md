@@ -33,13 +33,13 @@
 
 - [ ] **Icono 1024×1024** final (lo está creando Marco; reemplazar `assets/icon.png` con `scripts/prepare-brand-assets.mjs`).
 - [ ] **Capturas 6.9"/6.7"** (iPhone 17 Pro Max / 6.7"): Home, Catálogo, Ofertas, DAOs, Wallet/onboarding, Hermes. Se pueden capturar del simulador tras integrar logo.
-- [ ] **Privacy Policy URL:** PENDIENTE (publicar página legal en app.pandoras.finance).
-- [ ] **Support URL:** PENDIENTE (página de soporte / mail de contacto).
+- [x] **Privacy Policy URL:** `https://app.pandoras.finance/privacy` (página pública creada en Core).
+- [x] **Support URL:** `https://app.pandoras.finance/support` (página pública con contacto `soporte@pandoras.finance`).
 - [ ] **App Privacy labels:** declarar email (login), wallet address (sesión/ledger), identificadores de dispositivo (push token), diagnóstico si aplica; NO tracking cross-app (sin ATT).
 - [ ] **Age rating:** 17+ por contenido financiero/cripto o 12+ según cuestionario; completar según counsel.
 - [ ] **App Review Notes:** explicar que el catálogo/ofertas son públicos en modo invitado; wallet/PBOX requieren login con email OTP; no hay compra de PBOX con fiat ni redención cash; Hermes es asistente de lectura y no ejecuta pagos.
 - [ ] **Cuenta demo para review:** crear usuario/demo o documentar flujo OTP con correo de revisión; el modo invitado ya permite explorar catálogo, ofertas y DAOs.
-- [ ] **Eliminación de cuenta in-app (5.1.1(v)):** PENDIENTE de decisión/implementación (revocar sesiones, anonimizar PII, borrar push tokens, conservar ledger por integridad).
+- [x] **Eliminación de cuenta in-app (5.1.1(v)):** implementada. Core `POST /api/v1/me/account/delete` (sesión verificada + `confirm:"DELETE"`): revoca sesiones, borra push tokens/identidades/tokens de recuperación/telegram bindings, anonimiza leads y usuario, desvincula wallet y conserva ledger/claims/auditoría pseudónimos; UI en `Configuración → Eliminar mi cuenta` con doble confirmación. Tests 401/400 passed.
 - [ ] **Export compliance:** ya declarado `ITSAppUsesNonExemptEncryption=false`.
 - [ ] **Push:** capability habilitada en bundle ID; APNs key `.p8` subida/credenciales EAS configuradas; falta probar en dispositivo real.
 - [ ] **AASA:** live en `https://app.pandoras.finance/.well-known/apple-app-site-association` con Team `FW97275K5X`.
