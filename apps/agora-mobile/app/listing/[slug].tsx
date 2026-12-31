@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -17,6 +18,7 @@ import {
   fetchMarketplaceListing,
   MARKETPLACE_CATEGORY_LABELS,
   submitMarketplaceLead,
+  trackMarketplaceEvent,
   type MarketplaceListingDto,
 } from '@saasfly/shared/marketplace';
 import { AGORA_API_BASE_URL } from '@/src/config';
@@ -46,7 +48,18 @@ export default function ListingDetail() {
       setError(null);
       try {
         const item = await fetchMarketplaceListing(slug, { baseUrl: AGORA_API_BASE_URL });
-        if (active) setListing(item);
+        if (active) {
+          setListing(item);
+          void trackMarketplaceEvent(
+            {
+              listingSlug: item.slug,
+              eventType: 'view',
+              channel: 'mobile',
+              path: `/listing/${item.slug}`,
+            },
+            { baseUrl: AGORA_API_BASE_URL },
+          );
+        }
       } catch {
         if (active) setError('No fue posible cargar esta ficha.');
       } finally {
@@ -88,9 +101,43 @@ export default function ListingDetail() {
         { baseUrl: AGORA_API_BASE_URL },
       );
       setLeadState('success');
+      void trackMarketplaceEvent(
+        {
+          listingSlug: listing.slug,
+          eventType: 'lead',
+          channel: 'mobile',
+          path: `/listing/${listing.slug}`,
+          utm_source: utm.utm_source,
+          utm_medium: utm.utm_medium,
+          utm_campaign: utm.utm_campaign,
+          utm_content: utm.utm_content,
+        },
+        { baseUrl: AGORA_API_BASE_URL },
+      );
     } catch {
       setLeadState('error');
       setLeadError('No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos.');
+    }
+  }
+
+  async function shareListing() {
+    if (!listing) return;
+    void trackMarketplaceEvent(
+      {
+        listingSlug: listing.slug,
+        eventType: 'click',
+        channel: 'mobile',
+        target: 'share',
+        path: `/listing/${listing.slug}`,
+      },
+      { baseUrl: AGORA_API_BASE_URL },
+    );
+    try {
+      await Share.share({
+        message: `${listing.title} — Agora by Pandora's\nhttps://app.pandoras.finance/marketplace/${listing.slug}`,
+      });
+    } catch {
+      // Usuario canceló o el share no está disponible; no es error de UI.
     }
   }
 
@@ -111,11 +158,11 @@ export default function ListingDetail() {
   }
 
   const links = listing.links;
-  const externalLinks: Array<{ label: string; url: string }> = [];
-  if (links.web) externalLinks.push({ label: listing.cta.label || 'Visitar portal', url: links.web });
-  if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore });
-  if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay });
-  if (links.deepLink) externalLinks.push({ label: 'Abrir en app', url: links.deepLink });
+  const externalLinks: Array<{ label: string; url: string; target: string }> = [];
+  if (links.web) externalLinks.push({ label: listing.cta.label || 'Visitar portal', url: links.web, target: 'web' });
+  if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore, target: 'iosAppStore' });
+  if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay, target: 'googlePlay' });
+  if (links.deepLink) externalLinks.push({ label: 'Abrir en app', url: links.deepLink, target: 'deepLink' });
 
   return (
     <KeyboardAvoidingView
@@ -157,7 +204,19 @@ export default function ListingDetail() {
               externalLinks.map((link, index) => (
                 <Pressable
                   key={link.url}
-                  onPress={() => void Linking.openURL(link.url)}
+                  onPress={() => {
+                    void trackMarketplaceEvent(
+                      {
+                        listingSlug: listing.slug,
+                        eventType: 'click',
+                        channel: 'mobile',
+                        target: link.target,
+                        path: `/listing/${listing.slug}`,
+                      },
+                      { baseUrl: AGORA_API_BASE_URL },
+                    );
+                    void Linking.openURL(link.url);
+                  }}
                   style={index === 0 ? styles.primaryButton : styles.secondaryButton}
                 >
                   <Text style={index === 0 ? styles.primaryButtonText : styles.secondaryButtonText}>
@@ -168,6 +227,9 @@ export default function ListingDetail() {
             ) : (
               <Text style={styles.mutedText}>Esta ficha aún no tiene enlace de acceso verificado.</Text>
             )}
+            <Pressable style={styles.secondaryButton} onPress={() => void shareListing()}>
+              <Text style={styles.secondaryButtonText}>Compartir ficha</Text>
+            </Pressable>
           </View>
 
           <Text style={styles.meta}>

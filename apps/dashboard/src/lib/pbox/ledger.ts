@@ -15,6 +15,7 @@ import { getBridgeFlags } from '@/lib/alerts/flags';
 import {
   availablePbox,
   computeClaimAmount,
+  getPboxDailyEarnCapPerWallet,
   getPboxMaxClaimPerTx,
   getPboxStaleClaimMinutes,
   normalizePboxWallet,
@@ -116,6 +117,23 @@ async function getDailyCapPerWallet(): Promise<number> {
   return parseDailyCap(configured);
 }
 
+async function getDailyEarnCapPerWallet(): Promise<number> {
+  let configured: unknown = process.env.PBOX_DAILY_EARN_CAP_PER_WALLET;
+  try {
+    const rows = await db
+      .select({ value: platformSettings.value })
+      .from(platformSettings)
+      .where(eq(platformSettings.key, 'pbox_daily_earn_cap_per_wallet'))
+      .limit(1);
+    if (rows[0]?.value !== undefined && rows[0]?.value !== null) {
+      configured = rows[0].value;
+    }
+  } catch (error) {
+    console.warn('[pbox] daily earn cap setting unavailable, using env:', error instanceof Error ? error.message : error);
+  }
+  return parseDailyCap(configured);
+}
+
 async function loadBalance(walletAddress: string) {
   const rows = await db
     .select()
@@ -154,34 +172,74 @@ export async function creditPbox(input: {
   const source = String(input.source ?? '').trim() || 'unknown';
 
   return db.transaction(async (tx) => {
-    const inserted = await tx
-      .insert(pboxLedgerEntries)
-      .values({
-        walletAddress: wallet,
-        userId: input.userId ?? null,
-        entryType: 'EARN',
-        amount,
-        source,
-        reference: input.reference ?? null,
-        idempotencyKey,
-        metadata: input.metadata ?? {},
-      })
-      .onConflictDoNothing({ target: pboxLedgerEntries.idempotencyKey })
-      .returning({ id: pboxLedgerEntries.id });
+    // Serializa créditos concurrentes del mismo wallet para que el tope diario
+    // de ganancia no se pueda saltar con dos requests en paralelo.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`pbox_earn:${wallet}`}))`);
 
+    const existing = await tx
+      .select({ id: pboxLedgerEntries.id })
+      .from(pboxLedgerEntries)
+      .where(eq(pboxLedgerEntries.idempotencyKey, idempotencyKey))
+      .limit(1);
     let applied = false;
-    if (inserted.length > 0) {
-      applied = true;
-      await tx
-        .insert(pboxBalances)
-        .values({ walletAddress: wallet, totalEarned: amount, reserved: 0, claimed: 0 })
-        .onConflictDoUpdate({
-          target: pboxBalances.walletAddress,
-          set: {
-            totalEarned: sql`${pboxBalances.totalEarned} + ${amount}`,
-            updatedAt: new Date(),
-          },
-        });
+
+    if (existing.length === 0) {
+      // Tope diario de GANANCIA por wallet (platform_settings
+      // pbox_daily_earn_cap_per_wallet o env). 0 = ilimitado.
+      const dailyEarnCap = await getDailyEarnCapPerWallet();
+      if (dailyEarnCap > 0) {
+        const startOfDay = new Date();
+        startOfDay.setUTCHours(0, 0, 0, 0);
+        const usedRows = await tx
+          .select({ total: sql<string>`coalesce(sum(${pboxLedgerEntries.amount}), 0)` })
+          .from(pboxLedgerEntries)
+          .where(
+            and(
+              eq(pboxLedgerEntries.walletAddress, wallet),
+              eq(pboxLedgerEntries.entryType, 'EARN'),
+              sql`${pboxLedgerEntries.createdAt} >= ${startOfDay}`,
+            ),
+          );
+        const usedToday = Number(usedRows[0]?.total ?? 0);
+        const remaining = remainingDailyCap(dailyEarnCap, usedToday);
+        if (remaining !== null && amount > remaining) {
+          throw new PboxError('DAILY_EARN_CAP_REACHED', 429, 'Tope diario de ganancia alcanzado.', {
+            dailyCap: dailyEarnCap,
+            usedToday,
+            remaining,
+            requested: amount,
+          });
+        }
+      }
+
+      const inserted = await tx
+        .insert(pboxLedgerEntries)
+        .values({
+          walletAddress: wallet,
+          userId: input.userId ?? null,
+          entryType: 'EARN',
+          amount,
+          source,
+          reference: input.reference ?? null,
+          idempotencyKey,
+          metadata: input.metadata ?? {},
+        })
+        .onConflictDoNothing({ target: pboxLedgerEntries.idempotencyKey })
+        .returning({ id: pboxLedgerEntries.id });
+
+      if (inserted.length > 0) {
+        applied = true;
+        await tx
+          .insert(pboxBalances)
+          .values({ walletAddress: wallet, totalEarned: amount, reserved: 0, claimed: 0 })
+          .onConflictDoUpdate({
+            target: pboxBalances.walletAddress,
+            set: {
+              totalEarned: sql`${pboxBalances.totalEarned} + ${amount}`,
+              updatedAt: new Date(),
+            },
+          });
+      }
     }
 
     const [row] = await tx

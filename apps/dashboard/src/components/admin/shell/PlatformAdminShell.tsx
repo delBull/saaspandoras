@@ -44,6 +44,7 @@ import {
   CalendarClock,
   BarChart3,
   Store,
+  Coins,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -254,6 +255,14 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] as PlatformRole[],
     },
     {
+      id: 'pbox',
+      label: 'PBOX · Claims',
+      href: '/admin?tab=pbox',
+      icon: Coins,
+      active: currentTab === 'pbox',
+      allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] as PlatformRole[],
+    },
+    {
       id: 'growth',
       label: 'HQ Growth OS',
       icon: ExternalLink,
@@ -337,7 +346,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
   // contiene la ruta activa se abre automáticamente.
   const platformSectionDefs: { id: string; label: string; itemIds: string[] }[] = [
     { id: 'operacion', label: 'Operación', itemIds: ['overview', 'crm', 'marketing', 'funnel', 'launch-events', 'outreach'] },
-    { id: 'finanzas', label: 'Finanzas', itemIds: ['payments', 'billing', 'media-usage'] },
+    { id: 'finanzas', label: 'Finanzas', itemIds: ['payments', 'billing', 'media-usage', 'pbox'] },
     { id: 'personas', label: 'Personas', itemIds: ['identity', 'collaborators', 'academy'] },
     { id: 'sistema', label: 'Sistema', itemIds: ['hermes', 'security', 'operations', 'guides', 'growth'] },
     { id: 'contenido', label: 'Contenido', itemIds: ['blog', 'marketplace'] },

@@ -148,3 +148,14 @@ export function parseDailyCap(value: unknown): number {
   const n = Number(value ?? 0);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
+
+/**
+ * Tope diario de GANANCIA (EARN) por wallet, leído del entorno
+ * (`PBOX_DAILY_EARN_CAP_PER_WALLET`). El override de `platform_settings`
+ * (`pbox_daily_earn_cap_per_wallet`) se aplica en el ledger. `0` = ilimitado.
+ */
+export function getPboxDailyEarnCapPerWallet(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  return parseDailyCap(env.PBOX_DAILY_EARN_CAP_PER_WALLET);
+}

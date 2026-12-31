@@ -17,6 +17,7 @@ const ECONOMY_KEYS = [
     'pbox_points_per_pbox',
     'pbox_conversion_version',
     'pbox_daily_cap_per_wallet',
+    'pbox_daily_earn_cap_per_wallet',
     'pbox_default_chain_id',
 ];
 
@@ -25,6 +26,7 @@ function readEnvDefaults() {
         pointsPerPbox: parseInt(process.env.POINTS_PER_PBOX || '10'),
         conversionVersion: parseInt(process.env.PBOX_CONVERSION_VERSION || '1'),
         dailyCapPerWallet: parseInt(process.env.PBOX_DAILY_CAP_PER_WALLET || '0'), // 0 = unlimited
+        dailyEarnCapPerWallet: parseInt(process.env.PBOX_DAILY_EARN_CAP_PER_WALLET || '0'), // 0 = unlimited
         defaultChainId: parseInt(process.env.PBOX_DEFAULT_CHAIN_ID || '137'),
     };
 }
@@ -50,6 +52,7 @@ export async function GET() {
             pointsPerPbox: parseInt(overrides.pbox_points_per_pbox || String(defaults.pointsPerPbox)),
             conversionVersion: parseInt(overrides.pbox_conversion_version || String(defaults.conversionVersion)),
             dailyCapPerWallet: parseInt(overrides.pbox_daily_cap_per_wallet || String(defaults.dailyCapPerWallet)),
+            dailyEarnCapPerWallet: parseInt(overrides.pbox_daily_earn_cap_per_wallet || String(defaults.dailyEarnCapPerWallet)),
             defaultChainId: parseInt(overrides.pbox_default_chain_id || String(defaults.defaultChainId)),
         });
     } catch (err: any) {
@@ -65,7 +68,7 @@ export async function POST(req: NextRequest) {
         }
 
         const body = await req.json();
-        const { pointsPerPbox, conversionVersion, dailyCapPerWallet, defaultChainId } = body;
+        const { pointsPerPbox, conversionVersion, dailyCapPerWallet, dailyEarnCapPerWallet, defaultChainId } = body;
 
         // Validate
         if (pointsPerPbox !== undefined && (isNaN(pointsPerPbox) || pointsPerPbox < 1)) {
@@ -74,11 +77,15 @@ export async function POST(req: NextRequest) {
         if (dailyCapPerWallet !== undefined && (isNaN(dailyCapPerWallet) || dailyCapPerWallet < 0)) {
             return NextResponse.json({ error: 'dailyCapPerWallet must be >= 0' }, { status: 400 });
         }
+        if (dailyEarnCapPerWallet !== undefined && (isNaN(dailyEarnCapPerWallet) || dailyEarnCapPerWallet < 0)) {
+            return NextResponse.json({ error: 'dailyEarnCapPerWallet must be >= 0' }, { status: 400 });
+        }
 
         const updates: { key: string; value: string }[] = [];
         if (pointsPerPbox !== undefined) updates.push({ key: 'pbox_points_per_pbox', value: String(pointsPerPbox) });
         if (conversionVersion !== undefined) updates.push({ key: 'pbox_conversion_version', value: String(conversionVersion) });
         if (dailyCapPerWallet !== undefined) updates.push({ key: 'pbox_daily_cap_per_wallet', value: String(dailyCapPerWallet) });
+        if (dailyEarnCapPerWallet !== undefined) updates.push({ key: 'pbox_daily_earn_cap_per_wallet', value: String(dailyEarnCapPerWallet) });
         if (defaultChainId !== undefined) updates.push({ key: 'pbox_default_chain_id', value: String(defaultChainId) });
 
         for (const { key, value } of updates) {

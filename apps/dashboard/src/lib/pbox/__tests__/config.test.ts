@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availablePbox,
   computeClaimAmount,
+  getPboxDailyEarnCapPerWallet,
   getPboxMaxClaimPerTx,
   getPboxStaleClaimMinutes,
   normalizePboxWallet,
@@ -84,6 +85,13 @@ describe('PBOX · configuración fail-closed', () => {
     expect(parseDailyCap('250')).toBe(250);
     expect(parseDailyCap('0')).toBe(0);
     expect(parseDailyCap('abc')).toBe(0);
+  });
+
+  it('lee el tope diario de ganancia desde entorno (0/ausente = ilimitado)', () => {
+    expect(getPboxDailyEarnCapPerWallet({})).toBe(0);
+    expect(getPboxDailyEarnCapPerWallet({ PBOX_DAILY_EARN_CAP_PER_WALLET: '1000' })).toBe(1000);
+    expect(getPboxDailyEarnCapPerWallet({ PBOX_DAILY_EARN_CAP_PER_WALLET: '0' })).toBe(0);
+    expect(getPboxDailyEarnCapPerWallet({ PBOX_DAILY_EARN_CAP_PER_WALLET: 'abc' })).toBe(0);
   });
 
   it('lee topes y stale-minutes con saneamiento de entorno', () => {

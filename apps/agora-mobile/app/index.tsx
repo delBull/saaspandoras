@@ -142,6 +142,9 @@ export default function MarketplaceHome() {
       >
         <Text style={styles.secondaryButtonText}>Activos RWA: aplicar a due diligence</Text>
       </Pressable>
+      <Pressable style={styles.aboutLink} onPress={() => router.push('/about')}>
+        <Text style={styles.aboutLinkText}>Acerca de Agora y PBOX</Text>
+      </Pressable>
     </View>
   );
 
@@ -348,6 +351,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  aboutLink: { alignItems: 'center', paddingVertical: 4 },
+  aboutLinkText: { color: colors.textSubtle, fontSize: 12, textDecorationLine: 'underline' },
   errorBox: {
     borderRadius: radius.lg,
     borderWidth: 1,

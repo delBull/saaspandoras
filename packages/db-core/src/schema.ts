@@ -1170,6 +1170,33 @@ export const marketplaceListings = pgTable("marketplace_listings", {
 }));
 
 /**
+ * marketplace_events — analítica anónima del marketplace (view / click / lead).
+ * Sin PII: sólo listing, canal, destino y UTM. Fuente de métricas de Agora.
+ */
+export const marketplaceEvents = pgTable("marketplace_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  listingId: uuid("listing_id").notNull().references(() => marketplaceListings.id, { onDelete: "cascade" }),
+  listingSlug: text("listing_slug").notNull(),
+  /** view | click | lead */
+  eventType: text("event_type").notNull(),
+  /** web | mobile | tma | unknown */
+  channel: text("channel").notNull().default("web"),
+  target: text("target"),
+  path: text("path"),
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  utmContent: text("utm_content"),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  listingIdx: index("marketplace_events_listing_idx").on(t.listingId, t.eventType, t.createdAt),
+  createdIdx: index("marketplace_events_created_idx").on(t.createdAt),
+}));
+
+export type MarketplaceEvent = typeof marketplaceEvents.$inferSelect;
+
+/**
  * Expediente RWA estructurado: activo/titular, derechos, gobernanza,
  * evidencia y salida. Checklist verificable antes de abrir revisión o firmar.
  */

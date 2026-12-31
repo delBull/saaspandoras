@@ -19,6 +19,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="listing/[slug]" options={{ title: 'Detalle' }} />
+        <Stack.Screen name="about" options={{ title: 'Acerca de Agora' }} />
       </Stack>
     </SafeAreaProvider>
   );

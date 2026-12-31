@@ -78,6 +78,44 @@ export async function fetchMarketplaceListing(
   return data.item;
 }
 
+export type MarketplaceEventType = 'view' | 'click' | 'lead';
+export type MarketplaceEventChannel = 'web' | 'mobile' | 'tma' | 'unknown';
+
+export interface MarketplaceEventInput {
+  listingSlug: string;
+  eventType: MarketplaceEventType;
+  channel?: MarketplaceEventChannel;
+  /** Identificador del destino (appstore, web, deepLink, share...). */
+  target?: string;
+  path?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+}
+
+/**
+ * POST /api/v1/marketplace/events — analítica anónima de marketplace
+ * (sin PII). Fire-and-forget: nunca lanza ni bloquea la UI.
+ */
+export async function trackMarketplaceEvent(
+  input: MarketplaceEventInput,
+  options?: MarketplaceRequestOptions,
+): Promise<boolean> {
+  try {
+    const doFetch = options?.fetcher ?? fetch;
+    const res = await doFetch(`${base(options)}/api/v1/marketplace/events`, {
+      method: 'POST',
+      signal: options?.signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(input),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export interface MarketplaceLeadInput {
   listingSlug: string;
   name: string;

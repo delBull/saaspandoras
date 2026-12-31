@@ -9,10 +9,25 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "finance.pandoras.agora"
+      "bundleIdentifier": "finance.pandoras.agora",
+      "associatedDomains": ["applinks:app.pandoras.finance"]
     },
     "android": {
-      "package": "finance.pandoras.agora"
+      "package": "finance.pandoras.agora",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.pandoras.finance",
+              "pathPrefix": "/listing"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",

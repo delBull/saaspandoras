@@ -109,6 +109,7 @@ export async function fetchMetricsSnapshot(): Promise<BridgeMetricsSnapshot> {
                 'pbox_points_per_pbox',
                 'pbox_conversion_version',
                 'pbox_daily_cap_per_wallet',
+                'pbox_daily_earn_cap_per_wallet',
                 'pbox_default_chain_id'
             )
         `) as any;
@@ -118,7 +119,7 @@ export async function fetchMetricsSnapshot(): Promise<BridgeMetricsSnapshot> {
             if (row.key === 'telegram_claims_enabled') claims_enabled = row.value === 'true';
             if (row.key === 'telegram_paranoia_mode') paranoia_mode = row.value === 'true';
             // Config drift: any economy param updated in last 1h
-            if (['pbox_points_per_pbox', 'pbox_conversion_version', 'pbox_daily_cap_per_wallet', 'pbox_default_chain_id'].includes(row.key)) {
+            if (['pbox_points_per_pbox', 'pbox_conversion_version', 'pbox_daily_cap_per_wallet', 'pbox_daily_earn_cap_per_wallet', 'pbox_default_chain_id'].includes(row.key)) {
                 if (row.updated_at && new Date(row.updated_at) >= oneHourAgo) {
                     economy_params_changed_1h = true;
                 }

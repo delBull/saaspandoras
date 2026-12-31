@@ -24,7 +24,8 @@ export type GovernedActionType =
   | 'state.change'
   | 'approval.resolve'
   | 'keyword.deliver'
-  | 'marketplace.listing.transition';
+  | 'marketplace.listing.transition'
+  | 'pbox.claim.requeue';
 
 export interface ActionPolicy {
   sensitive: boolean;
@@ -47,6 +48,7 @@ const POLICIES: Record<string, ActionPolicy> = {
   'approval.resolve': { sensitive: true, requiresApproval: true, capability: 'governance.approve', description: 'Resolver aprobación humana' },
   'keyword.deliver': { sensitive: true, requiresApproval: false, capability: 'community.dm', description: 'Entregar material de valor por DM de keyword' },
   'marketplace.listing.transition': { sensitive: true, requiresApproval: true, capability: 'marketplace.curate', description: 'Curar/publicar ficha del Marketplace Agora' },
+  'pbox.claim.requeue': { sensitive: true, requiresApproval: true, capability: 'pbox.operate', description: 'Reconciliar/reintentar un claim PBOX en el outbox' },
 };
 
 /** Tipos desconocidos se tratan como sensibles (fail-closed). */

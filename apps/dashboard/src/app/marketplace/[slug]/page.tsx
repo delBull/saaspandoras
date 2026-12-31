@@ -2,11 +2,15 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { db, marketplaceListings, eq } from '@saasfly/db-core';
 import { MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared';
 import { isPublicListing, toMarketplaceListingDto } from '@/lib/marketplace/listings';
 import { MarketplaceLeadForm } from '@/components/agora/MarketplaceLeadForm';
+import {
+  MarketplaceListingTracker,
+  MarketplaceTrackedLink,
+} from '@/components/agora/MarketplaceListingTracker';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,11 +57,11 @@ export default async function MarketplaceListingPage({ params }: PageProps) {
   if (!listing) notFound();
 
   const links = listing.links;
-  const externalLinks: Array<{ label: string; url: string }> = [];
-  if (links.web) externalLinks.push({ label: listing.cta.label || 'Visitar portal', url: links.web });
-  if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore });
-  if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay });
-  if (links.deepLink) externalLinks.push({ label: 'Abrir en app', url: links.deepLink });
+  const externalLinks: Array<{ label: string; url: string; target: string }> = [];
+  if (links.web) externalLinks.push({ label: listing.cta.label || 'Visitar portal', url: links.web, target: 'web' });
+  if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore, target: 'iosAppStore' });
+  if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay, target: 'googlePlay' });
+  if (links.deepLink) externalLinks.push({ label: 'Abrir en app', url: links.deepLink, target: 'deepLink' });
 
   const category = MARKETPLACE_CATEGORY_LABELS[listing.category]?.es ?? listing.category;
 
@@ -76,6 +80,7 @@ export default async function MarketplaceListingPage({ params }: PageProps) {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <MarketplaceListingTracker listingSlug={listing.slug} />
         <div className="rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950">
           <div className="relative h-44 sm:h-60 w-full bg-zinc-900">
             {(listing.coverUrl || listing.iconUrl) ? (
@@ -137,20 +142,18 @@ export default async function MarketplaceListingPage({ params }: PageProps) {
             <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
               {externalLinks.length > 0 ? (
                 externalLinks.map((link, index) => (
-                  <a
+                  <MarketplaceTrackedLink
                     key={link.url}
+                    listingSlug={listing.slug}
+                    target={link.target}
                     href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    label={link.label}
                     className={
                       index === 0
                         ? 'inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition'
                         : 'inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl text-sm font-medium bg-zinc-900 border border-zinc-800 text-zinc-200 hover:border-emerald-500/40 transition'
                     }
-                  >
-                    {link.label}
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
+                  />
                 ))
               ) : (
                 <span className="text-xs text-zinc-500">

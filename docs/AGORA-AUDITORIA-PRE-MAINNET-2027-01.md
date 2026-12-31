@@ -48,6 +48,17 @@
 - Panel admin de conciliación/claims y `pbox_daily_earn_cap_per_wallet` quedan como siguiente iteración operativa (no bloquean deploy).
 - Producción sigue en **testnet Ethereum Sepolia**; cambiar env PBOX a mainnet sólo al ejecutar el deploy aprobado.
 
+## 5.b Cierre de riesgos residuales (ronda 2, 31 dic 2026 / 1 ene 2027)
+
+| Riesgo residual | Acción ejecutada | Evidencia |
+|---|---|---|
+| Panel admin de conciliación/claims ausente | `GET/POST /api/admin/pbox/claims` + `AdminPboxView` (`/admin?tab=pbox`, nav Finanzas): resumen ledger, claims por estado, outbox, conciliación `reserved vs open claims` / `claimed vs confirmed`, lectura on-chain `totalSupply` y gas del worker con alerta `<0.002 ETH`; reintento seguro sólo para claims PENDING/SUBMITTING sin outbox activo, auditado como `pbox.claim.requeue` en `hermes_action_ledger` | `tsc` 0 errores; ruta/UI commiteadas; auth Nexus/admin; sin exponer llaves ni RPC |
+| `pbox_daily_earn_cap_per_wallet` pendiente | Implementado en `creditPbox` con lock transaccional por wallet (`pg_advisory_xact_lock`), suma EARN UTC del día y rechazo `DAILY_EARN_CAP_REACHED` 429 (fail-closed, no duplica por idempotencia); setting `platform_settings.pbox_daily_earn_cap_per_wallet=1000` (migración `0155`, aplicada en Neon prod); editable en economía TelegramBridge y alertas de drift | Migración aplicada: settings `pbox_daily_cap_per_wallet=1000`, `pbox_daily_earn_cap_per_wallet=1000`; tests PBOX 8 passed |
+| `convertToLiquidity` seguía en bytecode | Eliminadas del contrato `convertToLiquidity`, funciones/estado/eventos de conversión y límites; contrato reducido a utilidad (mint con rol, burn autorizado, pausa, admin multisig). Artefacto recompilado (solc 0.8.26) y verificado sin `convertToLiquidity` en ABI | `PBOXToken.sol` + artifact; bytecode 20,222 → 19,032 chars hex; dry-run mainnet nuevo gas `1,956,982` + roles `300,000`, costo total `0.00001354 ETH`; deploy real en Sepolia nuevo contrato `0x1153A086e65c31c1Ece683932ac41cE8e4Cef7FD`: deployer sin roles `[false,false,false]`, admin `0x00c9…` `[true,true,true]`, worker `0xDB79…` minter `true`, `code_len 15244`, sin selector de conversión |
+| Legal/compliance mainnet sin documento | Creado `docs/AGORA-LEGAL-COMPLIANCE-MAINNET-2027-01.md` con decisiones de token, guardrails de copy, privacidad, contenido mínimo ToS/riesgo, checklist y pendientes humanos; copy TMA/nativa corregido (`PBOX estimado (utilidad)`, sin promesas) | TMA `tsc` 0; `about.tsx` nativo con disclaimer; TMA copy commiteada |
+| Analítica marketplace (Fase 4/5) ausente | Tabla `marketplace_events` (migración `0156` aplicada en Neon prod) + `POST /api/v1/marketplace/events` (anónimo, rate limit, sólo listings PUBLISHED) + `trackMarketplaceEvent` en shared; web registra view/click/lead; mobile registra view/click/share/lead | tests eventos 3 passed; migración aplicada `{events:true}`; `tsc` dashboard/mobile 0 |
+| Expo sin deep links ni disclaimer/cierre MVP | `app.json`: associated domains iOS `applinks:app.pandoras.finance` + intent filter Android `/listing`; redirect web `/listing/[slug]` → `/marketplace/[slug]`; share de ficha con URL pública; pantalla `about` con cláusulas PBOX/privacidad/topes | `tsc` mobile 0; `/listing` agregado; pendiente runtime en dispositivo/TestFlight |
+
 ## 6. GO / NO-GO
 
 - **GO staging/testnet:** validado E2E completo + roles + TMA auth/link + Safe ownership + Core worker.

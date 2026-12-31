@@ -29,6 +29,7 @@ import { AdminOperationsView } from '@/components/admin/views/AdminOperationsVie
 import { AdminCrmView } from '@/components/admin/views/AdminCrmView';
 import { AdminEcosystemGuidesView } from '@/components/admin/views/AdminEcosystemGuidesView';
 import { AdminMarketplaceView } from '@/components/admin/views/AdminMarketplaceView';
+import { AdminPboxView } from '@/components/admin/views/AdminPboxView';
 import { AdminAccessGate } from './AdminAccessGate';
 import type { 
   PlatformActor, 
@@ -472,6 +473,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <AdminEcosystemGuidesView />
       ) : activeTab === 'marketplace' ? (
         <AdminMarketplaceView />
+      ) : activeTab === 'pbox' ? (
+        <AdminPboxView />
       ) : activeTab === 'operations' ? (
         <AdminOperationsView endpoints={endpointsList} />
       ) : (

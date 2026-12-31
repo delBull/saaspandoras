@@ -34,6 +34,7 @@ interface EconomyParams {
     pointsPerPbox: number;
     conversionVersion: number;
     dailyCapPerWallet: number;
+    dailyEarnCapPerWallet: number;
     defaultChainId: number;
 }
 
@@ -1621,7 +1622,8 @@ export function TelegramBridgePanel() {
                             {[
                                 { key: "pointsPerPbox", label: "Points per PBOX", description: "Points required to earn 1 PBOX unit", unit: "pts", min: 1 },
                                 { key: "conversionVersion", label: "Conversion Version", description: "Bump when changing economy formula", unit: "v", min: 1 },
-                                { key: "dailyCapPerWallet", label: "Daily Cap per Wallet", description: "Max PBOX/day per wallet (0 = unlimited)", unit: "PBOX", min: 0 },
+                                { key: "dailyCapPerWallet", label: "Daily Claim Cap per Wallet", description: "Max PBOX claimed/day per wallet (0 = unlimited)", unit: "PBOX", min: 0 },
+                                { key: "dailyEarnCapPerWallet", label: "Daily Earn Cap per Wallet", description: "Max PBOX earned (EARN) per day per wallet (0 = unlimited)", unit: "PBOX", min: 0 },
                                 { key: "defaultChainId", label: "Default Chain ID", description: "Chain for PBOX claim signing (anti-replay)", unit: "chain", min: 1 },
                             ].map(({ key, label, description, unit, min }) => (
                                 <div key={key} className="space-y-1.5">

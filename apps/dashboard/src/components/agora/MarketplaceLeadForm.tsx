@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
-import { MarketplaceApiError, submitMarketplaceLead } from '@saasfly/shared';
+import { MarketplaceApiError, submitMarketplaceLead, trackMarketplaceEvent } from '@saasfly/shared';
 
 interface MarketplaceLeadFormProps {
   listingSlug: string;
@@ -54,6 +54,16 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
         ...utm,
       });
       setState('success');
+      void trackMarketplaceEvent({
+        listingSlug,
+        eventType: 'lead',
+        channel: 'web',
+        path: window.location.pathname,
+        utm_source: utm.utm_source,
+        utm_medium: utm.utm_medium,
+        utm_campaign: utm.utm_campaign,
+        utm_content: utm.utm_content,
+      });
     } catch (err) {
       setState('error');
       setError(
