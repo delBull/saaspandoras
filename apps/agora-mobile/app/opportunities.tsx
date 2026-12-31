@@ -183,7 +183,7 @@ export default function OpportunitiesScreen() {
           responsabilidad de su tenant; revisa términos y riesgos antes de participar.
         </Text>
       </ScrollView>
-      <BottomNav variant="dark" />
+      <BottomNav variant="light" />
     </View>
   );
 }
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.bg, fontSize: 13, fontWeight: '800' },
+  primaryButtonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,

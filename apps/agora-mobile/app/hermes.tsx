@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
-  primaryButtonText: { color: colors.bg, fontSize: 14, fontWeight: '800' },
+  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
   chat: { flex: 1 },
   chatContent: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
   welcomeCard: {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  sendButtonText: { color: colors.bg, fontSize: 12, fontWeight: '800' },
+  sendButtonText: { color: colors.onAccent, fontSize: 12, fontWeight: '800' },
   disabled: { opacity: 0.45 },
   disclaimer: {
     color: colors.textSubtle,

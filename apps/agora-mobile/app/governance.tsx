@@ -148,7 +148,7 @@ export default function GovernanceScreen() {
           </>
         )}
       </ScrollView>
-      <BottomNav variant="dark" />
+      <BottomNav variant="light" />
     </View>
   );
 }

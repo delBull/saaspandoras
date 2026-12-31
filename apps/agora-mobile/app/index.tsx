@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import {
   fetchMarketplaceListings,
   MARKETPLACE_CATEGORY_LABELS,
@@ -29,7 +30,7 @@ import {
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { AGORA_API_BASE_URL } from '@/src/config';
 import { BottomNav } from '@/src/components/BottomNav';
-import { colors, radius } from '@/src/theme';
+import { colors, radius, shadow } from '@/src/theme';
 
 function shortAddr(value: string | null): string {
   if (!value) return '';
@@ -113,7 +114,7 @@ export default function HomeScreen() {
               <Text style={styles.brandMarkText}>A</Text>
             </View>
             <Text style={styles.brandText}>
-              Agora <Text style={styles.brandMuted}>— By Pandora&apos;s</Text>
+              Agora <Text style={styles.brandMuted}>by Pandora&apos;s</Text>
             </Text>
             <Pressable style={styles.walletPill} onPress={() => router.push('/wallet')}>
               <Text style={styles.walletPillText}>
@@ -122,10 +123,10 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          <Text style={styles.heroTitle}>Descubre. Participa. Crece.</Text>
+          <Text style={styles.eyebrow}>MARKETPLACE CURADO</Text>
+          <Text style={styles.heroTitle}>Descubre, participa{'\n'}y crece.</Text>
           <Text style={styles.heroSubtitle}>
-            Apps, activos reales y servicios verificados. Recompensas de utilidad y gobernanza,
-            todo desde tu cuenta Agora.
+            Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.
           </Text>
         </View>
 
@@ -139,7 +140,10 @@ export default function HomeScreen() {
         ) : null}
 
         {featured ? (
-          <Pressable style={styles.featuredCard} onPress={() => router.push(`/listing/${featured.slug}`)}>
+          <Pressable
+            style={styles.featuredCard}
+            onPress={() => router.push(`/listing/${featured.slug}`)}
+          >
             <View style={styles.featuredMedia}>
               {featured.coverUrl && featured.coverUrl.startsWith('https://') ? (
                 <Image source={{ uri: featured.coverUrl }} style={styles.featuredImage} />
@@ -164,53 +168,53 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Explora</Text>
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => router.push('/catalog')}>
-            <Text style={styles.quickGlyph}>◫</Text>
-            <Text style={styles.quickTitle}>Catálogo</Text>
-            <Text style={styles.quickSub}>
-              {listings.length} {listings.length === 1 ? 'ficha publicada' : 'fichas publicadas'}
-            </Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => router.push('/opportunities')}>
-            <Text style={styles.quickGlyph}>◇</Text>
-            <Text style={styles.quickTitle}>Ofertas</Text>
-            <Text style={styles.quickSub}>
-              {opportunities.length} {opportunities.length === 1 ? 'oportunidad' : 'oportunidades'}
-            </Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => router.push('/governance')}>
-            <Text style={styles.quickGlyph}>△</Text>
-            <Text style={styles.quickTitle}>DAOs</Text>
-            <Text style={styles.quickSub}>
-              {spaces.length} {spaces.length === 1 ? 'espacio' : 'espacios'} de gobernanza
-            </Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => router.push('/wallet')}>
-            <Text style={styles.quickGlyph}>▣</Text>
-            <Text style={styles.quickTitle}>Mi Wallet</Text>
-            <Text style={styles.quickSub}>
-              {auth.status === 'authenticated' ? 'Ver mi PBOX' : 'Entrar sin fricción'}
-            </Text>
-          </Pressable>
+        <View style={styles.actionsRow}>
+          <QuickAction
+            label="Catálogo"
+            icon="square.grid.2x2.fill"
+            sub={`${listings.length}`}
+            onPress={() => router.push('/catalog')}
+          />
+          <QuickAction
+            label="Ofertas"
+            icon="tag.fill"
+            sub={`${opportunities.length}`}
+            onPress={() => router.push('/opportunities')}
+          />
+          <QuickAction
+            label="DAOs"
+            icon="building.columns.fill"
+            sub={`${spaces.length}`}
+            onPress={() => router.push('/governance')}
+          />
+          <QuickAction
+            label="Wallet"
+            icon="wallet.pass.fill"
+            sub={auth.status === 'authenticated' ? 'PBOX' : 'Entrar'}
+            onPress={() => router.push('/wallet')}
+          />
         </View>
 
         <Pressable style={styles.hermesCard} onPress={() => router.push('/hermes')}>
+          <View style={styles.hermesIcon}>
+            <SymbolView name="sparkles" size={20} tintColor="#36E55C" />
+          </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.hermesTitle}>Hermes · tu guía en Agora</Text>
+            <Text style={styles.hermesTitle}>Pregúntale a Hermes</Text>
             <Text style={styles.hermesSub}>
-              Pregunta por tenants, ofertas, DAOs o PBOX. Sólo lectura; no ejecuta pagos.
+              Tu guía sobre tenants, ofertas, DAOs y PBOX. Sólo lectura.
             </Text>
           </View>
-          <Text style={styles.hermesArrow}>→</Text>
+          <SymbolView name="arrow.right" size={18} tintColor="#FFFFFF" />
         </Pressable>
 
-        <Pressable style={styles.favoritesLink} onPress={() => router.push('/favorites')}>
-          <Text style={styles.favoritesLinkText}>★ Ver mis favoritos guardados</Text>
-        </Pressable>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Tenants y ofertas</Text>
+          <Pressable onPress={() => router.push('/catalog')}>
+            <Text style={styles.sectionLink}>Ver todo</Text>
+          </Pressable>
+        </View>
 
-        <Text style={styles.sectionTitle}>Tenants y ofertas</Text>
         {catalog.length === 0 ? (
           <View style={styles.emptyBox}>
             <Text style={styles.mutedText}>Aún no hay tenants publicados.</Text>
@@ -241,16 +245,27 @@ export default function HomeScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={styles.tenantCta}>Ver ficha y participar →</Text>
+              <View style={styles.tenantFooter}>
+                <Text style={styles.tenantCta}>Ver ficha</Text>
+                <SymbolView name="chevron.right" size={13} tintColor={colors.emerald} />
+              </View>
             </Pressable>
           ))
         )}
 
-        <Text style={styles.sectionTitle}>Cómo funciona</Text>
         <View style={styles.stepsCard}>
+          <Text style={styles.stepsTitle}>Cómo funciona</Text>
           <Step number="1" title="Explora" text="Revisa tenants, ofertas y evidencia verificada." />
-          <Step number="2" title="Conecta" text="Entra con correo, Apple o Google; tu wallet se crea sin frases semilla." />
-          <Step number="3" title="Participa" text="Solicita información, reclama PBOX y participa en la gobernanza." />
+          <Step
+            number="2"
+            title="Conecta"
+            text="Entra con correo, Apple o Google; tu wallet se crea sin frases semilla."
+          />
+          <Step
+            number="3"
+            title="Participa"
+            text="Solicita información, reclama PBOX y participa en la gobernanza."
+          />
         </View>
 
         <View style={styles.footerCard}>
@@ -271,10 +286,35 @@ export default function HomeScreen() {
           >
             <Text style={styles.secondaryButtonText}>Activos RWA: aplicar a due diligence</Text>
           </Pressable>
+          <Pressable style={styles.favoritesLink} onPress={() => router.push('/favorites')}>
+            <Text style={styles.favoritesLinkText}>★ Mis favoritos guardados</Text>
+          </Pressable>
         </View>
       </ScrollView>
-      <BottomNav variant="dark" />
+      <BottomNav variant="light" />
     </View>
+  );
+}
+
+function QuickAction({
+  label,
+  icon,
+  sub,
+  onPress,
+}: {
+  label: string;
+  icon: string;
+  sub: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={styles.quickItem} onPress={onPress}>
+      <View style={styles.quickCircle}>
+        <SymbolView name={icon as any} size={22} tintColor={colors.text} />
+      </View>
+      <Text style={styles.quickLabel}>{label}</Text>
+      <Text style={styles.quickSub}>{sub}</Text>
+    </Pressable>
   );
 }
 
@@ -294,7 +334,7 @@ function Step({ number, title, text }: { number: string; title: string; text: st
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 16, paddingBottom: 96, gap: 12 },
+  content: { paddingHorizontal: 20, paddingBottom: 108, gap: 14 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -302,144 +342,152 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  header: { paddingTop: 56, paddingBottom: 8, gap: 10 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  header: { paddingTop: 56, paddingBottom: 4, gap: 6 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 },
   brandMark: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.emerald,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandMarkText: { color: colors.bg, fontWeight: '900', fontSize: 14 },
-  brandText: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  brandMuted: { color: colors.textSubtle, fontWeight: '400' },
+  brandMarkText: { color: colors.black, fontWeight: '900', fontSize: 15 },
+  brandText: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
+  brandMuted: { color: colors.textSubtle, fontWeight: '500' },
   walletPill: {
     marginLeft: 'auto',
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
+    backgroundColor: colors.text,
     borderRadius: radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  walletPillText: { color: colors.emerald, fontSize: 11, fontWeight: '700' },
-  heroTitle: { color: colors.white, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, marginTop: 10 },
-  heroSubtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  walletPillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  eyebrow: {
+    color: colors.emerald,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+  },
+  heroTitle: {
+    color: colors.text,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '900',
+    letterSpacing: -1.2,
+  },
+  heroSubtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 20, maxWidth: 330 },
 
   errorBox: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#7f1d1d',
+    borderColor: '#FCA5A5',
     backgroundColor: colors.dangerBg,
     padding: 14,
     gap: 8,
   },
   errorText: { color: colors.danger, fontSize: 12 },
-  secondaryButton: {
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: 11,
-    alignItems: 'center',
-  },
-  secondaryButtonText: { color: colors.text, fontSize: 12, fontWeight: '600' },
-  primaryButton: {
-    backgroundColor: colors.emerald,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: { color: colors.bg, fontSize: 13, fontWeight: '800' },
 
   featuredCard: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
     overflow: 'hidden',
+    ...shadow.card,
   },
-  featuredMedia: { height: 150, backgroundColor: colors.surfaceAlt },
+  featuredMedia: { height: 170, backgroundColor: colors.emeraldDark },
   featuredImage: { width: '100%', height: '100%' },
   featuredFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  featuredFallbackText: { color: colors.textSubtle, fontSize: 22, fontWeight: '800' },
+  featuredFallbackText: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: -1 },
   featuredBadge: {
     position: 'absolute',
-    left: 12,
-    top: 12,
-    backgroundColor: 'rgba(5,5,8,0.72)',
+    left: 14,
+    top: 14,
+    backgroundColor: colors.surface,
     borderRadius: radius.full,
     paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  featuredBadgeText: { color: colors.emerald, fontSize: 10, fontWeight: '800' },
+  featuredBody: { padding: 16, gap: 5 },
+  featuredTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
+  featuredDesc: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
+  featuredCta: { color: colors.emerald, fontSize: 13, fontWeight: '700', marginTop: 4 },
+
+  actionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
     paddingVertical: 4,
   },
-  featuredBadgeText: { color: colors.emerald, fontSize: 10, fontWeight: '700' },
-  featuredBody: { padding: 14, gap: 6 },
-  featuredTitle: { color: colors.white, fontSize: 18, fontWeight: '800' },
-  featuredDesc: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  featuredCta: { color: colors.emerald, fontSize: 12, fontWeight: '700', marginTop: 2 },
-
-  sectionTitle: { color: colors.white, fontSize: 15, fontWeight: '800', marginTop: 10 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  quickCard: {
-    width: '48%',
-    borderRadius: radius.lg,
+  quickItem: { alignItems: 'center', gap: 5, width: 76 },
+  quickCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
-    gap: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.card,
   },
-  quickGlyph: { color: colors.emerald, fontSize: 20, fontWeight: '800' },
-  quickTitle: { color: colors.white, fontSize: 14, fontWeight: '700' },
-  quickSub: { color: colors.textSubtle, fontSize: 11 },
+  quickLabel: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  quickSub: { color: colors.textSubtle, fontSize: 10 },
+
   hermesCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
-    padding: 14,
+    gap: 12,
+    backgroundColor: colors.black,
+    borderRadius: radius.xl,
+    padding: 16,
   },
-  hermesTitle: { color: colors.emerald, fontSize: 14, fontWeight: '800' },
-  hermesSub: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 },
-  hermesArrow: { color: colors.emerald, fontSize: 20, fontWeight: '800' },
-  favoritesLink: {
-    alignSelf: 'flex-start',
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+  hermesIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1C1C20',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  favoritesLinkText: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  hermesTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  hermesSub: { color: '#A1A1AA', fontSize: 11, lineHeight: 16, marginTop: 2 },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  sectionLink: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
 
   tenantCard: {
     borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
+    padding: 16,
     gap: 10,
+    ...shadow.card,
   },
   tenantTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  tenantName: { color: colors.white, fontSize: 16, fontWeight: '800' },
+  tenantName: { color: colors.text, fontSize: 17, fontWeight: '800' },
   tenantTagline: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   tenantPrice: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
   chipText: { color: colors.textMuted, fontSize: 10, fontWeight: '600' },
+  tenantFooter: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tenantCta: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
+
   emptyBox: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -452,36 +500,52 @@ const styles = StyleSheet.create({
 
   stepsCard: {
     borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 14,
+    padding: 16,
     gap: 14,
+    marginTop: 4,
   },
-  stepRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  stepsTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  stepRow: { flexDirection: 'row', gap: 11, alignItems: 'flex-start' },
   stepNumber: {
     width: 26,
     height: 26,
     borderRadius: 13,
     backgroundColor: colors.emeraldDark,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepNumberText: { color: colors.emerald, fontSize: 12, fontWeight: '800' },
-  stepTitle: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  stepTitle: { color: colors.text, fontSize: 13, fontWeight: '700' },
   stepText: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 1 },
 
   footerCard: {
-    marginTop: 10,
-    borderRadius: radius.lg,
+    marginTop: 4,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: 16,
+    padding: 18,
     gap: 10,
   },
-  footerTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  footerTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
   footerBody: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  primaryButton: {
+    backgroundColor: colors.black,
+    borderRadius: radius.full,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  primaryButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  secondaryButton: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.full,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  secondaryButtonText: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  favoritesLink: { alignItems: 'center', paddingVertical: 4 },
+  favoritesLinkText: { color: colors.textSubtle, fontSize: 11, fontWeight: '600' },
 });

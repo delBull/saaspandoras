@@ -2,29 +2,24 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
+import { colors } from '@/src/theme';
 
 const ITEMS = [
-  { path: '/', label: 'Inicio', glyph: '⌂' },
-  { path: '/catalog', label: 'Catálogo', glyph: '◫' },
-  { path: '/opportunities', label: 'Ofertas', glyph: '◇' },
-  { path: '/governance', label: 'DAOs', glyph: '△' },
-  { path: '/wallet', label: 'Wallet', glyph: '▣' },
+  { path: '/', label: 'Inicio', icon: 'house.fill', fallback: '⌂' },
+  { path: '/catalog', label: 'Catálogo', icon: 'square.grid.2x2.fill', fallback: '▦' },
+  { path: '/opportunities', label: 'Ofertas', icon: 'tag.fill', fallback: '◇' },
+  { path: '/governance', label: 'DAOs', icon: 'building.columns.fill', fallback: '△' },
+  { path: '/wallet', label: 'Wallet', icon: 'wallet.pass.fill', fallback: '▣' },
 ] as const;
 
-export function BottomNav({ variant = 'dark' }: { variant?: 'dark' | 'light' }) {
+export function BottomNav(_props: { variant?: 'dark' | 'light' }) {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const dark = variant === 'dark';
 
   return (
-    <View
-      style={[
-        styles.bar,
-        dark ? styles.barDark : styles.barLight,
-        { paddingBottom: Math.max(insets.bottom, 8) },
-      ]}
-    >
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {ITEMS.map((item) => {
         const active =
           item.path === '/'
@@ -39,24 +34,15 @@ export function BottomNav({ variant = 'dark' }: { variant?: 'dark' | 'light' }) 
             }}
             hitSlop={6}
           >
-            <Text
-              style={[
-                styles.glyph,
-                dark ? styles.textMutedDark : styles.textMutedLight,
-                active && (dark ? styles.activeDark : styles.activeLight),
-              ]}
-            >
-              {item.glyph}
-            </Text>
-            <Text
-              style={[
-                styles.label,
-                dark ? styles.textMutedDark : styles.textMutedLight,
-                active && (dark ? styles.activeDark : styles.activeLight),
-              ]}
-            >
-              {item.label}
-            </Text>
+            <View style={[styles.iconPill, active && styles.iconPillActive]}>
+              <SymbolView
+                name={item.icon as any}
+                size={19}
+                tintColor={active ? colors.emerald : colors.textSubtle}
+                fallback={<Text style={[styles.glyph, active && styles.active]}>{item.fallback}</Text>}
+              />
+            </View>
+            <Text style={[styles.label, active && styles.active]}>{item.label}</Text>
           </Pressable>
         );
       })}
@@ -70,15 +56,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingTop: 8,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  barDark: { backgroundColor: '#0b0b0f', borderTopColor: '#27272a' },
-  barLight: { backgroundColor: '#FFFFFF', borderTopColor: '#E4E7E0' },
-  item: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
-  glyph: { fontSize: 18, fontWeight: '700' },
-  label: { fontSize: 10, fontWeight: '600' },
-  textMutedDark: { color: '#71717a' },
-  textMutedLight: { color: '#9CA3AF' },
-  activeDark: { color: '#34d399' },
-  activeLight: { color: '#09090B' },
+  item: { flex: 1, alignItems: 'center', gap: 2 },
+  iconPill: {
+    width: 46,
+    height: 28,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: { backgroundColor: colors.emeraldDark },
+  glyph: { fontSize: 17, fontWeight: '700', color: colors.textSubtle },
+  label: { fontSize: 10, fontWeight: '600', color: colors.textSubtle },
+  active: { color: colors.text },
 });

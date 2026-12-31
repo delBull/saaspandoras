@@ -16,7 +16,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <BiometricGate>
           <AgoraAuthProvider>
-            <StatusBar style="light" />
+            <StatusBar style="dark" />
             <Stack
               screenOptions={{
                 headerStyle: { backgroundColor: colors.bg },

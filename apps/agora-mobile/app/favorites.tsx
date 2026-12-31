@@ -114,7 +114,7 @@ export default function FavoritesScreen() {
           ))
         )}
       </ScrollView>
-      <BottomNav variant="dark" />
+      <BottomNav variant="light" />
     </View>
   );
 }

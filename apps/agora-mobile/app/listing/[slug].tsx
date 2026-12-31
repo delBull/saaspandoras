@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.bg, fontSize: 14, fontWeight: '800' },
+  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkboxChecked: { backgroundColor: colors.emerald, borderColor: colors.emerald },
-  checkboxMark: { color: colors.bg, fontSize: 13, fontWeight: '900' },
+  checkboxMark: { color: colors.onAccent, fontSize: 13, fontWeight: '900' },
   consentText: { flex: 1, color: colors.textMuted, fontSize: 11, lineHeight: 16 },
   errorInline: { color: colors.danger, fontSize: 12 },
   errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
