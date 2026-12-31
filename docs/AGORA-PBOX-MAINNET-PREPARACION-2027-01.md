@@ -60,8 +60,20 @@ Comando ejecutado con `PBOX_DRY_RUN=1`, `PBOX_CHAIN_ID=8453`, `PBOX_RPC_URL=http
 - [ ] Presupuesto de gas del worker + alerta de saldo bajo + conciliación Core↔Base + pausa de emergencia (`pause()` admin) documentada.
 - [ ] Rollback: pausar token + `PBOX_CLAIM_ENABLED=false`; los claims pendientes quedan en cola/fail-closed sin simulación.
 
+## 3.b Configuración mainnet guardada (preparada, NO desplegada)
+
+Guardada localmente con permisos `600` en `/Users/Marco/Documents/Company/Crypto/Pandoras/DApps/saaspandoras/.pbox-mainnet-secrets.env` (fuera del repo; no commitear):
+- `PBOX_CHAIN_ID=8453`
+- `PBOX_RPC_URL` = RPC Alchemy Base mainnet ya usado por Edge (sensitive)
+- `PBOX_ADMIN_ADDRESS` y `PBOX_FACTORY_ADDRESS` = `0x00c9f7EE6d1808C09B61E561Af6c787060BFE7C9`
+- `PBOX_ROOT_TREASURY_ADDRESS` = `0x1e92270332F1BAa9c98679c44792997c1A33bD50`
+- `PBOX_MINTER_ADDRESS` = **worker mainnet nuevo** `0x97aDe1840547b3718E2B33358CfD286c9Ec86806` (no reutiliza el worker de testnet `0xDB79…`); llave privada sólo en el archivo local y se cargará a Vercel sensitive al desplegar.
+- `PBOX_DRY_RUN=1` (cambiar a 0 sólo al aprobar el deploy).
+
+⚠️ **Hallazgo de seguridad a confirmar antes de mainnet:** `0x00c9…` y `0x1e9227…` **no tienen bytecode en Base mainnet** (`eth_getCode=0x`; son EOA/cuenta delegada en Sepolia). Si se esperaba un Safe multisig, hay que desplegar el Safe en Base mainnet o cambiar `PBOX_ADMIN_ADDRESS`/`PBOX_FACTORY_ADDRESS` por la dirección multisig real antes del deploy. No desplegar mainnet con admin EOA si se quiere multisig.
+
 ## 4. Bloqueos funcionales aún abiertos (no de contrato)
-- **EARN productivo:** implementado el puente Edge Harvest Credits→PBOX 10:1 al reclamar (idempotente, Core ledger); falta prueba E2E con una sesión Telegram real y definir si habrá otras fuentes EARN (misiones nativas, marketplace).
-- **Daily cap** `pbox_daily_cap_per_wallet` aún no aplicado en ledger/claim; sólo tope por tx (10,000).
-- **Panel admin/conciliación** de claims pendientes/fallidos y métricas de emisión.
-- **Legal/compliance** de copy y términos para token de utilidad en mainnet.
+- **EARN productivo:** ✅ puente Edge Harvest Credits→PBOX 10:1 implementado y validado E2E con Telegram real en testnet (ver doc de revisión §5); falta definir otras fuentes EARN (misiones nativas, marketplace) y presupuesto/época formal.
+- **Daily cap:** ✅ implementado y activo (`pbox_daily_cap_per_wallet=1000` inicial, configurable en admin/economy); sólo tope por tx 10,000 + tope diario.
+- **Panel admin/conciliación** de claims pendientes/fallidos y métricas de emisión: pendiente (API/UI).
+- **Legal/compliance** de copy y términos para token de utilidad en mainnet y revisión del modelo económico (`AGORA-ECONOMIA-PBOX-SOSTENIBLE-2027-01.md`).
