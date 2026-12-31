@@ -35,6 +35,7 @@ export default function RootLayout() {
               <Stack.Screen name="wallet" options={{ headerShown: false }} />
               <Stack.Screen name="settings" options={{ headerShown: false }} />
               <Stack.Screen name="favorites" options={{ headerShown: false }} />
+              <Stack.Screen name="hermes" options={{ headerShown: false }} />
             </Stack>
           </AgoraAuthProvider>
         </BiometricGate>

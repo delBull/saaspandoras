@@ -196,6 +196,16 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        <Pressable style={styles.hermesCard} onPress={() => router.push('/hermes')}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.hermesTitle}>Hermes · tu guía en Agora</Text>
+            <Text style={styles.hermesSub}>
+              Pregunta por tenants, ofertas, DAOs o PBOX. Sólo lectura; no ejecuta pagos.
+            </Text>
+          </View>
+          <Text style={styles.hermesArrow}>→</Text>
+        </Pressable>
+
         <Pressable style={styles.favoritesLink} onPress={() => router.push('/favorites')}>
           <Text style={styles.favoritesLinkText}>★ Ver mis favoritos guardados</Text>
         </Pressable>
@@ -384,6 +394,19 @@ const styles = StyleSheet.create({
   quickGlyph: { color: colors.emerald, fontSize: 20, fontWeight: '800' },
   quickTitle: { color: colors.white, fontSize: 14, fontWeight: '700' },
   quickSub: { color: colors.textSubtle, fontSize: 11 },
+  hermesCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.emeraldBorder,
+    backgroundColor: colors.emeraldDark,
+    padding: 14,
+  },
+  hermesTitle: { color: colors.emerald, fontSize: 14, fontWeight: '800' },
+  hermesSub: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 },
+  hermesArrow: { color: colors.emerald, fontSize: 20, fontWeight: '800' },
   favoritesLink: {
     alignSelf: 'flex-start',
     borderRadius: radius.full,

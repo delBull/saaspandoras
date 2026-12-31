@@ -1,6 +1,12 @@
 # Agora · Integración de Hermes Agent (in-app, WhatsApp y aprovisionamiento de tenants) — 2027-01
 
-**Alcance:** revisión del Hermes existente en Core/Edge y propuesta de integración omnipresente en la app Agora (Expo/web/TMA). **Estado:** análisis + propuesta (`SPECIFICATION`); no se cambió código de Hermes en este turno.
+**Alcance:** revisión del Hermes existente en Core/Edge y propuesta de integración omnipresente en la app Agora (Expo/web/TMA). **Estado:** F0 implementado (`/api/v1/me/hermes/chat` + pantalla `/hermes` en Expo); F1–F4 son propuesta (`SPECIFICATION`).
+
+## 0. F0 implementado (1 ene 2027)
+
+- **Core:** `POST /api/v1/me/hermes/chat` — `getAuth` sesión verificada, wallet de sesión como actor; `OrganizationSDK.resolve('pandoras','HERMES')`; `HermesRuntime` con `clearanceLevel: 'PUBLIC'`, permisos `[]`; rate limit 30/min por wallet; `conversationId agora:<wallet>:<id>`; lead en `marketing_leads` sólo si `consent=true` + email; error honesto `503 HERMES_UNAVAILABLE` si provider falla. Test 401 sin sesión passed.
+- **Expo:** `app/hermes.tsx` chat con sugerencias (S'Narai, ofertas, PBOX, DAOs, publicar app), gate de login, disclaimer IA, estados loading/error; `src/api/hermes.ts`; tarjeta “Hermes · tu guía en Agora” en Inicio; ruta registrada en `_layout`.
+- **Validación:** dashboard `tsc` 0; mobile `tsc` 0; vitest 6 archivos / 18 tests passed. Smoke live y runtime real dependen del deploy/provider (pendiente de verificar tras deploy).
 
 ---
 
