@@ -62,5 +62,5 @@
 ## 6. GO / NO-GO
 
 - **GO staging/testnet:** validado E2E completo + roles + TMA auth/link + Safe ownership + Core worker.
-- **GO mainnet técnico:** script de deploy corregido y dry-run OK; Safes deployados; worker configurado.
-- **Pendiente para ejecutar mainnet:** (1) backup de archivos `.pbox-*.env` por Marco; (2) enviar ETH Base al worker `0x97aD…` (0.01 ETH) y opcional 0.001 ETH al deployer `0xc52BB…`; (3) confirmación explícita de Marco para ejecutar deploy mainnet y cambiar env Vercel a `PBOX_CHAIN_ID=8453`/contrato nuevo.
+- **MAINNET EJECUTADO (1 ene 2027):** contrato `0xA936aE8409F856c93daf93A508D9526B169162aD` en Base 8453; roles verificados (Safe Admin/Factory `DEFAULT_ADMIN_ROLE`+`ADMIN_ROLE`, worker `MINTER_ROLE`, deployer sin roles); `paused=false`; `totalSupply=1 PBOX` tras smoke real. Vercel Production apuntando a mainnet (`PBOX_CHAIN_ID=8453`, token mainnet, worker mainnet). Smoke E2E: claim `123a8ddc…` → tx `0x48968e096371b452d80b85a537c20e443f5ed04830731c710940d0ffe70c04d4` confirmada, `balanceOf=1 PBOX`. Worker gas `0.00029915 ETH` (colchón inicial enviado por deployer; **pendiente fondeo recomendado 0.01 ETH**).
+- **Pendiente operativo:** (1) backup offline de `.pbox-mainnet-secrets.env` y `.pbox-multisig-secrets.env` por Marco; (2) enviar 0.01 ETH Base al worker `0x97aDe1840547b3718E2B33358CfD286c9Ec86806` para operación prolongada; (3) revisión legal formal ToS/riesgo por counsel antes de anuncio público; (4) backup/rotación de secretos.
