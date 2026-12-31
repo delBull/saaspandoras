@@ -40,9 +40,9 @@ Comando ejecutado con `PBOX_DRY_RUN=1`, `PBOX_CHAIN_ID=8453`, `PBOX_RPC_URL=http
 
 ## 3. Checklist antes de enviar mainnet
 
-- [ ] Confirmar `admin`/`factory` (preferible multisig), `rootTreasury`, y `minter` worker **nuevo** (no reutilizar llave admin; no reutilizar necesariamente la de testnet).
-- [ ] Confirmar red Base 8453 y RPC de producción (`PBOX_RPC_URL`, idealmente Alchemy/QuickNode con API key en Vercel sensitive; `https://mainnet.base.org` sirve para deploy/dry-run).
-- [ ] Confirmar balance del deployer en Base (dry-run: 0.000928 ETH; costo estimado 0.000015 ETH; suficiente; considerar margen si sube baseFee).
+- [x] Admin/factory = Safe Admin `0x02CDc20598aD244ED675A59C294801e81A5c7d9b`; rootTreasury = Safe Treasury `0xe258c60ab56FD3eE60AbF0efcc476C8B80E5751f`; minter worker mainnet nuevo `0x97aDe1840547b3718E2B33358CfD286c9Ec86806` (no reutiliza testnet `0xDB79…`).
+- [x] Red Base 8453 y RPC Alchemy de producción guardados en `.pbox-mainnet-secrets.env`.
+- [ ] Confirmar balance/fondos del deployer `0xc52BB…5954` (0.0008608 ETH; costo ~0.0000154 ETH; suficiente; Marco puede enviar más ETH Base ahí como margen).
 - [ ] Confirmar tasa EARN Harvest Credits→PBOX 10:1 y presupuesto/daily cap inicial de emisión.
 - [ ] Ejecutar `PBOX_DRY_RUN=1` de nuevo inmediatamente antes del deploy real y revisar `sufficientBalance`.
 - [ ] Deploy real (sólo tras aprobación explícita):
@@ -60,17 +60,27 @@ Comando ejecutado con `PBOX_DRY_RUN=1`, `PBOX_CHAIN_ID=8453`, `PBOX_RPC_URL=http
 - [ ] Presupuesto de gas del worker + alerta de saldo bajo + conciliación Core↔Base + pausa de emergencia (`pause()` admin) documentada.
 - [ ] Rollback: pausar token + `PBOX_CLAIM_ENABLED=false`; los claims pendientes quedan en cola/fail-closed sin simulación.
 
-## 3.b Configuración mainnet guardada (preparada, NO desplegada)
+## 3.b Multisig Safes desplegados en Base mainnet (31 dic 2026) y configuración guardada
 
-Guardada localmente con permisos `600` en `/Users/Marco/Documents/Company/Crypto/Pandoras/DApps/saaspandoras/.pbox-mainnet-secrets.env` (fuera del repo; no commitear):
-- `PBOX_CHAIN_ID=8453`
-- `PBOX_RPC_URL` = RPC Alchemy Base mainnet ya usado por Edge (sensitive)
-- `PBOX_ADMIN_ADDRESS` y `PBOX_FACTORY_ADDRESS` = `0x00c9f7EE6d1808C09B61E561Af6c787060BFE7C9`
-- `PBOX_ROOT_TREASURY_ADDRESS` = `0x1e92270332F1BAa9c98679c44792997c1A33bD50`
-- `PBOX_MINTER_ADDRESS` = **worker mainnet nuevo** `0x97aDe1840547b3718E2B33358CfD286c9Ec86806` (no reutiliza el worker de testnet `0xDB79…`); llave privada sólo en el archivo local y se cargará a Vercel sensitive al desplegar.
-- `PBOX_DRY_RUN=1` (cambiar a 0 sólo al aprobar el deploy).
+Se desplegaron **dos Safe multisig 2-of-3** con Safe v1.4.1 (factory `0x4e1D…ec67`, singleton SafeL2 `0x29fc…C762`, fallback `0xfd07…Ec99`), usando como deployer `0xc52BB…5954` (admin wallet, gas mínimo):
 
-⚠️ **Hallazgo de seguridad a confirmar antes de mainnet:** `0x00c9…` y `0x1e9227…` **no tienen bytecode en Base mainnet** (`eth_getCode=0x`; son EOA/cuenta delegada en Sepolia). Si se esperaba un Safe multisig, hay que desplegar el Safe en Base mainnet o cambiar `PBOX_ADMIN_ADDRESS`/`PBOX_FACTORY_ADDRESS` por la dirección multisig real antes del deploy. No desplegar mainnet con admin EOA si se quiere multisig.
+| Safe | Address | Owners (2/3) | Deploy tx | Bloque |
+|---|---|---|---|---|
+| **PBOX Admin/Factory** | `0x02CDc20598aD244ED675A59C294801e81A5c7d9b` | `0x00c9…E7C9` (super admin protegido), `0xc52BB…5954`, signer A `0x3a555b0ed9278051b8cfA52EFb7D21395B763976` | `0xa778943063fd1c7e65fa60a4d0cd4bcfef6e1924e2035b2678d443926a6881ec` | 77747055 |
+| **PBOX Treasury (rootTreasury)** | `0xe258c60ab56FD3eE60AbF0efcc476C8B80E5751f` | `0x00c9…E7C9`, `0xc52BB…5954`, signer B `0x60AFF5f7bFEf26c3a3FD99E969C053C1BE85d927` | `0x1644f084ded93d5c956910e6172b22b5ec2b9bffd4557abb3475a22516c40df7` | 77747066 |
+
+- `eth_getCode` = 344 chars en ambos; `getOwners`/`getThreshold=2` verificados on-chain.
+- La dirección **`0x00c9f7EE6d1808C09B61E561Af6c787060BFE7C9`** se usó **sólo como owner**; nunca se accedió ni expuso su llave privada. Es el activo más sensible: no pedirla, no imprimirla, no guardarla en repo.
+- Llaves nuevas de signer A/B guardadas en `/Users/Marco/Documents/Company/Crypto/Pandoras/DApps/saaspandoras/.pbox-multisig-secrets.env` (`chmod 600`, fuera del repo) junto con las direcciones Safe; **hacer backup offline/password manager**. Si se pierde ese archivo, aún se puede operar con `0x00c9` + `0xc52BB` (2/3).
+- Config mainnet actualizada en `/Users/Marco/Documents/Company/Crypto/Pandoras/DApps/saaspandoras/.pbox-mainnet-secrets.env` (`chmod 600`, no commitear):
+  - `PBOX_CHAIN_ID=8453`, `PBOX_RPC_URL` = Alchemy Base mainnet
+  - `PBOX_DEPLOYER_ADDRESS` = `0xc52BB6f53C91ff7134e7508B102E5A22BA415954` (admin wallet; aquí se puede enviar ETH Base para el deploy)
+  - `PBOX_ADMIN_ADDRESS` = `PBOX_FACTORY_ADDRESS` = `0x02CDc20598aD244ED675A59C294801e81A5c7d9b`
+  - `PBOX_ROOT_TREASURY_ADDRESS` = `0xe258c60ab56FD3eE60AbF0efcc476C8B80E5751f`
+  - `PBOX_MINTER_ADDRESS` = worker mainnet nuevo `0x97aDe1840547b3718E2B33358CfD286c9Ec86806`; llave privada sólo en ese archivo local (se cargará a Vercel sensitive al desplegar).
+  - `PBOX_DRY_RUN=1` (cambiar a `0` sólo al aprobar el deploy).
+
+**Dry-run con Safes (Base 8453, 31 dic):** deployer `0xc52BB…5954`, balance `0.0008608268 ETH` (tras gas de los Safes), factory/admin `0x02CD…7d9b`, rootTreasury `0xe258…751f`, minter `0x97aD…6806`; gas estimado `2,563,482`; gasPrice `6,002,551 wei`; costo `0.00001539 ETH`; `sufficientBalance: true`. El deployer `0xc52BB` puede recibir ETH Base adicional si Marco quiere margen; **PBOX mainnet NO se ha desplegado**.
 
 ## 4. Bloqueos funcionales aún abiertos (no de contrato)
 - **EARN productivo:** ✅ puente Edge Harvest Credits→PBOX 10:1 implementado y validado E2E con Telegram real en testnet (ver doc de revisión §5); falta definir otras fuentes EARN (misiones nativas, marketplace) y presupuesto/época formal.
