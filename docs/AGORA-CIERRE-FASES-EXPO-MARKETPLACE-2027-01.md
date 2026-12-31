@@ -32,6 +32,7 @@
 
 - **API consumidor PBOX Core (WP3 backend):** `GET /api/v1/me/pbox/summary` y `POST /api/v1/me/pbox/claim`; autoridad exclusivamente de la sesión verificada (`getAuth`), nunca de wallet en body; reutiliza ledger/outbox/topes existentes. Tests 4 passed; `tsc` 0.
 - **UI web “Mi PBOX” (`/pbox`):** saldo (disponible/ganado/reservado/reclamado), botón “Reclamar PBOX”, estado de claims con poll mientras hay claim activo, gate de login (link a `/auth`) y disclaimer utility; enlace “Mi PBOX” en el header del marketplace.
+- **Deploy Core:** `pandoras-dashboard-5ibonlo3m-deltoros-projects.vercel.app` READY (commit `7a4100385`). Smoke live: `/pbox` 200; `/marketplace` 200 con link “Mi PBOX”; `GET /api/v1/me/pbox/summary` y `POST /api/v1/me/pbox/claim` sin sesión → 401; `GET /api/v1/internal/pbox/status` S2S → 200 `configured=true`.
 - **Worker mainnet fondeado por Marco:** balance `0.00880653 ETH` en Base (tras el `0.0003 ETH` inicial); ~5,800 claims al gas actual; alerta del panel admin `>0.002 ETH` ya en verde.
 
 ## 3. Cierres añadidos en esta ronda
