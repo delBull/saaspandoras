@@ -198,8 +198,12 @@ export default function CatalogScreen() {
       renderItem={({ item }) => (
         <Pressable style={styles.card} onPress={() => router.push(`/listing/${item.slug}`)}>
           <View style={styles.cardMedia}>
-            {item.coverUrl || item.iconUrl ? (
-              <Image source={{ uri: item.coverUrl || item.iconUrl || '' }} style={styles.cardImage} />
+            {(item.coverUrl && item.coverUrl.startsWith('https://')) ||
+            (item.iconUrl && item.iconUrl.startsWith('https://')) ? (
+              <Image
+                source={{ uri: (item.coverUrl || item.iconUrl || '').toString() }}
+                style={styles.cardImage}
+              />
             ) : (
               <View style={styles.cardMediaFallback}>
                 <Text style={styles.cardMediaFallbackText}>{item.title}</Text>
@@ -213,7 +217,9 @@ export default function CatalogScreen() {
           </View>
           <View style={styles.cardBody}>
             <View style={styles.cardTitleRow}>
-              {item.iconUrl ? <Image source={{ uri: item.iconUrl }} style={styles.cardIcon} /> : null}
+              {item.iconUrl && item.iconUrl.startsWith('https://') ? (
+                <Image source={{ uri: item.iconUrl }} style={styles.cardIcon} />
+              ) : null}
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {item.title}
@@ -254,17 +260,15 @@ const styles = StyleSheet.create({
   header: { paddingTop: 56, paddingBottom: 14, gap: 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.sm,
-    backgroundColor: colors.emeraldDark,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandMarkText: { color: colors.emerald, fontWeight: '900', fontSize: 12 },
-  brandText: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  brandMarkText: { color: colors.black, fontWeight: '900', fontSize: 15 },
+  brandText: { color: colors.text, fontWeight: '800', fontSize: 16 },
   brandMuted: { color: colors.textSubtle, fontWeight: '400' },
   heroTitle: { color: colors.white, fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
   heroSubtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
@@ -300,8 +304,8 @@ const styles = StyleSheet.create({
   },
   cardMedia: { height: 148, backgroundColor: colors.surfaceAlt },
   cardImage: { width: '100%', height: '100%' },
-  cardMediaFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  cardMediaFallbackText: { color: colors.textSubtle, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase' },
+  cardMediaFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.emeraldDark },
+  cardMediaFallbackText: { color: colors.text, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 },
   cardCategoryBadge: {
     position: 'absolute',
     top: 10,
