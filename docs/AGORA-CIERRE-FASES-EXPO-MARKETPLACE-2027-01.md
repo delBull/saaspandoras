@@ -11,7 +11,7 @@
 | Fase 2 · contenido y adquisición | **Completa (borradores)** | keyword/deliverable MARKETPLACE, PDF, landing, MK01–MK08 DRAFT (aprobación humana pendiente) |
 | Fase 3 · app nativa Expo scaffold | **Completa (scaffold)** | `apps/agora-mobile`: home, detalle, lead form, theme/config; `tsc` 0 |
 | Fase 4 WP1/WP2 · Edge proxy marketplace + TMA consume contrato | **Completa** | Edge `MarketplaceModule` proxy; TMA link a Agora; live `200`, `total:1` |
-| Fase 4 WP3 · identidad nativa-first (login Core consumidor, link Telegram, `/me/pbox/*`) | **Pendiente (DEPENDENT)** | Requiere definir proveedor de auth consumidor (passkey/email/Apple/Google) y endpoints `/api/v1/me/pbox/*`; hoy Core sólo expone PBOX S2S y TMA usa `initData`/link. No se creó auth paralela para no romper contratos. |
+| Fase 4 WP3 · identidad nativa-first (login Core consumidor, link Telegram, `/me/pbox/*`) | **Parcial implementada** | `GET /api/v1/me/pbox/summary` + `POST /api/v1/me/pbox/claim` con sesión verificada Core (JWT cookie, wallet de sesión como autoridad) y página web `/pbox` (“Mi PBOX”: saldo, claims, reclamar, disclaimer). Reutiliza `/api/auth/login` existente (thirdweb social/wallet); falta login/almacenamiento de sesión en la app Expo y el link Telegram desde nativo. |
 | Fase 4 WP4 · analítica marketplace | **Parcial implementada** | `marketplace_events` + `POST /api/v1/marketplace/events` + `trackMarketplaceEvent`; web y mobile registran view/click/lead; TMA aún no emite eventos (usar el mismo contrato cuando se despliegue TMA). |
 | Fase 5 · participación/monetización | **Parcial** | Leads y PBOX EARN/claim background activos; planes SaaS/checkout y revisión legal quedan para negocio/counsel (documentado en `AGORA-LEGAL-COMPLIANCE-MAINNET-2027-01.md` y economía). |
 
@@ -22,11 +22,17 @@
 | 1. Onboarding + login consumidor / modo invitado | **Pendiente (WP3)** | Depende de auth Core; invitado ya opera para catálogo/detalle/lead. |
 | 2. Explorar catálogo, filtros, búsqueda | **Completo** | Home mobile con API v1. |
 | 3. Detalle + CTA contextual | **Completo** | `listing/[slug].tsx`; view/click/lead trackeados. |
-| 4. Favoritos / Mi espacio | **Pendiente** | Requiere storage local (AsyncStorage/SecureStore) o auth; no se añadió dependencia nativa sin aprobación de build. |
+| 4. Favoritos / Mi espacio | **Parcial** | Web `/pbox` (“Mi PBOX”) ya muestra saldo/claims/reclamo con sesión Core. En Expo falta login y favoritos/Mi espacio (storage local o auth). |
 | 5. Push notifications | **Pendiente (DEPENDENT)** | Requiere certificados APNs/FCM y proyecto EAS; no simulable en local. |
 | 6. Deep links / universal links | **Implementado (config)** | `app.json` associatedDomains + Android intentFilter `/listing`; web `/listing/[slug]` redirige a `/marketplace/[slug]`; share de ficha. Runtime en dispositivo NOT VERIFIED. |
 | 7. Hermes contextual sobre catálogo | **Opcional MVP** | No bloquea release; depende de endpoint público curado. |
 | 8. Analítica + consentimiento | **Implementado** | Eventos anónimos sin PII; leads con consentimiento explícito. |
+
+## 2.b Cierres añadidos (ronda 2, 1 ene 2027)
+
+- **API consumidor PBOX Core (WP3 backend):** `GET /api/v1/me/pbox/summary` y `POST /api/v1/me/pbox/claim`; autoridad exclusivamente de la sesión verificada (`getAuth`), nunca de wallet en body; reutiliza ledger/outbox/topes existentes. Tests 4 passed; `tsc` 0.
+- **UI web “Mi PBOX” (`/pbox`):** saldo (disponible/ganado/reservado/reclamado), botón “Reclamar PBOX”, estado de claims con poll mientras hay claim activo, gate de login (link a `/auth`) y disclaimer utility; enlace “Mi PBOX” en el header del marketplace.
+- **Worker mainnet fondeado por Marco:** balance `0.00880653 ETH` en Base (tras el `0.0003 ETH` inicial); ~5,800 claims al gas actual; alerta del panel admin `>0.002 ETH` ya en verde.
 
 ## 3. Cierres añadidos en esta ronda
 

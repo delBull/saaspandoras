@@ -80,6 +80,12 @@ export function ConsumerHomePage() {
             </span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link
+              href="/pbox"
+              className="text-[11px] font-semibold text-zinc-300 hover:text-emerald-300"
+            >
+              Mi PBOX
+            </Link>
             <a
               href={tenantAcquisitionUrl({ content: 'header_cta' })}
               className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 hover:text-emerald-200"

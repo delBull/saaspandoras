@@ -78,7 +78,7 @@ TMA / Bot
 - [ ] El mismo email/passkey/Apple/Google no crea dos `users` (índice único por credencial).
 - [ ] Conectar Telegram desde nativo usa link de un solo uso con TTL y no duplica `user` ni `telegram_user`.
 - [ ] Un usuario que sólo entra por TMA sigue funcionando (login Telegram, misiones, actividad) y puede migrar/vincular después.
-- [ ] PBOX summary/claim responden con sesión de consumidor Core; Edge no guarda saldo PBOX propio.
+- [x] PBOX summary/claim responden con sesión de consumidor Core (`/api/v1/me/pbox/summary`, `/api/v1/me/pbox/claim`, UI web `/pbox`); Edge no guarda saldo PBOX propio. (Falta exponer login/sesión en la app Expo; el login Core existente es `/api/auth/login` thirdweb.)
 - [ ] Revocar link Telegram no borra la cuenta canónica ni el historial Core.
 - [ ] Logs/alertas de conflicto de identidad (misma credencial, distinto usuario) visibles para soporte.
 - [ ] Ninguna tabla/credencial de Core es accesible desde Edge salvo por API S2S autenticada con `PANDORA_CORE_KEY`.
