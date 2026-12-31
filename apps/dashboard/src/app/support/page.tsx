@@ -84,7 +84,7 @@ export default function SupportPage() {
         <section className="space-y-2 text-sm leading-relaxed text-zinc-300">
           <h2 className="text-base font-bold text-white">Eliminar tu cuenta</h2>
           <p>
-            En la app: <strong className="text-white">Configuración → Eliminar mi cuenta</strong>. Se borran
+            En la app: <strong className="text-white">Perfil → Cerrar sesión → Eliminar mi cuenta</strong>. Se borran
             tus datos personales, se revocan sesiones, se eliminan tokens push e identidades vinculadas y se
             anonimizan leads asociados. El ledger/auditoría PBOX se conserva anonimizado por integridad. Más
             detalle en el{' '}

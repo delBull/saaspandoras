@@ -1,6 +1,7 @@
 import React from 'react';
-import { SettingsScreen } from '@/src/wallet/SettingsScreen';
+import { Redirect } from 'expo-router';
 
+/** Compatibilidad: Configuración ahora vive dentro de Perfil. */
 export default function SettingsRoute() {
-  return <SettingsScreen />;
+  return <Redirect href="/profile" />;
 }

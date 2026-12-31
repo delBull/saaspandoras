@@ -11,9 +11,12 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { sendHermesMessage } from '@/src/api/hermes';
-import { colors, radius } from '@/src/theme';
+import { AgoraWordmark } from '@/src/components/AgoraWordmark';
+import { useI18n } from '@/src/i18n';
+import { colors, radius, shadow, typography } from '@/src/theme';
 
 interface ChatMessage {
   id: string;
@@ -23,16 +26,18 @@ interface ChatMessage {
 }
 
 const SUGGESTIONS = [
-  '¿Qué es S\'Narai?',
-  '¿Cómo participo en una oferta?',
-  '¿Qué es PBOX y cómo lo reclamo?',
-  '¿Qué DAOs hay disponibles?',
-  '¿Cómo publico mi app o proyecto?',
+  { es: '¿Qué es S\'Narai?', en: 'What is S\'Narai?' },
+  { es: '¿Cómo participo en una oferta?', en: 'How do I join an offer?' },
+  { es: '¿Qué es PBOX y cómo lo reclamo?', en: 'What is PBOX and how do I claim it?' },
+  { es: '¿Qué DAOs hay disponibles?', en: 'Which DAOs are available?' },
+  { es: '¿Cómo publico mi app o proyecto?', en: 'How do I publish my app or project?' },
 ];
 
 export default function HermesScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const auth = useAgoraAuth();
+  const { t } = useI18n();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -62,17 +67,17 @@ export default function HermesScreen() {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          text: res.reply || 'Hermes no devolvió una respuesta.',
+          text: res.reply || t('Hermes no devolvió una respuesta.', 'Hermes returned no answer.'),
         },
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Hermes no está disponible.');
+      setError(err instanceof Error ? err.message : t('Hermes no está disponible.', 'Hermes is not available.'));
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          text: err instanceof Error ? err.message : 'Hermes no está disponible.',
+          text: err instanceof Error ? err.message : t('Hermes no está disponible.', 'Hermes is not available.'),
           error: true,
         },
       ]);
@@ -85,21 +90,23 @@ export default function HermesScreen() {
   if (auth.status !== 'authenticated') {
     return (
       <View style={styles.screen}>
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 16) + 6 }]}>
           <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.back}>← Volver</Text>
+            <Text style={styles.back}>← {t('Volver', 'Back')}</Text>
           </Pressable>
-          <Text style={styles.topTitle}>Hermes</Text>
+          <Text style={styles.topTitle}>HERMES</Text>
           <View style={{ width: 54 }} />
         </View>
         <View style={styles.gate}>
-          <Text style={styles.gateTitle}>Habla con Hermes</Text>
+          <Text style={styles.gateTitle}>{t('HABLA CON HERMES', 'TALK TO HERMES')}</Text>
           <Text style={styles.gateText}>
-            Inicia sesión para preguntarle sobre tenants, ofertas, DAOs y PBOX. Hermes sólo lee
-            información pública curada y nunca ejecuta pagos ni acciones sin tu confirmación.
+            {t(
+              'Inicia sesión para preguntarle sobre tenants, ofertas, DAOs y PBOX. Hermes sólo lee información pública curada y nunca ejecuta pagos ni acciones sin tu confirmación.',
+              'Sign in to ask about tenants, offers, DAOs and PBOX. Hermes only reads curated public information and never executes payments or actions without your confirmation.',
+            )}
           </Text>
           <Pressable style={styles.primaryButton} onPress={() => router.push('/wallet')}>
-            <Text style={styles.primaryButtonText}>Iniciar sesión</Text>
+            <Text style={styles.primaryButtonText}>{t('INICIAR SESIÓN', 'SIGN IN')}</Text>
           </Pressable>
         </View>
       </View>
@@ -111,11 +118,11 @@ export default function HermesScreen() {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 16) + 6 }]}>
         <Pressable onPress={() => router.back()} hitSlop={8}>
-          <Text style={styles.back}>← Volver</Text>
+          <Text style={styles.back}>← {t('Volver', 'Back')}</Text>
         </Pressable>
-        <Text style={styles.topTitle}>Hermes</Text>
+        <Text style={styles.topTitle}>HERMES</Text>
         <View style={{ width: 54 }} />
       </View>
 
@@ -127,25 +134,31 @@ export default function HermesScreen() {
       >
         {messages.length === 0 ? (
           <View style={styles.welcomeCard}>
-            <Text style={styles.welcomeTitle}>Tu guía en Agora</Text>
+            <AgoraWordmark size={26} color={colors.accent} />
+            <Text style={styles.welcomeTitle}>HERMES</Text>
             <Text style={styles.welcomeText}>
-              Pregúntame sobre el catálogo, ofertas, gobernanza o PBOX. No ejecuto acciones ni
-              pagos: si algo requiere confirmación, te digo cómo hacerlo en la app.
+              {t(
+                'Pregúntame sobre el catálogo, ofertas, gobernanza o PBOX. No ejecuto acciones ni pagos: si algo requiere confirmación, te digo cómo hacerlo en la app.',
+                'Ask me about the catalog, offers, governance or PBOX. I do not execute actions or payments: if something needs confirmation, I tell you how to do it in the app.',
+              )}
             </Text>
           </View>
         ) : null}
 
         <View style={styles.suggestions}>
-          {SUGGESTIONS.map((s) => (
-            <Pressable
-              key={s}
-              style={styles.suggestionChip}
-              onPress={() => void ask(s)}
-              disabled={sending}
-            >
-              <Text style={styles.suggestionText}>{s}</Text>
-            </Pressable>
-          ))}
+          {SUGGESTIONS.map((s) => {
+            const label = t(s.es, s.en);
+            return (
+              <Pressable
+                key={s.es}
+                style={styles.suggestionChip}
+                onPress={() => void ask(label)}
+                disabled={sending}
+              >
+                <Text style={styles.suggestionText}>{label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {messages.map((m) => (
@@ -174,7 +187,7 @@ export default function HermesScreen() {
         {sending ? (
           <View style={styles.typingRow}>
             <ActivityIndicator size="small" color={colors.emerald} />
-            <Text style={styles.mutedText}>Hermes está pensando…</Text>
+            <Text style={styles.mutedText}>{t('Hermes está pensando…', 'Hermes is thinking…')}</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -189,7 +202,7 @@ export default function HermesScreen() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Pregúntale a Hermes..."
+          placeholder={t('Pregúntale a Hermes...', 'Ask Hermes...')}
           placeholderTextColor={colors.textSubtle}
           style={styles.input}
           editable={!sending}
@@ -201,11 +214,14 @@ export default function HermesScreen() {
           onPress={() => void ask(input)}
           disabled={!input.trim() || sending}
         >
-          <Text style={styles.sendButtonText}>Enviar</Text>
+          <Text style={styles.sendButtonText}>{t('ENVIAR', 'SEND')}</Text>
         </Pressable>
       </View>
       <Text style={styles.disclaimer}>
-        Hermes es un asistente de IA y puede equivocarse. No es asesoría financiera ni legal.
+        {t(
+          'Hermes es un asistente de IA y puede equivocarse. No es asesoría financiera ni legal.',
+          'Hermes is an AI assistant and may make mistakes. It is not financial or legal advice.',
+        )}
       </Text>
     </KeyboardAvoidingView>
   );
@@ -217,66 +233,81 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 56,
-    paddingBottom: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
   },
-  back: { color: colors.textMuted, fontSize: 13, fontWeight: '600', width: 54 },
-  topTitle: { color: colors.white, fontSize: 16, fontWeight: '800' },
-  gate: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  gateTitle: { color: colors.white, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 },
+  back: { color: colors.textMuted, fontSize: 11, fontWeight: '800', width: 64 },
+  topTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  gate: { flex: 1, justifyContent: 'center', padding: 24, gap: 13 },
+  gateTitle: {
+    ...typography.display,
+    fontSize: 30,
+    lineHeight: 31,
+  },
   gateText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   primaryButton: {
-    backgroundColor: colors.emerald,
-    borderRadius: radius.md,
-    paddingVertical: 13,
+    backgroundColor: colors.ink,
+    borderRadius: radius.lg,
+    paddingVertical: 15,
     alignItems: 'center',
     marginTop: 8,
   },
-  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  primaryButtonText: { ...typography.pillButton, fontSize: 10 },
   chat: { flex: 1 },
-  chatContent: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
+  chatContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 11 },
   welcomeCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
-    padding: 16,
-    gap: 6,
+    borderRadius: radius.card,
+    backgroundColor: colors.ink,
+    padding: 22,
+    gap: 8,
+    ...shadow.card,
   },
-  welcomeTitle: { color: colors.emerald, fontSize: 16, fontWeight: '800' },
-  welcomeText: { color: colors.text, fontSize: 12, lineHeight: 18 },
+  welcomeTitle: {
+    color: colors.onDark,
+    fontSize: 20,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.4,
+    textTransform: 'uppercase',
+  },
+  welcomeText: { color: '#A1A1AA', fontSize: 12.5, lineHeight: 19 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   suggestionChip: {
-    borderRadius: radius.full,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  suggestionText: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
-  bubble: { maxWidth: '88%', borderRadius: radius.lg, padding: 12 },
+  suggestionText: { color: colors.textMuted, fontSize: 10.5, fontWeight: '700' },
+  bubble: { maxWidth: '88%', borderRadius: 22, padding: 14 },
   bubbleUser: {
     alignSelf: 'flex-end',
-    backgroundColor: colors.emeraldDark,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
+    backgroundColor: colors.ink,
   },
   bubbleAssistant: {
     alignSelf: 'flex-start',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadow.soft,
   },
   bubbleError: {
     alignSelf: 'flex-start',
     backgroundColor: colors.dangerBg,
     borderWidth: 1,
-    borderColor: '#7f1d1d',
+    borderColor: '#FCA5A5',
   },
   bubbleText: { color: colors.text, fontSize: 13, lineHeight: 19 },
-  bubbleTextUser: { color: colors.white },
+  bubbleTextUser: { color: colors.onDark },
   bubbleTextError: { color: colors.danger },
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   mutedText: { color: colors.textMuted, fontSize: 12 },
@@ -290,28 +321,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingTop: 8,
   },
   input: {
     flex: 1,
     maxHeight: 110,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     color: colors.text,
     fontSize: 13,
   },
   sendButton: {
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.ink,
     borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  sendButtonText: { color: colors.onAccent, fontSize: 12, fontWeight: '800' },
+  sendButtonText: { ...typography.pillButton, fontSize: 9 },
   disabled: { opacity: 0.45 },
   disclaimer: {
     color: colors.textSubtle,

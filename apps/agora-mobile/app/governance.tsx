@@ -15,13 +15,18 @@ import {
   type GovernanceSpace,
 } from '@/src/api/agora';
 import { BottomNav } from '@/src/components/BottomNav';
-import { colors, radius } from '@/src/theme';
+import { AgoraWordmark } from '@/src/components/AgoraWordmark';
+import { BrandHeader } from '@/src/components/BrandHeader';
+import { StatusBarScrim } from '@/src/components/StatusBarScrim';
+import { useI18n } from '@/src/i18n';
+import { colors, radius, shadow, typography } from '@/src/theme';
 
 function short(addr: string): string {
   return addr.length > 12 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
 }
 
 export default function GovernanceScreen() {
+  const { t } = useI18n();
   const [spaces, setSpaces] = useState<GovernanceSpace[]>([]);
   const [proposals, setProposals] = useState<GovernanceProposal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,12 +42,12 @@ export default function GovernanceScreen() {
       setSpaces(data.spaces);
       setProposals(data.proposals);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la gobernanza.');
+      setError(err instanceof Error ? err.message : t('No se pudo cargar la gobernanza.', 'Could not load governance.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -60,33 +65,45 @@ export default function GovernanceScreen() {
           />
         }
       >
+        <BrandHeader right={<View />} />
         <View style={styles.header}>
-          <Text style={styles.title}>Gobernanza</Text>
+          <View style={styles.eyebrowRow}>
+            <View style={styles.cyanDot} />
+            <Text style={styles.kickerWord}>AGORA</Text>
+            <Text style={typography.eyebrow}>· ON-CHAIN</Text>
+          </View>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>{t('GOBERNANZA', 'GOVERNANCE')}</Text>
           <Text style={styles.subtitle}>
-            Espacios DAO de tenants publicados en Agora y sus propuestas on-chain.
+            {t(
+              'Espacios DAO de tenants publicados en Agora y sus propuestas on-chain.',
+              'DAO spaces of tenants published on Agora and their on-chain proposals.',
+            )}
           </Text>
         </View>
 
         {loading ? (
           <View style={styles.centerBox}>
             <ActivityIndicator color={colors.emerald} />
-            <Text style={styles.mutedText}>Cargando gobernanza…</Text>
+            <Text style={styles.mutedText}>{t('Cargando gobernanza…', 'Loading governance…')}</Text>
           </View>
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
             <Pressable style={styles.secondaryButton} onPress={() => void load()}>
-              <Text style={styles.secondaryButtonText}>Reintentar</Text>
+              <Text style={styles.secondaryButtonText}>{t('Reintentar', 'Retry')}</Text>
             </Pressable>
           </View>
         ) : (
           <>
-            <Text style={styles.sectionTitle}>Espacios de gobernanza</Text>
+            <Text style={styles.sectionTitle}>{t('Espacios de gobernanza', 'Governance spaces')}</Text>
             {spaces.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>Sin espacios DAO publicados</Text>
+                <Text style={styles.emptyTitle}>{t('Sin espacios DAO publicados', 'No published DAO spaces')}</Text>
                 <Text style={styles.mutedText}>
-                  Los tenants con contrato de gobernanza aparecerán aquí.
+                  {t(
+                    'Los tenants con contrato de gobernanza aparecerán aquí.',
+                    'Tenants with a governance contract will appear here.',
+                  )}
                 </Text>
               </View>
             ) : (
@@ -103,20 +120,22 @@ export default function GovernanceScreen() {
                       style={styles.smallButton}
                       onPress={() => void Linking.openURL(space.explorerUrl!)}
                     >
-                      <Text style={styles.smallButtonText}>Ver contrato ↗</Text>
+                      <Text style={styles.smallButtonText}>{t('Ver contrato ↗', 'View contract ↗')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
               ))
             )}
 
-            <Text style={styles.sectionTitle}>Propuestas</Text>
+            <Text style={styles.sectionTitle}>{t('Propuestas', 'Proposals')}</Text>
             {proposals.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.emptyTitle}>Aún no hay propuestas publicadas</Text>
+                <Text style={styles.emptyTitle}>{t('Aún no hay propuestas publicadas', 'No published proposals yet')}</Text>
                 <Text style={styles.mutedText}>
-                  Cuando un espacio DAO publique propuestas, las verás aquí con su estado y
-                  participación. No mostramos propuestas inventadas.
+                  {t(
+                    'Cuando un espacio DAO publique propuestas, las verás aquí con su estado y participación. No mostramos propuestas inventadas.',
+                    'When a DAO space publishes proposals, you will see them here with their status and participation. We never show invented proposals.',
+                  )}
                 </Text>
               </View>
             ) : (
@@ -130,24 +149,27 @@ export default function GovernanceScreen() {
                   </View>
                   <Text style={styles.cardDesc}>{p.description}</Text>
                   <Text style={styles.meta}>
-                    A favor: {p.forVotes} · En contra: {p.againstVotes} · Abstención: {p.abstainVotes}
+                    {t('A favor', 'For')}: {p.forVotes} · {t('En contra', 'Against')}: {p.againstVotes} · {t('Abstención', 'Abstain')}: {p.abstainVotes}
                   </Text>
-                  {p.isExecuted ? <Text style={styles.meta}>Ejecutada on-chain</Text> : null}
+                  {p.isExecuted ? <Text style={styles.meta}>{t('Ejecutada on-chain', 'Executed on-chain')}</Text> : null}
                 </View>
               ))
             )}
 
             <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>¿Cómo participo?</Text>
+              <AgoraWordmark size={26} />
+              <Text style={styles.infoTitle}>{t('¿CÓMO PARTICIPO EN AGORA?', 'HOW DO I PARTICIPATE ON AGORA?')}</Text>
               <Text style={styles.infoText}>
-                Revisa la ficha del tenant y su contrato de gobernanza. Las propuestas y votos se
-                registran on-chain en la red indicada; Agora sólo muestra información pública
-                verificable.
+                {t(
+                  'Revisa la ficha del tenant y su contrato de gobernanza. Las propuestas y votos se registran on-chain en la red indicada; Agora sólo muestra información pública verificable.',
+                  'Review the tenant listing and its governance contract. Proposals and votes are recorded on-chain on the indicated network; Agora only shows verifiable public information.',
+                )}
               </Text>
             </View>
           </>
         )}
       </ScrollView>
+      <StatusBarScrim />
       <BottomNav variant="light" />
     </View>
   );
@@ -155,58 +177,68 @@ export default function GovernanceScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 16, paddingBottom: 96, gap: 12 },
-  header: { paddingTop: 56, paddingBottom: 4, gap: 6 },
-  title: { color: colors.white, fontSize: 28, fontWeight: '900', letterSpacing: -0.7 },
-  subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  content: { paddingHorizontal: 20, paddingBottom: 140, gap: 13 },
+  header: { paddingTop: 4, paddingBottom: 4, gap: 8 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.cyan },
+  kickerWord: {
+    color: colors.ink,
+    fontSize: 11,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.1,
+  },
+  title: { ...typography.display, fontSize: 34, lineHeight: 35, letterSpacing: -1.4 },
+  subtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 19, maxWidth: 340 },
   centerBox: { alignItems: 'center', gap: 8, paddingVertical: 40 },
-  sectionTitle: { color: colors.white, fontSize: 15, fontWeight: '800', marginTop: 8 },
+  sectionTitle: { ...typography.sectionTitle, fontSize: 12, marginTop: 8, paddingHorizontal: 2 },
   spaceCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 14,
+    padding: 18,
+    ...shadow.soft,
   },
-  spaceTitle: { color: colors.white, fontSize: 14, fontWeight: '800' },
-  spaceMeta: { color: colors.textMuted, fontSize: 11, marginTop: 3, fontFamily: 'monospace' },
+  spaceTitle: { color: colors.text, fontSize: 16, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.3 },
+  spaceMeta: { color: colors.textMuted, fontSize: 10.5, marginTop: 3, fontFamily: 'monospace' },
   smallButton: {
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: colors.ink,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
   },
-  smallButtonText: { color: colors.emerald, fontSize: 10, fontWeight: '700' },
+  smallButtonText: { color: colors.onDark, fontSize: 8.5, fontWeight: '900', letterSpacing: 1.1, textTransform: 'uppercase' },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 14,
-    gap: 8,
+    padding: 18,
+    gap: 10,
+    ...shadow.card,
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   statusPill: {
-    borderRadius: radius.full,
+    borderRadius: 9,
+    backgroundColor: colors.cyanSoft,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderColor: colors.cyanBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
-  statusText: { color: colors.text, fontSize: 10, fontWeight: '700' },
-  cardDesc: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
-  meta: { color: colors.textSubtle, fontSize: 10 },
+  statusText: { color: '#0E7490', fontSize: 8, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase' },
+  cardDesc: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  meta: { color: colors.textSubtle, fontSize: 10.5 },
   errorBox: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: '#7f1d1d',
+    borderColor: '#FCA5A5',
     backgroundColor: colors.dangerBg,
-    padding: 14,
+    padding: 16,
     gap: 8,
   },
   errorText: { color: colors.danger, fontSize: 12 },
@@ -228,17 +260,18 @@ const styles = StyleSheet.create({
     gap: 6,
     alignItems: 'center',
   },
-  emptyTitle: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  emptyTitle: { color: colors.text, fontSize: 14, fontWeight: '900', fontStyle: 'italic' },
   mutedText: { color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 18 },
   infoCard: {
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 14,
-    gap: 6,
-    marginTop: 6,
+    padding: 20,
+    gap: 8,
+    marginTop: 8,
+    ...shadow.soft,
   },
-  infoTitle: { color: colors.white, fontSize: 13, fontWeight: '800' },
-  infoText: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  infoTitle: { ...typography.sectionTitle, fontSize: 12 },
+  infoText: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
 });

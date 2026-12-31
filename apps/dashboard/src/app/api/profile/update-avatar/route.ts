@@ -18,8 +18,8 @@ export async function PATCH(request: NextRequest) {
       : null;
     let walletAddress: string | null = sessionAddress;
     
-    // TMA fallback: if no JWT, try header (Thirdweb sets x-wallet-address)
-    if (!walletAddress) {
+    // Fallback a headers sólo en desarrollo local; en producción exigimos JWT.
+    if (!walletAddress && process.env.NODE_ENV !== 'production') {
       const headerWallet = request.headers.get('x-thirdweb-address') ??
         request.headers.get('x-wallet-address') ??
         request.headers.get('x-user-address');

@@ -12,12 +12,14 @@ import {
   getBiometricEnabled,
   isBiometricSupported,
 } from '@/src/security/biometrics';
+import { useI18n } from '@/src/i18n';
 
 /**
  * Bloqueo local opcional con Face ID/Touch ID. Sólo se activa si el usuario lo
  * habilitó en Configuración y el dispositivo soporta biometría.
  */
 export function BiometricGate({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [checking, setChecking] = useState(true);
   const [locked, setLocked] = useState(false);
   const [prompting, setPrompting] = useState(false);
@@ -29,14 +31,14 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
     if (prompting) return;
     setPrompting(true);
     setError(null);
-    const ok = await authenticateBiometric('Desbloquea Agora Wallet');
+    const ok = await authenticateBiometric(t('Desbloquea Agora Wallet', 'Unlock Agora Wallet'));
     setPrompting(false);
     if (ok) {
       setLocked(false);
     } else {
-      setError('No se pudo verificar tu identidad. Intenta de nuevo.');
+      setError(t('No se pudo verificar tu identidad. Intenta de nuevo.', 'Could not verify your identity. Try again.'));
     }
-  }, [prompting]);
+  }, [prompting, t]);
 
   useEffect(() => {
     let active = true;
@@ -85,16 +87,19 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
         <View style={styles.mark}>
           <Text style={styles.markText}>A</Text>
         </View>
-        <Text style={styles.title}>Agora Wallet protegida</Text>
+        <Text style={styles.title}>{t('Agora Wallet protegida', 'Agora Wallet protected')}</Text>
         <Text style={styles.subtitle}>
-          Usa Face ID o la biometría de tu dispositivo para continuar.
+          {t(
+            'Usa Face ID o la biometría de tu dispositivo para continuar.',
+            'Use Face ID or your device biometrics to continue.',
+          )}
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable style={styles.button} onPress={() => void unlock()} disabled={prompting}>
           {prompting ? (
             <ActivityIndicator color="#09090B" />
           ) : (
-            <Text style={styles.buttonText}>Desbloquear con Face ID</Text>
+            <Text style={styles.buttonText}>{t('Desbloquear con Face ID', 'Unlock with Face ID')}</Text>
           )}
         </Pressable>
       </View>
@@ -107,7 +112,7 @@ export function BiometricGate({ children }: { children: React.ReactNode }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F5F6F2',
+    backgroundColor: '#FDFDFD',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 28,
@@ -128,12 +133,12 @@ const styles = StyleSheet.create({
   error: { color: '#B91C1C', fontSize: 12, textAlign: 'center' },
   button: {
     marginTop: 12,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#18181B',
     borderRadius: 999,
     paddingHorizontal: 26,
     paddingVertical: 15,
     minWidth: 230,
     alignItems: 'center',
   },
-  buttonText: { color: '#09090B', fontSize: 14, fontWeight: '800' },
+  buttonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase' },
 });

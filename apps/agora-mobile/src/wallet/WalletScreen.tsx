@@ -8,15 +8,18 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { BottomNav } from '@/src/components/BottomNav';
+import { BrandHeader } from '@/src/components/BrandHeader';
+import { StatusBarScrim } from '@/src/components/StatusBarScrim';
+import { useI18n } from '@/src/i18n';
 import {
   authenticateBiometric,
   getBiometricEnabled,
@@ -29,24 +32,23 @@ import {
   fetchPboxSummary,
   PboxApiError,
   requestPboxClaim,
-  type PboxClaimRow,
   type PboxSummary,
 } from '@/src/wallet/pboxApi';
 
 const W = {
-  bg: '#F5F6F2',
+  bg: '#FDFDFD',
   card: '#FFFFFF',
-  cardAlt: '#EEF0EA',
-  text: '#09090B',
-  muted: '#6B7280',
-  subtle: '#9CA3AF',
-  border: '#E4E7E0',
-  black: '#09090B',
-  green: '#22C55E',
+  cardAlt: '#F7F7F8',
+  text: '#18181B',
+  muted: '#71717A',
+  subtle: '#A1A1AA',
+  border: '#F1F1F3',
+  black: '#18181B',
+  green: '#16A34A',
   greenDark: '#052E16',
-  lime: '#C8F169',
-  violet: '#4F46E5',
-  violetSoft: '#EEF0FF',
+  lime: '#36E55C',
+  violet: '#18181B',
+  violetSoft: '#ECFEFF',
   amber: '#B45309',
   amberSoft: '#FEF3C7',
   red: '#B91C1C',
@@ -54,32 +56,27 @@ const W = {
   white: '#FFFFFF',
 } as const;
 
-const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> = {
-  PENDING: { bg: '#FEF3C7', text: '#92400E', label: 'En cola' },
-  SUBMITTING: { bg: '#DBEAFE', text: '#1D4ED8', label: 'Confirmando' },
-  CONFIRMED: { bg: '#DCFCE7', text: '#166534', label: 'Confirmado' },
-  FAILED: { bg: '#FEE2E2', text: '#991B1B', label: 'Falló' },
-};
-
-function short(addr: string | null | undefined, size = 5): string {
-  if (!addr) return '—';
-  if (addr.length <= size * 2 + 2) return addr;
-  return `${addr.slice(0, size + 2)}…${addr.slice(-size)}`;
-}
-
-function fmtDate(value: string | null): string {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
-}
-
 type EmailStep = 'choose' | 'email' | 'code';
+
+function translateAuthError(message: string): string {
+  const map: Record<string, string> = {
+    'Inicio de sesión cancelado.': 'Sign-in cancelled.',
+    'Falta configurar thirdweb en la app.': 'thirdweb is not configured in the app.',
+    'No se pudo completar el inicio de sesión.': 'Could not complete sign-in.',
+    'No se pudo iniciar la sesión (nonce).': 'Could not start the session (nonce).',
+    'No se pudo firmar el inicio de sesión.': 'Could not sign the login message.',
+    'No se pudo verificar la sesión.': 'Could not verify the session.',
+    'Falta configurar EXPO_PUBLIC_THIRDWEB_CLIENT_ID.': 'EXPO_PUBLIC_THIRDWEB_CLIENT_ID is missing.',
+    'Escribe tu correo.': 'Enter your email.',
+    'Escribe el código que te enviamos.': 'Enter the code we sent you.',
+  };
+  return map[message] || message;
+}
 
 export function WalletScreen() {
   const router = useRouter();
   const auth = useAgoraAuth();
+  const { t, isEnglish } = useI18n();
   const { status, address, error: authError } = auth;
 
   const [step, setStep] = useState<EmailStep>('choose');
@@ -140,15 +137,18 @@ export function WalletScreen() {
       if (!supported || prompted || enabled) return;
       await markBiometricPrompted();
       Alert.alert(
-        'Protege tu wallet con Face ID',
-        'Activa biometría para desbloquear Agora Wallet y confirmar acciones sensibles como reclamar PBOX. Puedes cambiarlo en Configuración.',
+        t('Protege tu wallet con Face ID', 'Protect your wallet with Face ID'),
+        t(
+          'Activa biometría para desbloquear Agora Wallet y confirmar acciones sensibles como reclamar PBOX. Puedes cambiarlo en Perfil.',
+          'Enable biometrics to unlock Agora Wallet and confirm sensitive actions like claiming PBOX. You can change it in Profile.',
+        ),
         [
-          { text: 'Ahora no', style: 'cancel' },
+          { text: t('Ahora no', 'Not now'), style: 'cancel' },
           {
-            text: 'Activar Face ID',
+            text: t('Activar Face ID', 'Enable Face ID'),
             onPress: () => {
               void (async () => {
-                const ok = await authenticateBiometric('Activa Face ID para Agora Wallet');
+                const ok = await authenticateBiometric(t('Activa Face ID para Agora Wallet', 'Enable Face ID for Agora Wallet'));
                 if (ok) await setBiometricEnabled(true);
               })();
             },
@@ -170,7 +170,7 @@ export function WalletScreen() {
   async function handleSendCode() {
     setLocalError(null);
     if (!email.trim()) {
-      setLocalError('Escribe tu correo.');
+      setLocalError(t('Escribe tu correo.', 'Enter your email.'));
       return;
     }
     setSendingCode(true);
@@ -178,7 +178,7 @@ export function WalletScreen() {
       await auth.sendEmailCode(email);
       setStep('code');
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'No se pudo enviar el código.');
+      setLocalError(err instanceof Error ? err.message : t('No se pudo enviar el código.', 'Could not send the code.'));
     } finally {
       setSendingCode(false);
     }
@@ -187,13 +187,13 @@ export function WalletScreen() {
   async function handleVerifyCode() {
     setLocalError(null);
     if (!code.trim()) {
-      setLocalError('Escribe el código que te enviamos.');
+      setLocalError(t('Escribe el código que te enviamos.', 'Enter the code we sent you.'));
       return;
     }
     try {
       await auth.verifyEmailCode(email, code);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'No se pudo verificar el código.');
+      setLocalError(err instanceof Error ? err.message : t('No se pudo verificar el código.', 'Could not verify the code.'));
     }
   }
 
@@ -207,59 +207,34 @@ export function WalletScreen() {
         getBiometricEnabled(),
       ]);
       if (supported && enabled) {
-        const ok = await authenticateBiometric('Confirma con Face ID para reclamar PBOX');
+        const ok = await authenticateBiometric(t('Confirma con Face ID para reclamar PBOX', 'Confirm with Face ID to claim PBOX'));
         if (!ok) {
-          setPboxError('Confirma con Face ID para reclamar PBOX.');
+          setPboxError(t('Confirma con Face ID para reclamar PBOX.', 'Confirm with Face ID to claim PBOX.'));
           return;
         }
       }
       setClaiming(true);
       const result = await requestPboxClaim();
-      setClaimMessage(result.message || 'Reclamo en cola; se confirma en background.');
+      setClaimMessage(result.message || t('Reclamo en cola; se confirma en segundo plano.', 'Claim queued; it will be confirmed in the background.'));
       await loadPbox(true);
     } catch (err) {
       if (err instanceof PboxApiError && err.status === 401) {
         setSessionExpired(true);
       } else {
-        setPboxError(err instanceof Error ? err.message : 'No se pudo solicitar el reclamo.');
+        setPboxError(err instanceof Error ? err.message : t('No se pudo solicitar el reclamo.', 'Could not request the claim.'));
       }
     } finally {
       setClaiming(false);
     }
   }
 
-  async function shareAddress() {
-    if (!address) return;
-    try {
-      await Share.share({ message: address });
-    } catch {
-      // Share cancelado o no disponible.
-    }
-  }
-
   const busy = status === 'connecting' || status === 'signing';
-  const displayError = localError || authError;
+  const localizedAuthError = isEnglish && authError ? translateAuthError(authError) : authError;
+  const displayError = localError || localizedAuthError;
 
   const totalAvailable = summary?.balance.available ?? 0;
 
-  const header = useMemo(
-    () => (
-      <View style={styles.topBar}>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>A</Text>
-          </View>
-          <Text style={styles.brandTitle}>Agora Wallet</Text>
-        </View>
-        {status === 'authenticated' ? (
-          <Pressable onPress={() => router.push('/settings')} hitSlop={8}>
-            <Text style={styles.signOut}>Ajustes</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    ),
-    [status, router],
-  );
+  const header = useMemo(() => <BrandHeader />, []);
 
   if (status !== 'authenticated') {
     return (
@@ -267,23 +242,32 @@ export function WalletScreen() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <StatusBarScrim />
         <ScrollView contentContainerStyle={styles.onboarding} keyboardShouldPersistTaps="handled">
           {header}
           <View style={styles.onboardingHero}>
+            <View style={styles.eyebrowRow}>
+              <View style={styles.cyanDot} />
+              <Text style={styles.eyebrow}>{t('WALLET · ACCESO SIN FRICCIÓN', 'WALLET · FRICTIONLESS ACCESS')}</Text>
+            </View>
             <Text style={styles.onboardingTitle}>
-              Tu PBOX,{'\n'}sin fricción.
+              {t('TU PBOX,\nSIN FRICCIÓN.', 'YOUR PBOX,\nWITHOUT FRICTION.')}
             </Text>
             <Text style={styles.onboardingSubtitle}>
-              Entra con tu correo, Apple o Google. Sin frases semilla. Tu wallet se crea con tu
-              cuenta y tú controlas el acceso.
+              {t(
+                'Entra con tu correo, Apple o Google. Sin frases semilla. Tu wallet se crea con tu cuenta y tú controlas el acceso.',
+                'Sign in with email, Apple or Google. No seed phrases. Your wallet is created with your account and you control access.',
+              )}
             </Text>
           </View>
 
           {!auth.clientConfigured ? (
             <View style={styles.noticeWarn}>
               <Text style={styles.noticeWarnText}>
-                Falta configurar EXPO_PUBLIC_THIRDWEB_CLIENT_ID en la app para habilitar el inicio
-                de sesión.
+                {t(
+                  'Falta configurar EXPO_PUBLIC_THIRDWEB_CLIENT_ID en la app para habilitar el inicio de sesión.',
+                  'EXPO_PUBLIC_THIRDWEB_CLIENT_ID is missing in the app, so sign-in is disabled.',
+                )}
               </Text>
             </View>
           ) : null}
@@ -300,13 +284,13 @@ export function WalletScreen() {
                 }}
               >
                 <Text style={styles.primaryBtnText}>
-                  {busy ? 'Conectando…' : 'Continuar con email'}
+                  {busy ? t('CONECTANDO…', 'CONNECTING…') : t('CONTINUAR CON EMAIL', 'CONTINUE WITH EMAIL')}
                 </Text>
               </Pressable>
 
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>o</Text>
+                <Text style={styles.dividerText}>{t('o', 'or')}</Text>
                 <View style={styles.dividerLine} />
               </View>
 
@@ -316,8 +300,13 @@ export function WalletScreen() {
                   style={[styles.socialBtn, (busy || !auth.clientConfigured) && styles.disabled]}
                   onPress={() => void auth.signInSocial('apple')}
                 >
-                  <Text style={styles.socialBtnGlyph}></Text>
-                  <Text style={styles.socialBtnText}>Continuar con Apple</Text>
+                  <SymbolView
+                    name="apple.logo"
+                    size={16}
+                    tintColor={W.text}
+                    fallback={<Text style={styles.socialBtnGlyph}></Text>}
+                  />
+                  <Text style={styles.socialBtnText}>{t('Continuar con Apple', 'Continue with Apple')}</Text>
                 </Pressable>
                 <Pressable
                   disabled={busy || !auth.clientConfigured}
@@ -325,18 +314,18 @@ export function WalletScreen() {
                   onPress={() => void auth.signInSocial('google')}
                 >
                   <Text style={styles.socialBtnGlyph}>G</Text>
-                  <Text style={styles.socialBtnText}>Continuar con Google</Text>
+                  <Text style={styles.socialBtnText}>{t('Continuar con Google', 'Continue with Google')}</Text>
                 </Pressable>
               </View>
             </View>
           ) : step === 'email' ? (
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Entra con tu correo</Text>
-              <Text style={styles.formSubtitle}>Te enviamos un código de un solo uso.</Text>
+              <Text style={styles.formTitle}>{t('Entra con tu correo', 'Sign in with your email')}</Text>
+              <Text style={styles.formSubtitle}>{t('Te enviamos un código de un solo uso.', 'We send you a one-time code.')}</Text>
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="tu@correo.com"
+                placeholder={t('tu@correo.com', 'you@email.com')}
                 placeholderTextColor={W.subtle}
                 style={styles.input}
                 autoCapitalize="none"
@@ -350,23 +339,23 @@ export function WalletScreen() {
                 onPress={() => void handleSendCode()}
               >
                 <Text style={styles.primaryBtnText}>
-                  {sendingCode ? 'Enviando…' : 'Enviar código'}
+                  {sendingCode ? t('ENVIANDO…', 'SENDING…') : t('ENVIAR CÓDIGO', 'SEND CODE')}
                 </Text>
               </Pressable>
               <Pressable onPress={() => setStep('choose')} disabled={sendingCode || busy}>
-                <Text style={styles.linkText}>Volver</Text>
+                <Text style={styles.linkText}>{t('Volver', 'Back')}</Text>
               </Pressable>
             </View>
           ) : (
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Revisa tu correo</Text>
+              <Text style={styles.formTitle}>{t('Revisa tu correo', 'Check your email')}</Text>
               <Text style={styles.formSubtitle}>
-                Enviamos un código a {email.trim().toLowerCase()}.
+                {t('Enviamos un código a', 'We sent a code to')} {email.trim().toLowerCase()}.
               </Text>
               <TextInput
                 value={code}
                 onChangeText={setCode}
-                placeholder="Código de 6 dígitos"
+                placeholder={t('Código de 6 dígitos', '6-digit code')}
                 placeholderTextColor={W.subtle}
                 style={styles.input}
                 keyboardType="number-pad"
@@ -378,10 +367,10 @@ export function WalletScreen() {
                 style={[styles.primaryBtn, busy && styles.disabled]}
                 onPress={() => void handleVerifyCode()}
               >
-                <Text style={styles.primaryBtnText}>{busy ? 'Verificando…' : 'Entrar'}</Text>
+                <Text style={styles.primaryBtnText}>{busy ? t('VERIFICANDO…', 'VERIFYING…') : t('ENTRAR', 'SIGN IN')}</Text>
               </Pressable>
               <Pressable onPress={() => setStep('email')} disabled={busy}>
-                <Text style={styles.linkText}>Cambiar correo</Text>
+                <Text style={styles.linkText}>{t('Cambiar correo', 'Change email')}</Text>
               </Pressable>
             </View>
           )}
@@ -393,19 +382,21 @@ export function WalletScreen() {
           ) : null}
 
           <Text style={styles.legal}>
-            Al continuar aceptas el Aviso de Privacidad de Agora. PBOX es un token de utilidad: no
-            es inversión, no promete rendimiento y no se redime por dinero fiat.
+            {t(
+              'Al continuar aceptas el Aviso de Privacidad de Agora. PBOX es un token de utilidad: no es inversión, no promete rendimiento y no se redime por dinero fiat.',
+              'By continuing you accept Agora’s Privacy Notice. PBOX is a utility token: it is not an investment, does not promise returns and cannot be redeemed for fiat money.',
+            )}
           </Text>
           <View style={styles.legalLinksRow}>
             <Pressable onPress={() => void Linking.openURL('https://app.pandoras.finance/privacy')}>
-              <Text style={styles.legalLink}>Aviso de Privacidad</Text>
+              <Text style={styles.legalLink}>{t('Aviso de Privacidad', 'Privacy Notice')}</Text>
             </Pressable>
             <Pressable onPress={() => void Linking.openURL('https://app.pandoras.finance/support')}>
-              <Text style={styles.legalLink}>Soporte</Text>
+              <Text style={styles.legalLink}>{t('Soporte', 'Support')}</Text>
             </Pressable>
           </View>
           <Pressable onPress={() => router.replace('/')} style={styles.guestLink}>
-            <Text style={styles.linkText}>Explorar Agora sin cuenta</Text>
+            <Text style={styles.linkText}>{t('Explorar Agora sin cuenta', 'Explore Agora without an account')}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -430,7 +421,7 @@ export function WalletScreen() {
       {sessionExpired ? (
         <View style={styles.noticeWarn}>
           <Text style={styles.noticeWarnText}>
-            Tu sesión venció. Renueva para ver tu PBOX.
+            {t('Tu sesión venció. Renueva para ver tu PBOX.', 'Your session expired. Renew it to see your PBOX.')}
           </Text>
           <Pressable
             style={styles.smallPrimaryBtn}
@@ -438,7 +429,7 @@ export function WalletScreen() {
               void auth.retryLogin();
             }}
           >
-            <Text style={styles.smallPrimaryBtnText}>Renovar sesión</Text>
+            <Text style={styles.smallPrimaryBtnText}>{t('Renovar sesión', 'Renew session')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -446,60 +437,88 @@ export function WalletScreen() {
       {loadingPbox && !summary ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator color={W.green} />
-          <Text style={styles.mutedText}>Cargando tu PBOX…</Text>
+          <Text style={styles.mutedText}>{t('Cargando tu PBOX…', 'Loading your PBOX…')}</Text>
         </View>
       ) : summary ? (
         <>
           <View style={styles.balanceHero}>
-            <Text style={styles.balanceLabel}>PBOX DISPONIBLE</Text>
-            <Text style={styles.balanceAmount}>{totalAvailable}</Text>
+            <View style={styles.balanceGlow} />
+            <View style={styles.balanceTopRow}>
+              <View style={styles.balanceLabelRow}>
+                <View style={styles.balanceIcon}>
+                  <SymbolView
+                    name="wallet.pass.fill"
+                    size={12}
+                    tintColor={W.white}
+                    fallback={<Text style={{ color: W.white, fontSize: 10 }}>P</Text>}
+                  />
+                </View>
+                <Text style={styles.balanceLabel}>{t('BÓVEDA PBOX', 'PBOX VAULT')}</Text>
+              </View>
+            </View>
+            <View style={styles.balanceAmountRow}>
+              <Text style={styles.balanceAmount}>{totalAvailable}</Text>
+              <Text style={styles.balanceUnit}>PBOX</Text>
+            </View>
             <Text style={styles.balanceSub}>
-              Token de utilidad · sin valor monetario garantizado
+              {t('Token de utilidad · sin valor monetario garantizado', 'Utility token · no guaranteed monetary value')}
             </Text>
-            <Pressable onPress={() => void shareAddress()} hitSlop={8}>
-              <Text style={styles.addressText}>{short(address, 6)}</Text>
-            </Pressable>
           </View>
 
           <View style={styles.actionsRow}>
             <ActionCircle
-              label="Reclamar"
-              glyph="P"
+              label={t('Reclamar', 'Claim')}
+              icon="sparkles"
               primary
               onPress={() => void handleClaim()}
               disabled={claiming || !summary.configured || totalAvailable <= 0 || hasActiveClaim}
               loading={claiming}
             />
             <ActionCircle
-              label="Refrescar"
-              glyph="↻"
+              label={t('Refrescar', 'Refresh')}
+              icon="arrow.clockwise"
               onPress={() => void loadPbox(true)}
             />
-            <ActionCircle label="Dirección" glyph="0x" onPress={() => void shareAddress()} />
-            <ActionCircle label="Market" glyph="A" onPress={() => router.push('/')} />
+            <ActionCircle
+              label={t('Historial', 'History')}
+              icon="clock.arrow.circlepath"
+              onPress={() => router.push('/transactions')}
+            />
+            <ActionCircle label={t('Market', 'Market')} icon="bag.fill" onPress={() => router.push('/')} />
           </View>
 
           {!summary.configured ? (
             <View style={styles.noticeWarn}>
               <Text style={styles.noticeWarnText}>
-                El minteo PBOX no está configurado en este entorno. Puedes ver tu saldo, pero el
-                reclamo no estará disponible.
+                {t(
+                  'El minteo PBOX no está configurado en este entorno. Puedes ver tu saldo, pero el reclamo no estará disponible.',
+                  'PBOX minting is not configured in this environment. You can see your balance, but claiming is unavailable.',
+                )}
               </Text>
             </View>
           ) : hasActiveClaim ? (
             <View style={styles.bannerViolet}>
-              <Text style={styles.bannerTitle}>Reclamo en proceso</Text>
+              <Text style={styles.bannerTitle}>{t('Reclamo en proceso', 'Claim in progress')}</Text>
               <Text style={styles.bannerBody}>
-                Estamos confirmando tu transacción en la red. Se actualiza automáticamente.
+                {t(
+                  'Estamos confirmando tu transacción en la red. Se actualiza automáticamente.',
+                  'We are confirming your transaction on-chain. It updates automatically.',
+                )}
               </Text>
             </View>
           ) : totalAvailable > 0 ? (
             <View style={styles.bannerGreen}>
               <Text style={styles.bannerTitleDark}>
-                Tienes {totalAvailable} PBOX listos para reclamar
+                {t(
+                  `Tienes ${totalAvailable} PBOX listos para reclamar`,
+                  `You have ${totalAvailable} PBOX ready to claim`,
+                )}
               </Text>
               <Text style={styles.bannerBodyDark}>
-                Se reservan y se envían a tu wallet en segundo plano; se confirman on-chain.
+                {t(
+                  'Se reservan y se envían a tu wallet en segundo plano; se confirman on-chain.',
+                  'They are reserved and sent to your wallet in the background; confirmation happens on-chain.',
+                )}
               </Text>
               <Pressable
                 disabled={claiming || !summary.configured}
@@ -507,15 +526,18 @@ export function WalletScreen() {
                 onPress={() => void handleClaim()}
               >
                 <Text style={styles.bannerBtnText}>
-                  {claiming ? 'Procesando…' : 'Reclamar PBOX'}
+                  {claiming ? t('Procesando…', 'Processing…') : t('Reclamar PBOX', 'Claim PBOX')}
                 </Text>
               </Pressable>
             </View>
           ) : (
             <View style={styles.bannerNeutral}>
-              <Text style={styles.bannerTitle}>Sin PBOX disponible por ahora</Text>
+              <Text style={styles.bannerTitle}>{t('Sin PBOX disponible por ahora', 'No PBOX available right now')}</Text>
               <Text style={styles.bannerBody}>
-                Participa en el ecosistema para acumular recompensas verificadas.
+                {t(
+                  'Participa en el ecosistema para acumular recompensas verificadas.',
+                  'Take part in the ecosystem to accumulate verified rewards.',
+                )}
               </Text>
             </View>
           )}
@@ -532,59 +554,22 @@ export function WalletScreen() {
           ) : null}
 
           <View style={styles.statsRow}>
-            <StatCell label="Ganado" value={summary.balance.totalEarned} />
-            <StatCell label="En proceso" value={summary.balance.reserved} />
-            <StatCell label="Reclamado" value={summary.balance.claimed} />
+            <StatCell label={t('Ganado', 'Earned')} value={summary.balance.totalEarned} />
+            <StatCell label={t('En proceso', 'Pending')} value={summary.balance.reserved} />
+            <StatCell label={t('Reclamado', 'Claimed')} value={summary.balance.claimed} />
           </View>
 
-          <View style={styles.activityHeader}>
-            <Text style={styles.activityTitle}>Actividad</Text>
-          </View>
-          {summary.claims.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.mutedText}>Aún no tienes reclamos registrados.</Text>
-            </View>
-          ) : (
-            <View style={styles.activityCard}>
-              {summary.claims.map((claim: PboxClaimRow, index: number) => {
-                const s = STATUS_STYLE[claim.status] ?? {
-                  bg: W.cardAlt,
-                  text: W.muted,
-                  label: claim.status,
-                };
-                return (
-                  <View
-                    key={claim.id}
-                    style={[styles.activityRow, index > 0 && styles.activityRowBorder]}
-                  >
-                    <View style={styles.activityIcon}>
-                      <Text style={styles.activityIconText}>P</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.activityAmount}>{claim.amount} PBOX</Text>
-                      <Text style={styles.activityMeta}>
-                        {fmtDate(claim.createdAt)}
-                        {claim.txHash ? ` · tx ${short(claim.txHash, 4)}` : ''}
-                      </Text>
-                    </View>
-                    <View style={[styles.statusPill, { backgroundColor: s.bg }]}>
-                      <Text style={[styles.statusPillText, { color: s.text }]}>{s.label}</Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
         </>
       ) : (
         <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{pboxError || 'No se pudo cargar tu PBOX.'}</Text>
+          <Text style={styles.errorText}>{pboxError || t('No se pudo cargar tu PBOX.', 'Could not load your PBOX.')}</Text>
           <Pressable style={styles.smallPrimaryBtn} onPress={() => void loadPbox()}>
-            <Text style={styles.smallPrimaryBtnText}>Reintentar</Text>
+            <Text style={styles.smallPrimaryBtnText}>{t('Reintentar', 'Retry')}</Text>
           </Pressable>
         </View>
       )}
       </ScrollView>
+      <StatusBarScrim />
       <BottomNav variant="light" />
     </View>
   );
@@ -592,14 +577,14 @@ export function WalletScreen() {
 
 function ActionCircle({
   label,
-  glyph,
+  icon,
   onPress,
   primary,
   disabled,
   loading,
 }: {
   label: string;
-  glyph: string;
+  icon: string;
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
@@ -617,7 +602,12 @@ function ActionCircle({
         {loading ? (
           <ActivityIndicator size="small" color={W.white} />
         ) : (
-          <Text style={[styles.actionGlyph, primary && styles.actionGlyphPrimary]}>{glyph}</Text>
+          <SymbolView
+            name={icon as any}
+            size={21}
+            tintColor={primary ? W.lime : W.text}
+            fallback={<Text style={styles.actionGlyph}>◆</Text>}
+          />
         )}
       </View>
       <Text style={styles.actionLabel}>{label}</Text>
@@ -636,49 +626,55 @@ function StatCell({ label, value }: { label: string; value: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: W.bg },
-  content: { padding: 20, paddingBottom: 100, gap: 16 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandMark: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+  content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 140, gap: 16 },
+  settingsPill: {
     backgroundColor: W.black,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandMarkText: { color: W.white, fontWeight: '900', fontSize: 14 },
-  brandTitle: { color: W.text, fontWeight: '800', fontSize: 16, letterSpacing: -0.3 },
+  settingsPillText: { color: W.white, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
   signOut: { color: W.muted, fontSize: 12, fontWeight: '600' },
 
-  onboarding: { padding: 24, paddingTop: 56, paddingBottom: 48, gap: 22 },
-  onboardingHero: { marginTop: 56, gap: 12 },
+  onboarding: { paddingHorizontal: 24, paddingTop: 0, paddingBottom: 48, gap: 22 },
+  onboardingHero: { marginTop: 28, gap: 11 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#06B6D4' },
+  eyebrow: {
+    color: W.subtle,
+    fontSize: 10,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.4,
+  },
   onboardingTitle: {
     color: W.text,
     fontSize: 40,
-    lineHeight: 42,
+    lineHeight: 41,
     fontWeight: '900',
-    letterSpacing: -1.4,
+    fontStyle: 'italic',
+    letterSpacing: -1.6,
   },
-  onboardingSubtitle: { color: W.muted, fontSize: 15, lineHeight: 22, maxWidth: 340 },
+  onboardingSubtitle: { color: W.muted, fontSize: 14.5, lineHeight: 21, maxWidth: 340 },
   authActions: { gap: 14, marginTop: 12 },
   primaryBtn: {
-    backgroundColor: W.green,
-    borderRadius: 999,
-    paddingVertical: 16,
+    backgroundColor: W.black,
+    borderRadius: 24,
+    paddingVertical: 17,
     alignItems: 'center',
   },
-  primaryBtnText: { color: W.black, fontSize: 15, fontWeight: '800' },
+  primaryBtnText: {
+    color: W.white,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.8,
+  },
   disabled: { opacity: 0.45 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: W.border },
-  dividerText: { color: W.subtle, fontSize: 12 },
+  dividerText: { color: W.subtle, fontSize: 11, fontWeight: '800' },
   socialRow: { flexDirection: 'row', gap: 10 },
   socialBtn: {
     flex: 1,
@@ -686,23 +682,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: W.black,
-    borderRadius: 999,
+    backgroundColor: W.card,
+    borderWidth: 1,
+    borderColor: '#E4E4E7',
+    borderRadius: 24,
     paddingVertical: 15,
   },
-  socialBtnGlyph: { color: W.white, fontSize: 15, fontWeight: '900' },
-  socialBtnText: { color: W.white, fontSize: 12, fontWeight: '700' },
+  socialBtnGlyph: { color: W.text, fontSize: 15, fontWeight: '900' },
+  socialBtnText: { color: W.text, fontSize: 11, fontWeight: '800' },
   legalLinksRow: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
   legalLink: { color: W.muted, fontSize: 11, fontWeight: '600', textDecorationLine: 'underline' },
   formCard: {
     backgroundColor: W.card,
-    borderRadius: 24,
+    borderRadius: 36,
     borderWidth: 1,
     borderColor: W.border,
-    padding: 18,
-    gap: 12,
+    padding: 22,
+    gap: 13,
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 3,
   },
-  formTitle: { color: W.text, fontSize: 18, fontWeight: '800' },
+  formTitle: { color: W.text, fontSize: 21, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
   formSubtitle: { color: W.muted, fontSize: 13, lineHeight: 18 },
   input: {
     backgroundColor: W.cardAlt,
@@ -719,44 +722,110 @@ const styles = StyleSheet.create({
   legal: { color: W.subtle, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 8 },
 
   loadingBox: { alignItems: 'center', gap: 8, paddingVertical: 48 },
-  balanceHero: { alignItems: 'center', gap: 6, paddingVertical: 18 },
+  balanceHero: {
+    backgroundColor: W.card,
+    borderRadius: 36,
+    borderWidth: 1,
+    borderColor: W.border,
+    padding: 24,
+    gap: 8,
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 3,
+  },
+  balanceGlow: {
+    position: 'absolute',
+    right: -50,
+    top: -55,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: '#06B6D4',
+    opacity: 0.07,
+  },
+  balanceTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  balanceLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  balanceIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    backgroundColor: W.black,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   balanceLabel: {
     color: W.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+    fontSize: 9.5,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.4,
   },
+  addressPill: {
+    backgroundColor: W.cardAlt,
+    borderWidth: 1,
+    borderColor: W.border,
+    borderRadius: 11,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  addressText: {
+    color: W.muted,
+    fontSize: 9,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  balanceAmountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4 },
   balanceAmount: {
     color: W.text,
-    fontSize: 64,
-    lineHeight: 68,
+    fontSize: 54,
+    lineHeight: 58,
     fontWeight: '900',
-    letterSpacing: -2,
+    fontStyle: 'italic',
+    letterSpacing: -2.2,
   },
-  balanceSub: { color: W.subtle, fontSize: 11, textAlign: 'center' },
-  addressText: { color: W.muted, fontSize: 12, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', marginTop: 2 },
+  balanceUnit: {
+    color: '#06B6D4',
+    fontSize: 12,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+  },
+  balanceSub: { color: W.subtle, fontSize: 11, lineHeight: 16 },
 
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    marginTop: 4,
+    paddingHorizontal: 4,
+    marginTop: 2,
   },
-  actionItem: { alignItems: 'center', gap: 6, width: 74 },
+  actionItem: { alignItems: 'center', gap: 7, width: 76 },
   actionCircle: {
     width: 58,
     height: 58,
-    borderRadius: 29,
+    borderRadius: 19,
     borderWidth: 1,
     borderColor: W.border,
     backgroundColor: W.card,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
   },
   actionCirclePrimary: { backgroundColor: W.black, borderColor: W.black },
   actionGlyph: { color: W.text, fontSize: 18, fontWeight: '800' },
-  actionGlyphPrimary: { color: W.lime },
-  actionLabel: { color: W.text, fontSize: 11, fontWeight: '600' },
+  actionLabel: {
+    color: W.muted,
+    fontSize: 8.5,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
 
   noticeWarn: {
     backgroundColor: W.amberSoft,
@@ -776,33 +845,35 @@ const styles = StyleSheet.create({
 
   bannerViolet: {
     backgroundColor: W.violet,
-    borderRadius: 22,
-    padding: 18,
+    borderRadius: 28,
+    padding: 20,
     gap: 6,
   },
-  bannerTitle: { color: W.white, fontSize: 15, fontWeight: '800' },
-  bannerBody: { color: 'rgba(255,255,255,0.85)', fontSize: 12, lineHeight: 17 },
+  bannerTitle: { color: W.white, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
+  bannerBody: { color: 'rgba(255,255,255,0.75)', fontSize: 12, lineHeight: 17 },
   bannerGreen: {
     backgroundColor: W.lime,
-    borderRadius: 22,
-    padding: 18,
+    borderRadius: 28,
+    padding: 20,
     gap: 6,
   },
-  bannerTitleDark: { color: W.greenDark, fontSize: 15, fontWeight: '800' },
+  bannerTitleDark: { color: W.greenDark, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
   bannerBodyDark: { color: '#14532D', fontSize: 12, lineHeight: 17 },
   bannerBtn: {
     alignSelf: 'flex-start',
     backgroundColor: W.greenDark,
-    borderRadius: 999,
+    borderRadius: 18,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 11,
     marginTop: 4,
   },
-  bannerBtnText: { color: W.white, fontSize: 12, fontWeight: '800' },
+  bannerBtnText: { color: W.white, fontSize: 9, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase' },
   bannerNeutral: {
     backgroundColor: W.cardAlt,
-    borderRadius: 22,
-    padding: 16,
+    borderWidth: 1,
+    borderColor: W.border,
+    borderRadius: 28,
+    padding: 18,
     gap: 5,
   },
   successBox: {
@@ -822,30 +893,43 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     backgroundColor: W.card,
-    borderRadius: 20,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: W.border,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
-  statCell: { flex: 1, alignItems: 'center', gap: 2 },
-  statValue: { color: W.text, fontSize: 18, fontWeight: '800' },
-  statLabel: { color: W.muted, fontSize: 11 },
+  statCell: { flex: 1, alignItems: 'center', gap: 3 },
+  statValue: { color: W.text, fontSize: 21, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.6 },
+  statLabel: {
+    color: W.subtle,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+  },
 
-  activityHeader: { marginTop: 6 },
-  activityTitle: { color: W.text, fontSize: 16, fontWeight: '800' },
+  activityHeader: { marginTop: 6, paddingHorizontal: 2 },
+  activityTitle: {
+    color: W.text,
+    fontSize: 12,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   emptyCard: {
     backgroundColor: W.card,
-    borderRadius: 20,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: W.border,
     padding: 18,
   },
   activityCard: {
     backgroundColor: W.card,
-    borderRadius: 20,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: W.border,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
   },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   activityRowBorder: { borderTopWidth: 1, borderTopColor: W.border },

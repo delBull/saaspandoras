@@ -119,7 +119,7 @@ export default function PrivacyPage() {
           <h2 className="text-base font-bold text-white">5. Conservación y eliminación</h2>
           <p>
             Conservamos tus datos mientras tu cuenta esté activa. Puedes eliminar tu cuenta desde la app en
-            Configuración → Eliminar mi cuenta o escribiendo a privacy@pandoras.finance. Al eliminarla:
+            Perfil → Cerrar sesión → Eliminar mi cuenta o escribiendo a privacy@pandoras.finance. Al eliminarla:
             anonimizamos tus datos personales, revocamos tus sesiones, borramos tokens push e identidades
             vinculadas, desvinculamos tu wallet del perfil y anonimizamos leads asociados. Conservamos
             registros contables, ledger/claims y auditoría con identificadores pseudónimos (dirección de

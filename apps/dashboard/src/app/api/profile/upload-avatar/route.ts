@@ -24,9 +24,9 @@ export async function POST(request: NextRequest) {
     let resolvedCollaboratorId: number | null = null;
     let resolvedEmail: string | null = null;
     
-    // TMA fallback: if no JWT, try header (Thirdweb sets x-wallet-address) or nexus token
+    // Fallback a headers sólo en desarrollo local; en producción la sesión JWT es obligatoria.
     const requestHeaders = await headers();
-    if (!walletAddress) {
+    if (!walletAddress && process.env.NODE_ENV !== 'production') {
       const headerWallet = requestHeaders.get('x-thirdweb-address') ??
         requestHeaders.get('x-wallet-address') ??
         requestHeaders.get('x-user-address');

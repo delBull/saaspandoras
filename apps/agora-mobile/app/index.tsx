@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   fetchMarketplaceListings,
   MARKETPLACE_CATEGORY_LABELS,
@@ -23,14 +24,20 @@ import {
   fetchCatalog,
   fetchGovernance,
   PRODUCT_NATURE_LABELS,
+  PRODUCT_NATURE_LABELS_EN,
   VERIFICATION_LABELS,
+  VERIFICATION_LABELS_EN,
   type CatalogItem,
   type GovernanceSpace,
 } from '@/src/api/agora';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { AGORA_API_BASE_URL } from '@/src/config';
 import { BottomNav } from '@/src/components/BottomNav';
-import { colors, radius, shadow } from '@/src/theme';
+import { BrandHeader } from '@/src/components/BrandHeader';
+import { StatusBarScrim } from '@/src/components/StatusBarScrim';
+import { useI18n } from '@/src/i18n';
+import { useCurrency } from '@/src/currency/useCurrency';
+import { colors, radius, shadow, typography } from '@/src/theme';
 
 function shortAddr(value: string | null): string {
   if (!value) return '';
@@ -40,6 +47,8 @@ function shortAddr(value: string | null): string {
 export default function HomeScreen() {
   const router = useRouter();
   const auth = useAgoraAuth();
+  const { t, language, isEnglish } = useI18n();
+  const { formatPrice } = useCurrency();
   const [listings, setListings] = useState<MarketplaceListingDto[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [spaces, setSpaces] = useState<GovernanceSpace[]>([]);
@@ -60,7 +69,7 @@ export default function HomeScreen() {
       if (listingsRes.status === 'fulfilled') {
         setListings(Array.isArray(listingsRes.value.items) ? listingsRes.value.items : []);
       } else {
-        setError('No fue posible cargar el marketplace en este momento.');
+        setError(t('No fue posible cargar el marketplace en este momento.', 'Could not load the marketplace right now.'));
       }
       setCatalog(catalogRes.status === 'fulfilled' ? catalogRes.value : []);
       setSpaces(govRes.status === 'fulfilled' ? govRes.value.spaces : []);
@@ -68,7 +77,7 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -90,8 +99,8 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.emerald} />
-        <Text style={styles.mutedText}>Cargando Agora…</Text>
+        <ActivityIndicator color={colors.cyan} />
+        <Text style={styles.mutedText}>{t('Cargando Agora…', 'Loading Agora…')}</Text>
       </View>
     );
   }
@@ -104,120 +113,176 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void load(true)}
-            tintColor={colors.emerald}
+            tintColor={colors.cyan}
           />
         }
       >
-        <View style={styles.header}>
-          <View style={styles.brandRow}>
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>A</Text>
-            </View>
-            <Text style={styles.brandText}>
-              Agora <Text style={styles.brandMuted}>by Pandora&apos;s</Text>
-            </Text>
-            <Pressable style={styles.walletPill} onPress={() => router.push('/wallet')}>
-              <Text style={styles.walletPillText}>
-                {auth.status === 'authenticated' ? shortAddr(auth.address) : 'Wallet'}
-              </Text>
-            </Pressable>
-          </View>
+        <BrandHeader
+          showWordmark={false}
+          walletLabel={auth.status === 'authenticated' ? shortAddr(auth.address) : t('Wallet', 'Wallet')}
+          onWalletPress={() => router.push('/wallet')}
+        />
 
-          <Text style={styles.eyebrow}>MARKETPLACE CURADO</Text>
-          <Text style={styles.heroTitle}>Descubre, participa{'\n'}y crece.</Text>
+        <View style={styles.hero}>
+          <View style={styles.eyebrowRow}>
+            <View style={styles.cyanDot} />
+            <Text style={typography.eyebrow}>{t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}</Text>
+          </View>
+          <Text style={styles.heroTitle}>
+            {t('DESCUBRE,\nPARTICIPA\nY CRECE.', 'DISCOVER,\nJOIN IN\nAND GROW.')}
+          </Text>
           <Text style={styles.heroSubtitle}>
-            Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.
+            {t(
+              'Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.',
+              'Curated apps, real-world assets and verified services. All from your Agora account.',
+            )}
           </Text>
         </View>
 
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.secondaryButton} onPress={() => void load()}>
-              <Text style={styles.secondaryButtonText}>Reintentar</Text>
+            <Pressable style={styles.retryButton} onPress={() => void load()}>
+              <Text style={styles.retryButtonText}>{t('Reintentar', 'Retry')}</Text>
             </Pressable>
           </View>
         ) : null}
 
-        {featured ? (
-          <Pressable
-            style={styles.featuredCard}
-            onPress={() => router.push(`/listing/${featured.slug}`)}
-          >
-            <View style={styles.featuredMedia}>
-              {featured.coverUrl && featured.coverUrl.startsWith('https://') ? (
-                <Image source={{ uri: featured.coverUrl }} style={styles.featuredImage} />
-              ) : (
-                <View style={styles.featuredFallback}>
-                  <Text style={styles.featuredFallbackText}>{featured.title}</Text>
-                </View>
-              )}
-              <View style={styles.featuredBadge}>
-                <Text style={styles.featuredBadgeText}>
-                  {MARKETPLACE_CATEGORY_LABELS[featured.category]?.es ?? featured.category}
-                </Text>
-              </View>
+        <Pressable
+          style={styles.featuredCard}
+          onPress={() => (featured ? router.push(`/listing/${featured.slug}`) : router.push('/catalog'))}
+        >
+          {featured?.coverUrl && featured.coverUrl.startsWith('https://') ? (
+            <Image source={{ uri: featured.coverUrl }} style={styles.featuredImage} />
+          ) : (
+            <View style={styles.featuredFallback}>
+              <View style={styles.featuredFallbackGlowA} />
+              <View style={styles.featuredFallbackGlowB} />
             </View>
-            <View style={styles.featuredBody}>
-              <Text style={styles.featuredTitle}>{featured.title}</Text>
-              <Text style={styles.featuredDesc} numberOfLines={2}>
-                {featured.tagline || featured.description}
-              </Text>
-              <Text style={styles.featuredCta}>{featured.cta.label} →</Text>
-            </View>
-          </Pressable>
-        ) : null}
+          )}
+          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+            <Defs>
+              <LinearGradient id="heroFade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#09090B" stopOpacity="0.15" />
+                <Stop offset="0.5" stopColor="#09090B" stopOpacity="0.45" />
+                <Stop offset="1" stopColor="#09090B" stopOpacity="0.95" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroFade)" />
+          </Svg>
 
-        <View style={styles.actionsRow}>
-          <QuickAction
-            label="Catálogo"
+          <View style={styles.featuredTop}>
+            <View style={styles.featuredBadge}>
+              <Text style={styles.featuredBadgeText}>
+                {featured
+                  ? MARKETPLACE_CATEGORY_LABELS[featured.category]?.[language] ?? featured.category
+                  : t('DESTACADO', 'FEATURED')}
+              </Text>
+            </View>
+            <View style={styles.featuredArrow}>
+              <SymbolView
+                name="arrow.up.right"
+                size={15}
+                tintColor={colors.onDark}
+                fallback={<Text style={{ color: colors.onDark }}>↗</Text>}
+              />
+            </View>
+          </View>
+
+          <View style={styles.featuredBottom}>
+            <Text style={styles.featuredTitle} numberOfLines={2}>
+              {featured ? featured.title : 'APPS Y PROYECTOS CURADOS'}
+            </Text>
+            <Text style={styles.featuredDesc} numberOfLines={2}>
+              {featured
+                ? featured.tagline || featured.description
+                : t(
+                    'Explora el catálogo de Agora y encuentra tu próxima oportunidad.',
+                    'Explore the Agora catalog and find your next opportunity.',
+                  )}
+            </Text>
+            <Text style={styles.featuredCta}>
+              {(featured ? featured.cta.label : t('Explorar catálogo', 'Explore catalog')).toUpperCase()}
+            </Text>
+          </View>
+        </Pressable>
+
+        <View style={styles.sectionHeaderRow}>
+          <Text style={typography.sectionTitle}>{t('ACCESOS DIRECTOS', 'QUICK ACCESS')}</Text>
+        </View>
+
+        <View style={styles.grid}>
+          <QuickCard
+            label={t('Catálogo', 'Catalog')}
+            sub={isEnglish
+              ? `${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`
+              : `${listings.length} ${listings.length === 1 ? 'ficha' : 'fichas'}`}
             icon="square.grid.2x2.fill"
-            sub={`${listings.length}`}
             onPress={() => router.push('/catalog')}
           />
-          <QuickAction
-            label="Ofertas"
+          <QuickCard
+            label={t('Ofertas', 'Offers')}
+            sub={isEnglish
+              ? `${opportunities.length} ${opportunities.length === 1 ? 'active' : 'active'}`
+              : `${opportunities.length} ${opportunities.length === 1 ? 'activa' : 'activas'}`}
             icon="tag.fill"
-            sub={`${opportunities.length}`}
             onPress={() => router.push('/opportunities')}
           />
-          <QuickAction
+          <QuickCard
             label="DAOs"
+            sub={isEnglish
+              ? `${spaces.length} ${spaces.length === 1 ? 'space' : 'spaces'}`
+              : `${spaces.length} ${spaces.length === 1 ? 'espacio' : 'espacios'}`}
             icon="building.columns.fill"
-            sub={`${spaces.length}`}
             onPress={() => router.push('/governance')}
           />
-          <QuickAction
+          <QuickCard
             label="Wallet"
+            sub={auth.status === 'authenticated' ? 'PBOX' : t('Entrar', 'Sign in')}
             icon="wallet.pass.fill"
-            sub={auth.status === 'authenticated' ? 'PBOX' : 'Entrar'}
             onPress={() => router.push('/wallet')}
           />
         </View>
 
         <Pressable style={styles.hermesCard} onPress={() => router.push('/hermes')}>
+          <View style={styles.hermesGlow} />
           <View style={styles.hermesIcon}>
-            <SymbolView name="sparkles" size={20} tintColor="#36E55C" />
+            <SymbolView
+              name="sparkles"
+              size={20}
+              tintColor={colors.cyan}
+              fallback={<Text style={{ color: colors.cyan }}>✦</Text>}
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.hermesTitle}>Pregúntale a Hermes</Text>
+            <Text style={styles.hermesTitle}>HERMES</Text>
             <Text style={styles.hermesSub}>
-              Tu guía sobre tenants, ofertas, DAOs y PBOX. Sólo lectura.
+              {t(
+                'Tu guía sobre tenants, ofertas, DAOs y PBOX. Sólo lectura.',
+                'Your guide to tenants, offers, DAOs and PBOX. Read-only.',
+              )}
             </Text>
           </View>
-          <SymbolView name="arrow.right" size={18} tintColor="#FFFFFF" />
+          <View style={styles.hermesChevron}>
+            <SymbolView
+              name="chevron.right"
+              size={14}
+              tintColor={colors.onDark}
+              fallback={<Text style={{ color: colors.onDark }}>›</Text>}
+            />
+          </View>
         </Pressable>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Tenants y ofertas</Text>
-          <Pressable onPress={() => router.push('/catalog')}>
-            <Text style={styles.sectionLink}>Ver todo</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={typography.sectionTitle}>{t('TENANTS Y OFERTAS', 'TENANTS & OFFERS')}</Text>
+          <Pressable onPress={() => router.push('/catalog')} hitSlop={6}>
+            <Text style={styles.sectionLink}>{t('VER TODO', 'VIEW ALL')}</Text>
           </Pressable>
         </View>
 
         {catalog.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.mutedText}>Aún no hay tenants publicados.</Text>
+            <Text style={styles.mutedText}>{t('Aún no hay tenants publicados.', 'No published tenants yet.')}</Text>
           </View>
         ) : (
           catalog.map((item) => (
@@ -228,89 +293,128 @@ export default function HomeScreen() {
             >
               <View style={styles.tenantTop}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.tenantName}>{item.tenantName}</Text>
+                  <Text style={styles.tenantName} numberOfLines={1}>
+                    {item.tenantName}
+                  </Text>
                   <Text style={styles.tenantTagline} numberOfLines={1}>
                     {item.tagline || item.title}
                   </Text>
                 </View>
-                <Text style={styles.tenantPrice}>{item.pricing.formatted}</Text>
+                <View style={styles.pricePill}>
+                  <Text style={styles.priceText}>{formatPrice(item.pricing)}</Text>
+                </View>
               </View>
               <View style={styles.chipsRow}>
                 <View style={styles.chip}>
-                  <Text style={styles.chipText}>{PRODUCT_NATURE_LABELS[item.productNature]}</Text>
+                  <Text style={styles.chipText}>
+                    {isEnglish
+                      ? PRODUCT_NATURE_LABELS_EN[item.productNature]
+                      : PRODUCT_NATURE_LABELS[item.productNature]}
+                  </Text>
                 </View>
                 {item.verificationFlags.slice(0, 2).map((flag) => (
                   <View key={flag} style={styles.chip}>
-                    <Text style={styles.chipText}>{VERIFICATION_LABELS[flag]}</Text>
+                    <Text style={styles.chipText}>
+                      {isEnglish ? VERIFICATION_LABELS_EN[flag] : VERIFICATION_LABELS[flag]}
+                    </Text>
                   </View>
                 ))}
               </View>
               <View style={styles.tenantFooter}>
-                <Text style={styles.tenantCta}>Ver ficha</Text>
-                <SymbolView name="chevron.right" size={13} tintColor={colors.emerald} />
+                <Text style={styles.tenantCta}>{t('VER FICHA', 'VIEW LISTING')}</Text>
+                <View style={styles.tenantChevron}>
+                  <SymbolView
+                    name="chevron.right"
+                    size={11}
+                    tintColor={colors.ink}
+                    fallback={<Text style={{ color: colors.ink }}>›</Text>}
+                  />
+                </View>
               </View>
             </Pressable>
           ))
         )}
 
         <View style={styles.stepsCard}>
-          <Text style={styles.stepsTitle}>Cómo funciona</Text>
-          <Step number="1" title="Explora" text="Revisa tenants, ofertas y evidencia verificada." />
+          <Text style={typography.sectionTitle}>{t('CÓMO FUNCIONA', 'HOW IT WORKS')}</Text>
+          <Step
+            number="1"
+            title={t('EXPLORA', 'EXPLORE')}
+            text={t(
+              'Revisa tenants, ofertas y evidencia verificada.',
+              'Browse tenants, offers and verified evidence.',
+            )}
+          />
           <Step
             number="2"
-            title="Conecta"
-            text="Entra con correo, Apple o Google; tu wallet se crea sin frases semilla."
+            title={t('CONECTA', 'CONNECT')}
+            text={t(
+              'Entra con correo, Apple o Google; tu wallet se crea sin frases semilla.',
+              'Sign in with email, Apple or Google; your wallet is created without seed phrases.',
+            )}
           />
           <Step
             number="3"
-            title="Participa"
-            text="Solicita información, reclama PBOX y participa en la gobernanza."
+            title={t('PARTICIPA', 'PARTICIPATE')}
+            text={t(
+              'Solicita información, reclama PBOX y participa en la gobernanza.',
+              'Request information, claim PBOX and take part in governance.',
+            )}
           />
         </View>
 
         <View style={styles.footerCard}>
-          <Text style={styles.footerTitle}>¿Tienes una app o un proyecto?</Text>
+          <Text style={styles.footerEyebrow}>{t('PARA BUILDERS', 'FOR BUILDERS')}</Text>
+          <Text style={styles.footerTitle}>{t('¿TIENES UNA APP\nO UN PROYECTO?', 'HAVE AN APP\nOR A PROJECT?')}</Text>
           <Text style={styles.footerBody}>
-            Publica tu ficha en Agora o aplica al proceso de due diligence. La curación es humana
-            antes de publicar.
+            {t(
+              'Publica tu ficha en Agora o aplica al proceso de due diligence. La curación es humana antes de publicar.',
+              'Publish your listing on Agora or apply to the due diligence process. Curation is human before publishing.',
+            )}
           </Text>
           <Pressable
             style={styles.primaryButton}
             onPress={() => void Linking.openURL(tenantAcquisitionUrl({ content: 'mobile_home_tenant' }))}
           >
-            <Text style={styles.primaryButtonText}>Publicar mi proyecto o app</Text>
+            <Text style={styles.primaryButtonText}>{t('PUBLICAR MI PROYECTO O APP', 'PUBLISH MY PROJECT OR APP')}</Text>
           </Pressable>
           <Pressable
             style={styles.secondaryButton}
             onPress={() => void Linking.openURL(rwaApplicationUrl({ content: 'mobile_home_rwa' }))}
           >
-            <Text style={styles.secondaryButtonText}>Activos RWA: aplicar a due diligence</Text>
+            <Text style={styles.secondaryButtonText}>{t('ACTIVOS RWA: APLICAR A DUE DILIGENCE', 'RWA ASSETS: APPLY FOR DUE DILIGENCE')}</Text>
           </Pressable>
           <Pressable style={styles.favoritesLink} onPress={() => router.push('/favorites')}>
-            <Text style={styles.favoritesLinkText}>★ Mis favoritos guardados</Text>
+            <Text style={styles.favoritesLinkText}>{t('★ MIS FAVORITOS GUARDADOS', '★ MY SAVED FAVORITES')}</Text>
           </Pressable>
         </View>
       </ScrollView>
+      <StatusBarScrim />
       <BottomNav variant="light" />
     </View>
   );
 }
 
-function QuickAction({
+function QuickCard({
   label,
-  icon,
   sub,
+  icon,
   onPress,
 }: {
   label: string;
-  icon: string;
   sub: string;
+  icon: string;
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.quickItem} onPress={onPress}>
-      <View style={styles.quickCircle}>
-        <SymbolView name={icon as any} size={22} tintColor={colors.text} />
+    <Pressable style={styles.quickCard} onPress={onPress}>
+      <View style={styles.quickIcon}>
+        <SymbolView
+          name={icon as any}
+          size={22}
+          tintColor={colors.ink}
+          fallback={<Text style={styles.quickGlyph}>◆</Text>}
+        />
       </View>
       <Text style={styles.quickLabel}>{label}</Text>
       <Text style={styles.quickSub}>{sub}</Text>
@@ -334,7 +438,7 @@ function Step({ number, title, text }: { number: string; title: string; text: st
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingBottom: 108, gap: 14 },
+  content: { paddingHorizontal: 20, paddingBottom: 140, gap: 18 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -342,210 +446,401 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  header: { paddingTop: 56, paddingBottom: 4, gap: 6 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandMarkText: { color: colors.black, fontWeight: '900', fontSize: 15 },
-  brandText: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
-  brandMuted: { color: colors.textSubtle, fontWeight: '500' },
-  walletPill: {
-    marginLeft: 'auto',
-    backgroundColor: colors.text,
-    borderRadius: radius.full,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  walletPillText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  eyebrow: {
-    color: colors.emerald,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
+  hero: { gap: 10, paddingTop: 4 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.cyan },
   heroTitle: {
-    color: colors.text,
-    fontSize: 34,
-    lineHeight: 38,
-    fontWeight: '900',
-    letterSpacing: -1.2,
+    ...typography.display,
+    fontSize: 38,
+    lineHeight: 39,
+    letterSpacing: -1.6,
   },
-  heroSubtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 20, maxWidth: 330 },
+  heroSubtitle: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 20,
+    maxWidth: 330,
+    marginTop: 2,
+  },
 
   errorBox: {
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: '#FCA5A5',
     backgroundColor: colors.dangerBg,
-    padding: 14,
-    gap: 8,
+    padding: 16,
+    gap: 10,
   },
   errorText: { color: colors.danger, fontSize: 12 },
+  retryButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.ink,
+    borderRadius: radius.full,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  retryButtonText: { ...typography.pillButton, fontSize: 9 },
 
   featuredCard: {
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    height: 232,
+    borderRadius: radius.card,
+    backgroundColor: colors.ink,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.inkSoft,
     ...shadow.card,
   },
-  featuredMedia: { height: 170, backgroundColor: colors.emeraldDark },
   featuredImage: { width: '100%', height: '100%' },
-  featuredFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  featuredFallbackText: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: -1 },
-  featuredBadge: {
+  featuredFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0F0F12',
+  },
+  featuredFallbackGlowA: {
     position: 'absolute',
-    left: 14,
-    top: 14,
-    backgroundColor: colors.surface,
-    borderRadius: radius.full,
+    left: -40,
+    top: -50,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: colors.accent,
+    opacity: 0.22,
+  },
+  featuredFallbackGlowB: {
+    position: 'absolute',
+    right: -30,
+    bottom: -70,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: colors.cyan,
+    opacity: 0.20,
+  },
+  featuredTop: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    top: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  featuredBadge: {
+    backgroundColor: colors.accent,
+    borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  featuredBadgeText: { color: colors.emerald, fontSize: 10, fontWeight: '800' },
-  featuredBody: { padding: 16, gap: 5 },
-  featuredTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
-  featuredDesc: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
-  featuredCta: { color: colors.emerald, fontSize: 13, fontWeight: '700', marginTop: 4 },
-
-  actionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    paddingVertical: 4,
+  featuredBadgeText: {
+    color: colors.ink,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
-  quickItem: { alignItems: 'center', gap: 5, width: 76 },
-  quickCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.surface,
+  featuredArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow.card,
-  },
-  quickLabel: { color: colors.text, fontSize: 12, fontWeight: '700' },
-  quickSub: { color: colors.textSubtle, fontSize: 10 },
-
-  hermesCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.black,
-    borderRadius: radius.xl,
-    padding: 16,
-  },
-  hermesIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#1C1C20',
+    borderColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hermesTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  hermesSub: { color: '#A1A1AA', fontSize: 11, lineHeight: 16, marginTop: 2 },
+  featuredBottom: { position: 'absolute', left: 20, right: 20, bottom: 20, gap: 5 },
+  featuredTitle: {
+    color: colors.onDark,
+    fontSize: 25,
+    lineHeight: 27,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.9,
+    textTransform: 'uppercase',
+  },
+  featuredDesc: { color: 'rgba(255,255,255,0.72)', fontSize: 12, lineHeight: 17 },
+  featuredCta: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.7,
+    marginTop: 3,
+  },
 
-  sectionHeader: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 4,
+    paddingHorizontal: 2,
   },
-  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
-  sectionLink: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
+  sectionLink: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.3,
+  },
 
-  tenantCard: {
-    borderRadius: radius.lg,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  quickCard: {
+    width: '48%',
+    flexGrow: 1,
     backgroundColor: colors.surface,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 16,
     gap: 10,
-    ...shadow.card,
+    ...shadow.soft,
   },
-  tenantTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  tenantName: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  tenantTagline: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  tenantPrice: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    borderRadius: radius.full,
+  quickIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
     backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  chipText: { color: colors.textMuted, fontSize: 10, fontWeight: '600' },
-  tenantFooter: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  tenantCta: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
-
-  emptyBox: {
-    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    borderStyle: 'dashed',
-    padding: 20,
-    alignItems: 'center',
-  },
-  mutedText: { color: colors.textMuted, fontSize: 13 },
-
-  stepsCard: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    gap: 14,
-    marginTop: 4,
-  },
-  stepsTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
-  stepRow: { flexDirection: 'row', gap: 11, alignItems: 'flex-start' },
-  stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.emeraldDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: { color: colors.emerald, fontSize: 12, fontWeight: '800' },
-  stepTitle: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  stepText: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: 1 },
+  quickGlyph: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+  quickLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.1,
+    textTransform: 'uppercase',
+  },
+  quickSub: {
+    color: colors.textSubtle,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginTop: -6,
+  },
 
-  footerCard: {
-    marginTop: 4,
+  hermesCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    backgroundColor: colors.ink,
+    borderRadius: radius.card,
+    padding: 18,
+    overflow: 'hidden',
+  },
+  hermesGlow: {
+    position: 'absolute',
+    right: -40,
+    top: -50,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: colors.cyan,
+    opacity: 0.16,
+  },
+  hermesIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hermesTitle: {
+    color: colors.onDark,
+    fontSize: 17,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.3,
+  },
+  hermesSub: {
+    color: '#A1A1AA',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  hermesChevron: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  tenantCard: {
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 18,
-    gap: 10,
+    gap: 12,
+    ...shadow.card,
   },
-  footerTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
-  footerBody: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  primaryButton: {
-    backgroundColor: colors.black,
-    borderRadius: radius.full,
-    paddingVertical: 14,
+  tenantTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  tenantName: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.5,
+  },
+  tenantTagline: { color: colors.textMuted, fontSize: 12, marginTop: 3 },
+  pricePill: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  priceText: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '900',
+    fontStyle: 'italic',
+  },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    borderRadius: 9,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  chipText: {
+    color: colors.textMuted,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  tenantFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tenantCta: {
+    color: colors.ink,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.4,
+  },
+  tenantChevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 11,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  emptyBox: {
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    padding: 22,
     alignItems: 'center',
   },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  mutedText: { color: colors.textMuted, fontSize: 13 },
+
+  stepsCard: {
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 20,
+    gap: 16,
+    ...shadow.soft,
+  },
+  stepRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  stepNumber: {
+    width: 30,
+    height: 30,
+    borderRadius: 11,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepNumberText: {
+    color: colors.onDark,
+    fontSize: 12,
+    fontWeight: '900',
+    fontStyle: 'italic',
+  },
+  stepTitle: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.2,
+  },
+  stepText: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 2 },
+
+  footerCard: {
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 22,
+    gap: 11,
+    ...shadow.card,
+  },
+  footerEyebrow: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.5,
+  },
+  footerTitle: {
+    color: colors.text,
+    fontSize: 24,
+    lineHeight: 25,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.8,
+  },
+  footerBody: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
+  primaryButton: {
+    backgroundColor: colors.ink,
+    borderRadius: radius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  primaryButtonText: {
+    ...typography.pillButton,
+    fontSize: 10,
+    letterSpacing: 1.6,
+  },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.full,
-    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingVertical: 15,
     alignItems: 'center',
   },
-  secondaryButtonText: { color: colors.text, fontSize: 12, fontWeight: '700' },
-  favoritesLink: { alignItems: 'center', paddingVertical: 4 },
-  favoritesLinkText: { color: colors.textSubtle, fontSize: 11, fontWeight: '600' },
+  secondaryButtonText: {
+    color: colors.ink,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.9,
+  },
+  favoritesLink: { alignItems: 'center', paddingVertical: 6 },
+  favoritesLinkText: {
+    color: colors.textMuted,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+  },
 });

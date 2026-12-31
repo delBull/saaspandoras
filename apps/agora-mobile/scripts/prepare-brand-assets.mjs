@@ -45,7 +45,7 @@ async function renderContain(size) {
 
 // Fondo del icono: por defecto el verde de marca de Agora (#36e55c) para
 // full-bleed; configurable con ICON_BG=#RRGGBB si el logo cambia de paleta.
-const iconBg = process.env.ICON_BG || '#36e55c';
+const iconBg = process.env.ICON_BG || '#53e567';
 const iconLogo = await renderContain(1024);
 await sharp({
   create: {

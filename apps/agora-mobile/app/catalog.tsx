@@ -23,12 +23,17 @@ import {
 } from '@saasfly/shared/marketplace';
 import { AGORA_API_BASE_URL } from '@/src/config';
 import { BottomNav } from '@/src/components/BottomNav';
-import { colors, radius } from '@/src/theme';
+import { AgoraWordmark } from '@/src/components/AgoraWordmark';
+import { BrandHeader } from '@/src/components/BrandHeader';
+import { StatusBarScrim } from '@/src/components/StatusBarScrim';
+import { useI18n } from '@/src/i18n';
+import { colors, radius, shadow, typography } from '@/src/theme';
 
 type CategoryFilter = 'ALL' | MarketplaceCategory;
 
 export default function CatalogScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const [listings, setListings] = useState<MarketplaceListingDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -45,12 +50,12 @@ export default function CatalogScreen() {
       setListings(Array.isArray(data.items) ? data.items : []);
     } catch {
       setListings([]);
-      setError('No fue posible cargar el marketplace en este momento.');
+      setError(t('No fue posible cargar el marketplace en este momento.', 'Could not load the marketplace right now.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -78,27 +83,24 @@ export default function CatalogScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.brandRow}>
-        <View style={styles.brandMark}>
-          <Text style={styles.brandMarkText}>A</Text>
-        </View>
-        <Text style={styles.brandText}>
-          Agora <Text style={styles.brandMuted}>— By Pandora&apos;s</Text>
-        </Text>
-        <Pressable style={styles.walletPill} onPress={() => router.push('/wallet')}>
-          <Text style={styles.walletPillText}>Wallet</Text>
-        </Pressable>
+      <BrandHeader walletLabel={t('Wallet', 'Wallet')} onWalletPress={() => router.push('/wallet')} />
+      <View style={styles.eyebrowRow}>
+        <View style={styles.cyanDot} />
+        <Text style={styles.kickerWord}>AGORA</Text>
+        <Text style={typography.eyebrow}>{t('· CATÁLOGO CURADO', '· CURATED CATALOG')}</Text>
       </View>
-      <Text style={styles.heroTitle}>Descubre el ecosistema</Text>
+      <Text style={styles.heroTitle}>{t('EXPLORA EL\nECOSISTEMA.', 'EXPLORE THE\nECOSYSTEM.')}</Text>
       <Text style={styles.heroSubtitle}>
-        Marketplace de aplicaciones, activos reales y servicios verificados. Fichas curadas con
-        aprobación humana.
+        {t(
+          'Marketplace de aplicaciones, activos reales y servicios verificados. Fichas curadas con aprobación humana.',
+          'Marketplace of apps, real-world assets and verified services. Listings curated with human approval.',
+        )}
       </Text>
 
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Buscar app, activo o categoría..."
+        placeholder={t('Buscar app, activo o categoría...', 'Search app, asset or category...')}
         placeholderTextColor={colors.textSubtle}
         style={styles.search}
         autoCorrect={false}
@@ -110,7 +112,7 @@ export default function CatalogScreen() {
           onPress={() => setCategory('ALL')}
           style={[styles.chip, category === 'ALL' && styles.chipActive]}
         >
-          <Text style={[styles.chipText, category === 'ALL' && styles.chipTextActive]}>Todas</Text>
+          <Text style={[styles.chipText, category === 'ALL' && styles.chipTextActive]}>{t('Todas', 'All')}</Text>
         </Pressable>
         {categories.map((cat) => (
           <Pressable
@@ -119,7 +121,7 @@ export default function CatalogScreen() {
             style={[styles.chip, category === cat && styles.chipActive]}
           >
             <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>
-              {MARKETPLACE_CATEGORY_LABELS[cat]?.es ?? cat}
+              {MARKETPLACE_CATEGORY_LABELS[cat]?.[language] ?? cat}
             </Text>
           </Pressable>
         ))}
@@ -129,25 +131,26 @@ export default function CatalogScreen() {
 
   const footer = (
     <View style={styles.footerCard}>
-      <Text style={styles.footerTitle}>¿Tienes una app o un proyecto?</Text>
+      <AgoraWordmark size={28} />
+      <Text style={styles.footerEyebrow}>{t('PARA BUILDERS', 'FOR BUILDERS')}</Text>
+      <Text style={styles.footerTitle}>{t('¿TIENES UNA APP\nO UN PROYECTO?', 'HAVE AN APP\nOR A PROJECT?')}</Text>
       <Text style={styles.footerBody}>
-        Publica tu ficha en Agora o aplica al proceso de due diligence. Los proyectos seleccionados
-        pasan por curación humana antes de publicarse.
+        {t(
+          'Publica tu ficha en Agora o aplica al proceso de due diligence. Los proyectos seleccionados pasan por curación humana antes de publicarse.',
+          'Publish your listing on Agora or apply to the due diligence process. Selected projects go through human curation before publishing.',
+        )}
       </Text>
       <Pressable
         style={styles.primaryButton}
         onPress={() => void Linking.openURL(tenantAcquisitionUrl({ content: 'mobile_home_tenant' }))}
       >
-        <Text style={styles.primaryButtonText}>Publicar mi proyecto o app</Text>
+        <Text style={styles.primaryButtonText}>{t('PUBLICAR MI PROYECTO O APP', 'PUBLISH MY PROJECT OR APP')}</Text>
       </Pressable>
       <Pressable
         style={styles.secondaryButton}
         onPress={() => void Linking.openURL(rwaApplicationUrl({ content: 'mobile_home_rwa' }))}
       >
-        <Text style={styles.secondaryButtonText}>Activos RWA: aplicar a due diligence</Text>
-      </Pressable>
-      <Pressable style={styles.aboutLink} onPress={() => router.push('/about')}>
-        <Text style={styles.aboutLinkText}>Acerca de Agora y PBOX</Text>
+        <Text style={styles.secondaryButtonText}>{t('ACTIVOS RWA: APLICAR A DUE DILIGENCE', 'RWA ASSETS: APPLY FOR DUE DILIGENCE')}</Text>
       </Pressable>
     </View>
   );
@@ -156,7 +159,7 @@ export default function CatalogScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.emerald} />
-        <Text style={styles.mutedText}>Cargando marketplace...</Text>
+        <Text style={styles.mutedText}>{t('Cargando marketplace...', 'Loading marketplace...')}</Text>
       </View>
     );
   }
@@ -175,15 +178,15 @@ export default function CatalogScreen() {
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
             <Pressable style={styles.secondaryButton} onPress={() => void load()}>
-              <Text style={styles.secondaryButtonText}>Reintentar</Text>
+              <Text style={styles.secondaryButtonText}>{t('Reintentar', 'Retry')}</Text>
             </Pressable>
           </View>
         ) : (
           <View style={styles.emptyBox}>
             <Text style={styles.mutedText}>
               {listings.length === 0
-                ? 'Aún no hay apps publicadas en el marketplace.'
-                : 'No hay apps que coincidan con tu búsqueda.'}
+                ? t('Aún no hay apps publicadas en el marketplace.', 'No apps published in the marketplace yet.')
+                : t('No hay apps que coincidan con tu búsqueda.', 'No apps match your search.')}
             </Text>
           </View>
         )
@@ -211,7 +214,7 @@ export default function CatalogScreen() {
             )}
             <View style={styles.cardCategoryBadge}>
               <Text style={styles.cardCategoryText}>
-                {MARKETPLACE_CATEGORY_LABELS[item.category]?.es ?? item.category}
+                {MARKETPLACE_CATEGORY_LABELS[item.category]?.[language] ?? item.category}
               </Text>
             </View>
           </View>
@@ -242,6 +245,7 @@ export default function CatalogScreen() {
         </Pressable>
       )}
       />
+      <StatusBarScrim />
       <BottomNav variant="light" />
     </View>
   );
@@ -249,7 +253,7 @@ export default function CatalogScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 16, paddingBottom: 96 },
+  content: { paddingHorizontal: 20, paddingBottom: 140 },
   center: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -257,127 +261,198 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  header: { paddingTop: 56, paddingBottom: 14, gap: 12 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
+  header: { paddingTop: 4, paddingBottom: 16, gap: 12 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.cyan },
+  kickerWord: {
+    color: colors.ink,
+    fontSize: 11,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.1,
   },
-  brandMarkText: { color: colors.black, fontWeight: '900', fontSize: 15 },
-  brandText: { color: colors.text, fontWeight: '800', fontSize: 16 },
-  brandMuted: { color: colors.textSubtle, fontWeight: '400' },
-  heroTitle: { color: colors.white, fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  heroSubtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  heroTitle: {
+    ...typography.display,
+    fontSize: 34,
+    lineHeight: 35,
+    letterSpacing: -1.4,
+  },
+  heroSubtitle: { color: colors.textMuted, fontSize: 13, lineHeight: 19, maxWidth: 340 },
   search: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     color: colors.text,
     fontSize: 14,
+    marginTop: 2,
   },
-  chipsRow: { gap: 8, paddingVertical: 2 },
+  chipsRow: { gap: 8, paddingVertical: 4 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radius.full,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.emeraldDark, borderColor: colors.emeraldBorder },
-  chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  chipTextActive: { color: colors.emerald },
+  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipText: {
+    color: colors.textMuted,
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  chipTextActive: { color: colors.onDark },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     overflow: 'hidden',
-    marginBottom: 14,
+    marginBottom: 16,
+    ...shadow.card,
   },
-  cardMedia: { height: 148, backgroundColor: colors.surfaceAlt },
+  cardMedia: { height: 168, backgroundColor: colors.surfaceAlt },
   cardImage: { width: '100%', height: '100%' },
-  cardMediaFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.emeraldDark },
-  cardMediaFallbackText: { color: colors.text, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 },
+  cardMediaFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ink,
+  },
+  cardMediaFallbackText: {
+    color: colors.accent,
+    fontSize: 30,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -1,
+    textTransform: 'uppercase',
+    paddingHorizontal: 20,
+    textAlign: 'center',
+  },
   cardCategoryBadge: {
     position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: 'rgba(5,5,8,0.85)',
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    borderRadius: radius.full,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    top: 14,
+    left: 14,
+    backgroundColor: colors.ink,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  cardCategoryText: { color: colors.emerald, fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
-  cardBody: { padding: 14, gap: 8 },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cardIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.surfaceAlt },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  cardTenant: { color: colors.textSubtle, fontSize: 11 },
+  cardCategoryText: {
+    color: colors.accent,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+  },
+  cardBody: { padding: 18, gap: 9 },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  cardIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surfaceAlt },
+  cardTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.5,
+  },
+  cardTenant: {
+    color: colors.textSubtle,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    marginTop: 1,
+  },
   cardDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   cardFooter: {
     marginTop: 4,
-    paddingTop: 10,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  cardPlatforms: { color: colors.textSubtle, fontSize: 11 },
-  cardCta: { color: colors.emerald, fontSize: 12, fontWeight: '700' },
-  walletPill: {
-    marginLeft: 'auto',
-    borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
-    borderRadius: radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  cardPlatforms: {
+    color: colors.textSubtle,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
   },
-  walletPillText: { color: colors.emerald, fontSize: 11, fontWeight: '700' },
+  cardCta: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
   footerCard: {
-    marginTop: 12,
-    borderRadius: radius.lg,
+    marginTop: 8,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 16,
-    gap: 10,
+    padding: 22,
+    gap: 11,
+    ...shadow.card,
   },
-  footerTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  footerBody: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  footerEyebrow: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.5,
+  },
+  footerTitle: {
+    color: colors.text,
+    fontSize: 24,
+    lineHeight: 25,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.8,
+  },
+  footerBody: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
   primaryButton: {
-    backgroundColor: colors.emerald,
-    borderRadius: radius.md,
-    paddingVertical: 12,
+    backgroundColor: colors.ink,
+    borderRadius: radius.lg,
+    paddingVertical: 15,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
+  primaryButtonText: { ...typography.pillButton, fontSize: 10 },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: 12,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
     alignItems: 'center',
   },
-  secondaryButtonText: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  aboutLink: { alignItems: 'center', paddingVertical: 4 },
-  aboutLinkText: { color: colors.textSubtle, fontSize: 12, textDecorationLine: 'underline' },
+  secondaryButtonText: {
+    color: colors.ink,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.8,
+  },
+  aboutLink: { alignItems: 'center', paddingVertical: 6 },
+  aboutLinkText: {
+    color: colors.textMuted,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
   errorBox: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#7f1d1d',
+    borderColor: '#FCA5A5',
     backgroundColor: colors.dangerBg,
     padding: 16,
     gap: 10,

@@ -12,4 +12,4 @@ cd apps/agora-mobile
 node scripts/prepare-brand-assets.mjs
 ```
 
-Genera `assets/icon.png` (1024×1024 opaco, fondo `#09090B`) y `assets/logo-mark.png` (transparente, para splash). El wordmark/lockup se puede exportar aparte desde tu SVG fuente.
+El SVG puede referenciar recursos hermanos (por ejemplo `logo-1.png`); mantenlos en `assets/brand/`. Genera `assets/icon.png` (1024×1024 opaco con fondo `#53e567`) y `assets/logo-mark.png` (transparente, para splash y marca).

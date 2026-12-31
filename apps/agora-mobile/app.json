@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Agora — By Pandora's",
+    "name": "Agora \u2014 By Pandora's",
     "slug": "agora",
     "scheme": "agora",
     "icon": "./assets/icon.png",
-    "version": "0.1.0",
+    "version": "1.0",
     "orientation": "default",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "finance.pandoras.agora",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "associatedDomains": [
         "applinks:app.pandoras.finance"
       ],
@@ -59,7 +59,7 @@
           "image": "./assets/logo-mark.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#F4F6F2"
+          "backgroundColor": "#FDFDFD"
         }
       ],
       [
@@ -69,6 +69,12 @@
         }
       ],
       "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Agora usa tu foto para personalizar tu perfil."
+        }
+      ],
       [
         "expo-build-properties",
         {

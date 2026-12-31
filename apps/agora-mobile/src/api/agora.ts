@@ -81,6 +81,22 @@ export const VERIFICATION_LABELS: Record<CatalogVerificationFlag, string> = {
   HERMES_CONCIERGE_ENABLED: 'Hermes disponible',
 };
 
+export const PRODUCT_NATURE_LABELS_EN: Record<CatalogProductNature, string> = {
+  FRACTIONAL_RIGHT: 'Fractional participation',
+  MEMBERSHIP_PASS: 'Membership',
+  ACCESS_LICENSE: 'Access license',
+  B2B_SERVICE: 'B2B service',
+  PRODUCT_OFFER: 'Product / offer',
+  UTILITY_TOKEN: 'Utility token',
+};
+
+export const VERIFICATION_LABELS_EN: Record<CatalogVerificationFlag, string> = {
+  TENANT_AUTHENTICATED: 'Verified tenant',
+  LEGAL_STRUCTURE_REVIEWED: 'Legal structure reviewed',
+  CRYPTOGRAPHICALLY_SEALED: 'On-chain sealed',
+  HERMES_CONCIERGE_ENABLED: 'Hermes available',
+};
+
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${AGORA_API_BASE_URL}${path}`, {
     method: 'GET',

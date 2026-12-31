@@ -32,15 +32,18 @@ export async function GET(request: Request) {
       return auth.session.address as string;
     }
     
-    // Fallback to header for backward compatibility (TMA)
     const requestHeaders = await headers();
-    const headerWallet = requestHeaders.get('x-thirdweb-address') ??
-      requestHeaders.get('x-wallet-address') ??
-      requestHeaders.get('x-user-address');
-    
-    if (headerWallet) {
-      authMethod = 'header';
-      return headerWallet.toLowerCase().trim();
+
+    // Fallback a headers sólo en desarrollo local. En producción la
+    // identidad debe venir de un JWT verificado por cookie (anti-spoofing).
+    if (process.env.NODE_ENV !== 'production') {
+      const headerWallet = requestHeaders.get('x-thirdweb-address') ??
+        requestHeaders.get('x-wallet-address') ??
+        requestHeaders.get('x-user-address');
+      if (headerWallet) {
+        authMethod = 'header';
+        return headerWallet.toLowerCase().trim();
+      }
     }
 
     // Nexus Session & Token context fallback
@@ -83,7 +86,7 @@ export async function GET(request: Request) {
       SELECT "id", "name", "email", "image", "walletAddress", "role",
               "connectionCount", "lastConnectionAt", "createdAt",
               "kycLevel", "kycCompleted", "kycData", "hasPandorasKey",
-              "telegram_id" AS "telegramId"
+              "telegram_id" AS "telegramId", "username"
       FROM "users"
       WHERE LOWER("walletAddress") = LOWER(${walletAddress})
     `);
@@ -224,8 +227,8 @@ export async function POST(request: Request) {
     const auth = await getAuth();
     let profileWalletAddress = auth.isVerified && auth.session?.address ? auth.session.address : null;
     
-    // TMA fallback: if no JWT, try header (Thirdweb sets x-wallet-address)
-    if (!profileWalletAddress) {
+    // Fallback a headers sólo en desarrollo local; en producción exigimos JWT verificado.
+    if (!profileWalletAddress && process.env.NODE_ENV !== 'production') {
       const requestHeaders = await headers();
       const headerWallet = requestHeaders.get('x-thirdweb-address') ??
         requestHeaders.get('x-wallet-address') ??

@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import {
   fetchMarketplaceListing,
   MARKETPLACE_CATEGORY_LABELS,
@@ -25,11 +25,15 @@ import { AGORA_API_BASE_URL } from '@/src/config';
 import {
   fetchCatalog,
   PRODUCT_NATURE_LABELS,
+  PRODUCT_NATURE_LABELS_EN,
   VERIFICATION_LABELS,
+  VERIFICATION_LABELS_EN,
   type CatalogItem,
 } from '@/src/api/agora';
 import { isFavoriteListing, toggleFavoriteListing } from '@/src/storage/favorites';
-import { colors, radius } from '@/src/theme';
+import { useI18n } from '@/src/i18n';
+import { useCurrency } from '@/src/currency/useCurrency';
+import { colors, radius, shadow, typography } from '@/src/theme';
 
 const UTM_KEYS = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 
@@ -38,6 +42,8 @@ function param(value: string | string[] | undefined): string {
 }
 
 export default function ListingDetail() {
+  const { t, language, isEnglish } = useI18n();
+  const { formatPrice } = useCurrency();
   const params = useLocalSearchParams<{ slug?: string | string[] }>();
   const slug = param(params.slug);
   const [listing, setListing] = useState<MarketplaceListingDto | null>(null);
@@ -74,7 +80,7 @@ export default function ListingDetail() {
           );
         }
       } catch {
-        if (active) setError('No fue posible cargar esta ficha.');
+        if (active) setError(t('No fue posible cargar esta ficha.', 'Could not load this listing.'));
       } finally {
         if (active) setLoading(false);
       }
@@ -96,7 +102,7 @@ export default function ListingDetail() {
     if (!listing || leadState === 'loading') return;
     if (!form.name.trim() || !form.email.trim() || !form.consent) {
       setLeadState('error');
-      setLeadError('Completa tu nombre, correo y acepta el contacto.');
+      setLeadError(t('Completa tu nombre, correo y acepta el contacto.', 'Enter your name, email and accept contact.'));
       return;
     }
     setLeadState('loading');
@@ -136,7 +142,7 @@ export default function ListingDetail() {
       );
     } catch {
       setLeadState('error');
-      setLeadError('No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos.');
+      setLeadError(t('No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos.', 'We could not register your request. Try again or contact us.'));
     }
   }
 
@@ -172,7 +178,8 @@ export default function ListingDetail() {
   if (error || !listing) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>{error || 'Ficha no disponible.'}</Text>
+        <Stack.Screen options={{ title: t('Detalle', 'Listing'), headerBackTitle: t('Atrás', 'Back') }} />
+        <Text style={styles.errorText}>{t('Ficha no disponible.', 'Listing not available.')}</Text>
       </View>
     );
   }
@@ -189,6 +196,7 @@ export default function ListingDetail() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Stack.Screen options={{ title: t('Detalle', 'Listing'), headerBackTitle: t('Atrás', 'Back') }} />
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.coverWrap}>
           {(listing.coverUrl && listing.coverUrl.startsWith('https://')) ||
@@ -206,7 +214,7 @@ export default function ListingDetail() {
 
         <View style={styles.card}>
           <Text style={styles.category}>
-            {MARKETPLACE_CATEGORY_LABELS[listing.category]?.es ?? listing.category}
+            {MARKETPLACE_CATEGORY_LABELS[listing.category]?.[language] ?? listing.category}
           </Text>
           <Text style={styles.title}>{listing.title}</Text>
           {listing.tagline ? <Text style={styles.tagline}>{listing.tagline}</Text> : null}
@@ -249,10 +257,10 @@ export default function ListingDetail() {
                 </Pressable>
               ))
             ) : (
-              <Text style={styles.mutedText}>Esta ficha aún no tiene enlace de acceso verificado.</Text>
+              <Text style={styles.mutedText}>{t('Esta ficha aún no tiene enlace de acceso verificado.', 'This listing has no verified access link yet.')}</Text>
             )}
             <Pressable style={styles.secondaryButton} onPress={() => void shareListing()}>
-              <Text style={styles.secondaryButtonText}>Compartir ficha</Text>
+              <Text style={styles.secondaryButtonText}>{t('Compartir ficha', 'Share listing')}</Text>
             </Pressable>
           </View>
 
@@ -264,31 +272,35 @@ export default function ListingDetail() {
             onPress={() => void handleToggleFavorite()}
           >
             <Text style={[styles.favoriteText, favorite && styles.favoriteTextActive]}>
-              {favorite ? '★ Guardado en favoritos' : '☆ Guardar en favoritos'}
+              {favorite ? t('★ Guardado en favoritos', '★ Saved to favorites') : t('☆ Guardar en favoritos', '☆ Save to favorites')}
             </Text>
           </Pressable>
         </View>
 
         {catalogItem ? (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Oferta y evidencia</Text>
+            <Text style={styles.sectionTitle}>{t('Oferta y evidencia', 'Offer & evidence')}</Text>
             <View style={styles.offerRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.offerLabel}>Tipo</Text>
+                <Text style={styles.offerLabel}>{t('Tipo', 'Type')}</Text>
                 <Text style={styles.offerValue}>
-                  {PRODUCT_NATURE_LABELS[catalogItem.productNature]}
+                  {isEnglish
+                    ? PRODUCT_NATURE_LABELS_EN[catalogItem.productNature]
+                    : PRODUCT_NATURE_LABELS[catalogItem.productNature]}
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.offerLabel}>Precio / acceso</Text>
-                <Text style={styles.offerValue}>{catalogItem.pricing.formatted}</Text>
+                <Text style={styles.offerLabel}>{t('Precio / acceso', 'Price / access')}</Text>
+                <Text style={styles.offerValue}>{formatPrice(catalogItem.pricing)}</Text>
               </View>
             </View>
             {catalogItem.verificationFlags.length > 0 ? (
               <View style={styles.badgesRow}>
                 {catalogItem.verificationFlags.map((flag) => (
                   <View key={flag} style={styles.badge}>
-                    <Text style={styles.badgeText}>{VERIFICATION_LABELS[flag]}</Text>
+                    <Text style={styles.badgeText}>
+                      {isEnglish ? VERIFICATION_LABELS_EN[flag] : VERIFICATION_LABELS[flag]}
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -302,7 +314,7 @@ export default function ListingDetail() {
                     )
                   }
                 >
-                  <Text style={styles.offerLink}>Contrato en Base ↗</Text>
+                  <Text style={styles.offerLink}>{t('Contrato en Base ↗', 'Contract on Base ↗')}</Text>
                 </Pressable>
               ) : null}
               {catalogItem.evidence.whitepaperUrl ? (
@@ -314,29 +326,33 @@ export default function ListingDetail() {
               ) : null}
             </View>
             <Text style={styles.mutedText}>
-              Cómo participar: revisa la evidencia, solicita información o due diligence y el
-              equipo del tenant te comparte el proceso de acceso. Agora no garantiza rendimientos;
-              revisa los términos del proyecto.
+              {t(
+                'Cómo participar: revisa la evidencia, solicita información o due diligence y el equipo del tenant te comparte el proceso de acceso. Agora no garantiza rendimientos; revisa los términos del proyecto.',
+                'How to participate: review the evidence, request information or due diligence, and the tenant team shares the access process. Agora does not guarantee returns; review the project terms.',
+              )}
             </Text>
           </View>
         ) : null}
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Solicitar información</Text>
+          <Text style={styles.sectionTitle}>{t('Solicitar información', 'Request information')}</Text>
           <Text style={styles.mutedText}>
-            Déjanos tus datos y el equipo de {listing.title} te contacta por correo. Sin compromiso.
+            {t(
+              `Déjanos tus datos y el equipo de ${listing.title} te contacta por correo. Sin compromiso.`,
+              `Leave your details and the ${listing.title} team will contact you by email. No commitment.`,
+            )}
           </Text>
 
           {leadState === 'success' ? (
             <View style={styles.successBox}>
-              <Text style={styles.successText}>Solicitud recibida. Te responden por correo.</Text>
+              <Text style={styles.successText}>{t('Solicitud recibida. Te responden por correo.', 'Request received. They will reply by email.')}</Text>
             </View>
           ) : (
             <>
               <TextInput
                 value={form.name}
                 onChangeText={(name) => setForm({ ...form, name })}
-                placeholder="Nombre"
+                placeholder={t('Nombre', 'Name')}
                 placeholderTextColor={colors.textSubtle}
                 style={styles.input}
                 autoComplete="name"
@@ -344,7 +360,7 @@ export default function ListingDetail() {
               <TextInput
                 value={form.email}
                 onChangeText={(email) => setForm({ ...form, email })}
-                placeholder="Correo"
+                placeholder={t('Correo', 'Email')}
                 placeholderTextColor={colors.textSubtle}
                 style={styles.input}
                 autoCapitalize="none"
@@ -354,7 +370,7 @@ export default function ListingDetail() {
               <TextInput
                 value={form.phone}
                 onChangeText={(phone) => setForm({ ...form, phone })}
-                placeholder="WhatsApp (opcional)"
+                placeholder={t('WhatsApp (opcional)', 'WhatsApp (optional)')}
                 placeholderTextColor={colors.textSubtle}
                 style={styles.input}
                 keyboardType="phone-pad"
@@ -362,7 +378,7 @@ export default function ListingDetail() {
               <TextInput
                 value={form.message}
                 onChangeText={(message) => setForm({ ...form, message })}
-                placeholder="¿Qué te gustaría saber? (opcional)"
+                placeholder={t('¿Qué te gustaría saber? (opcional)', 'What would you like to know? (optional)')}
                 placeholderTextColor={colors.textSubtle}
                 style={[styles.input, styles.textarea]}
                 multiline
@@ -376,8 +392,10 @@ export default function ListingDetail() {
                   {form.consent ? <Text style={styles.checkboxMark}>✓</Text> : null}
                 </View>
                 <Text style={styles.consentText}>
-                  Acepto que {listing.title} ({listing.tenantSlug}) me contacte por correo sobre esta
-                  solicitud. Puedo darme de baja cuando quiera.
+                  {t(
+                    `Acepto que ${listing.title} (${listing.tenantSlug}) me contacte por correo sobre esta solicitud. Puedo darme de baja cuando quiera.`,
+                    `I agree that ${listing.title} (${listing.tenantSlug}) may contact me by email about this request. I can opt out anytime.`,
+                  )}
                 </Text>
               </Pressable>
 
@@ -389,7 +407,7 @@ export default function ListingDetail() {
                 disabled={leadState === 'loading'}
               >
                 <Text style={styles.secondaryButtonText}>
-                  {leadState === 'loading' ? 'Enviando...' : 'Enviar solicitud'}
+                  {leadState === 'loading' ? t('Enviando...', 'Sending...') : t('ENVIAR SOLICITUD', 'SEND REQUEST')}
                 </Text>
               </Pressable>
             </>
@@ -402,87 +420,148 @@ export default function ListingDetail() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 48, gap: 14 },
+  content: { paddingHorizontal: 20, paddingBottom: 48, gap: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 20 },
   coverWrap: {
-    height: 190,
-    borderRadius: radius.lg,
+    height: 210,
+    borderRadius: radius.card,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.ink,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inkSoft,
+    ...shadow.card,
   },
   cover: { width: '100%', height: '100%' },
-  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  coverFallbackText: { color: colors.textSubtle, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.4 },
+  coverFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  coverFallbackText: {
+    color: colors.accent,
+    fontSize: 30,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    textTransform: 'uppercase',
+    letterSpacing: -1,
+    paddingHorizontal: 24,
+    textAlign: 'center',
+  },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: 16,
-    gap: 10,
+    padding: 20,
+    gap: 11,
+    ...shadow.card,
   },
-  category: { color: colors.emerald, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.2 },
-  title: { color: colors.white, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  tagline: { color: colors.textMuted, fontSize: 13 },
+  category: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    textTransform: 'uppercase',
+    letterSpacing: 1.4,
+  },
+  title: {
+    ...typography.display,
+    fontSize: 28,
+    lineHeight: 29,
+    letterSpacing: -1.1,
+  },
+  tagline: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: {
     borderWidth: 1,
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
-    borderRadius: radius.full,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
-  badgeText: { color: colors.emerald, fontSize: 10, fontWeight: '600' },
-  description: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  badgeText: {
+    color: colors.textMuted,
+    fontSize: 8,
+    fontWeight: '900',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  description: { color: colors.text, fontSize: 13.5, lineHeight: 21 },
   links: { gap: 8, marginTop: 4 },
   primaryButton: {
-    backgroundColor: colors.emerald,
-    borderRadius: radius.md,
-    paddingVertical: 13,
+    backgroundColor: colors.ink,
+    borderRadius: radius.lg,
+    paddingVertical: 15,
     alignItems: 'center',
   },
-  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  primaryButtonText: { ...typography.pillButton, fontSize: 10 },
   secondaryButton: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: 13,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
     alignItems: 'center',
   },
-  secondaryButtonText: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  meta: { color: colors.textSubtle, fontSize: 11, marginTop: 4 },
+  secondaryButtonText: {
+    color: colors.ink,
+    fontSize: 9.5,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  meta: {
+    color: colors.textSubtle,
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginTop: 4,
+  },
   offerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  offerLabel: { color: colors.textSubtle, fontSize: 10, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
-  offerValue: { color: colors.white, fontSize: 14, fontWeight: '700', marginTop: 2 },
+  offerLabel: {
+    color: colors.textSubtle,
+    fontSize: 8.5,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    letterSpacing: 0.9,
+  },
+  offerValue: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    marginTop: 2,
+  },
   favoriteButton: {
     marginTop: 4,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    paddingVertical: 9,
+    paddingVertical: 11,
     alignItems: 'center',
   },
   favoriteButtonActive: {
-    borderColor: colors.emeraldBorder,
-    backgroundColor: colors.emeraldDark,
+    borderColor: colors.cyanBorder,
+    backgroundColor: colors.cyanSoft,
   },
-  favoriteText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  favoriteTextActive: { color: colors.emerald },
+  favoriteText: {
+    color: colors.textMuted,
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
+  favoriteTextActive: { color: '#0E7490' },
   offerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  offerLink: { color: colors.emerald, fontSize: 12, fontWeight: '600' },
-  sectionTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  offerLink: { color: colors.cyan, fontSize: 10, fontWeight: '900', letterSpacing: 0.8, textTransform: 'uppercase' },
+  sectionTitle: { ...typography.sectionTitle, fontSize: 12 },
   mutedText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   input: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     color: colors.text,
     fontSize: 14,
   },
@@ -508,7 +587,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.emeraldBorder,
     backgroundColor: colors.emeraldDark,
-    padding: 12,
+    padding: 14,
   },
-  successText: { color: colors.emerald, fontSize: 13, fontWeight: '600' },
+  successText: { color: colors.emerald, fontSize: 13, fontWeight: '700' },
 });
