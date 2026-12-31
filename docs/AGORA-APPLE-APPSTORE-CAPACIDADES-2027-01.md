@@ -22,7 +22,9 @@
 - **App Store Connect API key validada:** `AuthKey_N7TA398ARA.p8` (keyId `N7TA398ARA`) con issuer `8312a285-9580-4baa-b1cb-75589f532ee0`; **Team ID `FW97275K5X`**.
 - **Bundle ID registrado:** `finance.pandoras.agora` (resource id `GXHXHA4CDF`) con capability **PUSH_NOTIFICATIONS** habilitada vía API.
 - **App record en App Store Connect:** el API key no tiene permiso `CREATE` sobre `apps` (403 FORBIDDEN); crear manualmente en App Store Connect → Apps → + → New App (iOS, nombre "Agora — By Pandora's" o "Agora", bundle `finance.pandoras.agora`, SKU `agora-ios-2027`) o generar API key con rol Admin.
-- **AASA publicado:** `apps/dashboard/public/.well-known/apple-app-site-association` con `appID FW97275K5X.finance.pandoras.agora`, paths `/listing/*` y `/marketplace/*` + `webcredentials`; header `Content-Type: application/json` en `apps/dashboard/vercel.json`.
+- **AASA publicado:** `apps/dashboard/public/.well-known/apple-app-site-association` con `appID FW97275K5X.finance.pandoras.agora`, paths `/listing/*` y `/marketplace/*` + `webcredentials`; header `Content-Type: application/json` en `apps/dashboard/vercel.json`. Smoke live: HTTP 200 `content-type: application/json`.
+- **Credenciales iOS EAS configuradas (ASC API key):** Distribution Certificate serial `6CFD54A480C139C010EAF104DBA8690B` (expira 31 dic 2027, Team `FW97275K5X`) y Provisioning Profile App Store `A7FZD9H6G8` activo (`finance.pandoras.agora`), creados vía `credentials:configure-build -p ios -e production`.
+- **Bundling iOS:** `ox` resuelto vía package exports/_esm en `metro.config.js`; `npx expo export --platform ios` local termina OK (bundle HBC 15MB). Build simulator EAS relanzado; build production EAS lanzado con credenciales.
 - **Assets:** `apps/agora-mobile/assets/{icon.png,logo-mark.svg,logo-mark.png,logo-lockup.svg,logo-lockup.png}` (icono 1024 opaco; logos transparentes); `app.json` con `icon` y plugin `expo-splash-screen`.
 - **Metro fix:** alias `ox → node_modules/ox/_esm` en `metro.config.js` para resolver subrutas `.js` de ox 0.7.0; build simulator iOS relanzado.
 
