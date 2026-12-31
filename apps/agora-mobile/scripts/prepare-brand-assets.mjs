@@ -43,17 +43,20 @@ async function renderContain(size) {
     .toBuffer();
 }
 
-const iconLogo = await renderContain(760);
+// Fondo del icono: por defecto el verde de marca de Agora (#36e55c) para
+// full-bleed; configurable con ICON_BG=#RRGGBB si el logo cambia de paleta.
+const iconBg = process.env.ICON_BG || '#36e55c';
+const iconLogo = await renderContain(1024);
 await sharp({
   create: {
     width: 1024,
     height: 1024,
     channels: 3,
-    background: { r: 9, g: 9, b: 11 },
+    background: iconBg,
   },
 })
   .composite([{ input: iconLogo, gravity: 'center' }])
-  .flatten({ background: '#09090B' })
+  .flatten({ background: iconBg })
   .removeAlpha()
   .png()
   .toFile(path.join(assetsDir, 'icon.png'));
