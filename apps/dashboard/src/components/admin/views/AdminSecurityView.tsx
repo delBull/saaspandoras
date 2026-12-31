@@ -25,6 +25,7 @@ import {
 import { usePlatformInspector } from '../inspector/PlatformInspectorContext';
 import { grantAdminPrivilegesAction } from '../../../app/admin/actions/admin-actions';
 import { useState } from 'react';
+import { PasskeyLinkCard } from '@/components/auth/PasskeyLinkCard';
 
 interface AdminSecurityViewProps {
   totalVaultDocuments: number;
@@ -82,6 +83,11 @@ export function AdminSecurityView({
         <p className="text-xs text-zinc-400 mt-0.5">
           Custodia criptográfica de documentos, verificación de integridad de IPFS, bloqueo constitucional y control de administradores.
         </p>
+      </div>
+
+      {/* Passkey para admin.pandoras.finance (rpId = host actual) */}
+      <div className="max-w-md">
+        <PasskeyLinkCard />
       </div>
 
       {/* Security Status Cards */}

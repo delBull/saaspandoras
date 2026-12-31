@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from 'next/navigation';
 import { useActiveAccount } from "thirdweb/react";
 import { AutoLoginGate } from "@/components/AutoLoginGate";
+import { PasskeySecurityNudge } from "@/components/auth/PasskeySecurityNudge";
 import { RewardModal } from "@/components/RewardModal";
 import type { Reward } from "@/components/RewardModal";
 // Mobile Navigation Component
@@ -189,6 +190,7 @@ export function DashboardClientWrapper({
             {!isLoadingUserData && <MobileNavMenu profile={profile} />}
 
             <TermsModalRenderer />
+            <PasskeySecurityNudge mode="dashboard" settingsHref="/auth" />
             <GamificationListener />
 
             {/* 🎮 Reward Modal - Mock implementation */}

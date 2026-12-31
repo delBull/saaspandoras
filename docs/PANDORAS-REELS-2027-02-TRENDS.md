@@ -232,15 +232,17 @@ Formato 1080×1920, 1 idea por historia; usar encuesta/quiz o sticker de enlace.
 | S35 | 1 abr | "¿Cuántos CRM has cambiado en 3 años?" | Encuesta: 0 / 1 / 2+ | Señal GROWTH → R11 |
 | S36 | 3 abr | "¿Quién responde si tu agente se equivoca?" | Quiz + sticker enlace a `/r/pandoras/sistema` | Señal SISTEMA → R13 |
 
-## 4. Carrusel FB/LinkedIn (7 slides) — "7 preguntas antes de cambiar de CRM"
+## 4. Carrusel FB/LinkedIn (8 slides) — "7 preguntas antes de cambiar de CRM" (producido)
 
-Formato 1080×1350; portada + 5 preguntas + cierre con link (FB/LinkedIn no tienen auto-DM).
+> **Adaptado a lo producido (30 dic 2026):** 8 PNG 1080×1350 en Blob (`pandoras/carousels/2027-03/crm-7preguntas/`): portada + 6 preguntas + cierre. La portada conserva el título producido "7 preguntas antes de cambiar de CRM"; el cuerpo tiene 6 preguntas (PREGUNTA 01–06).
+
+Formato 1080×1350; portada + 6 preguntas + cierre con link (FB/LinkedIn no tienen auto-DM).
 1. Portada: **7 preguntas antes de cambiar de CRM** / *para no perder el origen de tus leads*
 2. ¿Sabes de qué campaña o conversación vino cada lead?
 3. ¿El consentimiento está registrado por canal y fecha?
 4. ¿Quién es el dueño del siguiente paso de cada oportunidad?
 5. ¿El historial vive en tu empresa o en la cuenta del proveedor?
-6. ¿Puedes exportar origen, conversaciones y seguimiento si mañana cambias?
+6. ¿Puedes exportar origen, conversaciones y seguimiento?
 7. ¿Qué regla de calificación aplica hoy y quién la aprobó?
 8. Cierre: **Ordena tu operación con Growth** → `https://dash.pandoras.finance/r/pandoras/growth?utm_source=facebook&utm_medium=organic_social&utm_campaign=pandoras-growth-2027-q1&utm_content=pandoras-carrusel-crm&utm_term=growth`
 

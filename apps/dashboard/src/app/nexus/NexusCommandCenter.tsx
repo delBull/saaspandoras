@@ -29,6 +29,7 @@ import { NexusContextBar } from "@/components/nexus/shell/NexusContextBar";
 import { getNexusClientHeaders } from "@/lib/nexus/client-auth-headers";
 import { NexusSidebar } from "@/components/nexus/shell/NexusSidebar";
 import { PresenceDock } from "@/components/nexus/presence-dock";
+import { PasskeySecurityNudge } from "@/components/auth/PasskeySecurityNudge";
 import { HermesAmbientDrawer } from "@/components/hermes-portal/HermesAmbientDrawer";
 
 interface NexusCommandCenterProps {
@@ -588,6 +589,7 @@ export function NexusCommandCenter({ auth, initialTour, initialRole: _initialRol
 
       <NexusContextBar auth={auth} />
       <PresenceDock hidden={isOpsModalOpen || isSettingsOpen || isHermesAmbientOpen || isUnifiedIndexOpen} />
+      <PasskeySecurityNudge mode="dashboard" />
 
       <HermesFloatingGuide
         role={tourRole}

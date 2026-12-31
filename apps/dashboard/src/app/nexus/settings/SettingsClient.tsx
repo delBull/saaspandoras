@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { PrivateTerminalClient } from "@/components/nexus/PrivateTerminalClient";
 import { AvatarEditor } from "@/components/AvatarEditor";
+import { PasskeyLinkCard } from "@/components/auth/PasskeyLinkCard";
 
 export interface OperatorContext {
   name: string;
@@ -255,6 +256,7 @@ export default function NexusSettingsPage({ isUserAdmin = false, userRole = "OPE
               </div>
 
               <div className="md:col-span-7 space-y-4 text-xs text-zinc-400 leading-relaxed">
+                <PasskeyLinkCard />
                 <div className="bg-black/40 border border-white/5 p-4 rounded-xl space-y-2">
                   <div className="flex items-center gap-2 font-bold text-amber-300 font-mono">
                     <span>✨</span>

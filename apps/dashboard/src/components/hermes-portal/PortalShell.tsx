@@ -24,6 +24,7 @@ import { TrialReadinessBanner } from '@/components/ecosystem/TrialReadinessBanne
 import { SimulationAlert } from './SimulationAlert';
 import { usePortalI18n } from '@/components/i18n/PortalI18nProvider';
 import { PortalProvider } from '@pandoras/display-engine';
+import { PasskeySecurityNudge } from '@/components/auth/PasskeySecurityNudge';
 import '@pandoras/display-engine/styles.css';
 
 interface PortalShellProps {
@@ -201,6 +202,12 @@ export function PortalShell({ context, children, activeModules = [] }: PortalShe
           )}
         </div>
       </div>
+
+      {/* Alerta de biometría para el tenant del portal (passkey de portal) */}
+      <PasskeySecurityNudge
+        mode="portal"
+        settingsHref={`/portal/${context.organization.slug}/settings`}
+      />
 
       {/* Global Terminal Bar sticky at bottom */}
       <HermesTerminalBar sidebarCollapsed={desktopCollapsed} />

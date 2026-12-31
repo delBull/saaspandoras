@@ -12,7 +12,7 @@ import { usePasskeySupport } from './PasskeyLoginButton';
  * La cuenta conserva su walletAddress/roles/tenant; la passkey queda como
  * método de acceso adicional mapeado en `passkey_identity_links`.
  */
-export function PasskeyLinkCard() {
+export function PasskeyLinkCard({ onLinked }: { onLinked?: () => void } = {}) {
   const { available, label } = usePasskeySupport();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -86,6 +86,7 @@ export function PasskeyLinkCard() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo vincular la passkey.');
       setMessage('Passkey vinculada. La próxima vez puedes entrar con biometría a esta misma cuenta.');
+      onLinked?.();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'No se pudo vincular la passkey.');
     } finally {

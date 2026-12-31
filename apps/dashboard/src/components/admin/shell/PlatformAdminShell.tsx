@@ -48,6 +48,7 @@ import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
 import type { PlatformActor, PlatformRole } from '@saasfly/shared';
 import type { LucideIcon } from 'lucide-react';
 import { openHQPortalAction } from '@/app/admin/actions/open-hq-portal';
+import { PasskeySecurityNudge } from '@/components/auth/PasskeySecurityNudge';
 
 interface PlatformAdminShellProps {
   actor: PlatformActor;
@@ -579,6 +580,9 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
 
         {/* Universal Portal Drawer */}
         <PlatformInspectorDrawer />
+
+        {/* Alerta de biometría para admin.pandoras.finance (passkey con rpId del host) */}
+        <PasskeySecurityNudge mode="dashboard" settingsHref="/admin?tab=security" />
       </div>
     </PlatformInspectorProvider>
   );

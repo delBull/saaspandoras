@@ -10,5 +10,8 @@ Hoy el DM por keyword manda a la landing de la vertical. Estos borradores propon
 | `FILTRO` | `https://pandoras.finance/es/growth#como-opera` | Checklist para calificar oportunidades y decidir el siguiente paso | `filtro-calificacion-leads.md` |
 | `GROWTH` | `https://pandoras.finance/es/growth` | Plantilla de origen, consentimiento y seguimiento del lead | `growth-atribucion-consentimiento.md` |
 | `RWA` | `https://pandoras.finance/es/rwa/aplicar` | Checklist de expediente, derechos, reglas y evidencia antes de revisar | `rwa-due-diligence.md` |
+| `HISTORIA` | `https://dash.pandoras.finance/r/pandoras/historia` | Guion de storytelling en 7 pasos para contar la operación sin inventar ni prometer de más | `historia-guion-storytelling.md` |
+
+> `HISTORIA` se creó el 30 dic 2026 para la Ruta Santa Claus: PDF en Blob (`pandoras/keywords/historia-guion-storytelling-*.pdf`), configurado en `projects.extra_config.community` (`keywords`, `deliverables`, `dmTemplatesByKeyword`) y landing `/r/pandoras/historia` verificada 200.
 
 Reglas: sin precios, rendimientos, plusvalía, riesgo cero, `100%`, ratings ni reseñas; sin cifras no verificadas; sin prometer respuesta automática si el canal no está configurado.

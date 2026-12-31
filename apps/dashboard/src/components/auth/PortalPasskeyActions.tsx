@@ -117,7 +117,7 @@ export function PortalPasskeyLoginButton() {
   );
 }
 
-export function PortalPasskeyEnrollCard() {
+export function PortalPasskeyEnrollCard({ onEnrolled }: { onEnrolled?: () => void } = {}) {
   const { available, label } = usePasskeySupport();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -155,6 +155,7 @@ export function PortalPasskeyEnrollCard() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo activar la passkey.');
       setMessage('Passkey activada. Ya puedes entrar al portal con biometría desde este dispositivo.');
+      onEnrolled?.();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'No se pudo activar la passkey.');
     } finally {
