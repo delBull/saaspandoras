@@ -135,3 +135,16 @@ export function computeClaimAmount(available: number, maxPerTx: number): number 
   if (a <= 0 || cap <= 0) return 0;
   return Math.min(a, cap);
 }
+
+/** Remanente del tope diario por wallet; `cap <= 0` significa sin límite. */
+export function remainingDailyCap(cap: number, usedToday: number): number | null {
+  const parsedCap = Number.isFinite(cap) ? Math.floor(cap) : 0;
+  if (parsedCap <= 0) return null;
+  const used = Number.isFinite(usedToday) ? Math.max(0, Math.floor(usedToday)) : 0;
+  return Math.max(0, parsedCap - used);
+}
+
+export function parseDailyCap(value: unknown): number {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}

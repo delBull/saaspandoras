@@ -5,6 +5,8 @@ import {
   getPboxMaxClaimPerTx,
   getPboxStaleClaimMinutes,
   normalizePboxWallet,
+  parseDailyCap,
+  remainingDailyCap,
   resolvePboxConfig,
 } from '../config';
 
@@ -73,6 +75,15 @@ describe('PBOX · configuración fail-closed', () => {
     expect(computeClaimAmount(0, 10_000)).toBe(0);
     expect(computeClaimAmount(-5, 10_000)).toBe(0);
     expect(computeClaimAmount(100, 0)).toBe(0);
+  });
+
+  it('calcula tope diario por wallet (0 = ilimitado) y remanente', () => {
+    expect(remainingDailyCap(0, 100)).toBeNull();
+    expect(remainingDailyCap(100, 30)).toBe(70);
+    expect(remainingDailyCap(100, 130)).toBe(0);
+    expect(parseDailyCap('250')).toBe(250);
+    expect(parseDailyCap('0')).toBe(0);
+    expect(parseDailyCap('abc')).toBe(0);
   });
 
   it('lee topes y stale-minutes con saneamiento de entorno', () => {

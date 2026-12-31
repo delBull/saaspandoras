@@ -5,6 +5,7 @@ import {
   pboxClaims,
   pboxLedgerEntries,
   outboxEvents,
+  platformSettings,
   eq,
   and,
   inArray,
@@ -17,6 +18,8 @@ import {
   getPboxMaxClaimPerTx,
   getPboxStaleClaimMinutes,
   normalizePboxWallet,
+  parseDailyCap,
+  remainingDailyCap,
   resolvePboxConfig,
 } from './config';
 
@@ -94,6 +97,23 @@ export async function resolveCoreUser(input: ResolveCoreUserInput) {
     if (rows[0]) return rows[0];
   }
   return null;
+}
+
+async function getDailyCapPerWallet(): Promise<number> {
+  let configured: unknown = process.env.PBOX_DAILY_CAP_PER_WALLET;
+  try {
+    const rows = await db
+      .select({ value: platformSettings.value })
+      .from(platformSettings)
+      .where(eq(platformSettings.key, 'pbox_daily_cap_per_wallet'))
+      .limit(1);
+    if (rows[0]?.value !== undefined && rows[0]?.value !== null) {
+      configured = rows[0].value;
+    }
+  } catch (error) {
+    console.warn('[pbox] daily cap setting unavailable, using env:', error instanceof Error ? error.message : error);
+  }
+  return parseDailyCap(configured);
 }
 
 async function loadBalance(walletAddress: string) {
@@ -353,6 +373,7 @@ export async function requestPboxClaim(input: {
   await reconcileStalePendingClaims(wallet);
 
   const maxPerTx = getPboxMaxClaimPerTx();
+  const dailyCap = await getDailyCapPerWallet();
   const source = String(input.source ?? 'core').slice(0, 40);
 
   return db.transaction(async (tx) => {
@@ -368,10 +389,43 @@ export async function requestPboxClaim(input: {
       claimed: Number(locked?.claimed ?? 0),
     };
     const available = availablePbox(base);
-    const amount = computeClaimAmount(available, maxPerTx);
-    if (!locked || amount <= 0) {
+    if (!locked || available <= 0) {
       throw new PboxError('NO_PBOX_AVAILABLE', 400, 'No hay PBOX disponible para reclamar.', {
         available,
+      });
+    }
+
+    // Tope diario por wallet (platform_settings pbox_daily_cap_per_wallet o env).
+    let dailyRemaining: number | null = null;
+    if (dailyCap > 0) {
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const usedRows = await tx
+        .select({ amount: pboxClaims.amount })
+        .from(pboxClaims)
+        .where(
+          and(
+            eq(pboxClaims.walletAddress, wallet),
+            inArray(pboxClaims.status, ['PENDING', 'SUBMITTING', 'CONFIRMED']),
+            sql`${pboxClaims.createdAt} >= ${startOfDay}`,
+          ),
+        );
+      const usedToday = usedRows.reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+      dailyRemaining = remainingDailyCap(dailyCap, usedToday);
+      if (dailyRemaining === 0) {
+        throw new PboxError('DAILY_CAP_REACHED', 429, 'Tope diario de reclamo alcanzado.', {
+          dailyCap,
+          usedToday,
+        });
+      }
+    }
+
+    const effectiveCap = dailyRemaining === null ? maxPerTx : Math.min(maxPerTx, dailyRemaining);
+    const amount = computeClaimAmount(available, effectiveCap);
+    if (amount <= 0) {
+      throw new PboxError('NO_PBOX_AVAILABLE', 400, 'No hay PBOX disponible para reclamar.', {
+        available,
+        dailyCap,
       });
     }
 
