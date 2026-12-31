@@ -103,6 +103,25 @@ export default async function RedesHubPage({
           })}
         </div>
 
+        <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
+          <p className="text-sm font-semibold text-white">
+            {locale === "es"
+              ? "¿Buscas apps o proyectos publicados?"
+              : "Looking for published apps or projects?"}
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+            {locale === "es"
+              ? "Explora el marketplace Agora: fichas curadas de apps, activos reales y servicios del ecosistema."
+              : "Explore the Agora marketplace: curated listings of apps, real-world assets and ecosystem services."}
+          </p>
+          <a
+            href="https://app.pandoras.finance?utm_source=pandoras_redes&utm_medium=referral&utm_campaign=agora_marketplace"
+            className="mt-3 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-400 hover:text-emerald-300"
+          >
+            {locale === "es" ? "Explorar Agora" : "Explore Agora"} →
+          </a>
+        </div>
+
         <p className="mt-10 text-xs text-zinc-500">
           {locale === "es" ? (
             <>

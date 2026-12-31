@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
 import { sql, eq, and, inArray, desc } from "@saasfly/db-core";
-import { projects, users, gamificationEvents } from "@saasfly/db-core";
+import { projects, users, gamificationEvents, marketplaceListings } from "@saasfly/db-core";
+import { isPublicListing } from "@/lib/marketplace/listings";
 import { getProjectPhasesWithStats } from "@saasfly/shared/phase-utils";
 import { unstable_cache } from "next/cache";
 
@@ -13,7 +14,24 @@ const getCachedGlobalData = unstable_cache(
     async () => {
         console.log("🚀 [Bootstrap] Refreshing CACHED Global Data");
         
-        // 1. Fetch Featured Projects
+        // 0. Sólo tenants con listing PUBLISHED en Agora Marketplace (excluye
+        //    demos/tests y el tenant privado `pandoras`).
+        const listingRows = await db
+          .select({ tenantSlug: marketplaceListings.tenantSlug, slug: marketplaceListings.slug, status: marketplaceListings.status })
+          .from(marketplaceListings)
+          .where(eq(marketplaceListings.status, 'PUBLISHED'));
+        const publishedSlugs = Array.from(
+          new Set(
+            listingRows
+              .filter((row) => isPublicListing({ status: row.status, slug: row.slug, tenantSlug: row.tenantSlug }))
+              .map((row) => String(row.tenantSlug || row.slug).toLowerCase()),
+          ),
+        );
+        if (publishedSlugs.length === 0) {
+          return { featuredProjects: [], accessCards: [], artifacts: [] };
+        }
+
+        // 1. Fetch Featured Projects (sólo listings públicos)
         const featuredProjectsRaw = await db.select({
             id: projects.id,
             title: projects.title,
@@ -25,7 +43,8 @@ const getCachedGlobalData = unstable_cache(
         }).from(projects).where(and(
             eq(projects.featured, true),
             eq(projects.isDeleted, false),
-            inArray(projects.status, ['approved', 'live', 'completed'])
+            inArray(projects.status, ['approved', 'live', 'completed']),
+            inArray(projects.slug, publishedSlugs)
         ));
 
         // 2. Fetch Strictly LIVE & DEPLOYED projects for Access/Artifacts
@@ -49,6 +68,7 @@ const getCachedGlobalData = unstable_cache(
                 eq(projects.status, 'live'),
                 eq(projects.isDeleted, false),
                 eq(projects.deploymentStatus, 'deployed'),
+                inArray(projects.slug, publishedSlugs),
                 sql`(${projects.utilityContractAddress} IS NOT NULL OR ${projects.businessCategory} != 'infrastructure' OR ${projects.businessCategory} IS NULL)`
             )
         );
@@ -100,8 +120,8 @@ const getCachedGlobalData = unstable_cache(
 
         return { featuredProjects, accessCards, artifacts };
     },
-    ["dashboard-global-bootstrap-v2"],
-    { revalidate: 600, tags: ["projects", "bootstrap"] }
+    ["dashboard-global-bootstrap-v3"],
+    { revalidate: 600, tags: ["projects", "bootstrap", "marketplace-listings"] }
 );
 
 export async function GET(request: Request) {

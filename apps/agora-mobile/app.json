@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Agora — By Pandora's",
+    "slug": "agora",
+    "scheme": "agora",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "finance.pandoras.agora"
+    },
+    "android": {
+      "package": "finance.pandoras.agora"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

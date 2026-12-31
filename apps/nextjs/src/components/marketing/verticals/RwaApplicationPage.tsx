@@ -867,6 +867,12 @@ export function RwaApplicationPage({ locale }: { locale: "es" | "en" }) {
               <Link href={`${base}/rwa`} className="transition hover:text-[var(--pl-fg)]">
                 RWA
               </Link>
+              <a
+                href="https://app.pandoras.finance?utm_source=pandoras_rwa_apply&utm_medium=referral&utm_campaign=agora_marketplace"
+                className="transition hover:text-[var(--pl-fg)]"
+              >
+                Agora Marketplace
+              </a>
               <Link href={`${base}/terms`} className="transition hover:text-[var(--pl-fg)]">
                 {locale === "es" ? "Términos" : "Terms"}
               </Link>

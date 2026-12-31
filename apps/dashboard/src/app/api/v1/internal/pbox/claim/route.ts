@@ -1,55 +1,87 @@
-import { db } from "@saasfly/db-core";
-import { users } from "@saasfly/db-core";
-import { eq } from "@saasfly/db-core";
-import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import {
+  PboxError,
+  requestPboxClaim,
+  resolveCoreUser,
+} from '@/lib/pbox/ledger';
+import { normalizePboxWallet } from '@/lib/pbox/config';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/v1/internal/pbox/claim
- * 
- * S2S Endpoint for Pandoras Edge to request a PBOX claim payload.
+ *
+ * S2S (Pandora Edge / Agora) para solicitar un claim PBOX. Valida flags y
+ * configuración, reserva el saldo en Core (fuente única del ledger) y encola el
+ * mint on-chain en el outbox. Responde 202 sin esperar blockchain.
  */
+const bodySchema = z.object({
+  userId: z.string().trim().min(1).max(255).optional(),
+  telegramUserId: z.string().trim().min(1).max(255).optional(),
+  walletAddress: z.string().trim().min(1).max(64).optional(),
+  source: z.string().trim().max(40).optional(),
+});
+
 export async function POST(req: Request) {
-    const authHeader = req.headers.get("Authorization");
-    const PANDORA_CORE_KEY = process.env.PANDORA_CORE_KEY;
+  const authHeader = req.headers.get('Authorization');
+  const coreKey = process.env.PANDORA_CORE_KEY;
+  if (!coreKey || authHeader !== `Bearer ${coreKey}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
-    if (!PANDORA_CORE_KEY || authHeader !== `Bearer ${PANDORA_CORE_KEY}`) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'INVALID_INPUT', message: 'Body inválido' }, { status: 400 });
+  }
+
+  try {
+    const { userId, telegramUserId, walletAddress, source } = parsed.data;
+    if (!userId && !telegramUserId && !walletAddress) {
+      return NextResponse.json({ error: 'MISSING_IDENTITY' }, { status: 400 });
     }
 
-    try {
-        const body = await req.json();
-        const { walletAddress, telegramUserId } = body;
-
-        if (!walletAddress || !telegramUserId) {
-            return NextResponse.json({ error: "Missing walletAddress or telegramUserId" }, { status: 400 });
-        }
-
-        // 1. Resolve User
-        const user = await db.query.users.findFirst({
-            where: eq(users.telegramId, telegramUserId)
-        });
-
-        if (!user) {
-            return NextResponse.json({ error: "User not found in Core" }, { status: 404 });
-        }
-
-        // 2. Prepare Mock Signature Data (for Phase 15 Simulation)
-        const amount = 100; // Simulated available amount
-        const nonce = crypto.randomBytes(16).toString('hex');
-        const signature = "0x" + crypto.randomBytes(65).toString('hex');
-        const claimId = `CLM-${Date.now()}`;
-
-        return NextResponse.json({
-            claimId,
-            amount,
-            nonce,
-            signature,
-            expiresAt: new Date(Date.now() + 3600 * 1000).toISOString()
-        });
-
-    } catch (e: any) {
-        console.error("Core Internal Claim API Error:", e);
-        return NextResponse.json({ error: "Internal Server Error", message: e.message }, { status: 500 });
+    const user = await resolveCoreUser({ userId, telegramUserId, walletAddress });
+    if (!user) {
+      return NextResponse.json({ error: 'USER_NOT_FOUND', message: 'Usuario no encontrado en Core' }, { status: 404 });
     }
+
+    const wallet = normalizePboxWallet(walletAddress ?? user.walletAddress ?? null);
+    if (!wallet) {
+      return NextResponse.json(
+        { error: 'WALLET_REQUIRED', message: 'Se requiere wallet vinculada para reclamar PBOX' },
+        { status: 400 },
+      );
+    }
+
+    const result = await requestPboxClaim({
+      userId: String(user.id),
+      walletAddress: wallet,
+      source: source || 'core_internal',
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        claimId: result.claim.id,
+        amount: result.claim.amount,
+        status: result.claim.status,
+        queued: true,
+        claim: result.claim,
+        balance: result.balance,
+        message: 'Reclamo en cola; el mint on-chain se procesa en background.',
+      },
+      { status: 202 },
+    );
+  } catch (error) {
+    if (error instanceof PboxError) {
+      return NextResponse.json(
+        { error: error.code, message: error.message, ...(error.details ?? {}) },
+        { status: error.status },
+      );
+    }
+    console.error('[internal/pbox/claim] error:', error);
+    return NextResponse.json({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
+  }
 }

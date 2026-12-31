@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     const [totalProfiles, avgPoints, totalPboxClaimed] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(gamificationProfiles),
       db.select({ avg: sql<number>`round(avg(total_points))::int` }).from(gamificationProfiles),
-      db.select({ total: sql<number>`coalesce(sum(amount_claimed)::numeric, 0)::numeric` }).from(pboxClaims).where(eq(pboxClaims.status, "completed")),
+      db.select({ total: sql<number>`coalesce(sum(amount)::numeric, 0)::numeric` }).from(pboxClaims).where(eq(pboxClaims.status, "CONFIRMED")),
     ]);
 
     return NextResponse.json({

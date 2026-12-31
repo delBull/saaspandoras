@@ -613,8 +613,13 @@ export const pboxClaims = pgTable("pbox_claims", {
   userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),
   walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
   amount: integer("amount").notNull(),
-  status: varchar("status", { length: 20 }).default('PENDING').notNull(), // PENDING, CONFIRMED, FAILED
+  status: varchar("status", { length: 20 }).default('PENDING').notNull(), // PENDING, SUBMITTING, CONFIRMED, FAILED
   txHash: varchar("tx_hash", { length: 66 }),
+  error: text("error"),
+  attempts: integer("attempts").notNull().default(0),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  source: varchar("source", { length: 40 }).default("core").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -1127,6 +1132,42 @@ export const passkeyIdentityLinks = pgTable("passkey_identity_links", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });
+
+/**
+ * Agora Marketplace listings (curados): la única fuente pública del marketplace.
+ * El catálogo público lee sólo `status = 'PUBLISHED'`; un tenant nunca publica
+ * su propia ficha sin aprobación humana (DRAFT → IN_REVIEW → APPROVED → PUBLISHED).
+ */
+export const marketplaceListings = pgTable("marketplace_listings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: "restrict" }),
+  canonicalOrgId: text("canonical_org_id").notNull(),
+  tenantSlug: text("tenant_slug").notNull(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  tagline: text("tagline"),
+  description: text("description").notNull(),
+  /** RWA_REAL_ESTATE | FITNESS | LIFESTYLE_REWARDS | ANIMAL_RESCUE_FAUNA | SAAS_SOFTWARE | GROWTH_SERVICES | OTHER */
+  category: text("category").notNull().default("OTHER"),
+  iconUrl: text("icon_url"),
+  coverUrl: text("cover_url"),
+  screenshots: jsonb("screenshots").$type<string[]>().notNull().default([]),
+  platforms: jsonb("platforms").$type<string[]>().notNull().default([]),
+  links: jsonb("links").$type<Record<string, string | null>>().notNull().default({}),
+  cta: jsonb("cta").$type<Record<string, unknown>>().notNull().default({}),
+  badges: jsonb("badges").$type<string[]>().notNull().default([]),
+  featured: boolean("featured").notNull().default(false),
+  status: text("status").notNull().default("DRAFT"),
+  version: integer("version").notNull().default(1),
+  submittedBy: text("submitted_by"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index("marketplace_listings_status_idx").on(t.status, t.featured),
+  tenantIdx: index("marketplace_listings_tenant_idx").on(t.tenantSlug),
+}));
 
 /**
  * Expediente RWA estructurado: activo/titular, derechos, gobernanza,
@@ -2128,6 +2169,28 @@ export const pboxBalances = pgTable("pbox_balances", {
 });
 
 export type PboxBalance = typeof pboxBalances.$inferSelect;
+
+/**
+ * pbox_ledger_entries — ledger append-only e idempotente del saldo PBOX.
+ * Cada cambio de `pbox_balances` debe tener su entrada aquí con una
+ * `idempotency_key` única (EARN, RESERVE, CLAIM_CONFIRMED, CLAIM_FAILED, ADJUST).
+ */
+export const pboxLedgerEntries = pgTable("pbox_ledger_entries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  walletAddress: text("wallet_address").notNull(),
+  userId: varchar("user_id", { length: 255 }),
+  entryType: text("entry_type").notNull(),
+  amount: integer("amount").notNull(),
+  source: text("source").notNull(),
+  reference: text("reference"),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  walletIdx: index("pbox_ledger_entries_wallet_idx").on(t.walletAddress, t.createdAt),
+}));
+
+export type PboxLedgerEntry = typeof pboxLedgerEntries.$inferSelect;
 
 /**
  * gamification_action_executions — action-level idempotency log.

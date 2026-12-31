@@ -23,7 +23,8 @@ export type GovernedActionType =
   | 'contract.send'
   | 'state.change'
   | 'approval.resolve'
-  | 'keyword.deliver';
+  | 'keyword.deliver'
+  | 'marketplace.listing.transition';
 
 export interface ActionPolicy {
   sensitive: boolean;
@@ -45,6 +46,7 @@ const POLICIES: Record<string, ActionPolicy> = {
   'state.change': { sensitive: true, requiresApproval: true, capability: 'state.change', description: 'Cambio de estado sensible' },
   'approval.resolve': { sensitive: true, requiresApproval: true, capability: 'governance.approve', description: 'Resolver aprobación humana' },
   'keyword.deliver': { sensitive: true, requiresApproval: false, capability: 'community.dm', description: 'Entregar material de valor por DM de keyword' },
+  'marketplace.listing.transition': { sensitive: true, requiresApproval: true, capability: 'marketplace.curate', description: 'Curar/publicar ficha del Marketplace Agora' },
 };
 
 /** Tipos desconocidos se tratan como sensibles (fail-closed). */

@@ -315,7 +315,9 @@ export function middleware(request: NextRequest) {
    * punto de verdad. Si el clic nuevo no trae un campo, el anterior se conserva.
    */
   const isCampaignLanding =
-    pathname.startsWith("/c/") || pathname.startsWith("/gracias/");
+    pathname.startsWith("/c/") ||
+    pathname.startsWith("/gracias/") ||
+    pathname.startsWith("/marketplace");
   if (isCampaignLanding) {
     const fromUrl = readAttribution(request.nextUrl.searchParams);
     if (!isAttributionEmpty(fromUrl)) {

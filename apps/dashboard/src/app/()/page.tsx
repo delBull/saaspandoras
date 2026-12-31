@@ -96,8 +96,10 @@ export default async function RootDashboardPage({ searchParams }: PageProps) {
   //    Si hay tenant resuelto -> canalizar al Tenant Passport B2C
   //    Si no hay tenant resuelto -> renderizar ConsumerHomePage
   if (host.startsWith('app.') || params.view === 'consumer') {
-    if (resolvedSlug) {
-      redirect(`/portal/${resolvedSlug}/overview`);
+    // app.pandoras.finance es el marketplace público de Agora. Sólo un slug
+    // explícito en la URL navega al portal de ese tenant.
+    if (explicitParam) {
+      redirect(`/portal/${explicitParam}/overview`);
     }
     return <ConsumerHomePage />;
   }

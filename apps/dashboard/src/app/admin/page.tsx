@@ -28,6 +28,7 @@ import { AdminSecurityView } from '@/components/admin/views/AdminSecurityView';
 import { AdminOperationsView } from '@/components/admin/views/AdminOperationsView';
 import { AdminCrmView } from '@/components/admin/views/AdminCrmView';
 import { AdminEcosystemGuidesView } from '@/components/admin/views/AdminEcosystemGuidesView';
+import { AdminMarketplaceView } from '@/components/admin/views/AdminMarketplaceView';
 import { AdminAccessGate } from './AdminAccessGate';
 import type { 
   PlatformActor, 
@@ -469,6 +470,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <AdminCrmView initialLeads={b2bLeadsList} metrics={b2bMetrics} />
       ) : activeTab === 'guides' ? (
         <AdminEcosystemGuidesView />
+      ) : activeTab === 'marketplace' ? (
+        <AdminMarketplaceView />
       ) : activeTab === 'operations' ? (
         <AdminOperationsView endpoints={endpointsList} />
       ) : (

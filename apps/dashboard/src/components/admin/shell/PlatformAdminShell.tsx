@@ -43,6 +43,7 @@ import {
   FileText,
   CalendarClock,
   BarChart3,
+  Store,
 } from 'lucide-react';
 import { PlatformInspectorProvider } from '../inspector/PlatformInspectorContext';
 import { PlatformInspectorDrawer } from '../inspector/PlatformInspectorDrawer';
@@ -245,6 +246,14 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
       ] as PlatformRole[],
     },
     {
+      id: 'marketplace',
+      label: 'Marketplace Agora',
+      href: '/admin?tab=marketplace',
+      icon: Store,
+      active: currentTab === 'marketplace',
+      allowedRoles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS'] as PlatformRole[],
+    },
+    {
       id: 'growth',
       label: 'HQ Growth OS',
       icon: ExternalLink,
@@ -331,7 +340,7 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
     { id: 'finanzas', label: 'Finanzas', itemIds: ['payments', 'billing', 'media-usage'] },
     { id: 'personas', label: 'Personas', itemIds: ['identity', 'collaborators', 'academy'] },
     { id: 'sistema', label: 'Sistema', itemIds: ['hermes', 'security', 'operations', 'guides', 'growth'] },
-    { id: 'contenido', label: 'Contenido', itemIds: ['blog'] },
+    { id: 'contenido', label: 'Contenido', itemIds: ['blog', 'marketplace'] },
   ];
 
   const platformSections = platformSectionDefs

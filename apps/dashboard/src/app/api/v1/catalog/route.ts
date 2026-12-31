@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import { db } from "@saasfly/db-core";
 import { eq, and, inArray, desc } from "@saasfly/db-core";
-import { projects } from "@saasfly/db-core";
+import { projects, marketplaceListings } from "@saasfly/db-core";
+import {
+  categoryToCatalogVertical,
+  isPublicListing,
+  normalizeCategory,
+  normalizeCta,
+  normalizeLinks,
+} from "@/lib/marketplace/listings";
 import type { 
   CatalogItemDto, 
   CatalogResponseDto, 
@@ -216,51 +223,105 @@ function resolvePricing(p: typeof projects.$inferSelect): {
 
 export async function GET() {
   try {
-    // 1. Query verifiable, non-deleted, publicable projects from real database
-    const rawProjects = await db
+    // 1. Fuente única del marketplace: sólo listings curados en PUBLISHED.
+    //    Ya NO se leen `projects` directo (evita demos/tests/pandoras privados).
+    const listingRows = await db
       .select()
-      .from(projects)
-      .where(
-        and(
-          eq(projects.isDeleted, false),
-          inArray(projects.status, ['live', 'approved', 'completed'])
-        )
-      )
-      .orderBy(desc(projects.featured), desc(projects.createdAt));
+      .from(marketplaceListings)
+      .where(eq(marketplaceListings.status, 'PUBLISHED'))
+      .orderBy(desc(marketplaceListings.featured), desc(marketplaceListings.updatedAt));
+    const publicListings = listingRows.filter((row) => isPublicListing(row));
 
-    // 2. Map deterministically to CatalogItemDto
-    const items: CatalogItemDto[] = rawProjects.map((p) => {
-      const vertical = resolveVertical(p.businessCategory);
+    if (publicListings.length === 0) {
+      const empty: CatalogResponseDto = {
+        success: true,
+        timestamp: new Date().toISOString(),
+        total: 0,
+        items: [],
+      };
+      return NextResponse.json(empty, {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
+
+    const projectIds = Array.from(
+      new Set(publicListings.map((listing) => listing.projectId).filter((id): id is number => typeof id === 'number')),
+    );
+    const projectRows = projectIds.length
+      ? await db
+          .select()
+          .from(projects)
+          .where(and(eq(projects.isDeleted, false), inArray(projects.id, projectIds)))
+      : [];
+    const projectsById = new Map(projectRows.map((p) => [p.id, p]));
+
+    // 2. Mapear listing + proyecto real a CatalogItemDto (sin fabricar nada).
+    const items: CatalogItemDto[] = [];
+    const knownFlags: CatalogVerificationFlag[] = [
+      'TENANT_AUTHENTICATED',
+      'LEGAL_STRUCTURE_REVIEWED',
+      'CRYPTOGRAPHICALLY_SEALED',
+      'HERMES_CONCIERGE_ENABLED',
+    ];
+
+    for (const listing of publicListings) {
+      const p = listing.projectId != null ? projectsById.get(listing.projectId) : undefined;
+      if (!p) continue; // proyecto inexistente/borrado: no se inventa ficha
+
+      const category = normalizeCategory(listing.category);
+      const vertical =
+        category !== 'OTHER' ? categoryToCatalogVertical(category) : resolveVertical(p.businessCategory);
       const productNature = resolveProductNature(p.pageLayoutType, p.tokenType, vertical);
-      const integration = resolveIntegration(p, productNature);
-      const verificationFlags = resolveVerificationFlags(p);
+      const links = normalizeLinks((listing as any).links);
+      const cta = normalizeCta((listing as any).cta, productNature === 'FRACTIONAL_RIGHT' ? 'Ver Oportunidad' : 'Abrir app');
+
+      const allowed = Array.isArray(p.allowedDomains) ? p.allowedDomains : [];
+      const safeWeb = links.web
+        ? resolveSafeTargetUrl(links.web, [...allowed, 'apps.apple.com', 'play.google.com'])
+        : null;
+      const externalUrl = links.iosAppStore || links.googlePlay || safeWeb || null;
+      const integration = externalUrl
+        ? {
+            mode: 'EXTERNAL_PORTAL' as CatalogIntegrationMode,
+            targetUrl: externalUrl,
+            ctaLabel: cta.label,
+            requiresAuth: false,
+          }
+        : resolveIntegration(p, productNature);
+
+      const projectFlags = resolveVerificationFlags(p);
+      const curatedBadges = Array.isArray((listing as any).badges)
+        ? ((listing as any).badges as unknown[]).filter(
+            (b): b is CatalogVerificationFlag =>
+              typeof b === 'string' && (knownFlags as string[]).includes(b),
+          )
+        : [];
+      const verificationFlags = Array.from(new Set([...projectFlags, ...curatedBadges]));
       const pricing = resolvePricing(p);
 
-      const legalCfg = (p.legalConfig && typeof p.legalConfig === 'object') 
-        ? (p.legalConfig as Record<string, unknown>) 
+      const legalCfg = (p.legalConfig && typeof p.legalConfig === 'object')
+        ? (p.legalConfig as Record<string, unknown>)
         : {};
-
       const agreementTemplateCid = typeof legalCfg.templateCid === 'string' ? legalCfg.templateCid : null;
 
-      return {
-        id: `catalog-${p.slug}`,
-        slug: p.slug,
-        title: p.title,
-        tagline: p.tagline || null,
-        description: p.description,
-        imageUrl: p.coverPhotoUrl || p.imageUrl || null,
-        logoUrl: p.logoUrl || null,
+      items.push({
+        id: `catalog-${listing.slug}`,
+        slug: listing.slug,
+        title: listing.title || p.title,
+        tagline: listing.tagline ?? p.tagline ?? null,
+        description: listing.description || p.description,
+        imageUrl: listing.coverUrl || p.coverPhotoUrl || p.imageUrl || null,
+        logoUrl: listing.iconUrl || p.logoUrl || null,
 
         canonicalOrgId: p.organizationId,
-        tenantSlug: p.slug,
+        tenantSlug: listing.tenantSlug || p.slug,
         tenantName: p.title,
 
         vertical,
         productNature,
-
         pricing,
         integration,
-
         verificationFlags,
         evidence: {
           agreementTemplateCid,
@@ -268,11 +329,10 @@ export async function GET() {
           chainId: p.chainId || null,
           whitepaperUrl: p.whitepaperUrl || null,
         },
-
-        featured: Boolean(p.featured),
-        status: p.status as 'live' | 'approved' | 'completed',
-      };
-    });
+        featured: Boolean(listing.featured),
+        status: 'live',
+      });
+    }
 
     const response: CatalogResponseDto = {
       success: true,

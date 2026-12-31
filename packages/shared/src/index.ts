@@ -56,6 +56,8 @@ export * from './platform/product-catalog';
 export * from './portal/permissions';
 export * from './portal/portal-types';
 export * from './portal/catalog-types';
+export * from './marketplace/listing';
+export * from './marketplace/client';
 export * from './project-status';
 export * from './project-utils';
 export * from './projects/stats';
