@@ -102,3 +102,42 @@
 5. ¿Se retira `scripts/deploy_pbox.ts` legacy y `convertToLiquidity` queda deshabilitado/no anunciado?
 
 **Regla hasta completar Etapas A–C:** PBOX sigue `configured:false`; los claims no reservan saldo y no se simula éxito.
+
+---
+
+## 5. Ejecución testnet (31 dic 2026)
+
+**Red elegida:** Ethereum Sepolia (`chainId 11155111`) porque había saldo disponible en las wallets de despliegue (Base Sepolia no tenía ETH; el testnet es desechable, mainnet previsto sigue siendo Base 8453).
+
+### Contrato desplegado
+- `PBOXToken`: `0x6B33C2A7429e49b5e229779914a1eDaA7f41Aa66`
+- `name`: `Pandora's BOX Token` · `symbol`: `PBOX` · `decimals`: 18 · `MAX_TOTAL_SUPPLY`: 100,000,000
+- `factory` y `admin`: `0xc52BB6f53C91ff7134e7508B102E5A22BA415954` (deployer, `PANDORA_ORACLE_PRIVATE_KEY`)
+- `rootTreasury`: `0x1e92270332F1BAa9c98679c44792997c1A33bD50` (`ROOT_TREASURY_ADDRESS`)
+- `MINTER_ROLE` otorgado a worker dedicado `0xDB798e90256C2FDD341ef525C9AFc48d9c7B90Fd` (`PRIVATE_KEY_ORACLE_RELAYER`; no es admin)
+- Bytecode verificado vía `eth_getCode` (20,222 chars); `paused=false`; `totalSupply=0` al desplegar.
+- Script: `packages/protocol-deployer/scripts/deploy-pbox.ts` parametrizado con `PBOX_CHAIN_ID`, `PBOX_RPC_URL`, `PBOX_ADMIN_ADDRESS`, `PBOX_ROOT_TREASURY_ADDRESS`, `PBOX_MINTER_ADDRESS`.
+
+### Configuración Core (Vercel Production)
+- `PBOX_TOKEN_ADDRESS=0x6B33C2A7429e49b5e229779914a1eDaA7f41Aa66`
+- `PBOX_CHAIN_ID=11155111`
+- `PBOX_RPC_URL=https://sepolia.drpc.org` (se cambió desde publicnode: desde Vercel fallaba `could not detect network`; además el worker pasó de `JsonRpcProvider` a JSON-RPC por `fetch`)
+- `PBOX_MINTER_PRIVATE_KEY` = llave del worker dedicado (sensitive, no se imprime)
+- `PBOX_CLAIM_ENABLED=true`
+- `PANDORA_CORE_KEY` alineada con Edge (la anterior devolvía 401)
+- Deployments Core: `dpl_Bs8U79mmSXvodEetd1SKAMSFLJQv` (worker RPC fetch/gasPrice) y `dpl_CspN29R7DVAEpCPpkAEb8YdeEyDU` (env); alias `app.pandoras.finance` / `dash.pandoras.finance`.
+
+### E2E ejecutado (real, sin simulación)
+- Usuario de prueba Core: `e2e-pbox-testnet-20261231` · wallet `0x2a63dee2e514bc765b00197a8ad7a3781cd10787`.
+- `POST /internal/pbox/credit` 5 PBOX → `201 applied:true`; reintento idempotente → `200 applied:false`.
+- `POST /internal/pbox/claim` → `202 PENDING`, `claimId=00a9a3da-e0f1-444c-96d7-2748822f881e`, reserva 5.
+- Worker background (cron outbox cada 5 min) minteó on-chain:
+  - `txHash=0x27849bf170ebe4586df7b90b9c32239bf363dcaff5eb9f7d3fae85163250883c`
+  - receipt `status=0x1`, bloque `12450361`, `to=0x6b33…aa66`
+  - `balanceOf(testWallet)=5.0 PBOX` en Sepolia
+- Estado final DB: `pbox_claims.status=CONFIRMED`; `pbox_balances` total_earned 5 / reserved 0 / claimed 5; ledger `EARN → RESERVE → CLAIM_CONFIRMED`; `outbox_events.status=processed`; `hermes_action_ledger` `payment.execute EXECUTED`.
+- Incidente resuelto durante la prueba: primer tx quedó atascado con gasPrice reportado por RPC por debajo de baseFee; se canceló/reemplazó por nonce y el worker ahora calcula `max(baseFee*2+priority, gasPrice, 0.001 gwei)` y usa timeout de receipt de 20s (cabe en `maxDuration=60` del cron).
+
+### Pendiente para mainnet Base (8453)
+- Decidir multisig/admin real y `rootTreasury`; desplegar PBOXToken en Base; otorgar `MINTER_ROLE` a worker nuevo dedicado; cambiar `PBOX_*` a chain 8453. **Hoy producción apunta a Ethereum Sepolia (testnet)**; documentar en UI/copy como testnet.
+- Cablear `EARN` de producción (hoy sólo existe el endpoint `credit`; el E2E lo invocó manualmente). Tope diario por wallet y panel admin/conciliación antes de emitir a escala.

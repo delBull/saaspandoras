@@ -47,6 +47,15 @@
 3. **PBOX Etapa A/B** (testnet→mainnet) — sólo cuando Marco decida direcciones/worker; el claim sigue fail-closed hasta entonces.
 4. **WP4** métricas y monetización — sin abrir checkout/rendimientos sin aprobación legal/curation.
 
+## 3.b Avance implementado (31 dic 2026)
+
+- **WP1 Edge marketplace proxy:** `MarketplaceModule` + `GET /api/v1/marketplace/listings` y `/:slug` en Edge (`api-tma.pandoras.finance`) proxied a Core (sólo `PUBLISHED`; sin DB local). Verificado: `200`, `total:1`, `snarai`. Deploy Railway `2ce054b5-8343-4ac5-92d8-a360ab99af82` SUCCESS.
+- **Compatibilidad API TMA:** middleware en `main.ts` normaliza `/api/v1/*` → `/api/*`; `TmaCompatController` expone `POST /api/v1/tma/auth` y `POST /api/v1/tma/auth/link` (valida `initData` + firma del mensaje, vincula wallet al `TelegramUser` local sin crear usuarios Core); TMA ahora guarda el token real (`X-Telegram-Auth`) en vez de `tma_session_active`.
+- **TMA UI:** link fijo a `staging.dash.pandoras.finance` reemplazado por `Agora Marketplace` (`app.pandoras.finance/marketplace` con UTM); FAQ actualizada a red configurada/testnet Sepolia.
+- **Deploy TMA:** Vercel `dpl_4GaPX4BuJJuwUQHu3sBN69B8QUyB` READY, alias `tma.pandoras.finance` → 200; bundle `index-DcBLL_8q.js`.
+- `POST /api/v1/tma/auth` sin `initData` responde `401 Missing initData` (ruta existente, no 404).
+- **NOT VERIFIED:** flujo TMA completo con `initData` real de Telegram y `/tma/auth/link` con firma real (requiere abrir la TMA desde Telegram); endpoints TMA `v1/external/governance/*` siguen apuntando a una ruta no presente en Edge/Core y quedan para WP3/WP4.
+
 ## 4. Riesgos/decisiones abiertas
 - ¿TMA consume Core directo o vía proxy Edge? (recomendado proxy Edge por CORS/auth de TMA y para no exponer Core a cambios de red; pero el contrato público es el mismo).
 - ¿TMA conserva protocolos locales como “participación” o se migran también a `projects` Core? (no bloquear Agora por ello; el catálogo público ya es Core).
