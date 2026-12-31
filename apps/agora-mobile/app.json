@@ -11,11 +11,15 @@
       "supportsTablet": true,
       "bundleIdentifier": "finance.pandoras.agora",
       "buildNumber": "1",
-      "associatedDomains": ["applinks:app.pandoras.finance"],
+      "associatedDomains": [
+        "applinks:app.pandoras.finance"
+      ],
       "infoPlist": {
         "NSFaceIDUsageDescription": "Usa Face ID para desbloquear tu wallet Agora y confirmar acciones sensibles.",
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["remote-notification"]
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       }
     },
     "android": {
@@ -31,8 +35,15 @@
               "pathPrefix": "/listing"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
+      ],
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
@@ -59,6 +70,17 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "7909f92c-d6b8-4add-b93a-cf9f54ac3c05"
+      }
+    },
+    "owner": "pandoras-finance"
   }
 }
