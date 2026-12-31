@@ -30,7 +30,10 @@ export default function RootLayout() {
               <Stack.Screen name="catalog" options={{ headerShown: false }} />
               <Stack.Screen name="opportunities" options={{ headerShown: false }} />
               <Stack.Screen name="governance" options={{ headerShown: false }} />
-              <Stack.Screen name="listing/[slug]" options={{ title: 'Detalle' }} />
+              <Stack.Screen
+                name="listing/[slug]"
+                options={{ title: 'Detalle', headerBackTitle: 'Atrás' }}
+              />
               <Stack.Screen name="about" options={{ title: 'Acerca de Agora' }} />
               <Stack.Screen name="wallet" options={{ headerShown: false }} />
               <Stack.Screen name="settings" options={{ headerShown: false }} />

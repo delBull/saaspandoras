@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   RefreshControl,
@@ -315,8 +316,8 @@ export function WalletScreen() {
                   style={[styles.socialBtn, (busy || !auth.clientConfigured) && styles.disabled]}
                   onPress={() => void auth.signInSocial('apple')}
                 >
-                  <Text style={styles.socialBtnGlyph}>A</Text>
-                  <Text style={styles.socialBtnText}>Apple</Text>
+                  <Text style={styles.socialBtnGlyph}></Text>
+                  <Text style={styles.socialBtnText}>Continuar con Apple</Text>
                 </Pressable>
                 <Pressable
                   disabled={busy || !auth.clientConfigured}
@@ -324,7 +325,7 @@ export function WalletScreen() {
                   onPress={() => void auth.signInSocial('google')}
                 >
                   <Text style={styles.socialBtnGlyph}>G</Text>
-                  <Text style={styles.socialBtnText}>Google</Text>
+                  <Text style={styles.socialBtnText}>Continuar con Google</Text>
                 </Pressable>
               </View>
             </View>
@@ -392,9 +393,17 @@ export function WalletScreen() {
           ) : null}
 
           <Text style={styles.legal}>
-            Al continuar aceptas los Términos y el Aviso de Privacidad de Agora. PBOX es un token de
-            utilidad: no es inversión, no promete rendimiento y no se redime por dinero fiat.
+            Al continuar aceptas el Aviso de Privacidad de Agora. PBOX es un token de utilidad: no
+            es inversión, no promete rendimiento y no se redime por dinero fiat.
           </Text>
+          <View style={styles.legalLinksRow}>
+            <Pressable onPress={() => void Linking.openURL('https://app.pandoras.finance/privacy')}>
+              <Text style={styles.legalLink}>Aviso de Privacidad</Text>
+            </Pressable>
+            <Pressable onPress={() => void Linking.openURL('https://app.pandoras.finance/support')}>
+              <Text style={styles.legalLink}>Soporte</Text>
+            </Pressable>
+          </View>
           <Pressable onPress={() => router.replace('/')} style={styles.guestLink}>
             <Text style={styles.linkText}>Explorar Agora sin cuenta</Text>
           </Pressable>
@@ -682,7 +691,9 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
   },
   socialBtnGlyph: { color: W.white, fontSize: 15, fontWeight: '900' },
-  socialBtnText: { color: W.white, fontSize: 14, fontWeight: '700' },
+  socialBtnText: { color: W.white, fontSize: 12, fontWeight: '700' },
+  legalLinksRow: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
+  legalLink: { color: W.muted, fontSize: 11, fontWeight: '600', textDecorationLine: 'underline' },
   formCard: {
     backgroundColor: W.card,
     borderRadius: 24,

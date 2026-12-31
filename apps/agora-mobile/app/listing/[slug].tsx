@@ -191,8 +191,12 @@ export default function ListingDetail() {
     >
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.coverWrap}>
-          {listing.coverUrl || listing.iconUrl ? (
-            <Image source={{ uri: listing.coverUrl || listing.iconUrl || '' }} style={styles.cover} />
+          {(listing.coverUrl && listing.coverUrl.startsWith('https://')) ||
+          (listing.iconUrl && listing.iconUrl.startsWith('https://')) ? (
+            <Image
+              source={{ uri: (listing.coverUrl || listing.iconUrl || '').toString() }}
+              style={styles.cover}
+            />
           ) : (
             <View style={styles.coverFallback}>
               <Text style={styles.coverFallbackText}>{listing.title}</Text>

@@ -44,6 +44,12 @@
 - [ ] **Push:** capability habilitada en bundle ID; APNs key `.p8` subida/credenciales EAS configuradas; falta probar en dispositivo real.
 - [ ] **AASA:** live en `https://app.pandoras.finance/.well-known/apple-app-site-association` con Team `FW97275K5X`.
 
+## 2.b Aplicado en App Store Connect (1 ene 2027)
+
+- **Metadata cargada vía API en `es-MX`:** subtitle `Explora apps, activos y PBOX`; description, keywords, promotionalText, `marketingUrl=https://app.pandoras.finance`, `supportUrl=https://app.pandoras.finance/support`, `privacyPolicyUrl=https://app.pandoras.finance/privacy`.
+- **Capturas subidas:** set `APP_IPHONE_67` (6.9") con 6 capturas `1320×2868` en estado `COMPLETE`: inicio, catálogo, ofertas, DAOs, wallet y Hermes (`docs/app-store/screenshots/6.9-inch/`).
+- **Pendiente manual ASC:** App Privacy labels, Age Rating, categoría, Review Notes/demo y APNs Auth Key (ver `docs/AGORA-APPSTORE-REVIEW-GUIDELINES-2027-01.md`).
+
 ## 3. Secuencia cuando esté el logo
 
 1. Colocar logo en `apps/agora-mobile/assets/brand/agora-logo.svg` y correr `node scripts/prepare-brand-assets.mjs`; revisar `assets/icon.png` y `assets/logo-mark.png`.
