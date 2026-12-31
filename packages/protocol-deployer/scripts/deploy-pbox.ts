@@ -73,6 +73,9 @@ async function main() {
     }
 
     const { abi, bytecode } = JSON.parse(fs.readFileSync(HARDHAT_ARTIFACT_PATH, "utf8"));
+    if (!bytecode || bytecode === "0x") {
+        throw new Error("Artifact sin bytecode; recompila PBOXToken antes de desplegar");
+    }
     const Factory = new ethers.ContractFactory(abi, bytecode, wallet);
 
     // PBOX Constructor arguments: _factory, _rootTreasury, admin.
@@ -80,8 +83,50 @@ async function main() {
     const factoryAddress = process.env.PBOX_FACTORY_ADDRESS || wallet.address;
     const rootTreasury = process.env.PBOX_ROOT_TREASURY_ADDRESS || process.env.ROOT_TREASURY_ADDRESS || wallet.address;
     const admin = process.env.PBOX_ADMIN_ADDRESS || wallet.address;
+    const minterAddress = process.env.PBOX_MINTER_ADDRESS;
+    const dryRun = process.env.PBOX_DRY_RUN === '1' || process.env.PBOX_DRY_RUN === 'true';
 
-    console.log(`📦 Deploying with Factory: ${factoryAddress}, Treasury: ${rootTreasury}, Admin: ${admin}`);
+    if (chainId === 8453) {
+        const missing = [
+            !process.env.PBOX_ADMIN_ADDRESS && 'PBOX_ADMIN_ADDRESS',
+            !(process.env.PBOX_ROOT_TREASURY_ADDRESS || process.env.ROOT_TREASURY_ADDRESS) && 'PBOX_ROOT_TREASURY_ADDRESS',
+            !process.env.PBOX_FACTORY_ADDRESS && 'PBOX_FACTORY_ADDRESS',
+            !minterAddress && 'PBOX_MINTER_ADDRESS',
+        ].filter(Boolean);
+        if (missing.length > 0 && !dryRun) {
+            throw new Error(
+                `Mainnet requiere configuración explícita (no usar deployer como admin): falta ${missing.join(', ')}`,
+            );
+        }
+        if (missing.length > 0) {
+            console.warn(`⚠️ DRY-RUN mainnet con defaults; faltaría: ${missing.join(', ')}`);
+        }
+    }
+
+    console.log(`📦 Deploying with Factory: ${factoryAddress}, Treasury: ${rootTreasury}, Admin: ${admin}, Minter: ${minterAddress || '(deployer)'}`);
+
+    if (dryRun) {
+        const deployTx = Factory.getDeployTransaction(factoryAddress, rootTreasury, admin);
+        const estimate = await provider.estimateGas({ ...deployTx, from: wallet.address });
+        const gasPrice = await provider.getGasPrice();
+        const cost = estimate.mul(gasPrice);
+        const balance = await provider.getBalance(wallet.address);
+        console.log(JSON.stringify({
+            dryRun: true,
+            chainId,
+            deployer: wallet.address,
+            factory: factoryAddress,
+            rootTreasury,
+            admin,
+            minter: minterAddress || null,
+            estimatedGas: estimate.toString(),
+            gasPriceWei: gasPrice.toString(),
+            estimatedCostEth: ethers.utils.formatEther(cost),
+            balanceEth: ethers.utils.formatEther(balance),
+            sufficientBalance: balance.gte(cost),
+        }, null, 2));
+        return;
+    }
 
     const contract = await Factory.deploy(factoryAddress, rootTreasury, admin);
 
@@ -97,7 +142,6 @@ async function main() {
     console.log(`✅ PBOXToken successfully deployed at: ${address}`);
 
     // Opcional: otorgar MINTER_ROLE a un worker dedicado (no usar la llave admin como minter).
-    const minterAddress = process.env.PBOX_MINTER_ADDRESS;
     if (minterAddress) {
         if (!ethers.utils.isAddress(minterAddress)) {
             throw new Error(`PBOX_MINTER_ADDRESS inválida: ${minterAddress}`);
