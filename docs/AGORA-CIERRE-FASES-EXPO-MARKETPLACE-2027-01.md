@@ -59,6 +59,8 @@
 - **thirdweb RN oficial**: `index.js` con `@thirdweb-dev/react-native-adapter` como entrypoint (`main: ./index.js`); peers declarados (`react-native-get-random-values`, `@react-native-community/netinfo`, `expo-application`, `amazon-cognito-identity-js`, `@coinbase/wallet-mobile-sdk`, `react-native-mmkv`, `react-native-nitro-modules`, `react-native-svg`, `@walletconnect/react-native-compat`, `react-native-passkey`, aes-gcm, quick-crypto 0.7.14); `metro.config.js` con package exports/conditionNames y alias `crypto → react-native-quick-crypto`.
 - **Validación:** mobile `tsc` 0; dashboard `tsc` 0; vitest 14 passed (incluye gobernanza). **NOT VERIFIED:** export Metro iOS se detiene en resolución de `ox` (root `node_modules/ox@0.7.0`, import `.js`→`.ts`) del entorno local; runtime/device, Face ID real, OTP y claim autenticado siguen pendientes de build nativo/EAS. La API `/api/v1/agora/governance` aún no está desplegada.
 
+- **Deploy Core (1 ene 2027):** commit `c1d3a34c3` + `778a18af8` (bun.lock); Vercel `pandoras-dashboard-l95fo32ow-deltoros-projects.vercel.app` READY. Smoke live: `GET /api/v1/agora/governance` → 200 con espacio S'Narai (`0x9F75…Db9b`, Base) y `proposals: []`; `GET /api/v1/me/push/devices` sin sesión → 401; `/pbox` → 200. Migración `0157_push_devices` aplicada en Neon prod (`push_devices` existe).
+
 ## 3. Cierres añadidos en esta ronda
 
 - Deep links iOS/Android y redirect web `/listing/[slug]`.
