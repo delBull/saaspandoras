@@ -34,7 +34,8 @@ Comando ejecutado con `PBOX_DRY_RUN=1`, `PBOX_CHAIN_ID=8453`, `PBOX_RPC_URL=http
 - `PBOXToken` desplegado con bytecode (`eth_getCode` 20,222 chars), `name=Pandora's BOX Token`, `symbol=PBOX`, `decimals=18`, `MAX_TOTAL_SUPPLY=100,000,000e18`, `paused=false`.
 - `DEFAULT_ADMIN_ROLE` y `ADMIN_ROLE` presentes para admin; `MINTER_ROLE` sólo worker minter (en testnet el deployer también quedó minter porque `factory=deployer`; en mainnet el constructor otorga `MINTER_ROLE` a `factory` = admin/multisig, **no al deployer**).
 - `eth_call`/`eth_estimateGas` de `mint` desde una cuenta aleatoria **revierte** con `AccessControl: missing role MINTER_ROLE` (prueba adversarial real).
-- `mint` on-chain desde worker vía outbox confirmó receipt `status=1`, `balanceOf=5 PBOX`, sin simulación.
+- `mint` on-chain desde worker vía outbox confirmó receipt `status=1`, `balanceOf=5 PBOX`, sin simulación (y segunda E2E autoprovision con 1 PBOX confirmada).
+- Roles verificados en testnet: `DEFAULT_ADMIN_ROLE`/`ADMIN_ROLE` = admin; `MINTER_ROLE` = worker; `eth_call mint` desde cuenta aleatoria revierte `AccessControl: missing role`.
 - `convertToLiquidity` no se expone ni se usa (quema sin transferir backing asset on-chain; revisión legal/económica pendiente).
 
 ## 3. Checklist antes de enviar mainnet

@@ -137,6 +137,7 @@
   - `balanceOf(testWallet)=5.0 PBOX` en Sepolia
 - Estado final DB: `pbox_claims.status=CONFIRMED`; `pbox_balances` total_earned 5 / reserved 0 / claimed 5; ledger `EARN → RESERVE → CLAIM_CONFIRMED`; `outbox_events.status=processed`; `hermes_action_ledger` `payment.execute EXECUTED`.
 - Incidente resuelto durante la prueba: primer tx quedó atascado con gasPrice reportado por RPC por debajo de baseFee; se canceló/reemplazó por nonce y el worker ahora calcula `max(baseFee*2+priority, gasPrice, 0.001 gwei)` y usa timeout de receipt de 20s (cabe en `maxDuration=60` del cron).
+- **Segunda E2E (autoprovision TMA/nativo):** wallet nueva `0x0cbb454abc2b9a54526a77ccb625e77ea6d31837` sin usuario Core; `POST /internal/pbox/credit` 1 PBOX → `POST /internal/pbox/claim` sólo con `walletAddress` → Core creó usuario canónico `pbox-c399a6a6-31dc-4e71-9b70-c9ce9968be95`, claim `29dac6bb-7edf-49d4-bf16-76ef8d12da75` → worker minteó `tx=0xb1242febe9cabe613a31b4052a69d63cdd29665068ff441190affaedcd20f3e7` → `CONFIRMED`; `balanceOf=1.0 PBOX` on-chain y ledger `EARN/RESERVE/CLAIM_CONFIRMED`.
 
 ### EARN · Harvest Credits → PBOX (cierre 31 dic 2026)
 - Edge `processUnlock` ahora acredita `claimableCredits` (antes `lockedCredits` quedaba bloqueado sin proceso de unlock que lo liberara; se corrigió además el doble conteo de `harvestCredits` en el primer upsert).
