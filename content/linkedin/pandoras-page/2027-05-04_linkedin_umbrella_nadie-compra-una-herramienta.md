@@ -8,6 +8,7 @@ pillar: "Infraestructura comercial"
 format: post
 series_no: P21
 scheduled_at: "2027-05-04T09:00:00-06:00"
+media: "https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-05-04_nadie-compra-una-herramienta-wYesNIXBMEiq6RMeiadDOar5gBhzYR.png"
 utm_campaign: "pandoras-historia-2027-q2"
 ---
 
@@ -35,7 +36,7 @@ Conoce cómo lo estructuramos en Pandora's:
 https://dash.pandoras.finance/r/pandoras/historia?utm_source=linkedin&utm_medium=organic_social&utm_campaign=pandoras-historia-2027-q2&utm_content=pandoras-li-page-p21&utm_term=historia
 
 ## Media
-Sin media propia (texto). Si se desea tarjeta 1080×1350, generarla antes de publicar.
+Tarjeta 1080×1350 en Blob: https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-05-04_nadie-compra-una-herramienta-wYesNIXBMEiq6RMeiadDOar5gBhzYR.png
 
 ## Checklist
 - [ ] Sin precios/rendimientos/promesas

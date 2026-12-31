@@ -8,6 +8,7 @@ pillar: "Growth con los pies en la tierra"
 format: post
 series_no: P19
 scheduled_at: "2027-04-06T09:00:00-06:00"
+media: "https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-04-06_lo-que-se-queda-contigo-Y0h7cCYSXdnbpK1AkucPQW6VmBJYOP.png"
 utm_campaign: "pandoras-growth-2027-q2"
 ---
 
@@ -35,7 +36,7 @@ Conoce cómo lo estructuramos en Pandora's:
 https://dash.pandoras.finance/r/pandoras/growth?utm_source=linkedin&utm_medium=organic_social&utm_campaign=pandoras-growth-2027-q2&utm_content=pandoras-li-page-p19&utm_term=growth
 
 ## Media
-Sin media propia (texto). Si se desea tarjeta 1080×1350, generarla antes de publicar.
+Tarjeta 1080×1350 en Blob: https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-04-06_lo-que-se-queda-contigo-Y0h7cCYSXdnbpK1AkucPQW6VmBJYOP.png
 
 ## Checklist
 - [ ] Sin precios/rendimientos/promesas

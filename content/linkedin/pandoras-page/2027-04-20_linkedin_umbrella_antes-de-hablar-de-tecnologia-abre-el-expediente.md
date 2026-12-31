@@ -8,6 +8,7 @@ pillar: "RWA con los pies en la tierra"
 format: post
 series_no: P20
 scheduled_at: "2027-04-20T09:00:00-06:00"
+media: "https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-04-20_antes-de-hablar-de-tecnologia-abre-el-expediente-5skLz2DioAX3icCDBjicUbh9AX6nDq.png"
 utm_campaign: "pandoras-rwa-2027-q2"
 ---
 
@@ -32,7 +33,7 @@ Conoce cómo lo estructuramos en Pandora's:
 https://dash.pandoras.finance/r/pandoras/rwa?utm_source=linkedin&utm_medium=organic_social&utm_campaign=pandoras-rwa-2027-q2&utm_content=pandoras-li-page-p20&utm_term=rwa
 
 ## Media
-Sin media propia (texto). Si se desea tarjeta 1080×1350, generarla antes de publicar.
+Tarjeta 1080×1350 en Blob: https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-04-20_antes-de-hablar-de-tecnologia-abre-el-expediente-5skLz2DioAX3icCDBjicUbh9AX6nDq.png
 
 ## Checklist
 - [ ] Sin precios/rendimientos/promesas

@@ -8,6 +8,7 @@ pillar: "Gobernanza e IA"
 format: post
 series_no: F08
 scheduled_at: "2027-04-22T09:00:00-06:00"
+media: "https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/marco-founder/media/2027-04-22_un-agente-que-no-puede-decir-no-9PDSnRp4bBzdiHeVfTT34Y8ISNOLaG.png"
 utm_campaign: "pandoras-sistema-2027-q2"
 ---
 
@@ -30,7 +31,7 @@ Conoce cómo lo estructuramos en Pandora's:
 https://dash.pandoras.finance/r/pandoras/sistema?utm_source=linkedin&utm_medium=organic_social&utm_campaign=pandoras-sistema-2027-q2&utm_content=pandoras-li-founder-f08&utm_term=sistema
 
 ## Media
-Sin media propia (texto). Si se desea tarjeta 1080×1350, generarla antes de publicar.
+Tarjeta 1080×1350 en Blob: https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/marco-founder/media/2027-04-22_un-agente-que-no-puede-decir-no-9PDSnRp4bBzdiHeVfTT34Y8ISNOLaG.png
 
 ## Checklist
 - [ ] Sin precios/rendimientos/promesas

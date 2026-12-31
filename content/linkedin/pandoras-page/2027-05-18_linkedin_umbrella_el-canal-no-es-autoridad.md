@@ -8,6 +8,7 @@ pillar: "Gobernanza e IA"
 format: post
 series_no: P22
 scheduled_at: "2027-05-18T09:00:00-06:00"
+media: "https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-05-18_el-canal-no-es-autoridad-9jjNTK8sGotdyM89m7OoZq2zmhQoRr.png"
 utm_campaign: "pandoras-sistema-2027-q2"
 ---
 
@@ -31,7 +32,7 @@ Conoce cómo lo estructuramos en Pandora's:
 https://dash.pandoras.finance/r/pandoras/sistema?utm_source=linkedin&utm_medium=organic_social&utm_campaign=pandoras-sistema-2027-q2&utm_content=pandoras-li-page-p22&utm_term=sistema
 
 ## Media
-Sin media propia (texto). Si se desea tarjeta 1080×1350, generarla antes de publicar.
+Tarjeta 1080×1350 en Blob: https://tijmominzejmm3h6.public.blob.vercel-storage.com/pandoras/linkedin/pandoras-page/media/2027-05-18_el-canal-no-es-autoridad-9jjNTK8sGotdyM89m7OoZq2zmhQoRr.png
 
 ## Checklist
 - [ ] Sin precios/rendimientos/promesas
