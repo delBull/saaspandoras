@@ -3,3 +3,8 @@ node_modules/
 dist/
 web-build/
 *.tsbuildinfo
+
+# local env (no commitear)
+.env
+.env.local
+.env.*.local
