@@ -80,7 +80,7 @@ Se desplegaron **dos Safe multisig 2-of-3** con Safe v1.4.1 (factory `0x4e1D…e
   - `PBOX_MINTER_ADDRESS` = worker mainnet nuevo `0x97aDe1840547b3718E2B33358CfD286c9Ec86806`; llave privada sólo en ese archivo local (se cargará a Vercel sensitive al desplegar).
   - `PBOX_DRY_RUN=1` (cambiar a `0` sólo al aprobar el deploy).
 
-**Dry-run con Safes (Base 8453, 31 dic):** deployer `0xc52BB…5954`, balance `0.0008608268 ETH` (tras gas de los Safes), factory/admin `0x02CD…7d9b`, rootTreasury `0xe258…751f`, minter `0x97aD…6806`; gas estimado `2,563,482`; gasPrice `6,002,551 wei`; costo `0.00001539 ETH`; `sufficientBalance: true`. El deployer `0xc52BB` puede recibir ETH Base adicional si Marco quiere margen; **PBOX mainnet NO se ha desplegado**.
+**Dry-run con Safes y script corregido (Base 8453, 31 dic):** deployer `0xc52BB…5954`, balance `0.0008608268 ETH`, factory/admin final `0x02CD…7d9b`, rootTreasury `0xe258…751f`, minter `0x97aD…6806`; gas deploy `2,563,482` + roles `300,000`; gasPrice `6,000,000 wei`; costo total estimado `0.00001718 ETH`; `sufficientBalance: true`. El deployer `0xc52BB` puede recibir ETH Base adicional si Marco quiere margen; **PBOX mainnet NO se ha desplegado**. Ver auditoría completa en `docs/AGORA-AUDITORIA-PRE-MAINNET-2027-01.md`.
 
 ## 4. Bloqueos funcionales aún abiertos (no de contrato)
 - **EARN productivo:** ✅ puente Edge Harvest Credits→PBOX 10:1 implementado y validado E2E con Telegram real en testnet (ver doc de revisión §5); falta definir otras fuentes EARN (misiones nativas, marketplace) y presupuesto/época formal.
