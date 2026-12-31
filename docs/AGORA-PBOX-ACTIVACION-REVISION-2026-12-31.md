@@ -138,6 +138,15 @@
 - Estado final DB: `pbox_claims.status=CONFIRMED`; `pbox_balances` total_earned 5 / reserved 0 / claimed 5; ledger `EARN → RESERVE → CLAIM_CONFIRMED`; `outbox_events.status=processed`; `hermes_action_ledger` `payment.execute EXECUTED`.
 - Incidente resuelto durante la prueba: primer tx quedó atascado con gasPrice reportado por RPC por debajo de baseFee; se canceló/reemplazó por nonce y el worker ahora calcula `max(baseFee*2+priority, gasPrice, 0.001 gwei)` y usa timeout de receipt de 20s (cabe en `maxDuration=60` del cron).
 
+### EARN · Harvest Credits → PBOX (cierre 31 dic 2026)
+- Edge `processUnlock` ahora acredita `claimableCredits` (antes `lockedCredits` quedaba bloqueado sin proceso de unlock que lo liberara; se corrigió además el doble conteo de `harvestCredits` en el primer upsert).
+- Edge `PboxService.processClaimRequest`: antes de pedir el claim a Core, convierte créditos disponibles + legacy locked a PBOX con tasa `10:1` (`convertHarvestCredits`), llama `POST /internal/pbox/credit` con `source=telegram_harvest` e `idempotencyKey` determinista por `(telegramUser, harvestCredits lifetime, snapshot saldo)`, y sólo entonces descuenta los créditos en Edge con update optimista. Si el credit ya se aplicó y el update local falla, el reintento no duplica.
+- TMA Home muestra `claimable + locked` como reclamable y habilita el botón con ambos; el claim sigue siendo 100% Core (outbox + worker + receipt).
+- Edge `FEATURE_PBOX_CLAIM_ENABLED=true` configurado en Railway (antes sólo existía `FEATURE_PBOX_CLAIM=true` y el guard dejaba todo en 403); el controller acepta ambos nombres.
+- Core `POST /internal/pbox/claim`: si el usuario sólo existe en Edge pero tiene wallet válida con saldo PBOX en el ledger, aprovisiona un usuario canónico Core por wallet (`onConflictDoNothing` sobre `users.walletAddress` único) para que usuarios nativos/TMA-only puedan reclamar sin duplicar identidad.
+- **Pruebas:** conversión pura verificada (0/10/15/50/7+8 casos), `tsc` Edge/Core 0 errores, builds OK; E2E Core claim en testnet confirmado (arriba). **NOT VERIFIED:** E2E EARN completo con una sesión Telegram real (requiere initData de Telegram y un reward real en Edge DB).
+
 ### Pendiente para mainnet Base (8453)
-- Decidir multisig/admin real y `rootTreasury`; desplegar PBOXToken en Base; otorgar `MINTER_ROLE` a worker nuevo dedicado; cambiar `PBOX_*` a chain 8453. **Hoy producción apunta a Ethereum Sepolia (testnet)**; documentar en UI/copy como testnet.
-- Cablear `EARN` de producción (hoy sólo existe el endpoint `credit`; el E2E lo invocó manualmente). Tope diario por wallet y panel admin/conciliación antes de emitir a escala.
+- Preparación mainnet en `docs/AGORA-PBOX-MAINNET-PREPARACION-2027-01.md` (dry-run real Base 8453 OK: gas 2,563,458; costo 0.000015 ETH; balance deployer 0.000928 ETH). **Hoy producción apunta a Ethereum Sepolia (testnet)**; mainnet NO desplegado.
+- Confirmar admin/multisig/rootTreasury/worker mainnet y ejecutar checklist; luego cambiar `PBOX_*` a chain 8453.
+- Aplicar tope diario por wallet (`pbox_daily_cap_per_wallet`) y panel admin/conciliación antes de emitir a escala; definir otras fuentes EARN (nativas/marketplace) y revisión legal/compliance mainnet.

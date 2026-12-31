@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { z } from 'zod';
+import { db, users, pboxBalances, eq } from '@saasfly/db-core';
 import {
   PboxError,
   requestPboxClaim,
@@ -42,7 +44,32 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'MISSING_IDENTITY' }, { status: 400 });
     }
 
-    const user = await resolveCoreUser({ userId, telegramUserId, walletAddress });
+    let user = await resolveCoreUser({ userId, telegramUserId, walletAddress });
+    const walletFromBody = normalizePboxWallet(walletAddress ?? null);
+
+    // Native/TMA-first: un usuario que sólo existe en Edge (con wallet válida y
+    // saldo PBOX en el ledger Core) se aprovisiona como usuario canónico por
+    // wallet. La unicidad de `users.walletAddress` evita duplicados.
+    if (!user && walletFromBody) {
+      const balanceRows = await db
+        .select({ totalEarned: pboxBalances.totalEarned })
+        .from(pboxBalances)
+        .where(eq(pboxBalances.walletAddress, walletFromBody))
+        .limit(1);
+      if (balanceRows[0] && Number(balanceRows[0].totalEarned) > 0) {
+        await db
+          .insert(users)
+          .values({
+            id: `pbox-${crypto.randomUUID()}`,
+            walletAddress: walletFromBody,
+            status: 'ACTIVE',
+            acquisitionSource: 'pbox_claim_autoprovision',
+          })
+          .onConflictDoNothing({ target: users.walletAddress });
+        user = await resolveCoreUser({ walletAddress: walletFromBody });
+      }
+    }
+
     if (!user) {
       return NextResponse.json({ error: 'USER_NOT_FOUND', message: 'Usuario no encontrado en Core' }, { status: 404 });
     }
