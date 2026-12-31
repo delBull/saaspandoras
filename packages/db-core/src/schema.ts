@@ -1113,6 +1113,34 @@ export const authChallenges = pgTable("auth_challenges", {
   // addressIndex: uniqueIndex("auth_challenges_address_idx").on(table.address),
 }));
 
+/**
+ * Passkey linking (Phase 3): asocia una wallet in-app creada por passkey con
+ * la cuenta canónica existente. El login SIWE de la passkey resuelve al usuario
+ * original sin crear una identidad nueva.
+ */
+export const passkeyIdentityLinks = pgTable("passkey_identity_links", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  passkeyWallet: varchar("passkey_wallet", { length: 42 }).notNull().unique(),
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+/**
+ * Portal passkeys (Phase 3): mapping de una wallet in-app de thirdweb creada
+ * con passkey hacia el tenant/installedProduct del portal. Permite login sin
+ * correo manteniendo la misma sesión HttpOnly del portal.
+ */
+export const portalPasskeyLinks = pgTable("portal_passkey_links", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull().unique(),
+  installedProductId: varchar("installed_product_id", { length: 120 }).notNull(),
+  projectId: integer("project_id").notNull(),
+  product: varchar("product", { length: 50 }).default("HERMES").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
 // --- EMAIL METRICS TABLES ---
 
 // Tabla para almacenar métricas de envío de emails desde Resend webhooks

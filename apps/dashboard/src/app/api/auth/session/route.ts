@@ -15,11 +15,16 @@ export async function GET(_request: Request) {
     const verifiedSession = Boolean(walletAddress);
 
     if (!walletAddress) {
-      const requestHeaders = await headers();
-      const headerWallet = requestHeaders.get('x-thirdweb-address') ??
-        requestHeaders.get('x-wallet-address') ??
-        requestHeaders.get('x-user-address');
-      if (headerWallet) walletAddress = headerWallet.toLowerCase().trim();
+      // En producción la identidad de esta ruta sólo puede venir de un JWT
+      // verificado. Los headers de wallet son pistas de cliente y quedan
+      // limitados a desarrollo local para no permitir enumeración/impersonación.
+      if (process.env.NODE_ENV !== 'production') {
+        const requestHeaders = await headers();
+        const headerWallet = requestHeaders.get('x-thirdweb-address') ??
+          requestHeaders.get('x-wallet-address') ??
+          requestHeaders.get('x-user-address');
+        if (headerWallet) walletAddress = headerWallet.toLowerCase().trim();
+      }
     }
 
     if (!walletAddress) {

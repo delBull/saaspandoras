@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db, eq, and, nexusTasks, nexusTaskComments } from "@saasfly/db-core";
 import type { NexusTaskComment } from "@saasfly/db-core";
-import { authenticateAgent } from '../../route';
+import { authenticateAgent } from '@/lib/nexus/agent-tasks';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

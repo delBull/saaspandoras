@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { ShieldCheck, Loader2 } from 'lucide-react';
 import { chainWithOwnRpc } from '@/lib/web3/rpc-chains';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { PasskeyLoginButton } from '@/components/auth/PasskeyLoginButton';
+import { PasskeyLinkCard } from '@/components/auth/PasskeyLinkCard';
 import { getProjectForAuth } from './actions';
 
 interface ProjectAuthData {
@@ -186,27 +188,36 @@ function AuthContent() {
                                 <ShieldCheck className="text-emerald-500 w-6 h-6" />
                             </div>
                             <p className="text-sm font-bold text-white uppercase tracking-widest">Acceso Concedido</p>
+                            <PasskeyLinkCard />
                         </div>
                     ) : (
-                        <ConnectButton
-                            client={client}
-                            chain={chain}
-                            wallets={wallets}
-                            connectButton={{
-                                label: "Activa tu acceso",
-                            }}
-                            connectModal={{
-                                size: "compact",
-                                title: `Acceder a ${project?.title || "Pandoras"}`,
-                                showThirdwebBranding: false,
-                            }}
-                            theme={darkTheme({
-                                colors: {
-                                    primaryButtonBg: brandColor,
-                                    primaryButtonText: "#000",
-                                }
-                            })}
-                        />
+                        <div className="flex w-full flex-col items-center gap-3">
+                            <PasskeyLoginButton chain={chain} />
+                            <div className="flex w-full items-center gap-3">
+                                <div className="h-px flex-1 bg-zinc-800" />
+                                <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-600">o</span>
+                                <div className="h-px flex-1 bg-zinc-800" />
+                            </div>
+                            <ConnectButton
+                                client={client}
+                                chain={chain}
+                                wallets={wallets}
+                                connectButton={{
+                                    label: "Activa tu acceso",
+                                }}
+                                connectModal={{
+                                    size: "compact",
+                                    title: `Acceder a ${project?.title || "Pandoras"}`,
+                                    showThirdwebBranding: false,
+                                }}
+                                theme={darkTheme({
+                                    colors: {
+                                        primaryButtonBg: brandColor,
+                                        primaryButtonText: "#000",
+                                    }
+                                })}
+                            />
+                        </div>
                     )}
                 </div>
                 

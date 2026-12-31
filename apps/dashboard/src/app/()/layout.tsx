@@ -25,7 +25,10 @@ export default async function DashboardLayout({
   const hdrs = await headers();
   const pathname = hdrs.get("x-pathname") || "";
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
-  if (pathname && !isAdminArea && !userIsAdmin && !userIsSuperAdmin) {
+  // La raíz es la puerta de entrada del dashboard: `()/page.tsx` decide entre
+  // /auth, onboarding, portal o consumer. No debe rebotar antes de autenticar.
+  const isRootEntry = pathname === "/" || pathname === "";
+  if (pathname && !isRootEntry && !isAdminArea && !userIsAdmin && !userIsSuperAdmin) {
     redirect("https://pandoras.finance");
   }
 

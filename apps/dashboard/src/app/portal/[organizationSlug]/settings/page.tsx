@@ -5,6 +5,7 @@ import { SettingsClient, TenantSettingsData, ApiKeyItem } from './SettingsClient
 import { DashApi } from '@/lib/dash-api';
 import { NotificationChannelsCard } from './NotificationChannelsCard';
 import AutonomyReadCard from './AutonomyReadCard';
+import { PortalPasskeyEnrollCard } from '@/components/auth/PortalPasskeyActions';
 
 export default async function SettingsPage({ params }: { params: Promise<{ organizationSlug: string }> }) {
   const { organizationSlug } = await params;
@@ -72,6 +73,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ organ
         organizationSlug={organizationSlug}
         initialData={initialData}
       />
+
+      <div className="mt-6 max-w-5xl mx-auto px-4">
+        <PortalPasskeyEnrollCard />
+      </div>
 
       <div className="mt-6">
         <NotificationChannelsCard organizationSlug={organizationSlug} />

@@ -159,6 +159,31 @@ export async function POST(request: Request) {
         // 5. Invalidate Nonce
         await db.delete(authChallenges).where(eq(authChallenges.nonce, nonce));
 
+        // 5.1 Passkey link: una wallet creada con passkey puede apuntar a una
+        // cuenta canónica existente. La firma sigue siendo de la wallet passkey,
+        // pero la sesión y los permisos se resuelven contra el usuario original.
+        let walletAddress = address.toLowerCase();
+        try {
+            const link = await db.query.passkeyIdentityLinks.findFirst({
+                where: (t, { eq, and, isNull }) => and(
+                    eq(t.passkeyWallet, walletAddress),
+                    isNull(t.revokedAt),
+                ),
+            });
+            if (link?.userId) {
+                const target = await db.query.users.findFirst({
+                    where: (u, { eq }) => eq(u.id, link.userId),
+                    columns: { id: true, walletAddress: true },
+                });
+                if (target?.walletAddress) {
+                    walletAddress = target.walletAddress.toLowerCase();
+                    console.log(`🔗 [LOGIN] Passkey wallet linked to canonical user ${target.id}`);
+                }
+            }
+        } catch (linkErr) {
+            console.warn("⚠️ [LOGIN] Passkey link lookup failed (non-blocking):", linkErr);
+        }
+
         // 6. Gate Check (Server-Side)
         const contract = getContract({
             client,
@@ -172,7 +197,7 @@ export async function POST(request: Request) {
             hasAccess = await readContract({
                 contract,
                 method: "isGateHolder",
-                params: [address]
+                params: [walletAddress]
             });
         } catch (e) {
             console.error("Gate check error:", e);
@@ -181,7 +206,7 @@ export async function POST(request: Request) {
 
         // 🛡️ RBAC / Admin & Whitelist Bypass Guard
         const { isAdmin } = await import("@saasfly/auth-sdk");
-        const userIsAdmin = await isAdmin(address).catch(() => false);
+        const userIsAdmin = await isAdmin(walletAddress).catch(() => false);
         if (userIsAdmin) {
             hasAccess = true;
             console.log("👑 [LOGIN] Admin identity detected, granting elite access bypass.");
@@ -197,7 +222,6 @@ export async function POST(request: Request) {
         const ip = request.headers.get("x-forwarded-for") || "unknown";
         const userAgent = request.headers.get("user-agent") || "unknown";
         let userId = "";
-        let walletAddress = address.toLowerCase();
 
         // 7. Simplified User & Session Creation (Reliable Mode)
         const existingUsers = await db.query.users.findMany({

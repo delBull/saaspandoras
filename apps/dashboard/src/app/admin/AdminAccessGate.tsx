@@ -15,6 +15,7 @@ import { ShieldAlert, ArrowLeft, Lock } from 'lucide-react';
 import { ConnectButton } from 'thirdweb/react';
 import { client } from '@saasfly/shared/thirdweb-client';
 import { wallets } from '@/lib/wallets';
+import { PasskeyLoginButton } from '@/components/auth/PasskeyLoginButton';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -59,8 +60,8 @@ export function AdminAccessGate({ reason }: AdminAccessGateProps) {
             </p>
           </div>
 
-          {/* Thirdweb Connect Button */}
-          <div className="pt-2 flex justify-center">
+          {/* Tercerweb / passkey */}
+          <div className="pt-2 flex flex-col items-center gap-2 w-full">
             <ConnectButton connectModal={{ showThirdwebBranding: false }} 
               client={client}
               theme="dark"
@@ -69,6 +70,10 @@ export function AdminAccessGate({ reason }: AdminAccessGateProps) {
                 label: 'Conectar Billetera de Plataforma',
                 className: '!bg-purple-600 hover:!bg-purple-500 !text-white !font-semibold !rounded-xl !text-xs !py-3 !px-5',
               }}
+            />
+            <PasskeyLoginButton
+              compact
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-500/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-purple-200 transition-colors hover:border-purple-400 hover:text-white disabled:opacity-60"
             />
           </div>
 

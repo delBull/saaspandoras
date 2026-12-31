@@ -13,7 +13,8 @@ vi.mock('@saasfly/shared', () => ({
   getNexusAuthContext: async () => authContext,
 }));
 
-import { POST, cleanTranscript } from '../route';
+import { POST } from '../route';
+import { cleanTranscript } from '../clean';
 
 function formWithBytes(bytes: Uint8Array, type = 'audio/webm') {
   const form = new FormData();

@@ -12,6 +12,7 @@ import {
 } from "@saasfly/shared/nexus-phone";
 import { wallets } from "@/lib/wallets";
 import { config } from "@/config";
+import { PasskeyLoginButton } from "@/components/auth/PasskeyLoginButton";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 import {
@@ -409,8 +410,12 @@ export function NexusLoginGate({ requireCompletion = false, initialAuth = null }
                           className: "!w-full !py-3 !rounded-xl !bg-zinc-800 !text-white !font-semibold !border !border-zinc-700 !hover:bg-zinc-700 !text-xs",
                         }}
                       />
+                      <PasskeyLoginButton
+                        compact
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-white transition-colors hover:border-zinc-500 disabled:opacity-60"
+                      />
                       <p className="text-[10px] text-zinc-500 text-center leading-relaxed">
-                        Soporta MetaMask, Rabby, Phantom, Rainbow y <span className="text-purple-400 font-medium">WalletConnect</span> para cualquier app móvil.
+                        Soporta MetaMask, Rabby, Phantom, Rainbow, <span className="text-purple-400 font-medium">WalletConnect</span> y biometría/passkey del dispositivo.
                       </p>
                     </div>
                   ) : (

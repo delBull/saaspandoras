@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { PortalLanguageToggle, usePortalI18n } from '@/components/i18n/PortalI18nProvider';
+import { PortalPasskeyLoginButton } from '@/components/auth/PortalPasskeyActions';
 
 const USED_EMAILS_KEY = 'hermes_used_emails';
 
@@ -314,6 +315,19 @@ function PortalLoginContent() {
                 : tr('✨ Enviar Magic Link de Acceso', '✨ Send Magic Access Link')}
             </button>
           </form>
+        )}
+
+        {!token && (
+          <div className="mt-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-white/10" />
+              <span className="text-[10px] uppercase tracking-[0.2em] text-white/35">
+                {tr('o con biometría', 'or with biometrics')}
+              </span>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+            <PortalPasskeyLoginButton />
+          </div>
         )}
 
         {/* Footer */}

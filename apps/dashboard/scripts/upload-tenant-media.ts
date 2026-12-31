@@ -11,7 +11,7 @@
  *
  * No publica nada: sólo registra la media en la biblioteca.
  */
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { db } from '@saasfly/db-core';
 import { eq } from '@saasfly/db-core';
@@ -77,12 +77,12 @@ async function main() {
       continue;
     }
 
-    const buffer = Buffer.from(await Bun.file(full).arrayBuffer());
+    const buffer = readFileSync(full);
     const asset = await uploadTenantAsset({
       canonicalOrgId: project.organizationId,
       bytes: buffer,
       filename: name,
-      mimeType: MIME[ext],
+      mimeType: MIME[ext] ?? 'application/octet-stream',
       title: prefix ? `${prefix} · ${path.parse(name).name}` : path.parse(name).name,
       source: 'manual',
       createdBy: 'script:upload-tenant-media',

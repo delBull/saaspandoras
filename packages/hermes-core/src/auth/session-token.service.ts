@@ -15,7 +15,18 @@ export class SessionTokenService {
   }
 
   private getSigningKey(): Buffer {
-    const effectiveSecret = this.secret || process.env.HERMES_SESSION_SECRET || process.env.JWT_SECRET || 'pandoras_default_test_session_secret_32bytes';
+    const effectiveSecret = this.secret || process.env.HERMES_SESSION_SECRET || process.env.JWT_SECRET;
+    if (!effectiveSecret) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new HermesAuthError(
+          'Hermes session signing secret is not configured.',
+          'CONFIGURATION_ERROR',
+          500,
+        );
+      }
+      // Solo desarrollo/test: nunca firmar producción con un secreto por defecto.
+      return crypto.createHash('sha256').update('pandoras_default_test_session_secret_32bytes').digest();
+    }
     return crypto.createHash('sha256').update(effectiveSecret).digest();
   }
 

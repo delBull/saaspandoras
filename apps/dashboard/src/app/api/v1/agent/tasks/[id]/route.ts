@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db, eq, and, nexusTasks, auditLogs } from "@saasfly/db-core";
-import { authenticateAgent, toNexusStatus, formatSofiaTask } from '../route';
-import type { SofiaTaskPayload } from '../route';
+import { authenticateAgent, toNexusStatus, formatSofiaTask } from '@/lib/nexus/agent-tasks';
+import type { SofiaTaskPayload } from '@/lib/nexus/agent-tasks';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

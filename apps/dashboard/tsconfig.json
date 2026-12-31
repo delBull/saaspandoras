@@ -25,6 +25,7 @@
         "../../packages/gamification/src/*"
       ],
       "@saasfly/shared/thirdweb-client": ["../../packages/shared/src/thirdweb-client.ts"],
+      "@saasfly/shared/nexus-phone": ["../../packages/shared/src/nexus-phone.ts"],
       "@saasfly/shared/canonical-capabilities": ["../../packages/shared/src/admin/canonical-capabilities.ts"],
       "@saasfly/shared/utils": ["../../packages/shared/src/utils.ts"],
       "@saasfly/shared/project-utils": ["../../packages/shared/src/project-utils.ts"],
