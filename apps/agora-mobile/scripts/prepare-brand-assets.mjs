@@ -54,6 +54,7 @@ await sharp({
 })
   .composite([{ input: iconLogo, gravity: 'center' }])
   .flatten({ background: '#09090B' })
+  .removeAlpha()
   .png()
   .toFile(path.join(assetsDir, 'icon.png'));
 
