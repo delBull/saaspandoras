@@ -211,6 +211,28 @@ export const userIdentities = pgTable("user_identities", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+/**
+ * push_devices — tokens de notificaciones push (Expo/APNs/FCM) por usuario Core.
+ * El token es opaco y único; la autoridad es la sesión verificada del usuario.
+ */
+export const pushDevices = pgTable("push_devices", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  platform: varchar("platform", { length: 20 }).notNull().default("ios"),
+  token: text("token").notNull().unique(),
+  deviceId: varchar("device_id", { length: 255 }),
+  appVersion: varchar("app_version", { length: 50 }),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index("push_devices_user_idx").on(t.userId),
+  walletIdx: index("push_devices_wallet_idx").on(t.walletAddress),
+}));
+
+export type PushDevice = typeof pushDevices.$inferSelect;
+
 export const verifiedIdentities = pgTable("verified_identities", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),

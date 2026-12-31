@@ -22,6 +22,13 @@ import {
   type MarketplaceListingDto,
 } from '@saasfly/shared/marketplace';
 import { AGORA_API_BASE_URL } from '@/src/config';
+import {
+  fetchCatalog,
+  PRODUCT_NATURE_LABELS,
+  VERIFICATION_LABELS,
+  type CatalogItem,
+} from '@/src/api/agora';
+import { isFavoriteListing, toggleFavoriteListing } from '@/src/storage/favorites';
 import { colors, radius } from '@/src/theme';
 
 const UTM_KEYS = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
@@ -34,6 +41,8 @@ export default function ListingDetail() {
   const params = useLocalSearchParams<{ slug?: string | string[] }>();
   const slug = param(params.slug);
   const [listing, setListing] = useState<MarketplaceListingDto | null>(null);
+  const [catalogItem, setCatalogItem] = useState<CatalogItem | null>(null);
+  const [favorite, setFavorite] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,9 +56,13 @@ export default function ListingDetail() {
       setLoading(true);
       setError(null);
       try {
-        const item = await fetchMarketplaceListing(slug, { baseUrl: AGORA_API_BASE_URL });
+        const [item, catalog] = await Promise.all([
+          fetchMarketplaceListing(slug, { baseUrl: AGORA_API_BASE_URL }),
+          fetchCatalog().catch(() => [] as CatalogItem[]),
+        ]);
         if (active) {
           setListing(item);
+          setCatalogItem(catalog.find((c) => c.slug === item.slug) ?? null);
           void trackMarketplaceEvent(
             {
               listingSlug: item.slug,
@@ -67,10 +80,17 @@ export default function ListingDetail() {
       }
     }
     if (slug) void load();
+    if (slug) void isFavoriteListing(slug).then((v) => { if (active) setFavorite(v); });
     return () => {
       active = false;
     };
   }, [slug]);
+
+  async function handleToggleFavorite() {
+    if (!slug) return;
+    const next = await toggleFavoriteListing(slug);
+    setFavorite(next.includes(slug.trim().toLowerCase()));
+  }
 
   async function submitLead() {
     if (!listing || leadState === 'loading') return;
@@ -235,7 +255,67 @@ export default function ListingDetail() {
           <Text style={styles.meta}>
             tenant /{listing.tenantSlug} · {listing.platforms.join(' · ') || 'web'} · v{listing.version}
           </Text>
+          <Pressable
+            style={[styles.favoriteButton, favorite && styles.favoriteButtonActive]}
+            onPress={() => void handleToggleFavorite()}
+          >
+            <Text style={[styles.favoriteText, favorite && styles.favoriteTextActive]}>
+              {favorite ? '★ Guardado en favoritos' : '☆ Guardar en favoritos'}
+            </Text>
+          </Pressable>
         </View>
+
+        {catalogItem ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Oferta y evidencia</Text>
+            <View style={styles.offerRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.offerLabel}>Tipo</Text>
+                <Text style={styles.offerValue}>
+                  {PRODUCT_NATURE_LABELS[catalogItem.productNature]}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={styles.offerLabel}>Precio / acceso</Text>
+                <Text style={styles.offerValue}>{catalogItem.pricing.formatted}</Text>
+              </View>
+            </View>
+            {catalogItem.verificationFlags.length > 0 ? (
+              <View style={styles.badgesRow}>
+                {catalogItem.verificationFlags.map((flag) => (
+                  <View key={flag} style={styles.badge}>
+                    <Text style={styles.badgeText}>{VERIFICATION_LABELS[flag]}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.offerLinks}>
+              {catalogItem.evidence.contractAddress && catalogItem.evidence.chainId === 8453 ? (
+                <Pressable
+                  onPress={() =>
+                    void Linking.openURL(
+                      `https://basescan.org/address/${catalogItem.evidence.contractAddress}`,
+                    )
+                  }
+                >
+                  <Text style={styles.offerLink}>Contrato en Base ↗</Text>
+                </Pressable>
+              ) : null}
+              {catalogItem.evidence.whitepaperUrl ? (
+                <Pressable
+                  onPress={() => void Linking.openURL(catalogItem.evidence.whitepaperUrl!)}
+                >
+                  <Text style={styles.offerLink}>Whitepaper ↗</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={styles.mutedText}>
+              Cómo participar: revisa la evidencia, solicita información o due diligence y el
+              equipo del tenant te comparte el proceso de acceso. Agora no garantiza rendimientos;
+              revisa los términos del proyecto.
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Solicitar información</Text>
@@ -371,6 +451,25 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   meta: { color: colors.textSubtle, fontSize: 11, marginTop: 4 },
+  offerRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  offerLabel: { color: colors.textSubtle, fontSize: 10, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
+  offerValue: { color: colors.white, fontSize: 14, fontWeight: '700', marginTop: 2 },
+  favoriteButton: {
+    marginTop: 4,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  favoriteButtonActive: {
+    borderColor: colors.emeraldBorder,
+    backgroundColor: colors.emeraldDark,
+  },
+  favoriteText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  favoriteTextActive: { color: colors.emerald },
+  offerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  offerLink: { color: colors.emerald, fontSize: 12, fontWeight: '600' },
   sectionTitle: { color: colors.white, fontSize: 16, fontWeight: '700' },
   mutedText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   input: {
