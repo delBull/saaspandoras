@@ -19,7 +19,9 @@ export const PBOX_ABI = [
   'function balanceOf(address account) view returns (uint256)',
 ] as const;
 
-const RECEIPT_TIMEOUT_MS = 60_000;
+// Debe caber dentro de maxDuration (60s) del cron de Vercel: si no hay receipt
+// en 20s se relanza y el siguiente ciclo reconcilia el mismo txHash.
+const RECEIPT_TIMEOUT_MS = 20_000;
 const RECEIPT_POLL_MS = 3_000;
 
 /**
@@ -87,16 +89,28 @@ async function sendMintTransaction(
   ]);
 
   const rpc = config.rpcUrl;
-  const [nonceHex, gasPriceHex, gasHex] = await Promise.all([
+  const [nonceHex, gasHex, block, priorityHex, rpcGasPriceHex] = await Promise.all([
     rpcCall<string>(rpc, 'eth_getTransactionCount', [wallet.address, 'pending']),
-    rpcCall<string>(rpc, 'eth_gasPrice', []),
     rpcCall<string>(rpc, 'eth_estimateGas', [
       { from: wallet.address, to: config.tokenAddress, data, value: '0x0' },
     ]),
+    rpcCall<any>(rpc, 'eth_getBlockByNumber', ['latest', false]).catch(() => null),
+    rpcCall<string>(rpc, 'eth_maxPriorityFeePerGas', []).catch(() => '0x0'),
+    rpcCall<string>(rpc, 'eth_gasPrice', []).catch(() => '0x0'),
   ]);
 
   const nonce = parseInt(nonceHex, 16);
-  const gasPrice = ethers.BigNumber.from(gasPriceHex);
+  const baseFee = block?.baseFeePerGas
+    ? ethers.BigNumber.from(block.baseFeePerGas)
+    : ethers.BigNumber.from(0);
+  const priority = ethers.BigNumber.from(priorityHex || '0x0');
+  const suggested = baseFee.mul(2).add(priority);
+  const rpcGasPrice = ethers.BigNumber.from(rpcGasPriceHex || '0x0');
+  // Nunca por debajo de 0.001 gwei: algunos RPC de testnet reportan gasPrice
+  // por debajo de la baseFee y la tx queda atascada sin minar.
+  const minGasPrice = ethers.utils.parseUnits('0.001', 'gwei');
+  let gasPrice = suggested.gt(rpcGasPrice) ? suggested : rpcGasPrice;
+  if (gasPrice.lt(minGasPrice)) gasPrice = minGasPrice;
   const gasLimit = ethers.BigNumber.from(gasHex).mul(120).div(100);
 
   const rawTx = await wallet.signTransaction({
