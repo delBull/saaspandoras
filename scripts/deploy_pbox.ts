@@ -1,3 +1,9 @@
+/**
+ * @deprecated NO usar para el PBOXToken de Pandora's.
+ * Este script despliega el `TokenERC20` genérico de thirdweb (sin MintReason ni
+ * roles PBOXToken). El contrato canónico es `packages/protocol-deployer/contracts/core/PBOXToken.sol`
+ * y su script de despliegue es `packages/protocol-deployer/scripts/deploy-pbox.ts`.
+ */
 import { createThirdwebClient } from "thirdweb";
 import { privateKeyToAccount } from "thirdweb/wallets";
 import { deployPublishedContract } from "thirdweb/deploys";

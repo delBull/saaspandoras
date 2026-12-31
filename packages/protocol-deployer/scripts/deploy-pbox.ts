@@ -16,17 +16,27 @@ paths.forEach(p => {
 });
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID;
-const NETWORK = process.env.NETWORK || 'sepolia';
+const chainId = Number(process.env.PBOX_CHAIN_ID || 8453);
+const defaultRpc =
+    chainId === 8453
+        ? 'https://mainnet.base.org'
+        : chainId === 84532
+          ? 'https://sepolia.base.org'
+          : chainId === 11155111
+            ? 'https://ethereum-sepolia-rpc.publicnode.com'
+            : '';
 
-// Base Mainnet is required here
-let chainId = 8453;
-let defaultRpc = "https://mainnet.base.org";
+const RPC_URL =
+    process.env.PBOX_RPC_URL ||
+    (chainId === 8453 && CLIENT_ID
+        ? `https://${chainId}.rpc.thirdweb.com/${CLIENT_ID}`
+        : (chainId === 8453 && process.env.BASE_RPC_URL) || defaultRpc);
 
-const RPC_URL = CLIENT_ID
-    ? `https://${chainId}.rpc.thirdweb.com/${CLIENT_ID}`
-    : (process.env.BASE_RPC_URL || defaultRpc);
+if (!RPC_URL) {
+    throw new Error(`RPC no configurado para PBOX_CHAIN_ID=${chainId}; define PBOX_RPC_URL`);
+}
 
-console.log(`📡 Using RPC: ${RPC_URL}`);
+console.log(`📡 Using chain ${chainId} RPC: ${RPC_URL}`);
 
 const PRIVATE_KEY = process.env.PANDORA_ORACLE_PRIVATE_KEY || process.env.PROTOCOL_ADMIN_PRIVATE_KEY;
 
@@ -34,14 +44,14 @@ if (!PRIVATE_KEY) {
     console.error("❌ PANDORA_ORACLE_PRIVATE_KEY not set in .env (Checked local, root, and dashboard)");
     process.exit(1);
 } else {
-    console.log(`🔑 Private Key found (ending in ...${PRIVATE_KEY.slice(-4)})`);
+    console.log('🔑 Private Key found (value redacted)');
 }
 
 // Path to artifact 
 const HARDHAT_ARTIFACT_PATH = path.join(__dirname, "../artifacts/contracts/core/PBOXToken.sol/PBOXToken.json");
 
 async function main() {
-    console.log("🚀 Deploying PBOXToken to Base Mainnet...");
+    console.log(`🚀 Deploying PBOXToken to chain ${chainId}...`);
 
     const provider = new ethers.providers.JsonRpcProvider(RPC_URL);
     const wallet = new ethers.Wallet(PRIVATE_KEY!, provider);
@@ -65,11 +75,11 @@ async function main() {
     const { abi, bytecode } = JSON.parse(fs.readFileSync(HARDHAT_ARTIFACT_PATH, "utf8"));
     const Factory = new ethers.ContractFactory(abi, bytecode, wallet);
 
-    // PBOX Constructor arguments: _factory, _rootTreasury, admin
-    // We set the deployer as factory (Minter) and admin for now.
-    const factoryAddress = wallet.address;
-    const rootTreasury = process.env.ROOT_TREASURY_ADDRESS || wallet.address;
-    const admin = wallet.address;
+    // PBOX Constructor arguments: _factory, _rootTreasury, admin.
+    // En testnet se pueden dejar en el deployer; en mainnet usar multisig/tesorería.
+    const factoryAddress = process.env.PBOX_FACTORY_ADDRESS || wallet.address;
+    const rootTreasury = process.env.PBOX_ROOT_TREASURY_ADDRESS || process.env.ROOT_TREASURY_ADDRESS || wallet.address;
+    const admin = process.env.PBOX_ADMIN_ADDRESS || wallet.address;
 
     console.log(`📦 Deploying with Factory: ${factoryAddress}, Treasury: ${rootTreasury}, Admin: ${admin}`);
 
@@ -86,8 +96,26 @@ async function main() {
 
     console.log(`✅ PBOXToken successfully deployed at: ${address}`);
 
+    // Opcional: otorgar MINTER_ROLE a un worker dedicado (no usar la llave admin como minter).
+    const minterAddress = process.env.PBOX_MINTER_ADDRESS;
+    if (minterAddress) {
+        if (!ethers.utils.isAddress(minterAddress)) {
+            throw new Error(`PBOX_MINTER_ADDRESS inválida: ${minterAddress}`);
+        }
+        const minterRole = ethers.utils.id('MINTER_ROLE');
+        const hasRole = await contract.hasRole(minterRole, minterAddress);
+        if (!hasRole) {
+            const grantTx = await contract.grantRole(minterRole, minterAddress);
+            if (grantTx.wait) await grantTx.wait();
+            console.log(`✅ MINTER_ROLE otorgado a ${minterAddress}`);
+        } else {
+            console.log(`ℹ️ ${minterAddress} ya tiene MINTER_ROLE`);
+        }
+    }
+
     console.log("\n⚠️ IMPORTANT: Update your .env or Config with this address!");
-    console.log(`NEXT_PUBLIC_PBOX_TOKEN_ADDRESS=${address}`);
+    console.log(`PBOX_TOKEN_ADDRESS=${address}`);
+    console.log(`PBOX_CHAIN_ID=${chainId}`);
 }
 
 main().catch((error) => {

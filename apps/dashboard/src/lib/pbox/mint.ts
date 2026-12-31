@@ -20,17 +20,96 @@ export const PBOX_ABI = [
 ] as const;
 
 const RECEIPT_TIMEOUT_MS = 60_000;
+const RECEIPT_POLL_MS = 3_000;
 
-function createProvider(rpcUrl: string, chainId: number) {
-  return new ethers.providers.JsonRpcProvider({ url: rpcUrl }, chainId);
+/**
+ * JSON-RPC sobre `fetch` (sin JsonRpcProvider): en serverless/edge evita
+ * `could not detect network` de ethers v5 y funciona igual con cualquier RPC.
+ */
+async function rpcCall<T = unknown>(
+  rpcUrl: string,
+  method: string,
+  params: unknown[],
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const res = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
+      signal: controller.signal,
+    });
+    const body = (await res.json().catch(() => null)) as
+      | { result?: T; error?: { code?: number; message?: string } }
+      | null;
+    if (!res.ok) {
+      throw new Error(`RPC_HTTP_${res.status}`);
+    }
+    if (!body || body.error) {
+      throw new Error(`RPC_ERROR: ${body?.error?.message || 'invalid response'}`);
+    }
+    return body.result as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-async function waitReceipt(provider: ethers.providers.JsonRpcProvider, txHash: string) {
-  const receipt = await provider.waitForTransaction(txHash, 1, RECEIPT_TIMEOUT_MS);
-  if (!receipt) {
-    throw new Error('TX_RECEIPT_PENDING');
+function receiptSucceeded(receipt: any): boolean {
+  return receipt && (receipt.status === '0x1' || receipt.status === 1);
+}
+
+async function getReceipt(rpcUrl: string, txHash: string): Promise<any | null> {
+  return rpcCall<any | null>(rpcUrl, 'eth_getTransactionReceipt', [txHash]);
+}
+
+async function waitReceipt(rpcUrl: string, txHash: string): Promise<any> {
+  const deadline = Date.now() + RECEIPT_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const receipt = await getReceipt(rpcUrl, txHash);
+    if (receipt) return receipt;
+    await new Promise((resolve) => setTimeout(resolve, RECEIPT_POLL_MS));
   }
-  return receipt;
+  throw new Error('TX_RECEIPT_PENDING');
+}
+
+async function sendMintTransaction(
+  config: Extract<ReturnType<typeof resolvePboxConfig>, { configured: true }>,
+  claim: { walletAddress: string; amount: number },
+): Promise<string> {
+  const wallet = new ethers.Wallet(config.minterPrivateKey);
+  const iface = new ethers.utils.Interface(PBOX_ABI);
+  const amountWei = ethers.utils.parseUnits(String(claim.amount), 18);
+  const data = iface.encodeFunctionData('mint', [
+    claim.walletAddress,
+    amountWei,
+    PBOX_MINT_REASON_REWARD,
+  ]);
+
+  const rpc = config.rpcUrl;
+  const [nonceHex, gasPriceHex, gasHex] = await Promise.all([
+    rpcCall<string>(rpc, 'eth_getTransactionCount', [wallet.address, 'pending']),
+    rpcCall<string>(rpc, 'eth_gasPrice', []),
+    rpcCall<string>(rpc, 'eth_estimateGas', [
+      { from: wallet.address, to: config.tokenAddress, data, value: '0x0' },
+    ]),
+  ]);
+
+  const nonce = parseInt(nonceHex, 16);
+  const gasPrice = ethers.BigNumber.from(gasPriceHex);
+  const gasLimit = ethers.BigNumber.from(gasHex).mul(120).div(100);
+
+  const rawTx = await wallet.signTransaction({
+    nonce,
+    gasPrice,
+    gasLimit,
+    to: config.tokenAddress,
+    data,
+    value: 0,
+    chainId: config.chainId,
+  });
+
+  return rpcCall<string>(rpc, 'eth_sendRawTransaction', [rawTx]);
 }
 
 /**
@@ -59,13 +138,11 @@ export async function executePboxMint(input: { claimId: string }): Promise<{ cla
     throw new PboxError('PBOX_NOT_CONFIGURED', 503, message, { missing: config.missing });
   }
 
-  const provider = createProvider(config.rpcUrl, config.chainId);
-
   try {
     // Reintento/reconciliación: ya hay tx enviada, verificar receipt.
     if (currentStatus === 'SUBMITTING' && claim.txHash && /^0x[a-fA-F0-9]{64}$/.test(claim.txHash)) {
-      const receipt = await waitReceipt(provider, claim.txHash);
-      if (receipt.status === 1) {
+      const receipt = await waitReceipt(config.rpcUrl, claim.txHash);
+      if (receiptSucceeded(receipt)) {
         await confirmPboxClaim(claimId, claim.txHash);
         return { claimId, status: 'CONFIRMED', txHash: claim.txHash };
       }
@@ -73,17 +150,14 @@ export async function executePboxMint(input: { claimId: string }): Promise<{ cla
       return { claimId, status: 'FAILED', txHash: claim.txHash };
     }
 
-    const signer = new ethers.Wallet(config.minterPrivateKey, provider);
-    const contract = new ethers.Contract(config.tokenAddress, PBOX_ABI, signer);
-    const amountWei = ethers.utils.parseUnits(String(claim.amount), 18);
-
-    // Enviar mint (reason REWARD = 0).
-    const tx = await contract.mint(claim.walletAddress, amountWei, PBOX_MINT_REASON_REWARD);
-    const txHash = String(tx.hash);
+    const txHash = await sendMintTransaction(config, {
+      walletAddress: claim.walletAddress,
+      amount: Number(claim.amount),
+    });
     await markClaimSubmitting(claimId, txHash);
 
-    const receipt = await waitReceipt(provider, txHash);
-    if (receipt.status === 1) {
+    const receipt = await waitReceipt(config.rpcUrl, txHash);
+    if (receiptSucceeded(receipt)) {
       await confirmPboxClaim(claimId, txHash);
       return { claimId, status: 'CONFIRMED', txHash };
     }
