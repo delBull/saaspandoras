@@ -67,7 +67,7 @@
     "@trpc/client": "10.44.1",
     "@trpc/next": "10.44.1",
     "@trpc/react-query": "10.44.1",
-    "@trpc/server": "10.44.1",
+    "@trpc/server": "10.45.3",
     "@types/formidable": "^3.4.5",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/pg": "^8.11.0",
