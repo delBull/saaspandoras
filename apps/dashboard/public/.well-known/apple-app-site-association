@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appID": "FW97275K5X.finance.pandoras.agora",
+        "paths": ["/listing/*", "/marketplace/*"]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["FW97275K5X.finance.pandoras.agora"]
+  }
+}

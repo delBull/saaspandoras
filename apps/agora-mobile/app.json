@@ -3,6 +3,7 @@
     "name": "Agora — By Pandora's",
     "slug": "agora",
     "scheme": "agora",
+    "icon": "./assets/icon.png",
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
@@ -52,6 +53,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo-mark.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#050508"
+        }
+      ],
       [
         "expo-local-authentication",
         {
