@@ -50,6 +50,19 @@ if (!PRIVATE_KEY) {
 // Path to artifact 
 const HARDHAT_ARTIFACT_PATH = path.join(__dirname, "../artifacts/contracts/core/PBOXToken.sol/PBOXToken.json");
 
+/**
+ * Gas price legacy explícito (baseFee*2 + margen mínimo). Evita que ethers
+ * tome el priority fee inflado del RPC (p.ej. 1.5 gwei en Alchemy Base) y la
+ * transacción exceda el balance operativo del deployer.
+ */
+async function resolveDeployGasPrice(provider: ethers.providers.Provider): Promise<ethers.BigNumber> {
+    const block = await provider.getBlock('latest').catch(() => null);
+    const baseFee = ethers.BigNumber.from((block as any)?.baseFeePerGas || 0);
+    const minGasPrice = ethers.utils.parseUnits('0.001', 'gwei');
+    const gasPrice = baseFee.mul(2).add(ethers.utils.parseUnits('0.001', 'gwei'));
+    return gasPrice.gt(minGasPrice) ? gasPrice : minGasPrice;
+}
+
 async function main() {
     console.log(`🚀 Deploying PBOXToken to chain ${chainId}...`);
 
@@ -120,7 +133,7 @@ async function main() {
     if (dryRun) {
         const deployTx = Factory.getDeployTransaction(factoryAddress, rootTreasury, constructorAdmin);
         const estimate = await provider.estimateGas({ ...deployTx, from: wallet.address });
-        const gasPrice = await provider.getGasPrice();
+        const gasPrice = await resolveDeployGasPrice(provider);
         const cost = estimate.mul(gasPrice);
         const balance = await provider.getBalance(wallet.address);
         // Estimación adicional conservadora: grant MINTER + 2 roles admin + 2 renounces (~5 tx * 60k gas)
@@ -146,7 +159,9 @@ async function main() {
         return;
     }
 
-    const contract = await Factory.deploy(factoryAddress, rootTreasury, constructorAdmin);
+    const gasPrice = await resolveDeployGasPrice(provider);
+    console.log(`⛽ Gas price legacy: ${gasPrice.toString()} wei`);
+    const contract = await Factory.deploy(factoryAddress, rootTreasury, constructorAdmin, { gasPrice });
 
     // Support ethers v5 and v6 wait methods
     if (contract.waitForDeployment) {
@@ -173,7 +188,7 @@ async function main() {
             throw new Error(`PBOX_MINTER_ADDRESS inválida: ${minterAddress}`);
         }
         if (!(await contract.hasRole(MINTER_ROLE, minterAddress))) {
-            await safeWait(await contract.grantRole(MINTER_ROLE, minterAddress), 'grant MINTER_ROLE worker');
+            await safeWait(await contract.grantRole(MINTER_ROLE, minterAddress, { gasPrice }), 'grant MINTER_ROLE worker');
             console.log(`✅ MINTER_ROLE otorgado a ${minterAddress}`);
         } else {
             console.log(`ℹ️ ${minterAddress} ya tiene MINTER_ROLE`);
@@ -186,10 +201,10 @@ async function main() {
             throw new Error(`PBOX_ADMIN_ADDRESS inválida: ${finalAdmin}`);
         }
         if (!(await contract.hasRole(DEFAULT_ADMIN_ROLE, finalAdmin))) {
-            await safeWait(await contract.grantRole(DEFAULT_ADMIN_ROLE, finalAdmin), 'grant DEFAULT_ADMIN_ROLE');
+            await safeWait(await contract.grantRole(DEFAULT_ADMIN_ROLE, finalAdmin, { gasPrice }), 'grant DEFAULT_ADMIN_ROLE');
         }
         if (!(await contract.hasRole(ADMIN_ROLE, finalAdmin))) {
-            await safeWait(await contract.grantRole(ADMIN_ROLE, finalAdmin), 'grant ADMIN_ROLE');
+            await safeWait(await contract.grantRole(ADMIN_ROLE, finalAdmin, { gasPrice }), 'grant ADMIN_ROLE');
         }
         // 3. Verificar antes de renunciar.
         if (
@@ -200,13 +215,13 @@ async function main() {
         }
         // 4. Revocar MINTER_ROLE del deployer si lo tuviera (factory=deployer) y renunciar a sus roles admin.
         if (await contract.hasRole(MINTER_ROLE, wallet.address)) {
-            await safeWait(await contract.revokeRole(MINTER_ROLE, wallet.address), 'revoke MINTER_ROLE deployer');
+            await safeWait(await contract.revokeRole(MINTER_ROLE, wallet.address, { gasPrice }), 'revoke MINTER_ROLE deployer');
         }
         if (await contract.hasRole(ADMIN_ROLE, wallet.address)) {
-            await safeWait(await contract.renounceRole(ADMIN_ROLE, wallet.address), 'renounce ADMIN_ROLE deployer');
+            await safeWait(await contract.renounceRole(ADMIN_ROLE, wallet.address, { gasPrice }), 'renounce ADMIN_ROLE deployer');
         }
         if (await contract.hasRole(DEFAULT_ADMIN_ROLE, wallet.address)) {
-            await safeWait(await contract.renounceRole(DEFAULT_ADMIN_ROLE, wallet.address), 'renounce DEFAULT_ADMIN_ROLE deployer');
+            await safeWait(await contract.renounceRole(DEFAULT_ADMIN_ROLE, wallet.address, { gasPrice }), 'renounce DEFAULT_ADMIN_ROLE deployer');
         }
         const deployerClean =
             !(await contract.hasRole(DEFAULT_ADMIN_ROLE, wallet.address)) &&
