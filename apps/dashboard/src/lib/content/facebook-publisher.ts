@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { announceDiscord } from "./announce";
+import { recordActionEvent } from "@/lib/governance/action-ledger";
 
 /**
  * Cola y publicador de Facebook Page (texto, foto y Reels).
@@ -274,9 +275,10 @@ export async function publishFacebookDue(orgId: string | null = null, dryRun = f
       thumbnail_url: string | null;
       publish_state: string | null;
       alt_text: string | null;
+      approved_by: string | null;
     }>
   >`
-    select id, canonical_org_id, series, format, caption, media_url, thumbnail_url, publish_state, alt_text
+    select id, canonical_org_id, series, format, caption, media_url, thumbnail_url, publish_state, alt_text, approved_by
     from facebook_posts
     where (${orgId}::text is null or canonical_org_id = ${orgId})
       and status = 'pending' and approved = true
@@ -322,6 +324,15 @@ export async function publishFacebookDue(orgId: string | null = null, dryRun = f
           altText: row.alt_text,
         });
       }
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.facebook",
+        status: published.draft ? "PROPOSED" : "EXECUTED",
+        resourceScope: `facebook_posts:${row.id}`,
+        proposedBy: "cron:publish-facebook",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, fbPostId: published.fbPostId, permalink: published.permalink, draft: Boolean(published.draft) },
+      });
       results.push({
         series: row.series,
         ok: true,
@@ -338,6 +349,15 @@ export async function publishFacebookDue(orgId: string | null = null, dryRun = f
                updated_at = now()
          where id = ${row.id}
       `;
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.facebook",
+        status: "FAILED",
+        resourceScope: `facebook_posts:${row.id}`,
+        proposedBy: "cron:publish-facebook",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, error: message.slice(0, 300) },
+      });
       results.push({ series: row.series, ok: false, error: message.slice(0, 160) });
       void import("@/lib/nexus/telegram-notify")
         .then(({ notifyTeamTelegram }) =>

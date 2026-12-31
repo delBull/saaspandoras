@@ -32,6 +32,13 @@ export default async function DashboardLayout({
     redirect("https://pandoras.finance");
   }
 
+  // La raíz es sólo un resolvedor de tenant (`/` → `/ecosystem/<slug>` o
+  // `/auth`): no debe montar el shell legacy (DashboardShell/Sidebar) ni su
+  // fondo, que producía un flash al entrar.
+  if (isRootEntry) {
+    return <>{children}</>;
+  }
+
   return (
     <ProjectModalProvider>
       <DashboardClientWrapper

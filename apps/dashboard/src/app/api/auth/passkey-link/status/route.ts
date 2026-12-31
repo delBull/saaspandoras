@@ -31,10 +31,19 @@ export async function GET(request: Request) {
       );
     }
 
-    const link = await db.query.passkeyIdentityLinks.findFirst({
-      where: (t, { eq, and, isNull }) => and(eq(t.userId, owner.id), isNull(t.revokedAt)),
-      columns: { id: true },
-    });
+    // Cada subdominio tiene su propio rpId de WebAuthn: la passkey de admin no
+    // sirve en nexus ni en dash. El estado se evalúa para el host actual.
+    const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || '';
+    const firstHost = (rawHost.split(',')[0] ?? '').trim();
+    const rpDomain = (firstHost.split(':')[0] ?? '').toLowerCase();
+
+    const link = rpDomain
+      ? await db.query.passkeyIdentityLinks.findFirst({
+          where: (t, { eq, and, isNull }) =>
+            and(eq(t.userId, owner.id), eq(t.rpDomain, rpDomain), isNull(t.revokedAt)),
+          columns: { id: true },
+        })
+      : null;
 
     return NextResponse.json(
       { authenticated: true, hasPasskey: Boolean(link), subject: owner.id },

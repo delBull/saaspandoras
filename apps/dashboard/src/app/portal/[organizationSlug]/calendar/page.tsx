@@ -5,6 +5,8 @@ import { db } from '@saasfly/db-core';
 import { CalendarBoard } from '@/components/content/CalendarBoard';
 import { LaunchAgenda } from '@/components/marketing/LaunchAgenda';
 import { ApprovalList } from '@/components/content/ApprovalList';
+import { ContentRunwayPanel } from '@/components/content/ContentRunwayPanel';
+import { NewContentPathButton } from '@/components/content/NewContentPathButton';
 import {
   ContentCampaignsView,
   ContentKeywordsView,
@@ -199,8 +201,11 @@ export default async function CalendarPage({
           >
             {pickPortalCopy(locale, 'Media Studio →', 'Media Studio →')}
           </Link>
+          <NewContentPathButton organizationSlug={org} />
         </nav>
       </header>
+
+      <ContentRunwayPanel org={org} variant="portal" locale={locale} />
 
       {calendarError && (
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 font-mono text-xs text-rose-200">

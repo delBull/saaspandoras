@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getNexusAuthContext } from '@saasfly/shared';
 import { requireNexusAdmin } from '@saasfly/hermes-core';
-import { db, and, count, eq } from '@saasfly/db-core';
+import { db, and, count, eq, or } from '@saasfly/db-core';
 import { agentA2aRequests, nexusApprovals } from '@saasfly/db/schema';
 
 export const runtime = 'nodejs';
@@ -30,17 +30,30 @@ export async function GET(req: Request) {
   }
 
   const orgId = auth.canonicalOrgId || 'pandoras';
-  // El dueño de la plataforma resuelve aprobaciones de cualquier tenant (igual que
-  // el PATCH de /api/nexus/approvals): su contador no puede ir filtrado por org.
-  const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+  // Debe contar EXACTAMENTE lo que muestra /api/nexus/approvals: lo interno de
+  // la organización + (para ADMIN/SUPER_ADMIN) las aprobaciones de tenants.
+  const isAdminRole = auth.role === 'SUPER_ADMIN' || auth.role === 'ADMIN';
 
   const [approvalsRow] = await db
     .select({ value: count() })
     .from(nexusApprovals)
     .where(
-      isSuperAdmin
-        ? eq(nexusApprovals.status, 'PENDING')
-        : and(eq(nexusApprovals.status, 'PENDING'), eq(nexusApprovals.canonicalOrgId, orgId)),
+      isAdminRole
+        ? and(
+            eq(nexusApprovals.status, 'PENDING'),
+            or(
+              eq(nexusApprovals.scope, 'tenant'),
+              and(
+                eq(nexusApprovals.canonicalOrgId, orgId),
+                eq(nexusApprovals.scope, 'internal'),
+              ),
+            ),
+          )
+        : and(
+            eq(nexusApprovals.status, 'PENDING'),
+            eq(nexusApprovals.canonicalOrgId, orgId),
+            eq(nexusApprovals.scope, 'internal'),
+          ),
     );
 
   const [a2aRow] = await db

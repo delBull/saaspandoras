@@ -77,6 +77,14 @@
       "schedule": "0 14 * * *"
     },
     {
+      "path": "/api/cron/blog-publish",
+      "schedule": "15 * * * *"
+    },
+    {
+      "path": "/api/cron/content-preflight",
+      "schedule": "30 13 * * *"
+    },
+    {
       "path": "/api/cron/prospects",
       "schedule": "30 14 * * *"
     },

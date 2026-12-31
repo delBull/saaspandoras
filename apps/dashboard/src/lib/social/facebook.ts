@@ -300,11 +300,25 @@ export async function handleFacebookEvent(input: {
     deliverableCode,
   });
   if (!template) {
-    await finishEvent(event.externalId, 'SKIPPED_NO_DELIVERABLE', `sin plantilla para ${match.keyword}`);
+    const detail = `sin plantilla para ${match.keyword}`;
+    await finishEvent(event.externalId, 'SKIPPED_NO_DELIVERABLE', detail);
+    try {
+      const { reportSkippedDeliverable } = await import('@/lib/content/delivery-alerts');
+      await reportSkippedDeliverable({ orgId: ownerKey, network: 'facebook', keyword: match.keyword, code: deliverableCode, detail, externalId: event.externalId });
+    } catch (alertErr) {
+      console.warn('[facebook] no se pudo alertar entregable faltante:', alertErr);
+    }
     return 'SKIPPED_NO_DELIVERABLE';
   }
   if (/\{\{deliverableUrl\}\}/.test(template.text) && !deliverable?.url) {
-    await finishEvent(event.externalId, 'SKIPPED_NO_DELIVERABLE', `sin URL para ${deliverableCode ?? match.keyword}`);
+    const detail = `sin URL para ${deliverableCode ?? match.keyword}`;
+    await finishEvent(event.externalId, 'SKIPPED_NO_DELIVERABLE', detail);
+    try {
+      const { reportSkippedDeliverable } = await import('@/lib/content/delivery-alerts');
+      await reportSkippedDeliverable({ orgId: ownerKey, network: 'facebook', keyword: match.keyword, code: deliverableCode, detail, externalId: event.externalId });
+    } catch (alertErr) {
+      console.warn('[facebook] no se pudo alertar entregable faltante:', alertErr);
+    }
     return 'SKIPPED_NO_DELIVERABLE';
   }
 

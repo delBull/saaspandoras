@@ -1,6 +1,6 @@
 import { db } from '@saasfly/db';
 import { nexusTasks, nexusApprovals, nexusIncidents, nexusCollaborators } from '@saasfly/db/schema';
-import { eq, desc, and } from "@saasfly/db-core";
+import { eq, desc, and, or } from "@saasfly/db-core";
 
 export async function getTasks(canonicalOrgId: string, assigneeCollaboratorId?: number, category?: string) {
   const query = db
@@ -53,6 +53,32 @@ export async function getApprovals(
     .select()
     .from(nexusApprovals)
     .where(and(eq(nexusApprovals.canonicalOrgId, canonicalOrgId), eq(nexusApprovals.scope, scope)))
+    .orderBy(desc(nexusApprovals.createdAt));
+}
+
+/**
+ * Bandeja visible del Nexus: aprobaciones internas de la organización + (para
+ * ADMIN/SUPER_ADMIN) las aprobaciones de tenants que también pueden resolver.
+ * Antes el badge contaba tenants que la lista no mostraba.
+ */
+export async function getVisibleApprovals(canonicalOrgId: string, includeAllTenants: boolean) {
+  return db
+    .select()
+    .from(nexusApprovals)
+    .where(
+      includeAllTenants
+        ? or(
+            and(
+              eq(nexusApprovals.canonicalOrgId, canonicalOrgId),
+              eq(nexusApprovals.scope, 'internal'),
+            ),
+            eq(nexusApprovals.scope, 'tenant'),
+          )
+        : and(
+            eq(nexusApprovals.canonicalOrgId, canonicalOrgId),
+            eq(nexusApprovals.scope, 'internal'),
+          ),
+    )
     .orderBy(desc(nexusApprovals.createdAt));
 }
 

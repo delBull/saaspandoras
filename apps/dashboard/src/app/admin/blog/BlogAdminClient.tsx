@@ -7,6 +7,7 @@ import {
   deletePostAction,
   sendPostNewsletterAction,
   setPostStatusAction,
+  skipPostAction,
   translatePostAction,
   updatePostAction,
   type BlogPostFormInput,
@@ -37,6 +38,40 @@ const LANG_LABEL: Record<BlogPostLang, string> = {
   en: 'Inglés (en)',
   es: 'Español (es)',
 };
+
+type StatusFilter = 'all' | 'published' | 'drafts' | 'queued' | 'expired' | 'skipped';
+type DateFilter = 'any' | '7d' | '30d' | 'month';
+
+const STATUS_FILTER_LABEL: Record<StatusFilter, string> = {
+  all: 'Todos',
+  published: 'Publicados',
+  drafts: 'Borradores',
+  queued: 'Lo que sigue',
+  expired: 'Expirados',
+  skipped: 'Skipped',
+};
+
+function localDayString(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function parseDateMs(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const dateOnly = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1];
+  const parsed = new Date(`${dateOnly ?? value}T12:00:00`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getTime();
+}
+
+function isExpiredDraft(post: BlogPostRow): boolean {
+  if (post.status !== 'draft' || post.skipped_at || !post.scheduled_for) return false;
+  const dateOnly = /^(\d{4}-\d{2}-\d{2})/.exec(String(post.scheduled_for))?.[1];
+  return Boolean(dateOnly) && dateOnly! < localDayString();
+}
+
+function effectiveDate(post: BlogPostRow): string | null {
+  if (post.status === 'published') return post.published_at ?? post.updated_at ?? post.created_at;
+  return post.scheduled_for ?? post.updated_at ?? post.created_at;
+}
 
 function slugify(value: string): string {
   return value
@@ -72,6 +107,7 @@ const EMPTY_FORM: BlogPostFormInput = {
   body_md: '',
   author: 'Marco Del Toro',
   lang: 'en',
+  scheduled_for: '',
 };
 
 export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPostRow[] }) {
@@ -82,6 +118,9 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
   const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
   const [form, setForm] = useState<BlogPostFormInput>(EMPTY_FORM);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('any');
+  const [sortOrder, setSortOrder] = useState<'recent' | 'oldest'>('recent');
 
   const run = (
     key: string,
@@ -128,6 +167,7 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
       body_md: post.body_md,
       author: post.author,
       lang: post.lang,
+      scheduled_for: post.scheduled_for ? String(post.scheduled_for).slice(0, 10) : '',
     });
     setSlugTouched(true);
     setEditor({ mode: 'edit', post });
@@ -222,6 +262,51 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
     run(`newsletter-${post.id}`, () => sendPostNewsletterAction(post.id));
   };
 
+  const expiredCount = initialPosts.filter(isExpiredDraft).length;
+  const statusCounts: Record<StatusFilter, number> = {
+    all: initialPosts.length,
+    published: initialPosts.filter((p) => p.status === 'published').length,
+    drafts: initialPosts.filter((p) => p.status === 'draft' && !p.skipped_at).length,
+    queued: initialPosts.filter((p) => p.status === 'draft' && !p.skipped_at && !isExpiredDraft(p)).length,
+    expired: expiredCount,
+    skipped: initialPosts.filter((p) => Boolean(p.skipped_at)).length,
+  };
+  const matchesStatus = (post: BlogPostRow): boolean => {
+    switch (statusFilter) {
+      case 'published':
+        return post.status === 'published';
+      case 'drafts':
+        return post.status === 'draft' && !post.skipped_at;
+      case 'queued':
+        return post.status === 'draft' && !post.skipped_at && !isExpiredDraft(post);
+      case 'expired':
+        return isExpiredDraft(post);
+      case 'skipped':
+        return Boolean(post.skipped_at);
+      default:
+        return true;
+    }
+  };
+  const nowMs = Date.now();
+  const currentMonth = localDayString().slice(0, 7);
+  const matchesDate = (post: BlogPostRow): boolean => {
+    if (dateFilter === 'any') return true;
+    const raw = effectiveDate(post);
+    if (!raw) return false;
+    if (dateFilter === 'month') return String(raw).slice(0, 7) === currentMonth;
+    const t = parseDateMs(raw);
+    if (t === null) return false;
+    if (dateFilter === '7d') return t >= nowMs - 7 * 24 * 60 * 60 * 1000;
+    return t >= nowMs - 30 * 24 * 60 * 60 * 1000;
+  };
+  const visiblePosts = initialPosts
+    .filter((post) => matchesStatus(post) && matchesDate(post))
+    .sort((a, b) => {
+      const ta = parseDateMs(effectiveDate(a)) ?? 0;
+      const tb = parseDateMs(effectiveDate(b)) ?? 0;
+      return sortOrder === 'recent' ? tb - ta : ta - tb;
+    });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,6 +330,79 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
           </p>
         )}
       </div>
+
+      {expiredCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-100">
+          <span>
+            {expiredCount} borrador{expiredCount === 1 ? '' : 'es'} programado{expiredCount === 1 ? '' : 's'} ya
+            expiró sin publicarse. Reprograma la fecha o márcalo{expiredCount === 1 ? '' : 's'} como skipped.
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('expired')}
+            className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-rose-50 hover:bg-rose-500/30"
+          >
+            Ver expirados
+          </button>
+        </div>
+      )}
+
+      {/* Filtros: estado, fecha y orden */}
+      <section className="space-y-3 rounded-2xl border border-white/10 bg-[#09090D] p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {(Object.keys(STATUS_FILTER_LABEL) as StatusFilter[]).map((key) => {
+            const active = statusFilter === key;
+            const danger = key === 'expired' && statusCounts[key] > 0;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                  active
+                    ? danger
+                      ? 'border-rose-400/50 bg-rose-500/20 text-rose-100'
+                      : 'border-[#C5A059]/50 bg-[#C5A059]/15 text-[#E4C88A]'
+                    : danger
+                      ? 'border-rose-500/30 bg-rose-500/5 text-rose-200 hover:bg-rose-500/10'
+                      : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08]'
+                }`}
+              >
+                {STATUS_FILTER_LABEL[key]} ({statusCounts[key]})
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Fecha</span>
+            <select
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value as DateFilter)}
+              className="rounded-lg border border-white/10 bg-[#0F0F16] px-2.5 py-1.5 text-[11px] text-zinc-200 outline-none focus:border-[#C5A059]/50"
+            >
+              <option value="any">Cualquier fecha</option>
+              <option value="7d">Últimos 7 días</option>
+              <option value="30d">Últimos 30 días</option>
+              <option value="month">Este mes</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">Orden</span>
+            <select
+              value={sortOrder}
+              onChange={(event) => setSortOrder(event.target.value as 'recent' | 'oldest')}
+              className="rounded-lg border border-white/10 bg-[#0F0F16] px-2.5 py-1.5 text-[11px] text-zinc-200 outline-none focus:border-[#C5A059]/50"
+            >
+              <option value="recent">Más recientes primero</option>
+              <option value="oldest">Más antiguos primero</option>
+            </select>
+          </label>
+          <span className="ml-auto font-mono text-[10px] text-zinc-500">
+            {visiblePosts.length} de {initialPosts.length}
+          </span>
+        </div>
+      </section>
 
       {editor.mode !== 'closed' && (
         <section className="space-y-4 rounded-2xl border border-[#C5A059]/30 bg-[#09090D] p-5">
@@ -319,6 +477,23 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
               </select>
             </label>
 
+            <label className="space-y-1">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
+                Fecha programada (opcional)
+              </span>
+              <input
+                type="date"
+                value={form.scheduled_for ?? ''}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, scheduled_for: event.target.value }))
+                }
+                className="w-full rounded-xl border border-white/10 bg-[#0F0F16] px-3 py-2 text-sm text-white outline-none focus:border-[#C5A059]/50"
+              />
+              <span className="block font-mono text-[9px] text-zinc-500">
+                Si pasa sin publicarse, el borrador aparece en «Expirados».
+              </span>
+            </label>
+
             <label className="space-y-1 sm:col-span-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
                 Resumen
@@ -386,16 +561,25 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
             No hay posts en la tabla. Crea el primero con «Nuevo post».
           </p>
         )}
+        {initialPosts.length > 0 && visiblePosts.length === 0 && (
+          <p className="rounded-2xl border border-white/10 bg-[#09090D] p-5 text-sm text-zinc-400">
+            No hay posts con los filtros seleccionados.
+          </p>
+        )}
 
-        {initialPosts.map((post) => {
+        {visiblePosts.map((post) => {
           const statusBusy = isBusy && busy === `status-${post.id}`;
           const deleteBusy = isBusy && busy === `delete-${post.id}`;
           const translateBusy = isBusy && busy === `translate-${post.id}`;
           const newsletterBusy = isBusy && busy === `newsletter-${post.id}`;
+          const skipBusy = isBusy && busy === `skip-${post.id}`;
+          const expired = isExpiredDraft(post);
           return (
             <article
               key={post.id}
-              className="space-y-3 rounded-2xl border border-white/10 bg-[#09090D] p-5"
+              className={`space-y-3 rounded-2xl border p-5 ${
+                expired ? 'border-rose-500/30 bg-rose-950/10' : 'border-white/10 bg-[#09090D]'
+              }`}
             >
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span
@@ -403,6 +587,24 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                 >
                   {STATUS_LABEL[post.status]}
                 </span>
+                {post.scheduled_for && post.status === 'draft' && (
+                  <span
+                    className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
+                      post.skipped_at
+                        ? 'border-zinc-500/30 bg-zinc-500/10 text-zinc-300'
+                        : expired
+                          ? 'border-rose-400/40 bg-rose-500/15 text-rose-200'
+                          : 'border-sky-500/25 bg-sky-500/10 text-sky-200'
+                    }`}
+                  >
+                    {post.skipped_at ? 'Skipped' : expired ? 'Expirado' : 'Programado'} {formatDate(post.scheduled_for)}
+                  </span>
+                )}
+                {post.skipped_at && !post.scheduled_for && (
+                  <span className="rounded-full border border-zinc-500/30 bg-zinc-500/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-300">
+                    Skipped
+                  </span>
+                )}
                 <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-zinc-300">
                   {post.lang}
                 </span>
@@ -421,7 +623,11 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                 <span>
                   {post.status === 'published'
                     ? `Publicado ${formatDate(post.published_at)}`
-                    : `Borrador · actualizado ${formatDate(post.updated_at)}`}
+                    : expired
+                      ? `Expirado (programado ${formatDate(post.scheduled_for ?? null)}) · actualizado ${formatDate(post.updated_at)}`
+                      : post.scheduled_for && !post.skipped_at
+                        ? `Programado ${formatDate(post.scheduled_for)} · actualizado ${formatDate(post.updated_at)}`
+                        : `Borrador · actualizado ${formatDate(post.updated_at)}`}
                 </span>
                 <span>Autor: {post.author}</span>
                 {post.status === 'published' && (
@@ -457,6 +663,34 @@ export default function BlogAdminClient({ initialPosts }: { initialPosts: BlogPo
                       ? 'Despublicar'
                       : 'Publicar'}
                 </button>
+                {post.status === 'draft' && !post.skipped_at && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      run(`skip-${post.id}`, () => skipPostAction(post.id, true))
+                    }
+                    className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium disabled:opacity-50 ${
+                      expired
+                        ? 'border-rose-500/40 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25'
+                        : 'border-amber-500/25 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+                    }`}
+                  >
+                    {skipBusy ? 'Guardando…' : 'Marcar skipped'}
+                  </button>
+                )}
+                {post.status === 'draft' && post.skipped_at && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      run(`skip-${post.id}`, () => skipPostAction(post.id, false))
+                    }
+                    className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-50"
+                  >
+                    {skipBusy ? 'Guardando…' : 'Reactivar'}
+                  </button>
+                )}
                 {post.status === 'published' && (
                   <button
                     type="button"

@@ -12,7 +12,7 @@
  * against actor.role so each role only sees what they're authorized to access.
  */
 
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -27,7 +27,8 @@ import {
   ChevronRight,
   ChevronDown,
   ExternalLink,
-  Layers,
+  LogOut,
+  UserCircle,
   Sparkles,
   Zap,
   Briefcase,
@@ -58,7 +59,50 @@ interface PlatformAdminShellProps {
 
 export function PlatformAdminShell({ actor, children, activeSection = 'overview' }: PlatformAdminShellProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
   const [isPortalPending, startPortalTransition] = useTransition();
+
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isUserMenuOpen]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (err) {
+      console.warn('[AdminShell] Logout request failed:', err);
+    }
+    try {
+      localStorage.removeItem('wallet-session');
+      localStorage.removeItem('wallet-address');
+      localStorage.setItem('wallet-logged-out', 'true');
+      sessionStorage.clear();
+    } catch {
+      /* sin almacenamiento: la cookie ya se borró en servidor */
+    }
+    window.location.href = '/';
+  };
+
+  const actorLabel = actor.name || actor.email || actor.walletAddress || actor.id || 'Admin';
+  const actorInitials = actorLabel
+    .replace(/^0x/i, '')
+    .slice(0, 2)
+    .toUpperCase();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -491,24 +535,74 @@ export function PlatformAdminShell({ actor, children, activeSection = 'overview'
             </div>
           </div>
 
-          {/* Sidebar Footer & Collapse Toggle */}
-          <div className="p-3 border-t border-white/[0.08] space-y-2">
-            <Link
-              href="https://nexus.pandoras.finance"
-              className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-all"
-              title={isCollapsed ? 'Volver a Nexus' : undefined}
-            >
-              <Layers className="w-4 h-4 text-[#C5A059] shrink-0" />
-              {!isCollapsed && <span className="truncate">Volver a Nexus</span>}
-            </Link>
+          {/* Sidebar Footer: usuario (perfil / cerrar sesión) + colapsar en la misma línea */}
+          <div ref={userMenuRef} className="relative p-3 border-t border-white/[0.08]">
+            {isUserMenuOpen && (
+              <div
+                className={`z-50 rounded-xl border border-white/10 bg-[#0F0F16] shadow-2xl overflow-hidden ${
+                  isCollapsed
+                    ? 'absolute bottom-3 left-16 w-56'
+                    : 'absolute bottom-full left-3 right-3 mb-2'
+                }`}
+              >
+                <div className="px-3 py-2.5 border-b border-white/[0.06]">
+                  <p className="text-xs font-semibold text-white truncate">{actorLabel}</p>
+                  <p className="text-[10px] font-mono text-zinc-500 truncate">
+                    {actor.email || actor.walletAddress || actor.id}
+                  </p>
+                  <p className="text-[9px] font-mono uppercase tracking-wider text-purple-300/80 mt-0.5">
+                    {actor.role}
+                  </p>
+                </div>
+                <Link
+                  href="/profile"
+                  onClick={() => setIsUserMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-xs text-zinc-300 hover:bg-white/[0.05] hover:text-white transition-colors"
+                >
+                  <UserCircle className="w-3.5 h-3.5 text-[#C5A059]" />
+                  Ver perfil
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/10 hover:text-rose-200 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
 
-            <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="w-full flex items-center justify-center p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-all"
-              aria-label={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
-            >
-              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsUserMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={isUserMenuOpen}
+                title={isCollapsed ? `${actorLabel} · ${actor.role}` : 'Ver perfil o cerrar sesión'}
+                className="flex items-center gap-2.5 flex-1 min-w-0 rounded-xl p-1.5 text-left hover:bg-white/[0.04] transition-colors"
+              >
+                <span className="w-8 h-8 shrink-0 rounded-full bg-gradient-to-tr from-purple-500/30 to-amber-500/20 border border-white/15 flex items-center justify-center text-[10px] font-bold text-white">
+                  {actorInitials}
+                </span>
+                {!isCollapsed && (
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-white truncate">{actorLabel}</span>
+                    <span className="block text-[9px] font-mono uppercase tracking-wider text-purple-300/80 truncate">
+                      {actor.role}
+                    </span>
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="shrink-0 flex items-center justify-center p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-all"
+                aria-label={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
+              >
+                {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
         </aside>
 

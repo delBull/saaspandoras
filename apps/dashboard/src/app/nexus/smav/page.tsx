@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getNexusAuthContext } from "@saasfly/shared";
 import { SmavAdminClient } from "./SmavAdminClient";
+import { NexusPageFrame } from "@/components/nexus/NexusPageFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,11 @@ export default async function NexusSmavPage({
   const initialOrg = typeof params?.org === "string" ? params.org.trim().toLowerCase() : "";
 
   return (
-    <SmavAdminClient
-      actorName={auth.name ?? auth.email ?? "Equipo Pandora's"}
-      initialOrg={initialOrg}
-    />
+    <NexusPageFrame auth={auth}>
+      <SmavAdminClient
+        actorName={auth.name ?? auth.email ?? "Equipo Pandora's"}
+        initialOrg={initialOrg}
+      />
+    </NexusPageFrame>
   );
 }

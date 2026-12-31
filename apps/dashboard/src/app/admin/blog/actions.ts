@@ -23,12 +23,14 @@ import {
   getAdminPost,
   saveTranslationPost,
   setPostStatus,
+  skipPost,
   updatePost,
   type BlogPostLang,
   type BlogPostStatus,
 } from '@/lib/blog/posts';
 import { BlogTranslationError, translateBlogPost } from '@/lib/blog/translate';
 import { sendBlogPostAsNewsletter } from '@/lib/newsletter/blog-bridge';
+import { recordActionEvent } from '@/lib/governance/action-ledger';
 
 export type BlogActionResult = {
   success: boolean;
@@ -85,6 +87,16 @@ const postSchema = z.object({
     .min(1, 'El autor es obligatorio.')
     .max(120, 'El autor es demasiado largo.'),
   lang: z.enum(['en', 'es']).default('en'),
+  scheduled_for: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((value) => (value ? value : null))
+    .refine(
+      (value) => value === null || /^\d{4}-\d{2}-\d{2}$/.test(value),
+      'La fecha programada debe tener formato YYYY-MM-DD.',
+    ),
 });
 
 export type BlogPostFormInput = {
@@ -94,6 +106,7 @@ export type BlogPostFormInput = {
   body_md: string;
   author: string;
   lang?: BlogPostLang;
+  scheduled_for?: string | null;
 };
 
 function parsePostInput(input: BlogPostFormInput) {
@@ -122,6 +135,17 @@ export async function createPostAction(
   try {
     const result = await createPost(gate.orgId, { ...parsed.data, status }, gate.actor);
     if (!result.ok) return { success: false, error: result.error };
+    if (parsed.data.scheduled_for) {
+      await recordActionEvent({
+        orgId: gate.orgId,
+        actionType: 'messaging.newsletter.send',
+        status: 'APPROVED',
+        resourceScope: `blog:${result.id}`,
+        proposedBy: gate.actor,
+        approvedBy: gate.actor,
+        proposal: { postId: result.id, scheduledFor: parsed.data.scheduled_for },
+      });
+    }
     revalidatePath('/admin/blog');
     return { success: true, postId: result.id };
   } catch (error) {
@@ -148,6 +172,17 @@ export async function updatePostAction(
   try {
     const result = await updatePost(gate.orgId, idParsed.data, parsed.data);
     if (!result.ok) return { success: false, error: result.error };
+    if (parsed.data.scheduled_for) {
+      await recordActionEvent({
+        orgId: gate.orgId,
+        actionType: 'messaging.newsletter.send',
+        status: 'APPROVED',
+        resourceScope: `blog:${result.id}`,
+        proposedBy: gate.actor,
+        approvedBy: gate.actor,
+        proposal: { postId: result.id, scheduledFor: parsed.data.scheduled_for },
+      });
+    }
     revalidatePath('/admin/blog');
     return { success: true, postId: result.id };
   } catch (error) {
@@ -273,6 +308,7 @@ export async function sendPostNewsletterAction(postId: string): Promise<BlogActi
       orgSlug: gate.orgId,
       postId: parsedId.data,
       actor: gate.actor,
+      humanApproved: true,
     });
     if (!result.success) {
       return { success: false, error: result.error ?? 'No se pudo enviar la newsletter.' };
@@ -282,6 +318,30 @@ export async function sendPostNewsletterAction(postId: string): Promise<BlogActi
   } catch (error) {
     const message = error instanceof Error ? error.message : 'error';
     console.error('[admin/blog] sendPostNewsletter', message);
+    return { success: false, error: message };
+  }
+}
+
+/** Marca/desmarca un borrador como skipped (no se borra; sale de la cola). */
+export async function skipPostAction(id: string, skipped: boolean): Promise<BlogActionResult> {
+  const gate = await requireBlogActor();
+  if (!gate.ok) return { success: false, error: gate.error };
+
+  const idParsed = uuid.safeParse(id);
+  if (!idParsed.success) return { success: false, error: 'Identificador de post inválido.' };
+
+  try {
+    const result = await skipPost(gate.orgId, idParsed.data, skipped);
+    if (!result.ok) return { success: false, error: result.error };
+    revalidatePath('/admin/blog');
+    return {
+      success: true,
+      postId: result.id,
+      message: skipped ? 'Borrador marcado como skipped.' : 'Borrador reactivado.',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'error';
+    console.error('[admin/blog] skipPost', message);
     return { success: false, error: message };
   }
 }

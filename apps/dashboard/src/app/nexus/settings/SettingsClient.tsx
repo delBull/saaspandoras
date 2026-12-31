@@ -82,10 +82,10 @@ export default function NexusSettingsPage({ isUserAdmin = false, userRole = "OPE
 
   return (
     <main className="min-h-screen bg-[#08080A] text-white p-6 md:p-12">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-5xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
             {onClose ? (
               <button
                 onClick={onClose}
@@ -113,12 +113,12 @@ export default function NexusSettingsPage({ isUserAdmin = false, userRole = "OPE
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-end shrink-0">
             {canManageAgenda && (
               <>
                 <a
                   href="/nexus/agenda"
-                  className="text-xs bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 font-medium"
+                  className="whitespace-nowrap text-xs bg-zinc-900/80 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 font-medium shrink-0"
                   title="Abrir la Agenda Soberana (reuniones y Meet Inmediata)"
                 >
                   <CalendarDays className="w-3.5 h-3.5" />
@@ -130,7 +130,7 @@ export default function NexusSettingsPage({ isUserAdmin = false, userRole = "OPE
             {isUserAdmin && (
               <Dialog open={isTerminalOpen} onOpenChange={setIsTerminalOpen}>
                 <DialogTrigger asChild>
-                  <button className="text-xs bg-lime-500/10 text-lime-400 hover:bg-lime-500/20 border border-lime-500/30 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 font-medium shadow-sm shadow-lime-500/10 cursor-pointer">
+                  <button className="whitespace-nowrap text-xs bg-lime-500/10 text-lime-400 hover:bg-lime-500/20 border border-lime-500/30 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 font-medium shadow-sm shadow-lime-500/10 cursor-pointer shrink-0">
                     <CreditCard className="w-3.5 h-3.5" />
                     <span>Terminal Privada</span>
                   </button>
@@ -167,7 +167,7 @@ export default function NexusSettingsPage({ isUserAdmin = false, userRole = "OPE
 
             <a
               href="/nexus/rooms"
-              className="text-xs text-zinc-400 hover:text-amber-400 border border-white/10 px-3 py-1.5 rounded-xl hover:border-amber-500/30 transition-colors flex items-center gap-1.5"
+              className="whitespace-nowrap text-xs text-zinc-400 hover:text-amber-400 border border-white/10 px-3 py-1.5 rounded-xl hover:border-amber-500/30 transition-colors flex items-center gap-1.5 shrink-0"
             >
               <span>Deal Room</span>
               <ExternalLink className="w-3.5 h-3.5" />

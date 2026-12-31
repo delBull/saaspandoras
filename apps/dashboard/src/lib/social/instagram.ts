@@ -1160,11 +1160,21 @@ export async function handleInstagramEvent(input: {
 
   const usesDeliverableUrl = Boolean(template && /\{\{deliverableUrl\}\}/.test(template.text));
   if (usesDeliverableUrl && !deliverable?.url) {
-    await finishEvent(
-      event.externalId,
-      'SKIPPED_NO_DELIVERABLE',
-      `sin URL pública para entregable ${deliverableCode ?? 'desconocido'} (keyword ${match.keyword})`,
-    );
+    const detail = `sin URL pública para entregable ${deliverableCode ?? 'desconocido'} (keyword ${match.keyword})`;
+    await finishEvent(event.externalId, 'SKIPPED_NO_DELIVERABLE', detail);
+    try {
+      const { reportSkippedDeliverable } = await import('@/lib/content/delivery-alerts');
+      await reportSkippedDeliverable({
+        orgId: ownerKey,
+        network: 'instagram',
+        keyword: match.keyword,
+        code: deliverableCode,
+        detail,
+        externalId: event.externalId,
+      });
+    } catch (alertErr) {
+      console.warn('[instagram] no se pudo alertar entregable faltante:', alertErr);
+    }
     return 'SKIPPED_NO_DELIVERABLE';
   }
 

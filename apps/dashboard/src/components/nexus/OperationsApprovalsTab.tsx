@@ -8,6 +8,7 @@ import { A2ARequestsInbox } from './A2ARequestsInbox';
 
 export interface ApprovalRequest {
   id: string;
+  org?: string;
   who: { name: string; email: string; avatar?: string; role: string };
   what: string;
   why: string;
@@ -31,6 +32,7 @@ export function OperationsApprovalsTab() {
           // Map backend schema to UI schema
           const mapped = data.approvals.map((a: any) => ({
             id: a.id,
+            org: a.canonicalOrgId,
             who: { name: a.proposerName, email: '', role: '' },
             what: a.what,
             why: a.why,
@@ -116,6 +118,11 @@ export function OperationsApprovalsTab() {
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 bg-black/40 text-zinc-400">
                         {approval.id}
                       </span>
+                      {approval.org && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-violet-500/30 bg-violet-500/10 text-violet-200 uppercase">
+                          {approval.org}
+                        </span>
+                      )}
                       <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
                         approval.status === 'PENDING' ? 'border-amber-500/30 text-amber-300 bg-amber-500/10' :
                         approval.status === 'APPROVED' ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10' :

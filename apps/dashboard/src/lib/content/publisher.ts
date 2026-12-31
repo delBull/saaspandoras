@@ -1,5 +1,6 @@
 import postgres from "postgres";
 import { announceDiscord } from "./announce";
+import { recordActionEvent } from "@/lib/governance/action-ledger";
 import { instagramMissingCredentialNames, resolveInstagramPublisherCredentials } from "./instagram-credentials";
 
 /**
@@ -27,6 +28,7 @@ export type Publication = {
   media_urls: MediaPart[];
   cover_url: string | null;
   caption: string | null;
+  approved_by?: string | null;
 };
 
 let client: ReturnType<typeof postgres> | null = null;
@@ -133,7 +135,7 @@ export async function publishNow(row: Publication): Promise<string> {
 export async function runDue(limit = 3) {
   const db = sql();
   const due = await db<Publication[]>`
-    select id, canonical_org_id, series, title, kind, media_urls, cover_url, caption
+    select id, canonical_org_id, series, title, kind, media_urls, cover_url, caption, approved_by
     from content_publications
     where status = 'pending'
       and approved = true
@@ -170,13 +172,32 @@ export async function runDue(limit = 3) {
       )
         .then((response) => (response.ok ? (response.json() as Promise<{ permalink?: string }>) : null))
         .catch(() => null);
-      await announceDiscord({ platform: "instagram", title: row.title, url: (await link)?.permalink ?? null, org: row.canonical_org_id });
+      const permalink = (await link)?.permalink ?? null;
+      await announceDiscord({ platform: "instagram", title: row.title, url: permalink, org: row.canonical_org_id });
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.instagram",
+        status: "EXECUTED",
+        resourceScope: `content_publications:${row.id}`,
+        proposedBy: "cron:publish-content",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, mediaId, permalink },
+      });
       results.push({ series: row.series, ok: true, mediaId });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";
       await db`update content_publications
                set status = 'failed', error = ${message.slice(0, 300)}, locked_until = null
                where id = ${row.id}`;
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.instagram",
+        status: "FAILED",
+        resourceScope: `content_publications:${row.id}`,
+        proposedBy: "cron:publish-content",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, error: message.slice(0, 300) },
+      });
       // Una pieza fallida es una hora de publicación perdida: se avisa.
       // El helper nunca lanza; si Telegram falla, el estado ya quedó en base.
       void import("@/lib/nexus/telegram-notify")

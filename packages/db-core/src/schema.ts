@@ -1122,9 +1122,55 @@ export const passkeyIdentityLinks = pgTable("passkey_identity_links", {
   id: uuid("id").defaultRandom().primaryKey(),
   passkeyWallet: varchar("passkey_wallet", { length: 42 }).notNull().unique(),
   userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** Host/rpId donde se enroló la passkey (dash/admin/nexus son credenciales distintas). */
+  rpDomain: varchar("rp_domain", { length: 255 }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });
+
+/**
+ * Expediente RWA estructurado: activo/titular, derechos, gobernanza,
+ * evidencia y salida. Checklist verificable antes de abrir revisión o firmar.
+ */
+export const rwaExpedientes = pgTable("rwa_expedientes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  canonicalOrgId: text("canonical_org_id").notNull().default("pandoras"),
+  projectSlug: text("project_slug"),
+  title: text("title").notNull(),
+  status: text("status").notNull().default("DRAFT"),
+  sections: jsonb("sections").$type<Record<string, unknown>>().notNull().default({}),
+  missing: jsonb("missing").$type<string[]>().notNull().default([]),
+  createdBy: text("created_by"),
+  updatedBy: text("updated_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Ledger unificado de acciones gobernadas: qué se propuso, quién autorizó y
+ * qué pasó (resultado/ejecución). Es la fuente única para auditoría de
+ * contenido, envíos, aprobaciones y pagos.
+ */
+export const hermesActionLedger = pgTable("hermes_action_ledger", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  canonicalOrgId: text("canonical_org_id").notNull(),
+  actionType: text("action_type").notNull(),
+  capability: text("capability").notNull(),
+  resourceScope: text("resource_scope"),
+  proposedBy: text("proposed_by"),
+  proposal: jsonb("proposal").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("PROPOSED"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  executedAt: timestamp("executed_at", { withTimezone: true }),
+  result: jsonb("result").$type<Record<string, unknown> | null>(),
+  correlationId: text("correlation_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgStatusIdx: index("hermes_action_ledger_org_status_idx").on(t.canonicalOrgId, t.status, t.createdAt),
+  correlationIdx: index("hermes_action_ledger_correlation_idx").on(t.correlationId),
+}));
 
 /**
  * Portal passkeys (Phase 3): mapping de una wallet in-app de thirdweb creada

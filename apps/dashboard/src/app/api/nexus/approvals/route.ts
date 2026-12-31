@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getNexusAuthContext } from '@saasfly/shared';
-import { getApprovals } from "@/lib/nexus/operations-repo";
+import { getApprovals, getVisibleApprovals } from "@/lib/nexus/operations-repo";
 import { resolveCampaignApproval } from "@/lib/growth/campaign-approval";
 import { publishCommunityProposal } from "@saasfly/hermes-core";
 import { resolvePortalContext } from "@/lib/portal/resolve-portal-context";
@@ -91,13 +91,19 @@ export async function GET(request: Request) {
      * La consola de Nexus es para **operación interna**. Las aprobaciones del
      * tenant (media/redes) se revisan en el Growth OS del tenant, no aquí.
      */
-    const requestedScope = new URL(request.url).searchParams.get('scope') ?? 'internal';
-    const scope = (['internal', 'tenant', 'deal'].includes(requestedScope) ? requestedScope : 'internal') as
+    const rawScope = new URL(request.url).searchParams.get('scope');
+    const scope = (['internal', 'tenant', 'deal'].includes(rawScope ?? '') ? rawScope : 'internal') as
       | 'internal'
       | 'tenant'
       | 'deal';
+    const isAdminRole = auth.role === 'SUPER_ADMIN' || auth.role === 'ADMIN';
 
-    const approvals = await getApprovals(orgId, scope);
+    // Sin `scope` explícito: la bandeja del Nexus muestra lo interno de la
+    // organización y, para ADMIN/SUPER_ADMIN, las aprobaciones de tenants que
+    // su PATCH ya puede resolver. Así el badge y la lista miran lo mismo.
+    const approvals = rawScope
+      ? await getApprovals(orgId, scope)
+      : await getVisibleApprovals(orgId, isAdminRole);
 
     /**
      * Las aprobaciones de contenido necesitan **verse**: texto, plataforma e
@@ -191,7 +197,7 @@ export async function PATCH(request: Request) {
     // Si la aprobación era de una campaña, se aplica aquí (programar o rechazar).
     try {
       await resolveCampaignApproval({
-        organizationSlug: orgId,
+        organizationSlug: updated.canonicalOrgId || orgId,
         what: updated.what,
         status: action as "APPROVED" | "REJECTED",
         resolvedBy: actor.actorLabel,
@@ -213,6 +219,34 @@ export async function PATCH(request: Request) {
       } catch (err: any) {
         console.warn("[Approvals] fallo al publicar la propuesta de comunidad:", err?.message || err);
       }
+    }
+
+    // Ledger unificado: quién propuso, quién resolvió y qué pasó.
+    try {
+      const { recordActionEvent } = await import("@/lib/governance/action-ledger");
+      await recordActionEvent({
+        orgId: updated.canonicalOrgId || orgId,
+        actionType: "approval.resolve",
+        status: action === "APPROVED" ? "APPROVED" : "REJECTED",
+        resourceScope: `nexus_approvals:${updated.id}`,
+        proposedBy: updated.proposerName ?? null,
+        approvedBy: actor.actorLabel ?? actor.orgId,
+        proposal: { id: updated.id, what: updated.what, why: updated.why, org: updated.canonicalOrgId || orgId },
+        result: { decision: action, communityStatus: community?.status ?? null },
+      });
+      if (community?.status === "EXECUTED") {
+        await recordActionEvent({
+          orgId: updated.canonicalOrgId || orgId,
+          actionType: "content.publish.community",
+          status: "EXECUTED",
+          resourceScope: `nexus_approvals:${updated.id}`,
+          proposedBy: updated.proposerName ?? null,
+          approvedBy: actor.actorLabel ?? actor.orgId,
+          result: { published: community.published ?? [] },
+        });
+      }
+    } catch (auditErr) {
+      console.warn("[Approvals] ledger audit failed:", auditErr);
     }
 
     return NextResponse.json({ success: true, approval: updated, community });

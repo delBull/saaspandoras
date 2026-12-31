@@ -34,6 +34,8 @@ export interface OrgRunway {
   /** Canales en ámbar/rojo que deben disparar alerta. */
   alerts: ChannelRunway[];
   highestLevel: RunwayLevel;
+  /** Seguimiento y siguientes pasos recomendados (se incluyen en alertas y panel). */
+  recommendations?: string[];
 }
 
 export interface RunwayOrgInput {
@@ -63,6 +65,11 @@ export interface RunwayOrgInput {
   };
   approvals: {
     unapproved: number;
+  };
+  /** Señales de seguimiento comercial para recomendar antes de producir más. */
+  followups?: {
+    dueSteps: number;
+    unattended: number;
   };
 }
 
@@ -277,7 +284,50 @@ export function evaluateOrgRunway(input: RunwayOrgInput): OrgRunway {
     'ok',
   );
   const alerts = channels.filter((channel) => channel.level === 'warning' || channel.level === 'critical');
-  return { org: input.org, channels, alerts, highestLevel };
+
+  // Recomendaciones de seguimiento y camino nuevo: se muestran cuando hay
+  // alerta (runway bajo) para aplicar por adelantado, no cuando ya se acabó.
+  const recommendations: string[] = [];
+  if (alerts.length > 0) {
+    if (input.followups?.dueSteps) {
+      recommendations.push(
+        `Seguimiento: ${input.followups.dueSteps} lead${input.followups.dueSteps === 1 ? '' : 's'} con próximo paso vencido en Growth; revísalos antes de producir más contenido.`,
+      );
+    }
+    if (input.followups?.unattended) {
+      recommendations.push(
+        `Seguimiento: ${input.followups.unattended} lead${input.followups.unattended === 1 ? '' : 's'} con contacto y sin primer seguimiento; asígnales responsable o descártalos con motivo.`,
+      );
+    }
+    for (const channel of alerts) {
+      if (channel.channel === 'instagram') {
+        recommendations.push(
+          'Camino sugerido: storytelling con regalo al final (3 claves + keyword con entregable real) y reutiliza cada reel en X/LinkedIn.',
+        );
+      } else if (channel.channel === 'x') {
+        recommendations.push(
+          'Corta cada reel aprobado en un post de X (gancho + 3 bullets + link UTM) o programa un hilo de la misma pieza.',
+        );
+      } else if (channel.channel === 'blog') {
+        recommendations.push(
+          'Programa fecha en los borradores del blog: el cron blog-publish los publica y los envía a newsletter automáticamente.',
+        );
+      } else if (channel.channel === 'newsletter') {
+        recommendations.push(
+          'Incluye el siguiente post publicado en newsletter o prepara una edición con la keyword de la semana.',
+        );
+      } else if (channel.channel === 'approvals') {
+        recommendations.push(
+          'Aprueba el lote pendiente en el Content Hub; el cron publica y avisa en Discord al salir.',
+        );
+      }
+    }
+    recommendations.push(
+      'Aplicar por adelantado: produce la siguiente tanda (8 piezas) antes de que el runway baje de 7 días; documenta keyword, entregable y seguimiento.',
+    );
+  }
+
+  return { org: input.org, channels, alerts, highestLevel, recommendations };
 }
 
 export function escapeRunwayHtml(value: string): string {
@@ -305,8 +355,18 @@ export function buildRunwayTelegramMessage(runway: OrgRunway): string {
     lines.push(escapeRunwayHtml(channel.detail));
     lines.push(`Acción: ${escapeRunwayHtml(channel.action)}`);
   }
+  if (runway.recommendations?.length) {
+    lines.push('', '<b>Recomendaciones</b>');
+    for (const rec of runway.recommendations.slice(0, 6)) {
+      lines.push(`• ${escapeRunwayHtml(rec)}`);
+    }
+  }
   lines.push('');
-  lines.push(`Abrir: https://dash.pandoras.finance/admin/content?org=${encodeURIComponent(runway.org)}`);
+  const link =
+    runway.org === 'pandoras'
+      ? `https://dash.pandoras.finance/admin/content?org=${encodeURIComponent(runway.org)}`
+      : `https://dash.pandoras.finance/portal/${encodeURIComponent(runway.org)}/calendar`;
+  lines.push(`Abrir: ${link}`);
   return lines.join('\n').slice(0, 3800);
 }
 
@@ -370,7 +430,7 @@ export async function collectContentRunway(options: { org?: string; now?: Date }
   const now = options.now ?? new Date();
   const db = sql();
 
-  const [settingsRows, igRows, xRows, blogRows, consentRows, approvalRows, newsletterCampaignExists] =
+  const [settingsRows, igRows, xRows, blogRows, consentRows, approvalRows, newsletterCampaignExists, followupRows] =
     await Promise.all([
       db<Array<{ org: string; reels_per_week: number }>>`
         select canonical_org_id as org, reels_per_week from content_settings
@@ -428,6 +488,25 @@ export async function collectContentRunway(options: { org?: string; now?: Date }
       db<Array<{ table_name: string | null }>>`
         select to_regclass('public.newsletter_campaigns')::text as table_name
       `,
+      // Señales de seguimiento por tenant: próximos pasos vencidos y leads con
+      // contacto sin primer seguimiento. Alimentan las recomendaciones del radar.
+      db<Array<{ org: string; due_steps: number; unattended: number }>>`
+        select p.slug as org,
+               count(*) filter (
+                 where l.next_step_due_at is not null
+                   and l.next_step_due_at <= ${now}
+                   and l.crm_stage not in ('CLOSED_WON', 'CLOSED_LOST')
+               )::int as due_steps,
+               count(*) filter (
+                 where l.status = 'active'
+                   and l.last_action is null
+                   and (coalesce(l.phone_number, '') <> '' or coalesce(l.email, '') <> '')
+               )::int as unattended
+          from marketing_leads l
+          join projects p on p.id = l.project_id
+         where l.is_deleted = false
+         group by 1
+      `,
     ]);
 
   let sentRows: Array<{ org: string; sent: number }> = [];
@@ -447,6 +526,12 @@ export async function collectContentRunway(options: { org?: string; now?: Date }
   const consentByOrg = new Map(consentRows.map((row) => [String(row.org), Number(row.active)]));
   const sentByOrg = new Map(sentRows.map((row) => [String(row.org), Number(row.sent)]));
   const approvalsByOrg = new Map(approvalRows.map((row) => [String(row.org), Number(row.unapproved)]));
+  const followupsByOrg = new Map(
+    followupRows.map((row) => [
+      String(row.org),
+      { dueSteps: Number(row.due_steps), unattended: Number(row.unattended) },
+    ]),
+  );
 
   const orgs = new Set<string>([
     ...reelsByOrg.keys(),
@@ -496,6 +581,7 @@ export async function collectContentRunway(options: { org?: string; now?: Date }
       approvals: {
         unapproved: approvalsByOrg.get(org) ?? 0,
       },
+      followups: followupsByOrg.get(org),
     });
   });
 }

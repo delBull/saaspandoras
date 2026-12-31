@@ -51,6 +51,10 @@ export type BlogPostRow = {
   translated_auto: boolean;
   /** `timestamptz` llega como `Date`: se pide `::text` para tipar la verdad. */
   published_at: string | null;
+  /** Fecha objetivo de publicación (opcional). Si pasa sin publicarse, el draft queda "expirado". */
+  scheduled_for?: string | null;
+  /** Marca manual para sacar un borrador expirado de la cola sin borrarlo. */
+  skipped_at?: string | null;
   created_by: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -103,6 +107,8 @@ const SCHEMA_STATEMENTS = [
   `alter table blog_posts alter column group_id set default gen_random_uuid()`,
   `alter table blog_posts add column if not exists translation_of uuid references blog_posts(id) on delete set null`,
   `alter table blog_posts add column if not exists translated_auto boolean not null default false`,
+  `alter table blog_posts add column if not exists scheduled_for timestamptz`,
+  `alter table blog_posts add column if not exists skipped_at timestamptz`,
   `alter table blog_posts drop constraint if exists blog_posts_canonical_org_id_slug_key`,
   `do $$ begin
      if not exists (select 1 from pg_constraint
@@ -152,6 +158,8 @@ export async function listPublishedPosts(
            title,
            summary,
            published_at::text as published_at,
+           scheduled_for::text as scheduled_for,
+           skipped_at::text as skipped_at,
            author,
            lang
     from blog_posts
@@ -175,6 +183,8 @@ export async function getPublishedPost(
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
            lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
+           scheduled_for::text as scheduled_for,
+           skipped_at::text as skipped_at,
            created_by,
            created_at::text as created_at,
            updated_at::text as updated_at
@@ -196,6 +206,8 @@ export async function listAdminPosts(orgId: string, limit = 200): Promise<BlogPo
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
            lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
+           scheduled_for::text as scheduled_for,
+           skipped_at::text as skipped_at,
            created_by,
            created_at::text as created_at,
            updated_at::text as updated_at
@@ -217,6 +229,8 @@ export async function getAdminPost(orgId: string, id: string): Promise<BlogPostR
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
            lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
+           scheduled_for::text as scheduled_for,
+           skipped_at::text as skipped_at,
            created_by,
            created_at::text as created_at,
            updated_at::text as updated_at
@@ -240,6 +254,8 @@ export async function findTranslationPost(
     select id, canonical_org_id, slug, title, summary, body_md, author, status,
            lang, group_id, translation_of, translated_auto,
            published_at::text as published_at,
+           scheduled_for::text as scheduled_for,
+           skipped_at::text as skipped_at,
            created_by,
            created_at::text as created_at,
            updated_at::text as updated_at
@@ -259,7 +275,18 @@ export type BlogPostInput = {
   body_md: string;
   author: string;
   lang?: BlogPostLang;
+  scheduled_for?: string | null;
 };
+
+/** Normaliza la fecha programada: `YYYY-MM-DD` se guarda como fin de día CDMX. */
+function normalizeScheduledFor(value: string | null | undefined): string | null {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T23:59:59-06:00`;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
 
 export type BlogMutationResult =
   | { ok: true; id: string }
@@ -282,14 +309,16 @@ export async function createPost(
   const summary = cleanText(input.summary, 2000);
   const lang = isBlogLanguage(input.lang) ? input.lang : BLOG_DEFAULT_LANG;
   const publishedAt = input.status === 'published' ? new Date() : null;
+  const scheduledFor = normalizeScheduledFor(input.scheduled_for);
 
   // id y group_id compartidos: una pieza original es su propio grupo.
   const rows = await db<{ id: string }[]>`
     with new_id as (select gen_random_uuid() as id)
     insert into blog_posts
-      (id, group_id, canonical_org_id, slug, lang, title, summary, body_md, author, status, published_at, created_by)
+      (id, group_id, canonical_org_id, slug, lang, title, summary, body_md, author, status, published_at, scheduled_for, created_by)
     select new_id.id, new_id.id, ${orgId}, ${input.slug}, ${lang}, ${input.title}, ${summary},
            ${input.body_md}, ${input.author}, ${input.status}, ${publishedAt},
+           ${scheduledFor}::timestamptz,
            ${cleanText(createdBy, 200)}
     from new_id
     on conflict (canonical_org_id, lang, slug) do nothing
@@ -313,6 +342,7 @@ export async function updatePost(
   const db = sql();
   const summary = cleanText(input.summary, 2000);
   const lang = isBlogLanguage(input.lang) ? input.lang : BLOG_DEFAULT_LANG;
+  const scheduledFor = normalizeScheduledFor(input.scheduled_for);
 
   try {
     const rows = await db<{ id: string }[]>`
@@ -323,6 +353,7 @@ export async function updatePost(
              summary = ${summary},
              body_md = ${input.body_md},
              author = ${input.author},
+             scheduled_for = ${scheduledFor}::timestamptz,
              updated_at = now()
        where id = ${id}::uuid
          and canonical_org_id = ${orgId}
@@ -434,6 +465,7 @@ export async function setPostStatus(
           update blog_posts
              set status = 'published',
                  published_at = coalesce(published_at, now()),
+                 skipped_at = null,
                  updated_at = now()
            where id = ${id}::uuid
              and canonical_org_id = ${orgId}
@@ -451,6 +483,58 @@ export async function setPostStatus(
   const row = rows[0];
   if (!row) return { ok: false, error: 'El post no existe en esta organización.' };
   return { ok: true, id: row.id };
+}
+
+/** Marca/desmarca un borrador como skipped (no se borra ni se publica). */
+export async function skipPost(
+  orgId: string,
+  id: string,
+  skipped: boolean,
+): Promise<BlogMutationResult> {
+  await ensureBlogSchema();
+  const db = sql();
+  const rows = await db<{ id: string }[]>`
+    update blog_posts
+       set skipped_at = ${skipped ? new Date() : null},
+           updated_at = now()
+     where id = ${id}::uuid
+       and canonical_org_id = ${orgId}
+       and status = 'draft'
+    returning id
+  `;
+  const row = rows[0];
+  if (!row) return { ok: false, error: 'El borrador no existe en esta organización.' };
+  return { ok: true, id: row.id };
+}
+
+/**
+ * Publica los borradores cuya `scheduled_for` ya venció (y no están skipped).
+ * Lo llama el cron `blog-publish`; devuelve sólo los que sí se publicaron.
+ */
+export async function publishDueScheduledPosts(
+  now = new Date(),
+  limit = 20,
+): Promise<Array<{ id: string; orgId: string; title: string }>> {
+  await ensureBlogSchema();
+  const db = sql();
+  const due = await db<Array<{ id: string; canonical_org_id: string; title: string }>>`
+    select id, canonical_org_id, title
+      from blog_posts
+     where status = 'draft'
+       and skipped_at is null
+       and scheduled_for is not null
+       and scheduled_for <= ${now}
+     order by scheduled_for asc
+     limit ${limit}
+  `;
+  const published: Array<{ id: string; orgId: string; title: string }> = [];
+  for (const row of due) {
+    const result = await setPostStatus(row.canonical_org_id, row.id, 'published');
+    if (result.ok) {
+      published.push({ id: row.id, orgId: row.canonical_org_id, title: row.title });
+    }
+  }
+  return published;
 }
 
 /** Borra un post. Lo saca del blog y de la tabla; queda la evidencia en el log. */

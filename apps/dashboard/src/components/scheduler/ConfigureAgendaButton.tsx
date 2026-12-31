@@ -46,7 +46,7 @@ export function ConfigureAgendaButton({
       <button
         type="button"
         onClick={() => setIsDrawerOpen(true)}
-        className={`group relative inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm ${
+        className={`group relative inline-flex items-center gap-2 whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm ${
           variant === 'outline'
             ? 'bg-zinc-900/80 hover:bg-zinc-800 border border-[#D4A853]/30 text-zinc-200 hover:text-white'
             : variant === 'compact'
@@ -62,12 +62,12 @@ export function ConfigureAgendaButton({
         </div>
 
         <span className="tracking-wide">
-          {isConfigured ? 'Agenda Soberana (Configurada)' : 'Configurar Agenda Soberana'}
+          {isConfigured ? 'Agenda Soberana' : 'Configurar Agenda'}
         </span>
 
         {isConfigured && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
-            ✓ Activa
+            Activa
           </span>
         )}
       </button>

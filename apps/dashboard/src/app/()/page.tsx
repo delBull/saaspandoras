@@ -45,17 +45,30 @@ export default async function RootDashboardPage({ searchParams }: PageProps) {
   const host = headerList.get('x-forwarded-host') || headerList.get('host') || '';
   const isDashHost = host.startsWith('dash.') || host.startsWith('staging.dash.');
 
-  // 1. Resolve explicit slug from URL or cookies
-  let explicitSlug = params.slug;
+  // 2. Fetch auth state (necesario antes de resolver el tenant: la wallet
+  //    verificada manda sobre cookies viejas de otro tenant).
+  const { getAuth, isAdmin } = await import('@saasfly/auth-sdk');
+  const authResult = await getAuth(headerList).catch(() => ({ session: null }));
+
+  // 🛡️ Fail-closed: callerWallet SOLO de sesión criptográficamente verificada
+  const callerWallet =
+    (authResult as any).session?.address?.toLowerCase() || null;
+
+  const userIsAdmin = callerWallet ? await isAdmin(callerWallet) : false;
+
+  // 1. Resolve explicit slug from URL, owned tenant, portal session or cookies
+  const explicitParam = typeof params.slug === 'string' ? params.slug.trim() : '';
   let portalSessionSlug: string | undefined;
+  let cookieSlug: string | undefined;
 
   try {
     const cookieStore = await cookies();
-    const cookieSlug =
+    // `snarai_project_slug` era una cookie legacy de S'Narai: no debe decidir
+    // el tenant por defecto del dashboard.
+    cookieSlug =
       cookieStore.get('pd_current_tenant')?.value ||
       cookieStore.get('portal_slug')?.value ||
-      cookieStore.get('snarai_project_slug')?.value;
-    if (cookieSlug) explicitSlug = cookieSlug;
+      undefined;
 
     // Check if user has an active portal session cookie (Hermes/Magic Link user)
     const portalSession = cookieStore.get('pandoras_portal_session')?.value;
@@ -72,23 +85,12 @@ export default async function RootDashboardPage({ searchParams }: PageProps) {
     }
   } catch (err) { }
 
-  // 2. Fetch auth state
-  const { getAuth, isAdmin } = await import('@saasfly/auth-sdk');
-  const authResult = await getAuth(headerList).catch(() => ({ session: null }));
+  const ownedTenant =
+    callerWallet ? (await getDefaultTenantForWallet(callerWallet)) || undefined : undefined;
 
-  // 🛡️ Fail-closed: callerWallet SOLO de sesión criptográficamente verificada
-  const callerWallet =
-    (authResult as any).session?.address?.toLowerCase() || null;
-
-  const userIsAdmin = callerWallet ? await isAdmin(callerWallet) : false;
-
-  // 3. Resolve final target slug dynamically
-  let resolvedSlug = explicitSlug || portalSessionSlug;
-
-  if (!resolvedSlug && callerWallet) {
-    // Find what tenant they belong to
-    resolvedSlug = (await getDefaultTenantForWallet(callerWallet)) || undefined;
-  }
+  // 3. Resolve final target slug dynamically:
+  //    URL explícita > tenant propia de la wallet verificada > sesión de portal > cookie.
+  const resolvedSlug = explicitParam || ownedTenant || portalSessionSlug || cookieSlug;
 
   // 4. Si se accede vía app.pandoras.finance o vista consumidor:
   //    Si hay tenant resuelto -> canalizar al Tenant Passport B2C

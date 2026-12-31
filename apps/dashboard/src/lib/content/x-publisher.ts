@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { getValidAccessToken, uploadMedia } from "@/lib/integrations/x-oauth";
 import { announceDiscord } from "./announce";
+import { recordActionEvent } from "@/lib/governance/action-ledger";
 
 /**
  * Cola y publicador de X.
@@ -105,8 +106,8 @@ function xCredentialOrg(): string {
 export async function publishXDue(orgId: string | null = null, dryRun = false, limit = 2) {
   await ensureXPosts();
   const db = sql();
-  const due = await db<Array<{ id: string; canonical_org_id: string; series: string; text: string; thread: string[]; image_url: string | null }>>`
-    select id, canonical_org_id, series, text, thread, image_url
+  const due = await db<Array<{ id: string; canonical_org_id: string; series: string; text: string; thread: string[]; image_url: string | null; approved_by: string | null }>>`
+    select id, canonical_org_id, series, text, thread, image_url, approved_by
     from x_posts
     where (${orgId}::text is null or canonical_org_id = ${orgId})
       and status = 'pending' and approved = true
@@ -137,10 +138,29 @@ export async function publishXDue(orgId: string | null = null, dryRun = false, l
         platform: "x",
         title: row.text.split("\n")[0]?.slice(0, 90) ?? row.series,
         url: `https://x.com/pandorasfinance/status/${first}`,
+        org: row.canonical_org_id,
+      });
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.x",
+        status: "EXECUTED",
+        resourceScope: `x_posts:${row.id}`,
+        proposedBy: "cron:publish-x",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, tweetId: first },
       });
       results.push({ series: row.series, ok: true, tweetId: first });
     } catch (err) {
       const message = err instanceof Error ? err.message : "error";
+      await recordActionEvent({
+        orgId: row.canonical_org_id,
+        actionType: "content.publish.x",
+        status: "FAILED",
+        resourceScope: `x_posts:${row.id}`,
+        proposedBy: "cron:publish-x",
+        approvedBy: row.approved_by ?? "unknown",
+        result: { series: row.series, error: message.slice(0, 300) },
+      });
       // Sin créditos en la API no se quema la cola: la pieza vuelve a pendiente
       // y se corta la tanda hasta que haya saldo.
       const noCredits = message.includes("402") || message.includes("credits depleted");

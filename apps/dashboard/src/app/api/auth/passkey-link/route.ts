@@ -75,6 +75,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Esa passkey ya pertenece a otra cuenta' }, { status: 409 });
     }
 
+    // La passkey se crea con rpId = hostname actual (dash/admin/nexus son
+    // credenciales distintas). Se guarda el host para que la alerta in-app sepa
+    // si ESTA superficie ya tiene passkey.
+    const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || '';
+    const firstHost = (rawHost.split(',')[0] ?? '').trim();
+    const rpDomain = (firstHost.split(':')[0] ?? '').toLowerCase() || null;
+
     const existingLink = await db.query.passkeyIdentityLinks.findFirst({
       where: (t, { eq }) => eq(t.passkeyWallet, address),
     });
@@ -83,12 +90,13 @@ export async function POST(request: Request) {
     }
     if (existingLink) {
       await db.update(passkeyIdentityLinks)
-        .set({ userId: owner.id, revokedAt: null })
+        .set({ userId: owner.id, revokedAt: null, rpDomain })
         .where(eq(passkeyIdentityLinks.id, existingLink.id));
     } else {
       await db.insert(passkeyIdentityLinks).values({
         passkeyWallet: address,
         userId: owner.id,
+        rpDomain,
       });
     }
 

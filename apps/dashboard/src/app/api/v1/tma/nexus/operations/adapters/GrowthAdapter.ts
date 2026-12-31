@@ -28,10 +28,18 @@ export class GrowthAdapter implements DomainAdapter {
         eq(marketingLeads.status, 'active')
       ),
       orderBy: (l, { desc }) => [desc(l.createdAt)],
-      limit: 10
+      limit: 25
     }) : [];
 
-    const leadOps: NexusOperation[] = leads.map(lead => ({
+    // Sólo leads accionables: con canal de contacto y sin ser visitas anónimas
+    // (`events_api_anonymous`). Así el Inbox de Nexus/TMA no se llena de ruido.
+    const actionableLeads = leads.filter((lead) => {
+      const meta = (lead.metadata ?? {}) as Record<string, unknown>;
+      const hasContact = Boolean(lead.email || lead.phoneNumber);
+      return hasContact && meta.source !== 'events_api_anonymous';
+    }).slice(0, 10);
+
+    const leadOps: NexusOperation[] = actionableLeads.map(lead => ({
       id: `lead_${lead.id}`,
       type: 'ALERT', 
       priority: 'NORMAL',

@@ -91,6 +91,8 @@ export async function sendBlogPostAsNewsletter(input: {
   orgSlug: string;
   postId: string;
   actor: string;
+  /** `true` cuando la acción la dispara una persona (botón admin); el cron requiere aprobación previa. */
+  humanApproved?: boolean;
 }): Promise<SendBlogNewsletterResult> {
   const orgSlug = String(input.orgSlug || '').trim().toLowerCase().replace(/^org_/, '');
   if (!orgSlug) return { success: false, error: 'VALIDATION_ERROR: organización inválida.' };
@@ -114,6 +116,43 @@ export async function sendBlogPostAsNewsletter(input: {
       error:
         'NO_AUDIENCE: no hay suscriptores con consentimiento activo. Los lectores que se suscriban desde el blog aparecerán aquí.',
     };
+  }
+
+  // Gate de envío masivo: por encima del umbral, sólo se envía con aprobación
+  // humana explícita (botón admin) o con una aprobación previa registrada
+  // (p. ej. fecha programada por una persona). El cron no aprueba por sí solo.
+  const { MASS_SEND_THRESHOLD, hasApprovedAction, recordActionEvent } = await import(
+    "@/lib/governance/action-ledger"
+  );
+  if (recipientCount >= MASS_SEND_THRESHOLD && !input.humanApproved) {
+    const scope = `blog:${post.id}`;
+    const approved =
+      (await hasApprovedAction({ orgId: orgSlug, actionType: "messaging.newsletter.send", resourceScope: scope })) ||
+      (await hasApprovedAction({ orgId: orgSlug, actionType: "messaging.mass_send", resourceScope: orgSlug }));
+    if (!approved) {
+      await recordActionEvent({
+        orgId: orgSlug,
+        actionType: "messaging.newsletter.send",
+        status: "PROPOSED",
+        resourceScope: scope,
+        proposedBy: input.actor,
+        proposal: { postId: post.id, title: post.title, recipientCount, threshold: MASS_SEND_THRESHOLD },
+      });
+      return {
+        success: false,
+        error: `APPROVAL_REQUIRED: el envío a ${recipientCount} suscriptores supera el umbral (${MASS_SEND_THRESHOLD}) y requiere aprobación humana.`,
+      };
+    }
+  } else if (input.humanApproved) {
+    await recordActionEvent({
+      orgId: orgSlug,
+      actionType: "messaging.newsletter.send",
+      status: "APPROVED",
+      resourceScope: `blog:${post.id}`,
+      proposedBy: input.actor,
+      approvedBy: input.actor,
+      proposal: { postId: post.id, title: post.title, recipientCount },
+    });
   }
 
   const integration = await resolveActiveNewsletterIntegration(project.organizationId);
@@ -167,6 +206,15 @@ export async function sendBlogPostAsNewsletter(input: {
     });
 
     if (!receipt.success) {
+      await recordActionEvent({
+        orgId: orgSlug,
+        actionType: "messaging.newsletter.send",
+        status: "FAILED",
+        resourceScope: `blog:${post.id}`,
+        proposedBy: input.actor,
+        approvedBy: input.humanApproved ? input.actor : undefined,
+        result: { campaignId: claim.campaignId, error: receipt.errorMessage ?? 'Publish failed' },
+      });
       return {
         success: false,
         error: `${receipt.errorCode ?? 'PROVIDER_ERROR'}: ${receipt.errorMessage ?? 'No se pudo enviar la newsletter.'}`,
@@ -175,6 +223,16 @@ export async function sendBlogPostAsNewsletter(input: {
         provider: integration.provider,
       };
     }
+
+    await recordActionEvent({
+      orgId: orgSlug,
+      actionType: "messaging.newsletter.send",
+      status: "EXECUTED",
+      resourceScope: `blog:${post.id}`,
+      proposedBy: input.actor,
+      approvedBy: input.humanApproved ? input.actor : undefined,
+      result: { campaignId: claim.campaignId, recipientCount, provider: integration.provider },
+    });
 
     return {
       success: true,

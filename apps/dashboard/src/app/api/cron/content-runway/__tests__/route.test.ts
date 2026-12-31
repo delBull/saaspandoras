@@ -10,6 +10,8 @@ const recordWeeklyDigest = vi.fn();
 const shouldSendWeeklyDigest = vi.fn();
 const cdmxNowParts = vi.fn();
 const notifyTeamTelegram = vi.fn();
+const notifyTenant = vi.fn();
+const ensureRunwayTasks = vi.fn();
 const sendEmail = vi.fn();
 
 vi.mock('@/lib/content/runway', async (importOriginal) => {
@@ -31,6 +33,13 @@ vi.mock('@/lib/content/runway-alerts', async (importOriginal) => {
 });
 vi.mock('@/lib/nexus/telegram-notify', () => ({
   notifyTeamTelegram: (...args: any[]) => notifyTeamTelegram(...args),
+  notifyTenantTelegram: vi.fn(async () => 1),
+}));
+vi.mock('@/lib/marketing/launches', () => ({
+  notifyTenant: (...args: any[]) => notifyTenant(...args),
+}));
+vi.mock('@/lib/content/runway-tasks', () => ({
+  ensureRunwayTasks: (...args: any[]) => ensureRunwayTasks(...args),
 }));
 vi.mock('@/lib/email/client', () => ({
   sendEmail: (...args: any[]) => sendEmail(...args),
@@ -67,6 +76,7 @@ const runway: OrgRunway = {
       action: 'Escribe o programa nuevos posts del blog.',
     },
   ],
+  recommendations: ['Aplicar por adelantado: produce la siguiente tanda (8 piezas).'],
 };
 
 function request(url = 'https://dash.pandoras.finance/api/cron/content-runway', auth?: string) {
@@ -88,6 +98,8 @@ beforeEach(() => {
   shouldSendWeeklyDigest.mockReturnValue(false);
   cdmxNowParts.mockReturnValue({ dateKey: '2026-12-26', weekday: 'Sat', hour: 8, label: '2026-12-26' });
   notifyTeamTelegram.mockResolvedValue(1);
+  notifyTenant.mockResolvedValue(1);
+  ensureRunwayTasks.mockResolvedValue({ created: 1, skipped: 0 });
   sendEmail.mockResolvedValue({ success: true, id: 'email-1' });
 });
 
@@ -117,31 +129,33 @@ describe('cron content-runway', () => {
     });
     expect(ensureRunwayAlertsSchema).not.toHaveBeenCalled();
     expect(notifyTeamTelegram).not.toHaveBeenCalled();
+    expect(notifyTenant).not.toHaveBeenCalled();
     expect(recordRunwayAlerts).not.toHaveBeenCalled();
   });
 
-  it('envía una alerta por organización, registra dedupe y reporta fallo si Telegram no entrega', async () => {
+  it('envía la alerta al canal del tenant, registra dedupe y reporta fallo si no entrega', async () => {
     const res = await GET(request(undefined, 'Bearer cron-test'));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ alertsSent: 1, results: [{ org: 'snarai', sent: true }] });
-    expect(notifyTeamTelegram).toHaveBeenCalledTimes(1);
-    const call = notifyTeamTelegram.mock.calls[0]!;
-    const [text, options] = call;
+    expect(notifyTenant).toHaveBeenCalledTimes(1);
+    const [org, text] = notifyTenant.mock.calls[0]!;
+    expect(org).toBe('snarai');
     expect(text).toContain('Radar de contenido');
-    expect(options.roles).toContain('SUPER_ADMIN');
+    expect(text).toContain('Recomendaciones');
     expect(recordRunwayAlerts).toHaveBeenCalledWith(
       expect.objectContaining({ org: 'snarai', channels: runway.alerts }),
     );
+    expect(ensureRunwayTasks).toHaveBeenCalledTimes(1);
 
     vi.clearAllMocks();
-    notifyTeamTelegram.mockResolvedValue(0);
+    notifyTenant.mockResolvedValue(0);
     findDueRunwayAlerts.mockResolvedValue([
       { org: 'snarai', dueChannels: runway.alerts, highestLevel: 'critical' },
     ]);
     const failed = await GET(request(undefined, 'Bearer cron-test'));
     expect(await failed.json()).toMatchObject({
       alertsSent: 0,
-      results: [{ org: 'snarai', sent: false, error: 'TELEGRAM_NOT_DELIVERED' }],
+      results: [{ org: 'snarai', sent: false, error: 'TENANT_CHANNEL_NOT_DELIVERED' }],
     });
     expect(recordRunwayAlerts).not.toHaveBeenCalled();
   });

@@ -67,6 +67,10 @@ export async function GET(req: NextRequest) {
       where l.is_deleted = false
         and l.status = 'active'
         and l.last_action is null
+        -- Sólo leads con canal de contacto real: las visitas anónimas
+        -- (events_api_anonymous) no son leads y no deben disparar SLA.
+        and coalesce(l.metadata->>'source', '') <> 'events_api_anonymous'
+        and (coalesce(l.phone_number, '') <> '' or coalesce(l.email, '') <> '')
         and l.created_at <= now() - (${minutes} || ' minutes')::interval
         and l.created_at > now() - (${hours} || ' hours')::interval
         and not exists (

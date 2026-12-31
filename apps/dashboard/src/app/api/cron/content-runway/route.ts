@@ -16,6 +16,7 @@ import {
   shouldSendWeeklyDigest,
 } from '@/lib/content/runway-alerts';
 import { notifyTeamTelegram } from '@/lib/nexus/telegram-notify';
+import { notifyTenant } from '@/lib/marketing/launches';
 import { sendEmail } from '@/lib/email/client';
 
 export const runtime = 'nodejs';
@@ -78,6 +79,7 @@ export async function GET(req: Request) {
         channels: dueItem.dueChannels,
         alerts: dueItem.dueChannels,
         highestLevel: dueItem.highestLevel,
+        recommendations: runway.recommendations ?? [],
       };
 
       if (dryRun) {
@@ -91,15 +93,28 @@ export async function GET(req: Request) {
       }
 
       const text = buildRunwayTelegramMessage(messageRunway);
-      const delivered = await notifyTeamTelegram(text, {
-        roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING'],
-      });
+      // Pandora's (interna) avisa al equipo; cada tenant recibe su aviso por
+      // su propio canal (misma lógica que launches/engagement, aislado por org).
+      const isPandoras = runway.org === 'pandoras';
+      const delivered = isPandoras
+        ? await notifyTeamTelegram(text, {
+            roles: ['SUPER_ADMIN', 'ADMIN', 'ADMIN_OPERATIONS', 'ADMIN_MARKETING'],
+          })
+        : await notifyTenant(runway.org, text);
       if (delivered > 0) {
         await recordRunwayAlerts({
           org: runway.org,
           channels: dueItem.dueChannels,
           sentAt: now,
         });
+        // Herencia a tenants: la alerta también deja tarea operativa con
+        // seguimiento y camino nuevo recomendado (dedupe por org+canal+día).
+        try {
+          const { ensureRunwayTasks } = await import('@/lib/content/runway-tasks');
+          await ensureRunwayTasks(messageRunway, now);
+        } catch (taskErr) {
+          console.warn('[cron/content-runway] no se pudo crear tarea:', taskErr);
+        }
         alertsSent += 1;
         results.push({
           org: runway.org,
@@ -113,7 +128,7 @@ export async function GET(req: Request) {
           level: dueItem.highestLevel,
           channels: dueItem.dueChannels.map((channel) => channel.channel),
           sent: false,
-          error: 'TELEGRAM_NOT_DELIVERED',
+          error: isPandoras ? 'TELEGRAM_NOT_DELIVERED' : 'TENANT_CHANNEL_NOT_DELIVERED',
         });
       }
     }

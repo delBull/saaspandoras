@@ -71,10 +71,12 @@ export async function ContentRunwayPanel({
   locale?: 'es' | 'en';
 }) {
   let channels: ChannelRunway[] = [];
+  let recommendations: string[] = [];
   let error: string | null = null;
   try {
     const snapshot = await collectContentRunway({ org });
     channels = snapshot[0]?.channels ?? [];
+    recommendations = snapshot[0]?.recommendations ?? [];
   } catch (err) {
     error = err instanceof Error ? err.message : 'error';
   }
@@ -132,6 +134,29 @@ export async function ContentRunwayPanel({
               </Link>
             );
           })}
+        </div>
+      )}
+
+      {!error && recommendations.length > 0 && (
+        <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3">
+          <p className="text-[11px] font-semibold text-amber-200">
+            {copy('Recomendaciones de seguimiento y siguientes pasos', 'Follow-up and next-step recommendations')}
+          </p>
+          <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-zinc-300">
+            {recommendations.map((rec, index) => (
+              <li key={index}>• {rec}</li>
+            ))}
+          </ul>
+          <Link
+            href={
+              variant === 'portal'
+                ? `/portal/${encodeURIComponent(org)}/calendar`
+                : `/admin/content?org=${encodeURIComponent(org)}`
+            }
+            className="mt-2 inline-block font-mono text-[10px] uppercase tracking-wider text-amber-300 hover:text-amber-200"
+          >
+            {copy('Abrir calendario y tareas →', 'Open calendar & tasks →')}
+          </Link>
         </div>
       )}
     </section>

@@ -86,15 +86,23 @@ describe('Radar de contenido · cálculo de runway', () => {
     expect(runway.alerts.map((c) => c.channel)).toContain('approvals');
   });
 
-  it('construye mensaje de Telegram escapado con enlace a admin content', () => {
+  it('construye mensaje de Telegram escapado con enlace al calendario del tenant', () => {
     const runway = evaluateOrgRunway(
       baseInput({ org: 's<narai', blog: { active: true, drafts: 0 } }),
     );
     const msg = buildRunwayTelegramMessage(runway);
     expect(msg).toContain('Radar de contenido · s&lt;narai');
     expect(msg).toContain('Blog');
-    expect(msg).toContain('/admin/content?org=s%3Cnarai');
+    expect(msg).toContain('/portal/s%3Cnarai/calendar');
     expect(msg).toContain('Acción:');
+    expect(msg).toContain('Recomendaciones');
+  });
+
+  it('Pandora\'s conserva el enlace al admin de contenido', () => {
+    const runway = evaluateOrgRunway(
+      baseInput({ org: 'pandoras', blog: { active: true, drafts: 0 } }),
+    );
+    expect(buildRunwayTelegramMessage(runway)).toContain('/admin/content?org=pandoras');
   });
 
   it('construye digest semanal HTML y texto', () => {

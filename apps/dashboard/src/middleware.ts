@@ -118,7 +118,7 @@ export function middleware(request: NextRequest) {
     // - /portal/ — portal layout has its own auth guard; prefixing breaks resolvePortalContext
     // - /deal/ — Sovereign Sign portals must work on any subdomain
     if (!pathname.startsWith("/admin/") && pathname !== "/admin"
-        && !pathname.startsWith("/profile/")
+        && pathname !== "/profile" && !pathname.startsWith("/profile/")
         && !pathname.startsWith("/portal/")
         && !pathname.startsWith("/deal/")
         && !pathname.startsWith("/nexus/") && pathname !== "/nexus") {
