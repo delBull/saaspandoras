@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
-import { MarketplaceApiError, submitMarketplaceLead, trackMarketplaceEvent } from '@saasfly/shared';
+import { MarketplaceApiError, submitMarketplaceLead, trackMarketplaceEvent } from '@saasfly/shared/marketplace';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 
 interface MarketplaceLeadFormProps {

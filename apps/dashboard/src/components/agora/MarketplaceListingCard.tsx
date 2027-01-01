@@ -3,8 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Globe, Smartphone, Send, ShieldCheck } from 'lucide-react';
-import type { MarketplaceListingDto } from '@saasfly/shared';
-import { MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared';
+import type { MarketplaceListingDto } from '@saasfly/shared/marketplace';
+import { MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared/marketplace';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 import { AgoraFavoriteButton } from '@/components/agora/AgoraFavoriteButton';
 

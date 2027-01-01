@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { trackMarketplaceEvent } from '@saasfly/shared';
+import { trackMarketplaceEvent } from '@saasfly/shared/marketplace';
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const;
 

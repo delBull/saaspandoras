@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { MarketplaceListingDto } from '@saasfly/shared';
-import { fetchMarketplaceListings } from '@saasfly/shared';
+import type { MarketplaceListingDto } from '@saasfly/shared/marketplace';
+import { fetchMarketplaceListings } from '@saasfly/shared/marketplace';
 import { MarketplaceListingCard } from '@/components/agora/MarketplaceListingCard';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 import { getWebFavorites } from '@/components/agora/webFavorites';

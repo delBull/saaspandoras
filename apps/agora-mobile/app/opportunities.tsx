@@ -68,6 +68,7 @@ export default function OpportunitiesScreen() {
           item.productNature === 'MEMBERSHIP_PASS' ||
           item.productNature === 'PRODUCT_OFFER' ||
           item.productNature === 'ACCESS_LICENSE' ||
+          item.productNature === 'B2B_SERVICE' ||
           item.productNature === 'UTILITY_TOKEN',
       ),
     [items],

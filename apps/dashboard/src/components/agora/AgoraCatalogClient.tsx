@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Compass, RefreshCw, Search } from 'lucide-react';
-import type { MarketplaceCategory, MarketplaceListingDto } from '@saasfly/shared';
-import { fetchMarketplaceListings, MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared';
+import type { MarketplaceCategory, MarketplaceListingDto } from '@saasfly/shared/marketplace';
+import { fetchMarketplaceListings, MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared/marketplace';
 import { MarketplaceListingCard } from '@/components/agora/MarketplaceListingCard';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 

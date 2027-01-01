@@ -53,7 +53,7 @@ function telegramUpdate(text: string, chatId = 424242) {
 }
 
 function callRoute(req: NextRequest, slug = "snarai") {
-  return POST(req, { params: Promise.resolve({ tenantSlug: slug }) });
+  return POST(req, { params: Promise.resolve({ tenantId: slug }) });
 }
 
 type Call = { url: string; body: Record<string, unknown> };
@@ -86,7 +86,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("POST /api/v1/tenant/[tenantSlug]/telegram/webhook", () => {
+describe("POST /api/v1/tenant/[tenantId]/telegram/webhook", () => {
   it("rechaza sin secreto correcto (fail-closed, sin llamar a Telegram)", async () => {
     mockProject({
       title: "S'NARAI",

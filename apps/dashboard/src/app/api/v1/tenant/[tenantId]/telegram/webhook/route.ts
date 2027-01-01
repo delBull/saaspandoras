@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * `POST /api/v1/tenant/[tenantSlug]/telegram/webhook`
+ * `POST /api/v1/tenant/[tenantId]/telegram/webhook`
  *
  * Captura de correo por Telegram del tenant. Canal **separado** de
  * Instagram/WhatsApp: no importa `lib/social/*` ni comparte estado con esos
@@ -60,9 +60,9 @@ function json(body: Record<string, unknown>, status = 200) {
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: Promise<{ tenantSlug: string }> },
+  { params }: { params: Promise<{ tenantId: string }> },
 ) {
-  const { tenantSlug: rawSlug } = await params;
+  const { tenantId: rawSlug } = await params;
   const slug = normalizeTenantSlug(rawSlug);
 
   if (!slug) {
