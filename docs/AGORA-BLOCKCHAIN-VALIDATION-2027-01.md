@@ -104,3 +104,12 @@
 - `W2EGovernor.licenseToken` actualizado a `SnaraiArtifact`; holder `0x084F…5de10` con 1 Access Card + 1 artefacto (1 voto).
 - `projects.w2e_config` proyecto 17 actualizado con `accessCardAddress`/`artifactAddress`; APIs DAO leen holders del artifact (1 miembro, 1 voto).
 - Pendientes: minteo de artefactos desde checkout/admin tras pago; `RELAY_PRIVATE_KEY` minter en Vercel; cerrar `W2ELicense` primary sale; deploy web/build 9.
+
+
+## 9. Cierre de venta primaria W2ELicense legacy (en curso)
+
+- Propuesta on-chain creada en W2EGovernor (id **1**, tx `0x23cc9f72432c2a771f0f0b5c0db7494d62df7ea6a004139ab12e28fbf33c8156`):
+  `closePrimarySale()` sobre `W2ELicense 0xd2d5EcF7e2617ff900c22D70E24F7ca2cd2111dF`.
+- `startTime` = 1798847242 (100 s tras creación); `endTime` = 1798933642 (24 h después). `forVotes=0` al crear.
+- Requiere voto a favor con una wallet que tenga artefactos (holder `0x084F…5de10` tiene 1) y `execute(1)` después de `endTime`. Script auxiliar: `packages/protocol-deployer/scripts/act-snarai-governance.ts`.
+- Mientras tanto, `primaryOpen` sigue `true` en el contrato legacy; Agora ya no lo usa para acceso/votos (Governor apunta a SnaraiArtifact).
