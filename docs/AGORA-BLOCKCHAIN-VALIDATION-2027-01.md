@@ -112,4 +112,6 @@
   `closePrimarySale()` sobre `W2ELicense 0xd2d5EcF7e2617ff900c22D70E24F7ca2cd2111dF`.
 - `startTime` = 1798847242 (100 s tras creación); `endTime` = 1798933642 (24 h después). `forVotes=0` al crear.
 - Requiere voto a favor con una wallet que tenga artefactos (holder `0x084F…5de10` tiene 1) y `execute(1)` después de `endTime`. Script auxiliar: `packages/protocol-deployer/scripts/act-snarai-governance.ts`.
+- **Voto emitido** (autorización explícita modelo B): artefacto operativo #2 minteado al admin `0x5aeaE3D13F480a4231dD09D873f5A094424A2ed6` (tx `0xdc852302033a2d6cdbb00b31067809c5c94081b77a7736b506445c9734f215ec`, `supply 1 -> 2`, `phaseMinted(1)=2`, `getVotes=1`) y voto a favor de la propuesta 1 (tx `0xfecaa52378323cdc27052cf4e4c7b5d1a2f2e27fc6c99cfd8ff87440074ccf2f`): `forVotes=1`, `againstVotes=0`, `state=Active`.
+- `endTime = 1798933642` (2027-01-03T02:27:22Z aprox). `executionDelay = 3600 s`; ejecutar `execute(1)` a partir de `endTime + executionDelay = 1798937242` y verificar `W2ELicense.primaryOpen() === false`.
 - Mientras tanto, `primaryOpen` sigue `true` en el contrato legacy; Agora ya no lo usa para acceso/votos (Governor apunta a SnaraiArtifact).

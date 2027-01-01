@@ -11,7 +11,7 @@ const GOV = process.env.SNARAI_GOVERNOR_ADDRESS || '0x9F753EB3DC20E6cfF0F552658F
 const RPC = process.env.BASE_RPC_URL || 'https://base.drpc.org';
 const action = (process.argv[2] || '').toLowerCase();
 const proposalId = Number(process.argv[3] || '1');
-const key = process.env.SNARAI_VOTER_PRIVATE_KEY || process.env.SNARAI_HOLDER_PRIVATE_KEY || '';
+const key = process.env.SNARAI_VOTER_PRIVATE_KEY || process.env.SNARAI_HOLDER_PRIVATE_KEY || process.env.PROTOCOL_ADMIN_PRIVATE_KEY || '';
 
 const ABI = [
   'function vote(uint256 proposalId, bool support)',
