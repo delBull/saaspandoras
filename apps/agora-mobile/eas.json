@@ -27,7 +27,10 @@
     "production": {
       "ios": {
         "ascAppId": "6854849023",
-        "appleTeamId": "FW97275K5X"
+        "appleTeamId": "FW97275K5X",
+        "ascApiKeyPath": "$ASC_API_KEY_PATH",
+        "ascApiKeyId": "LXM3CFFG3D",
+        "ascApiKeyIssuerId": "8312a285-9580-4baa-b1cb-75589f532ee0"
       }
     }
   }

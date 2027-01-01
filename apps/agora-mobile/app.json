@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Agora \u2014 By Pandora's",
+    "name": "Agora — By Pandora's",
     "slug": "agora",
     "scheme": "agora",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "finance.pandoras.agora",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "associatedDomains": [
         "applinks:app.pandoras.finance"
       ],
