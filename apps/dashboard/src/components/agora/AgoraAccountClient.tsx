@@ -90,9 +90,25 @@ export function AgoraAccountClient() {
     }
   }
 
+  function clearAgoraLocalData(all: boolean) {
+    try {
+      if (all) {
+        for (const key of ['agora.web.prefs.v1', 'agora.web.favorites.v1', 'agora.web.contacts.v1', 'agora.web.theme']) {
+          window.localStorage.removeItem(key);
+        }
+      } else {
+        window.localStorage.removeItem('agora.web.favorites.v1');
+        window.localStorage.removeItem('agora.web.contacts.v1');
+      }
+    } catch {
+      // localStorage no disponible
+    }
+  }
+
   async function signOut() {
     setBusy(true);
     try {
+      clearAgoraLocalData(false);
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
       window.location.href = '/marketplace';
     } finally {
@@ -113,6 +129,7 @@ export function AgoraAccountClient() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) throw new Error(data?.message || t('No se pudo eliminar la cuenta.', 'Could not delete the account.'));
+      clearAgoraLocalData(true);
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
       window.location.href = '/marketplace';
     } catch (err) {

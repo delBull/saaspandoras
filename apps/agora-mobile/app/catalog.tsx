@@ -31,6 +31,10 @@ import { colors, radius, shadow, typography } from '@/src/theme';
 
 type CategoryFilter = 'ALL' | MarketplaceCategory;
 
+function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | null | undefined): boolean {
+  return cta?.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(String(cta?.label || ''));
+}
+
 export default function CatalogScreen() {
   const router = useRouter();
   const { t, language } = useI18n();
@@ -39,6 +43,7 @@ export default function CatalogScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<CategoryFilter>('ALL');
+  const [availability, setAvailability] = useState<'ALL' | 'AVAILABLE' | 'UPCOMING'>('ALL');
   const [query, setQuery] = useState('');
 
   const load = useCallback(async (isRefresh = false) => {
@@ -71,6 +76,9 @@ export default function CatalogScreen() {
     const q = query.trim().toLowerCase();
     return listings.filter((item) => {
       if (category !== 'ALL' && item.category !== category) return false;
+      const comingSoon = isComingSoonCta(item.cta);
+      if (availability === 'AVAILABLE' && comingSoon) return false;
+      if (availability === 'UPCOMING' && !comingSoon) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -79,7 +87,7 @@ export default function CatalogScreen() {
         item.tenantSlug.toLowerCase().includes(q)
       );
     });
-  }, [listings, category, query]);
+  }, [listings, category, availability, query]);
 
   const header = (
     <View style={styles.header}>
@@ -108,6 +116,19 @@ export default function CatalogScreen() {
       />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+        {([
+          ['ALL', t('Todos', 'All')],
+          ['AVAILABLE', t('Disponibles', 'Available')],
+          ['UPCOMING', t('Próximamente', 'Coming soon')],
+        ] as const).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setAvailability(key)}
+            style={[styles.chip, availability === key && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, availability === key && styles.chipTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
         <Pressable
           onPress={() => setCategory('ALL')}
           style={[styles.chip, category === 'ALL' && styles.chipActive]}

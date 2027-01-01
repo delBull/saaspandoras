@@ -41,6 +41,10 @@ function param(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || '' : value || '';
 }
 
+function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | null | undefined): boolean {
+  return cta?.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(String(cta?.label || ''));
+}
+
 export default function ListingDetail() {
   const { t, language, isEnglish } = useI18n();
   const { formatPrice } = useCurrency();
@@ -184,6 +188,8 @@ export default function ListingDetail() {
     );
   }
 
+  const comingSoon = isComingSoonCta(listing.cta);
+  const isRwa = listing.category === 'RWA_REAL_ESTATE';
   const links = listing.links;
   const externalLinks: Array<{ label: string; url: string; target: string }> = [];
   if (links.web) externalLinks.push({ label: listing.cta.label || 'Visitar portal', url: links.web, target: 'web' });
@@ -256,6 +262,16 @@ export default function ListingDetail() {
                   </Text>
                 </Pressable>
               ))
+            ) : comingSoon ? (
+              <View style={styles.comingSoonBox}>
+                <Text style={styles.comingSoonTitle}>{t('PRÓXIMAMENTE EN AGORA', 'COMING SOON ON AGORA')}</Text>
+                <Text style={styles.comingSoonText}>
+                  {t(
+                    'Aún no disponible para adquisición o acceso. Estamos preparando su membresía, accesos y credenciales verificables.',
+                    'Not available for purchase or access yet. We are preparing its membership, access and verifiable credentials.',
+                  )}
+                </Text>
+              </View>
             ) : (
               <Text style={styles.mutedText}>{t('Esta ficha aún no tiene enlace de acceso verificado.', 'This listing has no verified access link yet.')}</Text>
             )}
@@ -276,6 +292,43 @@ export default function ListingDetail() {
             </Text>
           </Pressable>
         </View>
+
+        {isRwa ? (
+          <View style={styles.card}>
+            <Text style={styles.rwaEyebrow}>{t('ACTIVO REAL · RWA VERIFICADO', 'REAL-WORLD ASSET · VERIFIED RWA')}</Text>
+            <Text style={styles.sectionTitle}>{t('ACCESO, TICKETS Y GOBERNANZA', 'ACCESS, TICKETS & GOVERNANCE')}</Text>
+            <Text style={styles.mutedText}>
+              {t(
+                'Funciones del protocolo legacy: acceso/membresía primero, fases de adquisición de artefactos y DAO con tu wallet conectada.',
+                'Legacy protocol functions: access/membership first, artifact acquisition phases and DAO with your wallet connected.',
+              )}
+            </Text>
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}`)}
+            >
+              <Text style={styles.primaryButtonText}>{t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}#phases-section-anchor`)}
+            >
+              <Text style={styles.secondaryButtonText}>{t('2 · ADQUIRIR TICKETS / ARTEFACTOS', '2 · BUY TICKETS / ARTIFACTS')}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}/dao`)}
+            >
+              <Text style={styles.secondaryButtonText}>{t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}</Text>
+            </Pressable>
+            <Text style={styles.mutedText}>
+              {t(
+                "El acceso y las transacciones se ejecutan en el protocolo on-chain de S'Narai; Agora sólo enlaza y muestra la evidencia.",
+                "Access and transactions run on S'Narai on-chain protocol; Agora only links and shows evidence.",
+              )}
+            </Text>
+          </View>
+        ) : null}
 
         {catalogItem ? (
           <View style={styles.card}>
@@ -334,6 +387,7 @@ export default function ListingDetail() {
           </View>
         ) : null}
 
+        {comingSoon ? null : (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t('Solicitar información', 'Request information')}</Text>
           <Text style={styles.mutedText}>
@@ -413,6 +467,7 @@ export default function ListingDetail() {
             </>
           )}
         </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -467,6 +522,28 @@ const styles = StyleSheet.create({
     letterSpacing: -1.1,
   },
   tagline: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  comingSoonBox: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.cyanBorder,
+    backgroundColor: colors.cyanSoft,
+    padding: 14,
+    gap: 4,
+  },
+  comingSoonTitle: {
+    color: '#0E7490',
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+  },
+  comingSoonText: { color: '#155E75', fontSize: 12, lineHeight: 17 },
+  rwaEyebrow: {
+    color: colors.cyan,
+    fontSize: 9,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: 1.3,
+  },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: {
     borderWidth: 1,

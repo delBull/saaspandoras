@@ -44,6 +44,10 @@ function shortAddr(value: string | null): string {
   return `${value.slice(0, 6)}…${value.slice(-4)}`;
 }
 
+function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | null | undefined): boolean {
+  return cta?.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(String(cta?.label || ''));
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const auth = useAgoraAuth();
@@ -83,7 +87,8 @@ export default function HomeScreen() {
     void load();
   }, [load]);
 
-  const featured = listings[0] ?? null;
+  const featured = listings.find((l) => l.featured) ?? listings[0] ?? null;
+  const upcomingListings = listings.filter((l) => isComingSoonCta(l.cta));
   const opportunities = useMemo(
     () =>
       catalog.filter(
@@ -334,6 +339,40 @@ export default function HomeScreen() {
             </Pressable>
           ))
         )}
+
+        {upcomingListings.length > 0 ? (
+          <>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={typography.sectionTitle}>{t('PRÓXIMOS LANZAMIENTOS', 'UPCOMING LAUNCHES')}</Text>
+            </View>
+            {upcomingListings.map((item) => (
+              <Pressable
+                key={item.id}
+                style={styles.upcomingRow}
+                onPress={() => router.push(`/listing/${item.slug}`)}
+              >
+                {item.coverUrl && item.coverUrl.startsWith('https://') ? (
+                  <Image source={{ uri: item.coverUrl }} style={styles.upcomingThumb} />
+                ) : (
+                  <View style={styles.upcomingThumbFallback}>
+                    <Text style={styles.upcomingThumbText}>{item.title.slice(0, 1)}</Text>
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <View style={styles.upcomingTop}>
+                    <Text style={styles.upcomingTitle} numberOfLines={1}>{item.title}</Text>
+                    <View style={styles.upcomingBadge}>
+                      <Text style={styles.upcomingBadgeText}>{t('PRÓXIMAMENTE', 'COMING SOON')}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.upcomingTagline} numberOfLines={2}>
+                    {item.tagline || item.description}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
 
         <View style={styles.stepsCard}>
           <Text style={typography.sectionTitle}>{t('CÓMO FUNCIONA', 'HOW IT WORKS')}</Text>
@@ -750,6 +789,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mutedText: { color: colors.textMuted, fontSize: 13 },
+  upcomingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: 12,
+    ...shadow.soft,
+  },
+  upcomingThumb: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.surfaceAlt },
+  upcomingThumbFallback: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  upcomingThumbText: { color: colors.accent, fontSize: 24, fontWeight: '900', fontStyle: 'italic' },
+  upcomingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  upcomingTitle: { color: colors.text, fontSize: 15, fontWeight: '900', fontStyle: 'italic', flex: 1 },
+  upcomingBadge: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.cyanBorder,
+    backgroundColor: colors.cyanSoft,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  upcomingBadgeText: { color: '#0E7490', fontSize: 7.5, fontWeight: '900', letterSpacing: 0.7 },
+  upcomingTagline: { color: colors.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 3 },
 
   stepsCard: {
     borderRadius: radius.card,

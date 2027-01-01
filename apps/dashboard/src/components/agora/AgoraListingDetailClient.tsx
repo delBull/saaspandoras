@@ -132,19 +132,19 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
               </p>
               <div className="mt-5 grid gap-2 sm:grid-cols-3">
                 <Link
-                  href={`/projects/${listing.tenantSlug}`}
+                  href={`/projects/${encodeURIComponent(listing.tenantSlug)}`}
                   className="inline-flex items-center justify-center rounded-2xl bg-[#18181B] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A]"
                 >
                   {t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}
                 </Link>
                 <Link
-                  href={`/projects/${listing.tenantSlug}#phases-section-anchor`}
+                  href={`/projects/${encodeURIComponent(listing.tenantSlug)}#phases-section-anchor`}
                   className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider transition hover:border-[#18181B]"
                 >
                   {t('2 · ADQUIRIR TICKETS / ARTEFACTOS', '2 · BUY TICKETS / ARTIFACTS')}
                 </Link>
                 <Link
-                  href={`/projects/${listing.tenantSlug}/dao`}
+                  href={`/projects/${encodeURIComponent(listing.tenantSlug)}/dao`}
                   className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider transition hover:border-[#18181B]"
                 >
                   {t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}
