@@ -24,6 +24,7 @@ import type { MarketplaceCategory, MarketplaceListingDto } from '@saasfly/shared
 import { fetchMarketplaceListings, MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared/marketplace';
 import { MarketplaceListingCard } from '@/components/agora/MarketplaceListingCard';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
+import { isComingSoonCta } from '@/components/agora/listingStatus';
 import { rwaApplicationUrl, tenantAcquisitionUrl } from '@/lib/marketplace/funnel-links';
 
 export function ConsumerHomePage() {
@@ -54,6 +55,8 @@ export function ConsumerHomePage() {
   }, [reloadKey, t]);
 
   const featured = useMemo(() => listings.find((item) => item.featured) ?? listings[0] ?? null, [listings]);
+  const availableListings = useMemo(() => listings.filter((item) => !isComingSoonCta(item.cta)), [listings]);
+  const upcomingListings = useMemo(() => listings.filter((item) => isComingSoonCta(item.cta)), [listings]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
@@ -221,11 +224,39 @@ export function ConsumerHomePage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.map((listing) => (
-              <MarketplaceListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
+          <>
+            {availableListings.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {availableListings.map((listing) => (
+                  <MarketplaceListingCard key={listing.id} listing={listing} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-[2rem] border border-dashed border-[var(--ag-border-strong)] p-8 text-center text-sm text-[var(--ag-muted)]">
+                {t('Aún no hay ofertas disponibles.', 'No offers available yet.')}
+              </div>
+            )}
+            {upcomingListings.length > 0 ? (
+              <div className="mt-10">
+                <div className="mb-4 px-1">
+                  <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#06B6D4]">
+                    {t('PRÓXIMOS LANZAMIENTOS', 'UPCOMING LAUNCHES')}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--ag-muted)]">
+                    {t(
+                      'Fichas aprobadas por curaduría que aún no liberan acceso ni adquisición.',
+                      'Curated listings that have not opened access or purchase yet.',
+                    )}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {upcomingListings.map((listing) => (
+                    <MarketplaceListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
 

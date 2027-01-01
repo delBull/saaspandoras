@@ -20,9 +20,20 @@ Revisión de opensea.io (home/docs pública, 2026-12-31) para tomar ideas de UX 
 - **Multi-chain masivo**: Agora usa Base para utilidad; no abrir cadenas sin caso.
 - **Mint libre sin curación**: contradice la curaduría humana y la seguridad.
 
+## Implementado en esta iteración (light)
+- Próximamente/teasers + sección “Próximos lanzamientos”.
+- Badges/estado y filtros `Todos / Disponibles / Próximamente`.
+- Tenant page `/marketplace/tenant/[tenantSlug]`.
+- Watchlist/favoritos.
+- Feed de actividad pública anónima `/marketplace/activity` + `/api/v1/marketplace/activity`.
+- API pública documentada en `/llms.txt`.
+- Perfil/wallet/PBOX/transacciones ya existentes.
+- Web/iPad light + dark mode con toggle.
+- S'Narai con panel RWA legacy (acceso/membresía → tickets/artefactos → DAO).
+
 ## Qué falta en Agora (prioridad)
-1. Deploy de la web/iPad nueva (light + dark + vistas sincronizadas).
+1. Deploy de la web/iPad nueva (light + dark + vistas sincronizadas + RWA panel).
 2. App Privacy labels (manual ASC) + subir capturas iPad 13" + submit; pruebas autenticadas TestFlight.
 3. Tenants Forge/Rabbitty/Ark en modo **Próximamente** (ya en DB; sin acceso ni oferta en `/catalog`); liberar cuando membresías/accesos/credenciales estén listos.
-4. Ficha S'Narai cableada con media HTTPS (`logo-gold-transparent.png`, `snarai_cov.png`) y featured=true; única oferta RWA disponible.
-5. Tenant page + “Próximos lanzamientos” + `llms.txt`/docs API (siguiente iteración ligera).
+4. Tenant Studio / credenciales SBT (fase siguiente, no en esta iteración).
+5. Verificar con wallet real: mint Access Card / fases / DAO de S'Narai desde Agora.

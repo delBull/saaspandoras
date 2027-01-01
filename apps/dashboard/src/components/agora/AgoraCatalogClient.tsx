@@ -7,6 +7,7 @@ import type { MarketplaceCategory, MarketplaceListingDto } from '@saasfly/shared
 import { fetchMarketplaceListings, MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared/marketplace';
 import { MarketplaceListingCard } from '@/components/agora/MarketplaceListingCard';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
+import { isComingSoonCta } from '@/components/agora/listingStatus';
 
 type CategoryFilter = 'ALL' | MarketplaceCategory;
 
@@ -16,6 +17,7 @@ export function AgoraCatalogClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<CategoryFilter>('ALL');
+  const [availability, setAvailability] = useState<'ALL' | 'AVAILABLE' | 'UPCOMING'>('ALL');
   const [query, setQuery] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -48,6 +50,9 @@ export function AgoraCatalogClient() {
     const q = query.trim().toLowerCase();
     return listings.filter((item) => {
       if (category !== 'ALL' && item.category !== category) return false;
+      const comingSoon = isComingSoonCta(item.cta);
+      if (availability === 'AVAILABLE' && comingSoon) return false;
+      if (availability === 'UPCOMING' && !comingSoon) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -56,7 +61,7 @@ export function AgoraCatalogClient() {
         item.tenantSlug.toLowerCase().includes(q)
       );
     });
-  }, [listings, category, query]);
+  }, [listings, category, availability, query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
@@ -96,6 +101,24 @@ export function AgoraCatalogClient() {
           />
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {([
+            ['ALL', t('Todos', 'All')],
+            ['AVAILABLE', t('Disponibles', 'Available')],
+            ['UPCOMING', t('Próximamente', 'Coming soon')],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setAvailability(key)}
+              className={`shrink-0 rounded-xl border px-3.5 py-2 text-[10px] font-black uppercase tracking-wide transition ${
+                availability === key
+                  ? 'border-[#06B6D4] bg-[#06B6D4] text-white'
+                  : 'border-[var(--ag-border)] bg-[var(--ag-surface)] text-[var(--ag-muted)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <span className="mx-1 h-5 w-px bg-[var(--ag-border)]" />
           <button
             onClick={() => setCategory('ALL')}
             className={`shrink-0 rounded-xl border px-3.5 py-2 text-[10px] font-black uppercase tracking-wide transition ${

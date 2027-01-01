@@ -1,73 +1,38 @@
-# Pandora's
+# Agora — By Pandora's
 
-> Infraestructura para desplegar, operar y gobernar protocolos tokenizados: registro de proyectos, gobernanza, pagos y agentes de IA con aprobación humana.
+> Agora es el marketplace curado de apps, activos reales y servicios verificados del ecosistema Pandora's. Cada ficha pasa por curación humana antes de publicarse. Las fichas marcadas "Próximamente" son teasers sin acceso ni adquisición disponibles.
 
-Pandora's (Pandora's Growth OS) es una plataforma multi-tenant operada desde México.
-Cada organización (tenant) tiene su propio espacio, su propio contenido y sus propias
-reglas; el contenido de un tenant no representa a los demás.
+## Páginas públicas
+- Home: https://app.pandoras.finance/marketplace
+- Catálogo: https://app.pandoras.finance/marketplace/catalog
+- Ofertas disponibles: https://app.pandoras.finance/marketplace/offers
+- DAOs on-chain: https://app.pandoras.finance/marketplace/daos
+- Hermes (guía IA de sólo lectura): https://app.pandoras.finance/marketplace/hermes
+- Wallet y PBOX: https://app.pandoras.finance/marketplace/wallet
+- Perfil y preferencias: https://app.pandoras.finance/marketplace/account
+- Referidos: https://app.pandoras.finance/marketplace/referrals
+- Historial de transacciones PBOX: https://app.pandoras.finance/marketplace/transactions
+- Privacidad: https://app.pandoras.finance/privacy
+- Soporte: https://app.pandoras.finance/support
 
-Este archivo describe el sitio público servido desde `https://dash.pandoras.finance`.
-Está escrito para que un modelo o agente entienda qué hay aquí y dónde está la fuente
-de cada dato.
+## API v1 pública
+- `GET /api/v1/marketplace/listings` — fichas PUBLISHED (curadas); las fichas con CTA "Próximamente" son teasers no disponibles.
+- `GET /api/v1/marketplace/listings/[slug]` — detalle de ficha.
+- `GET /api/v1/marketplace/activity` — actividad pública anónima (view/click/lead) sin PII.
+- `GET /api/v1/catalog` — ofertas disponibles (excluye Próximamente); precios sin rendimientos inventados.
+- `GET /api/v1/agora/governance` — espacios DAO y propuestas on-chain públicas.
+- `GET /api/v1/fx/rates` — tipos de cambio base USD (proxy con caché; si falla no se inventa conversión).
+- `POST /api/v1/marketplace/leads` — solicitud de información consentida a un tenant.
 
-## Qué es
+## Categorías
+- `RWA_REAL_ESTATE` — activos reales con evidencia/legal (hoy único: S'Narai).
+- `FITNESS` — Forge OS (Próximamente).
+- `SAAS_SOFTWARE` — Rabbitty (Próximamente).
+- `ANIMAL_RESCUE_FAUNA` — Ark (Próximamente).
+- `GROWTH_SERVICES`, `LIFESTYLE_REWARDS`, `OTHER`.
 
-- **Growth OS**: registro y operación de proyectos tokenizados. Cada proyecto tiene
-  ficha pública, gobernanza y flujo de captación de interesados.
-- **Hermes**: capa de agentes. Hermes propone; una persona autoriza antes de ejecutar
-  cualquier acción externa o irreversible. Un agente no publica, no cobra y no firma
-  por su cuenta.
-- **Superficies públicas por tenant**: `/c/<slug>` (solicitud de información) y
-  `/gracias/<slug>` (confirmación de la solicitud). `/projects/<slug>` es la ficha
-  del proyecto.
-
-## Páginas canónicas
-
-- [Inicio](https://dash.pandoras.finance/): entrada del sistema.
-- [Productos y diagnóstico](https://dash.pandoras.finance/pricing): Hermes + Growth en un solo plan; RWA se evalúa por due diligence, sin paquetes ni precios públicos.
-- [RWA (sitio principal)](https://pandoras.finance/es/rwa) · [Aplicar a due diligence](https://pandoras.finance/es/rwa/aplicar): estructuración de activos reales; las landings RWA antiguas de este dashboard redirigen aquí.
-- [Litepaper técnico](https://dash.pandoras.finance/litepaper): arquitectura del protocolo.
-- [Historia del protocolo](https://dash.pandoras.finance/protocol-story): origen y marco.
-- [Desarrolladores](https://dash.pandoras.finance/developers) · [documentación](https://dash.pandoras.finance/developers/docs).
-- [Iniciativa inmobiliaria Bitcoin](https://dash.pandoras.finance/bitcoin-initiative).
-- [Infraestructura](https://dash.pandoras.finance/infrastructure) · [Media](https://dash.pandoras.finance/media) · [Ayuda](https://dash.pandoras.finance/help).
-- [S'Narai (Bucerías, Nayarit)](https://dash.pandoras.finance/pitch/snarai): ficha pública del proyecto.
-- [Sitemap completo](https://dash.pandoras.finance/sitemap.xml).
-- [robots.txt](https://dash.pandoras.finance/robots.txt).
-
-El sitio de marca es `https://pandoras.finance`; este subdominio es la aplicación.
-
-## Para agentes
-
-- **Servidor MCP** (JSON-RPC 2.0, transporte HTTP): `https://dash.pandoras.finance/api/v1/mcp`.
-  Manifiesto: `https://dash.pandoras.finance/.well-known/mcp.json`.
-  Herramientas: `pandoras_get_nav`, `pandoras_get_protocol_details`, `pandoras_get_governance_proposals`.
-- **Catálogo x402** (pago por petición): `https://dash.pandoras.finance/.well-known/x402.json`.
-  Cada endpoint publica su precio y su destino de cobro en el reto `HTTP 402` de la propia
-  petición; este archivo no repite importes.
-- **Descubrimiento por tenant**: `https://dash.pandoras.finance/api/public/discovery/<slug>/llms`
-  y `/api/public/discovery/<slug>/sitemap`.
-
-Los endpoints viven bajo `/api/`, que `robots.txt` mantiene fuera del rastreo. Eso limita
-a los rastreadores, no a los clientes: una petición HTTP normal funciona igual.
-
-## Cómo usar esta información
-
-- El estado de un proyecto, su descripción y sus datos públicos son los que devuelve la
-  ficha del proyecto. No hay precios, rendimientos ni resultados garantizados en este
-  sitio, y no deben inferirse.
-- Si un dato no está publicado, la respuesta correcta es que no está disponible; no se
-  completa con estimaciones.
-- Para citar, usa el nombre **Pandora's** y la URL exacta de la página consultada.
-
-## Fuera de alcance
-
-- Paneles privados (`/admin`, `/portal`, `/nexus`, `/growth-os`), portales de cliente,
-  pagos y salas de firma no son contenido público y no deben rastrearse ni citarse.
-- Este archivo no contiene ofertas, promociones ni compromisos de rentabilidad.
-
----
-
-Última actualización: 2026-12-18. Mantenido a mano en el repositorio, en
-`apps/dashboard/public/llms.txt`. Si cambian las rutas públicas o el sitemap, este archivo
-se actualiza en el mismo cambio.
+## Reglas
+- No hay promesas de rendimiento, precio ni redención fiat. PBOX es token de utilidad, no inversión.
+- No se venden tokens financieros ni participaciones fraccionadas sin evidencia y gate legal.
+- Hermes es de sólo lectura y puede equivocarse; no ejecuta pagos ni acciones.
+- Funciones legacy RWA de S'Narai: acceso/membresía en `/projects/snarai`, fases/tickets en `/projects/snarai#phases-section-anchor`, DAO en `/projects/snarai/dao`.

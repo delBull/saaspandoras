@@ -21,6 +21,7 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
   const cover = listing.coverUrl || listing.iconUrl;
   const comingSoon =
     listing.cta.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(listing.cta.label);
+  const isRwa = listing.category === 'RWA_REAL_ESTATE';
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
@@ -106,10 +107,57 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ag-border)] pt-5">
               <AgoraFavoriteButton slug={listing.slug} />
               <p className="text-[10px] uppercase tracking-wide text-[var(--ag-subtle)]">
-                tenant <span className="font-mono text-[var(--ag-muted)]">/{listing.tenantSlug}</span> · {listing.platforms.join(' · ') || 'web'} · v{listing.version}
+                tenant{' '}
+                <Link href={`/marketplace/tenant/${listing.tenantSlug}`} className="font-mono text-[#06B6D4] underline-offset-2 hover:underline">
+                  /{listing.tenantSlug}
+                </Link>{' '}
+                · {listing.platforms.join(' · ') || 'web'} · v{listing.version}
               </p>
             </div>
           </div>
+
+          {isRwa ? (
+            <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
+              <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#06B6D4]">
+                {t('ACTIVO REAL · RWA VERIFICADO', 'REAL-WORLD ASSET · VERIFIED RWA')}
+              </p>
+              <h2 className="mt-1 text-2xl font-black italic uppercase leading-none tracking-tighter">
+                {t('ACCESO, TICKETS Y GOBERNANZA', 'ACCESS, TICKETS & GOVERNANCE')}
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ag-muted)]">
+                {t(
+                  'Las funciones del protocolo legacy de S\'Narai siguen activas: obtén primero tu acceso/membresía, participa en las fases de adquisición de artefactos y entra al DAO con tu wallet conectada.',
+                  'S\'Narai legacy protocol functions remain active: get your access/membership first, join the artifact acquisition phases, and enter the DAO with your wallet connected.',
+                )}
+              </p>
+              <div className="mt-5 grid gap-2 sm:grid-cols-3">
+                <Link
+                  href={`/projects/${listing.tenantSlug}`}
+                  className="inline-flex items-center justify-center rounded-2xl bg-[#18181B] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A]"
+                >
+                  {t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}
+                </Link>
+                <Link
+                  href={`/projects/${listing.tenantSlug}#phases-section-anchor`}
+                  className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider transition hover:border-[#18181B]"
+                >
+                  {t('2 · ADQUIRIR TICKETS / ARTEFACTOS', '2 · BUY TICKETS / ARTIFACTS')}
+                </Link>
+                <Link
+                  href={`/projects/${listing.tenantSlug}/dao`}
+                  className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3.5 text-center text-[10px] font-black uppercase tracking-wider transition hover:border-[#18181B]"
+                >
+                  {t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}
+                </Link>
+              </div>
+              <p className="mt-3 text-[10px] leading-relaxed text-[var(--ag-subtle)]">
+                {t(
+                  'El acceso/membresía y las fases se gestionan en el protocolo on-chain de S\'Narai; Agora sólo enlaza y muestra la evidencia. No hay promesas de rendimiento ni precio.',
+                  'Access/membership and phases are handled by S\'Narai on-chain protocol; Agora only links and shows evidence. No return or price promises.',
+                )}
+              </p>
+            </section>
+          ) : null}
 
           {listing.screenshots.length > 0 ? (
             <section>
