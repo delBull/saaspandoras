@@ -33,6 +33,8 @@ export async function POST(req: Request) {
         }
 
         const walletLower = wallet.toLowerCase();
+        const relayKey = process.env.RELAY_PRIVATE_KEY || process.env.RELAYER_PRIVATE_KEY || process.env.SNARAI_V2_MINTER_PRIVATE_KEY || process.env.PBOX_MINTER_PRIVATE_KEY;
+        const accessMinterKey = process.env.PBOX_MINTER_PRIVATE_KEY || process.env.SNARAI_V2_MINTER_PRIVATE_KEY || relayKey;
 
         // 🧬 Step 0: Resolve Protocol Context (if provided)
         let project: any = null;
@@ -80,7 +82,6 @@ export async function POST(req: Request) {
 
         // Trigger background mint for Pandora's Key if missing
         if (!hasPandorasKey) {
-            const relayKey = process.env.RELAY_PRIVATE_KEY;
             if (relayKey && relayKey !== "0x_production_private_key") {
                 mintPending = true;
                 // Fire-and-forget: execute mint in the background without blocking the HTTP response
@@ -181,13 +182,12 @@ export async function POST(req: Request) {
 
             // Auto-mint protocol Access Card if missing
             if (!hasProtocolAccess) {
-                const relayKey = process.env.RELAY_PRIVATE_KEY;
-                if (relayKey && relayKey !== "0x_production_private_key") {
+                    if (accessMinterKey && accessMinterKey !== "0x_production_private_key") {
                     mintPending = true;
                     // Fire-and-forget: execute mint in the background without blocking the HTTP response
                     (async () => {
                         try {
-                            const adminAccount = privateKeyToAccount({ client, privateKey: relayKey as `0x${string}` });
+                            const adminAccount = privateKeyToAccount({ client, privateKey: accessMinterKey as `0x${string}` });
                             
                             // Try adminMint first (Standard Pass), fallback to mint (SBT)
                             let mintTx;

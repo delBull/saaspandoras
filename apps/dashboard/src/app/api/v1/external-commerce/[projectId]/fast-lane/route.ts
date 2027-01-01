@@ -167,7 +167,8 @@ async function handler(
                     tier: tier || 'default',
                     source: source || 'external_commerce',
                     wallet_connected,
-                    quantity: quantity || 1
+                    wallet_address: (typeof wallet_address === 'string' && /^0x[a-fA-F0-9]{40}$/.test(wallet_address)) ? wallet_address.toLowerCase() : null,
+                    quantity: Math.max(1, Math.floor(Number(quantity) || 1))
                 }
             }).returning())[0];
         } catch (e) {

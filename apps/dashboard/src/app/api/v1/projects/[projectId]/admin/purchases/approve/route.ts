@@ -12,6 +12,7 @@ import { client } from '@saasfly/shared/thirdweb-client';
 import { SovereignIpfsOrchestrator } from '@saasfly/hermes-core';
 import { SovereignIpfsAlerting } from '@saasfly/hermes-core';
 import { sendPurchaseEmail } from '@/lib/email/purchase-mailer';
+import { getArtifactAddress, mintSnaraiArtifacts } from '@/lib/dao/snaraiArtifactMinter';
 
 async function handler(
     req: Request,
@@ -79,8 +80,13 @@ async function handler(
             return NextResponse.json({ error: 'Purchase not found in this project' }, { status: 404 });
         }
 
+        const purchaseMeta = (purchase.metadata && typeof purchase.metadata === 'object' ? purchase.metadata : {}) as any;
+
         // 3. Resolve Target Wallet for Blockchain Issuance
         let targetWallet = purchase.userId.startsWith('0x') ? purchase.userId : null;
+        if (!targetWallet && typeof purchaseMeta?.wallet_address === 'string' && /^0x[a-fA-F0-9]{40}$/.test(purchaseMeta.wallet_address)) {
+            targetWallet = purchaseMeta.wallet_address;
+        }
         
         if (!targetWallet) {
             // Find email of the shadow user
@@ -100,9 +106,12 @@ async function handler(
             }
         }
 
-        // 4. Calculate Units
+        // 4. Calculate Units (preferir quantity explícita de la orden/fase)
         const tokenPrice = Number(project.tokenPriceUsd || 50);
-        const units = Math.floor(Number(purchase.amount) / (tokenPrice > 0 ? tokenPrice : 50));
+        const metaQuantity = Number(purchaseMeta?.quantity);
+        const units = Number.isFinite(metaQuantity) && metaQuantity > 0
+            ? Math.floor(metaQuantity)
+            : Math.floor(Number(purchase.amount) / (tokenPrice > 0 ? tokenPrice : 50));
 
         // Fix #9: Validate units against max possible (prevent overflow/abuse)
         // Default max: 1M tokens (1,000,000) - reasonable limit for most DAOs
@@ -113,6 +122,7 @@ async function handler(
             }, { status: 400 });
         }
 
+        let artifactMint: any = null;
         if (action === 'approve') {
             // Generate integrity proof (Agreement Hash)
             const agreementContent = `Investor Participation & Digital Certificate Agreement v2.0 - Project: ${project.title} - Purchase: ${purchaseId} - User: ${purchase.userId} - Units: ${purchase.amount}`;
@@ -303,6 +313,41 @@ async function handler(
 
             console.log(`✅ Project ${projectId}: Purchase ${purchaseId} approved and synced to DAO (transactional).`);
 
+            // Emitir artefactos on-chain (1 artefacto = 1 voto) tras pago confirmado.
+            // Idempotente por metadata.artifactMintTx.
+            if (targetWallet && getArtifactAddress(project)) {
+                if (purchaseMeta?.artifactMintTx) {
+                    artifactMint = { status: 'minted', txHash: purchaseMeta.artifactMintTx, alreadyMinted: true };
+                } else {
+                    artifactMint = await mintSnaraiArtifacts({
+                        project,
+                        wallet: targetWallet,
+                        quantity: units,
+                        tier: purchaseMeta?.tier,
+                        chainId: Number(project.chainId || 8453),
+                    });
+                    try {
+                        await db.update(purchases).set({
+                            metadata: {
+                                ...(purchaseMeta || {}),
+                                artifactMintStatus: artifactMint.status,
+                                artifactMintTx: artifactMint.txHash || null,
+                                artifactPhaseId: artifactMint.phaseId || null,
+                                artifactQuantity: artifactMint.quantity || units,
+                                artifactMintError: artifactMint.error || null,
+                                artifactMintedAt: artifactMint.status === 'minted' ? new Date().toISOString() : null,
+                            },
+                            updatedAt: new Date(),
+                        }).where(eq(purchases.id, purchaseId));
+                    } catch (metaErr) {
+                        console.warn('[PurchasesApprove] No se pudo guardar metadata de mint:', metaErr);
+                    }
+                    if (artifactMint.status !== 'minted') {
+                        console.warn('[PurchasesApprove] Artifact mint warning:', artifactMint);
+                    }
+                }
+            }
+
             TelemetryService.sendAlert(
               '💰 Purchase Approved',
               `El creador del proyecto ha aprobado una compra manualmente y se han sincronizado los tokens al DAO.`,
@@ -399,7 +444,8 @@ async function handler(
             success: true,
             targetWallet,
             units: units || 1,
-            agreementHash: action === 'approve' ? (purchase.agreementHash || null) : null
+            agreementHash: action === 'approve' ? (purchase.agreementHash || null) : null,
+            ...(typeof artifactMint !== 'undefined' && artifactMint ? { artifactMint } : {})
         });
     } catch (error) {
         console.error('Error in project purchase approval:', error);

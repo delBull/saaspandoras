@@ -24,6 +24,8 @@ import { CHAIN_TOKENS } from "@/lib/protocol-engine/artifact/payment";
 import { calculatePhaseStatus, getRawPhases } from "@saasfly/shared/phase-utils";
 import { sanitizeUrl } from "@saasfly/shared/project-utils";
 
+const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+
 // Generic fetcher for SWR
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -123,6 +125,12 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
     const safeChainId = (!isNaN(rawChainId) && rawChainId > 0) ? rawChainId : 11155111;
     const chain = useMemo(() => chainWithOwnRpc(safeChainId), [safeChainId]);
     const isTestnet = safeChainId === 11155111 || safeChainId === 84532;
+    const w2eConfigParsed = useMemo(() => {
+        const raw = project?.w2eConfig ?? project?.w2e_config ?? {};
+        if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return {}; } }
+        return raw || {};
+    }, [project]);
+    const isArtifactV2 = Boolean(w2eConfigParsed?.artifactAddress || w2eConfigParsed?.artifact_address);
 
     const { data: balanceData } = useWalletBalance({
         client,
@@ -146,6 +154,11 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
     useEffect(() => {
         let isMounted = true;
         async function fetchPrice() {
+            if (isArtifactV2) {
+                setContractPrice(undefined);
+                setIsPriceLoading(false);
+                return;
+            }
             if (!targetAddress || targetAddress === "0x0000000000000000000000000000000000000000") {
                 setIsPriceLoading(false);
                 return;
@@ -171,7 +184,7 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
         }
         fetchPrice();
         return () => { isMounted = false; };
-    }, [targetAddress, targetContract, rawPhase?.tokenPrice, safeChainId]);
+    }, [targetAddress, targetContract, rawPhase?.tokenPrice, safeChainId, isArtifactV2]);
 
     const tokenConfig = CHAIN_TOKENS[safeChainId] || CHAIN_TOKENS[11155111]!;
     const decimals = BigInt(Math.pow(10, tokenConfig.decimals));
@@ -184,9 +197,9 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
         String(p.name || "").toLowerCase().trim() === String(rawPhase?.name || "").toLowerCase().trim()
     ) : undefined;
 
-    let effectivePriceInWei = (contractPrice && contractPrice > 0n)
+    let effectivePriceInWei = (!isArtifactV2 && contractPrice && contractPrice > 0n)
         ? contractPrice
-        : BigInt(Math.round((matchedPhase?.tokenPrice || rawPhase?.tokenPrice || 0) * Number(decimals)));
+        : BigInt(Math.round(Number(matchedPhase?.tokenPrice || rawPhase?.tokenPrice || 0) * Number(decimals)));
 
     const totalCostWei = BigInt(safeAmount) * effectivePriceInWei;
     const totalCostDisplay = Number(totalCostWei) / Number(decimals);
@@ -413,6 +426,19 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
 
     const txConfig = useMemo(() => {
         try {
+            if (isArtifactV2) {
+                const treasury = project.treasuryAddress || project.treasury_address || project.w2eConfig?.treasuryAddress;
+                if (safeChainId !== 8453 || !treasury || !/^0x[a-fA-F0-9]{40}$/.test(String(treasury))) {
+                    return { address: '', method: '', params: [], value: 0n, token: 'USDC' };
+                }
+                return {
+                    address: USDC_BASE,
+                    method: 'function transfer(address to, uint256 amount) returns (bool)',
+                    params: [treasury as `0x${string}`, effectivePriceInWei * BigInt(safeAmount)],
+                    value: 0n,
+                    token: 'USDC',
+                };
+            }
             const config = resolveExecution({
                 type: 'BUY_ARTIFACT',
                 payload: {
@@ -432,12 +458,39 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
             console.error("🛠️ [CheckoutHub] Execution Error:", e);
             return { address: "", method: "", params: [], value: 0n, token: currencySymbol };
         }
-    }, [project, rawPhase, safeAmount, account, safeChainId, effectivePriceInWei]);
+    }, [project, rawPhase, safeAmount, account, safeChainId, effectivePriceInWei, isArtifactV2]);
 
     const handleSuccess = async (receipt?: any) => {
         setStep('success');
-        toast.success("¡Participación Confirmada!");
+        const txHash = receipt?.transactionHash || receipt?.receipt?.transactionHash;
 
+        if (isArtifactV2) {
+            try {
+                const res = await fetch(`/api/v1/external-commerce/${project.id}/confirm-artifact-payment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        wallet: account?.address,
+                        txHash,
+                        quantity: safeAmount,
+                        tier: displayTierName,
+                    }),
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data?.success) {
+                    toast.error(data?.error || 'Pago recibido; no se pudo emitir el artefacto. Contacta a soporte.');
+                } else if (data?.artifactMint?.status === 'minted') {
+                    toast.success("¡Participación Confirmada y artefacto emitido!");
+                } else {
+                    toast.warning(data?.artifactMint?.error || 'Pago confirmado; la emisión del artefacto está pendiente.');
+                }
+            } catch {
+                toast.error('Pago confirmado; error de red al emitir el artefacto. Contacta a soporte.');
+            }
+            return;
+        }
+
+        toast.success("¡Participación Confirmada!");
         try {
             fetch('/api/dao/register-holder', {
                 method: 'POST',
@@ -446,7 +499,7 @@ export default function CheckoutClient({ project, rawPhase, tierName }: { projec
                     wallet: account?.address,
                     projectId: project.id,
                     artifactsAcquired: safeAmount,
-                    txHash: receipt?.transactionHash || receipt?.receipt?.transactionHash,
+                    txHash,
                     buyerEmail: buyerEmail || undefined,
                     newsletterConsent,
                     referralCode
