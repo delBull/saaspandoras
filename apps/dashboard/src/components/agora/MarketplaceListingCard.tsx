@@ -22,9 +22,9 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
   return (
     <Link
       href={`/marketplace/${listing.slug}`}
-      className="group flex flex-col overflow-hidden rounded-[2rem] border border-[#F1F1F3] bg-white shadow-[0_18px_36px_-18px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:border-[#E4E4E7]"
+      className="group flex flex-col overflow-hidden rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] shadow-[0_18px_36px_-18px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:border-[var(--ag-border-strong)]"
     >
-      <div className="relative h-40 w-full overflow-hidden bg-[#F7F7F8] sm:h-44">
+      <div className="relative h-40 w-full overflow-hidden bg-[var(--ag-surface-alt)] sm:h-44">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -51,23 +51,23 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
             <img
               src={listing.iconUrl}
               alt=""
-              className="h-10 w-10 shrink-0 rounded-xl border border-[#F1F1F3] bg-[#F7F7F8] object-cover"
+              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] object-cover"
             />
           ) : null}
           <div className="min-w-0">
-            <h3 className="truncate text-base font-black italic tracking-tight text-[#18181B] group-hover:text-[#06B6D4]">
+            <h3 className="truncate text-base font-black italic tracking-tight text-[var(--ag-text)] group-hover:text-[#06B6D4]">
               {listing.title}
             </h3>
-            <p className="truncate font-mono text-[10px] uppercase tracking-wide text-[#A1A1AA]">/{listing.tenantSlug}</p>
+            <p className="truncate font-mono text-[10px] uppercase tracking-wide text-[var(--ag-subtle)]">/{listing.tenantSlug}</p>
           </div>
         </div>
 
-        <p className="line-clamp-2 text-xs leading-relaxed text-[#71717A]">
+        <p className="line-clamp-2 text-xs leading-relaxed text-[var(--ag-muted)]">
           {listing.tagline || listing.description}
         </p>
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#F1F1F3] pt-3">
-          <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--ag-border)] pt-3">
+          <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--ag-subtle)]">
             {listing.platforms.includes('ios') && <Smartphone className="h-3 w-3" aria-label="iOS" />}
             {listing.platforms.includes('android') && <Smartphone className="h-3 w-3" aria-label="Android" />}
             {listing.platforms.includes('web') && <Globe className="h-3 w-3" aria-label="Web" />}

@@ -86,12 +86,12 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
     );
   }
 
-  const inputClass = 'w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 text-sm text-[#18181B] placeholder-[#A1A1AA] outline-none focus:border-[#18181B]';
+  const inputClass = 'w-full rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 text-sm text-[var(--ag-text)] placeholder-[#A1A1AA] outline-none focus:border-[#18181B]';
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8" aria-label={`${t('Solicitar información sobre', 'Request information about')} ${listingTitle}`}>
+    <form onSubmit={handleSubmit} className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8" aria-label={`${t('Solicitar información sobre', 'Request information about')} ${listingTitle}`}>
       <h2 className="text-sm font-black italic uppercase tracking-tight">{t('SOLICITAR INFORMACIÓN', 'REQUEST INFORMATION')}</h2>
-      <p className="mb-4 mt-1 text-xs leading-relaxed text-[#71717A]">
+      <p className="mb-4 mt-1 text-xs leading-relaxed text-[var(--ag-muted)]">
         {t(
           `Déjanos tus datos y el equipo de ${listingTitle} te contacta por correo. Sin compromiso.`,
           `Leave your details and the ${listingTitle} team will contact you by email. No commitment.`,
@@ -104,7 +104,7 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
         <textarea rows={3} placeholder={t('¿Qué te gustaría saber? (opcional)', 'What would you like to know? (optional)')} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={`${inputClass} sm:col-span-2`} />
         <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website_url} onChange={(e) => setForm({ ...form, website_url: e.target.value })} className="hidden" />
       </div>
-      <label className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-[#71717A]">
+      <label className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-[var(--ag-muted)]">
         <input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} className="mt-0.5 accent-[#16A34A]" />
         <span>
           {t(

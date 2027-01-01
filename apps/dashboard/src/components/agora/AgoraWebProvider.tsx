@@ -51,6 +51,8 @@ interface AgoraWebContextValue {
     formatted: string;
     isCustomQuote?: boolean;
   } | null | undefined) => string;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
   refreshProfile: () => Promise<void>;
   refreshPreferences: () => Promise<void>;
 }
@@ -152,14 +154,29 @@ export function AgoraWebProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<WebProfile | null>(null);
   const [rates, setRates] = useState<Record<string, number> | null>(null);
   const [ratesError, setRatesError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
       if (raw) setPreferences(sanitizePrefs(JSON.parse(raw)));
+      const savedTheme = localStorage.getItem('agora.web.theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
     } catch {
       // localStorage no disponible
     }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('agora.web.theme', next);
+      } catch {
+        // noop
+      }
+      return next;
+    });
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -303,10 +320,12 @@ export function AgoraWebProvider({ children }: { children: React.ReactNode }) {
       ratesError,
       currencyOptions,
       formatPrice,
+      theme,
+      toggleTheme,
       refreshProfile,
       refreshPreferences,
     }),
-    [language, t, preferences, updatePreferences, preferencesError, profile, rates, ratesError, currencyOptions, formatPrice, refreshProfile, refreshPreferences],
+    [language, t, preferences, updatePreferences, preferencesError, profile, rates, ratesError, currencyOptions, formatPrice, theme, toggleTheme, refreshProfile, refreshPreferences],
   );
 
   return <AgoraWebContext.Provider value={value}>{children}</AgoraWebContext.Provider>;

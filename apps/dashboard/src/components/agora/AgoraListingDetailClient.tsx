@@ -19,16 +19,18 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
   if (links.deepLink) externalLinks.push({ label: t('Abrir en app', 'Open in app'), url: links.deepLink, target: 'deepLink' });
   const category = MARKETPLACE_CATEGORY_LABELS[listing.category]?.[language] ?? listing.category;
   const cover = listing.coverUrl || listing.iconUrl;
+  const comingSoon =
+    listing.cta.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(listing.cta.label);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
-      <Link href="/marketplace/catalog" className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#71717A] hover:text-[#18181B]">
+      <Link href="/marketplace/catalog" className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[var(--ag-muted)] hover:text-[var(--ag-text)]">
         <ArrowLeft className="h-4 w-4" /> {t('VOLVER AL CATÁLOGO', 'BACK TO CATALOG')}
       </Link>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <div className="relative h-56 overflow-hidden rounded-[2.5rem] border border-[#F1F1F3] bg-[#18181B] sm:h-72">
+          <div className="relative h-56 overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[#18181B] sm:h-72">
             {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover} alt={listing.title} className="h-full w-full object-cover" />
@@ -38,37 +40,49 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-            <span className="absolute left-5 top-5 rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#18181B]">
+            <span className="absolute left-5 top-5 rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#052E16]">
               {category}
             </span>
           </div>
 
-          <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+          <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
             <div className="flex items-start gap-3">
               {listing.iconUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={listing.iconUrl} alt="" className="h-14 w-14 shrink-0 rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] object-cover" />
+                <img src={listing.iconUrl} alt="" className="h-14 w-14 shrink-0 rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] object-cover" />
               ) : null}
               <div className="min-w-0">
                 <h1 className="text-3xl font-black italic uppercase leading-none tracking-tighter sm:text-4xl">{listing.title}</h1>
-                {listing.tagline ? <p className="mt-2 text-sm text-[#71717A]">{listing.tagline}</p> : null}
+                {listing.tagline ? <p className="mt-2 text-sm text-[var(--ag-muted)]">{listing.tagline}</p> : null}
               </div>
             </div>
 
             {listing.badges.length > 0 ? (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {listing.badges.map((badge) => (
-                  <span key={badge} className="inline-flex items-center gap-1 rounded-lg border border-[#F1F1F3] bg-[#F7F7F8] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[#71717A]">
+                  <span key={badge} className="inline-flex items-center gap-1 rounded-lg border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[var(--ag-muted)]">
                     <ShieldCheck className="h-3 w-3" /> {badge}
                   </span>
                 ))}
               </div>
             ) : null}
 
-            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-[#18181B]">{listing.description}</p>
+            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-[var(--ag-text)]">{listing.description}</p>
 
             <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {externalLinks.length > 0 ? (
+              {comingSoon ? (
+                <div className="w-full rounded-2xl border border-[var(--ag-cyan-border)] bg-[var(--ag-cyan-soft)] p-4 text-xs leading-relaxed text-[var(--ag-cyan-text)]">
+                  <p className="text-[10px] font-black uppercase tracking-[0.16em]">
+                    {t('PRÓXIMAMENTE EN AGORA', 'COMING SOON ON AGORA')}
+                  </p>
+                  <p className="mt-1">
+                    {t(
+                      'Aún no disponible para adquisición o acceso. Estamos preparando su membresía, accesos y credenciales verificables.',
+                      'Not available for purchase or access yet. We are preparing its membership, access and verifiable credentials.',
+                    )}
+                  </p>
+                </div>
+              ) : externalLinks.length > 0 ? (
                 externalLinks.map((link, index) => (
                   <a
                     key={link.url}
@@ -78,32 +92,32 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
                     className={
                       index === 0
                         ? 'inline-flex items-center justify-center rounded-2xl bg-[#18181B] px-5 py-3.5 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A]'
-                        : 'inline-flex items-center justify-center rounded-2xl border border-[#E4E4E7] bg-white px-5 py-3.5 text-[10px] font-black uppercase tracking-wider text-[#18181B] transition hover:border-[#18181B]'
+                        : 'inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] px-5 py-3.5 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#18181B]'
                     }
                   >
                     {link.label}
                   </a>
                 ))
               ) : (
-                <span className="text-xs text-[#71717A]">{t('Esta ficha aún no tiene enlace de acceso verificado.', 'This listing has no verified access link yet.')}</span>
+                <span className="text-xs text-[var(--ag-muted)]">{t('Esta ficha aún no tiene enlace de acceso verificado.', 'This listing has no verified access link yet.')}</span>
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F1F3] pt-5">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ag-border)] pt-5">
               <AgoraFavoriteButton slug={listing.slug} />
-              <p className="text-[10px] uppercase tracking-wide text-[#A1A1AA]">
-                tenant <span className="font-mono text-[#71717A]">/{listing.tenantSlug}</span> · {listing.platforms.join(' · ') || 'web'} · v{listing.version}
+              <p className="text-[10px] uppercase tracking-wide text-[var(--ag-subtle)]">
+                tenant <span className="font-mono text-[var(--ag-muted)]">/{listing.tenantSlug}</span> · {listing.platforms.join(' · ') || 'web'} · v{listing.version}
               </p>
             </div>
           </div>
 
           {listing.screenshots.length > 0 ? (
             <section>
-              <h2 className="mb-3 text-xs font-black italic uppercase tracking-[0.16em] text-[#71717A]">{t('CAPTURAS', 'SCREENSHOTS')}</h2>
+              <h2 className="mb-3 text-xs font-black italic uppercase tracking-[0.16em] text-[var(--ag-muted)]">{t('CAPTURAS', 'SCREENSHOTS')}</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {listing.screenshots.map((src) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={src} src={src} alt={`${listing.title} ${t('captura', 'screenshot')}`} className="w-full rounded-[2rem] border border-[#F1F1F3]" />
+                  <img key={src} src={src} alt={`${listing.title} ${t('captura', 'screenshot')}`} className="w-full rounded-[2rem] border border-[var(--ag-border)]" />
                 ))}
               </div>
             </section>
@@ -111,13 +125,15 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
         </div>
 
         <div className="space-y-5">
-          <MarketplaceLeadForm listingSlug={listing.slug} listingTitle={listing.title} tenantSlug={listing.tenantSlug} />
-          <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-sm">
-            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#A1A1AA]">{t('EXPLORA MÁS', 'EXPLORE MORE')}</p>
+          {comingSoon ? null : (
+            <MarketplaceLeadForm listingSlug={listing.slug} listingTitle={listing.title} tenantSlug={listing.tenantSlug} />
+          )}
+          <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-sm">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('EXPLORA MÁS', 'EXPLORE MORE')}</p>
             <div className="mt-3 flex flex-col gap-2 text-xs font-semibold">
-              <Link href="/marketplace/catalog" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 hover:border-[#18181B]">{t('Catálogo completo', 'Full catalog')}</Link>
-              <Link href="/marketplace/hermes" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 hover:border-[#18181B]">{t('Preguntar a Hermes', 'Ask Hermes')}</Link>
-              <Link href="/marketplace/offers" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 hover:border-[#18181B]">{t('Ofertas y evidencia', 'Offers & evidence')}</Link>
+              <Link href="/marketplace/catalog" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 hover:border-[#18181B]">{t('Catálogo completo', 'Full catalog')}</Link>
+              <Link href="/marketplace/hermes" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 hover:border-[#18181B]">{t('Preguntar a Hermes', 'Ask Hermes')}</Link>
+              <Link href="/marketplace/offers" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 hover:border-[#18181B]">{t('Ofertas y evidencia', 'Offers & evidence')}</Link>
             </div>
           </div>
         </div>

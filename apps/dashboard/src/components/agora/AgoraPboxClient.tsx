@@ -108,14 +108,14 @@ export function AgoraPboxClient() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
-        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
           {t('TOKEN DE UTILIDAD', 'UTILITY TOKEN')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
           {t('MI PBOX', 'MY PBOX')}
         </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+        <p className="max-w-2xl text-sm leading-relaxed text-[var(--ag-muted)]">
           {t(
             'Saldo de participación y reclamos de tu cuenta. PBOX es un token de utilidad: sirve para beneficios internos del ecosistema; no es una inversión, no promete rendimiento y no se redime por dinero fiat.',
             'Participation balance and claims for your account. PBOX is a utility token for internal ecosystem benefits; it is not an investment, does not promise returns and cannot be redeemed for fiat money.',
@@ -124,14 +124,14 @@ export function AgoraPboxClient() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-10 text-sm text-[#71717A]">
+        <div className="flex items-center justify-center gap-2 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-10 text-sm text-[var(--ag-muted)]">
           <Loader2 className="h-4 w-4 animate-spin" /> {t('Cargando tu PBOX…', 'Loading your PBOX…')}
         </div>
       ) : isLoggedOut ? (
-        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-10 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
-          <Wallet className="mx-auto h-8 w-8 text-[#A1A1AA]" />
+        <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-10 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
+          <Wallet className="mx-auto h-8 w-8 text-[var(--ag-subtle)]" />
           <h2 className="mt-3 text-xl font-black italic uppercase">{t('INICIA SESIÓN PARA VER TU PBOX', 'SIGN IN TO SEE YOUR PBOX')}</h2>
-          <p className="mt-1 text-xs text-[#71717A]">{t('Tu saldo y reclamos se leen de tu sesión verificada de Agora.', 'Your balance and claims are read from your verified Agora session.')}</p>
+          <p className="mt-1 text-xs text-[var(--ag-muted)]">{t('Tu saldo y reclamos se leen de tu sesión verificada de Agora.', 'Your balance and claims are read from your verified Agora session.')}</p>
           <Link href="/auth?project=pandoras&origin=/marketplace/wallet" className="mt-5 inline-flex rounded-2xl bg-[#18181B] px-5 py-3 text-[10px] font-black uppercase tracking-wider text-white">
             {t('INICIAR SESIÓN', 'SIGN IN')}
           </Link>
@@ -152,14 +152,14 @@ export function AgoraPboxClient() {
             </div>
           ) : null}
 
-          <section className="relative overflow-hidden rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+          <section className="relative overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
             <span className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-[#06B6D4]/10 blur-2xl" />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.16em] text-[#71717A]">
+              <div className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-muted)]">
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#18181B] text-white"><Wallet className="h-3.5 w-3.5" /></span>
                 {t('BÓVEDA PBOX', 'PBOX VAULT')}
               </div>
-              <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-[10px] font-semibold text-[#71717A] hover:border-[#18181B]">
+              <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] px-3 py-2 text-[10px] font-semibold text-[var(--ag-muted)] hover:border-[#18181B]">
                 <RefreshCw className="h-3.5 w-3.5" /> {t('Refrescar', 'Refresh')}
               </button>
             </div>
@@ -167,10 +167,10 @@ export function AgoraPboxClient() {
               <span className="text-6xl font-black italic leading-none tracking-tighter">{summary.balance.available}</span>
               <span className="text-xs font-black italic uppercase tracking-widest text-[#06B6D4]">PBOX</span>
             </div>
-            <p className="relative mt-1 text-[11px] text-[#A1A1AA]">
+            <p className="relative mt-1 text-[11px] text-[var(--ag-subtle)]">
               {t('Token de utilidad · sin valor monetario garantizado', 'Utility token · no guaranteed monetary value')}
             </p>
-            <p className="relative mt-2 font-mono text-[10px] text-[#71717A]">{short(summary.walletAddress, 8)}</p>
+            <p className="relative mt-2 font-mono text-[10px] text-[var(--ag-muted)]">{short(summary.walletAddress, 8)}</p>
 
             <div className="relative mt-6 grid grid-cols-3 gap-3">
               {[
@@ -178,9 +178,9 @@ export function AgoraPboxClient() {
                 [t('En proceso', 'Pending'), summary.balance.reserved],
                 [t('Reclamado', 'Claimed'), summary.balance.claimed],
               ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-4 text-center">
+                <div key={String(label)} className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-4 text-center">
                   <p className="text-xl font-black italic tracking-tight">{String(value)}</p>
-                  <p className="text-[8px] font-black uppercase tracking-wide text-[#A1A1AA]">{String(label)}</p>
+                  <p className="text-[8px] font-black uppercase tracking-wide text-[var(--ag-subtle)]">{String(label)}</p>
                 </div>
               ))}
             </div>
@@ -197,7 +197,7 @@ export function AgoraPboxClient() {
                   ? t(`RECLAMAR ${summary.balance.available} PBOX`, `CLAIM ${summary.balance.available} PBOX`)
                   : t('SIN PBOX DISPONIBLE', 'NO PBOX AVAILABLE')}
             </button>
-            <p className="relative mt-2 text-[10px] leading-relaxed text-[#A1A1AA]">
+            <p className="relative mt-2 text-[10px] leading-relaxed text-[var(--ag-subtle)]">
               {t(
                 'El reclamo reserva tu saldo y se procesa en segundo plano; se confirma sólo cuando la transacción on-chain es exitosa. Aplican topes diarios por wallet.',
                 'The claim reserves your balance and is processed in the background; it is confirmed only when the on-chain transaction succeeds. Daily caps per wallet apply.',
@@ -215,25 +215,25 @@ export function AgoraPboxClient() {
             ) : null}
           </section>
 
-          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-sm">
+          <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-sm">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black italic uppercase tracking-[0.16em] text-[#71717A]">{t('RECLAMOS RECIENTES', 'RECENT CLAIMS')}</h2>
+              <h2 className="text-xs font-black italic uppercase tracking-[0.16em] text-[var(--ag-muted)]">{t('RECLAMOS RECIENTES', 'RECENT CLAIMS')}</h2>
               <Link href="/marketplace/transactions" className="text-[10px] font-black uppercase tracking-wider text-[#06B6D4]">{t('VER HISTORIAL', 'VIEW HISTORY')}</Link>
             </div>
             {summary.claims.length === 0 ? (
-              <p className="mt-3 text-xs text-[#71717A]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>
+              <p className="mt-3 text-xs text-[var(--ag-muted)]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>
             ) : (
               <div className="mt-3 divide-y divide-[#F1F1F3]">
                 {summary.claims.slice(0, 5).map((claim) => (
                   <div key={claim.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-black italic">{claim.amount} PBOX</span>
-                      <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${STATUS_STYLE[claim.status] ?? 'border-[#F1F1F3] text-[#71717A]'}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${STATUS_STYLE[claim.status] ?? 'border-[var(--ag-border)] text-[var(--ag-muted)]'}`}>
                         {claim.status === 'PENDING' || claim.status === 'SUBMITTING' ? <Clock className="h-3 w-3" /> : claim.status === 'CONFIRMED' ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
                         {language === 'en' ? STATUS_EN[claim.status] ?? claim.status : STATUS_ES[claim.status] ?? claim.status}
                       </span>
                     </div>
-                    <span className="text-[10px] text-[#A1A1AA]">{new Date(claim.createdAt).toLocaleDateString(language === 'en' ? 'en-US' : 'es-MX')}</span>
+                    <span className="text-[10px] text-[var(--ag-subtle)]">{new Date(claim.createdAt).toLocaleDateString(language === 'en' ? 'en-US' : 'es-MX')}</span>
                   </div>
                 ))}
               </div>

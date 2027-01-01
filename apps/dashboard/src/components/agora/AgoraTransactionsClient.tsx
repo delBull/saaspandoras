@@ -43,7 +43,7 @@ export function AgoraTransactionsClient() {
   if (!authenticated) {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
-        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-8 text-center shadow-sm">
+        <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-8 text-center shadow-sm">
           <h1 className="text-3xl font-black italic uppercase tracking-tighter">{t('HISTORIAL DE TRANSACCIONES', 'TRANSACTION HISTORY')}</h1>
           <Link href="/auth?project=pandoras&origin=/marketplace/transactions" className="mt-5 inline-flex rounded-2xl bg-[#18181B] px-5 py-3 text-[10px] font-black uppercase tracking-wider text-white">
             {t('INICIAR SESIÓN', 'SIGN IN')}
@@ -56,16 +56,16 @@ export function AgoraTransactionsClient() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
-        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">{t('MOVIMIENTOS VERIFICADOS', 'VERIFIED MOVEMENTS')}</p>
+        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">{t('MOVIMIENTOS VERIFICADOS', 'VERIFIED MOVEMENTS')}</p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">{t('HISTORIAL DE TRANSACCIONES', 'TRANSACTION HISTORY')}</h1>
       </div>
       {loading ? (
-        <div className="h-40 animate-pulse rounded-[2.5rem] border border-[#F1F1F3] bg-white" />
+        <div className="h-40 animate-pulse rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)]" />
       ) : error ? (
         <div className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-sm text-red-700">{error}</div>
       ) : summary ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-3 gap-3 rounded-[2rem] border border-[#F1F1F3] bg-white p-5 shadow-sm">
+          <div className="grid grid-cols-3 gap-3 rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-sm">
             {[
               [t('Ganado', 'Earned'), summary.balance.totalEarned],
               [t('En proceso', 'Pending'), summary.balance.reserved],
@@ -73,22 +73,22 @@ export function AgoraTransactionsClient() {
             ].map(([label, value]) => (
               <div key={String(label)} className="text-center">
                 <p className="text-2xl font-black italic tracking-tight">{String(value)}</p>
-                <p className="text-[9px] font-black uppercase tracking-wide text-[#A1A1AA]">{String(label)}</p>
+                <p className="text-[9px] font-black uppercase tracking-wide text-[var(--ag-subtle)]">{String(label)}</p>
               </div>
             ))}
           </div>
-          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-6">
+          <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-6">
             {summary.claims.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[#71717A]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>
+              <p className="py-4 text-center text-xs text-[var(--ag-muted)]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>
             ) : (
               <div className="divide-y divide-[#F1F1F3]">
                 {summary.claims.map((claim) => {
-                  const s = STATUS[claim.status] ?? { es: claim.status, en: claim.status, cls: 'border-[#F1F1F3] bg-[#F7F7F8] text-[#71717A]' };
+                  const s = STATUS[claim.status] ?? { es: claim.status, en: claim.status, cls: 'border-[var(--ag-border)] bg-[var(--ag-surface-alt)] text-[var(--ag-muted)]' };
                   return (
                     <div key={claim.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-xs">
                       <div>
                         <p className="font-black italic tracking-tight">{claim.amount} PBOX</p>
-                        <p className="mt-0.5 text-[10px] text-[#A1A1AA]">{new Date(claim.createdAt).toLocaleDateString(language === 'en' ? 'en-US' : 'es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                        <p className="mt-0.5 text-[10px] text-[var(--ag-subtle)]">{new Date(claim.createdAt).toLocaleDateString(language === 'en' ? 'en-US' : 'es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                       </div>
                       <div className="flex items-center gap-3">
                         {claim.txHash ? (

@@ -60,7 +60,7 @@ export function ConsumerHomePage() {
       {/* Hero */}
       <section className="flex flex-col gap-6 pb-10 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl space-y-4">
-          <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+          <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
             {t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}
           </p>
@@ -71,7 +71,7 @@ export function ConsumerHomePage() {
             <br />
             {t('Y CRECE.', 'AND GROW.')}
           </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-[#71717A]">
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--ag-muted)]">
             {t(
               'Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.',
               'Curated apps, real-world assets and verified services. All from your Agora account.',
@@ -88,7 +88,7 @@ export function ConsumerHomePage() {
           </Link>
           <Link
             href="/marketplace/wallet"
-            className="inline-flex items-center gap-2 rounded-2xl border border-[#E4E4E7] bg-white px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#18181B] transition hover:border-[#18181B]"
+            className="inline-flex items-center gap-2 rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.14em] text-[var(--ag-text)] transition hover:border-[#18181B]"
           >
             <Wallet className="h-3.5 w-3.5" />
             {t('MI WALLET / PBOX', 'MY WALLET / PBOX')}
@@ -126,7 +126,7 @@ export function ConsumerHomePage() {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent" />
           <div className="relative z-10 flex items-start justify-between gap-3">
-            <span className="rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#18181B]">
+            <span className="rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#052E16]">
               {featured
                 ? MARKETPLACE_CATEGORY_LABELS[featured.category]?.[language] ?? featured.category
                 : t('DESTACADO', 'FEATURED')}
@@ -195,7 +195,7 @@ export function ConsumerHomePage() {
       <section className="mt-12">
         <div className="mb-4 flex items-end justify-between gap-3 px-1">
           <div>
-            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
               {t('TENANTS Y OFERTAS', 'TENANTS & OFFERS')}
             </p>
             <h2 className="mt-1 text-2xl font-black italic uppercase tracking-tighter">
@@ -210,13 +210,13 @@ export function ConsumerHomePage() {
         {loading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('Cargando', 'Loading')}>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[#F1F1F3] bg-white" />
+              <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)]" />
             ))}
           </div>
         ) : listings.length === 0 ? (
-          <div className="rounded-[2rem] border border-dashed border-[#E4E4E7] p-10 text-center">
-            <Compass className="mx-auto h-7 w-7 text-[#A1A1AA]" />
-            <p className="mt-2 text-sm text-[#71717A]">
+          <div className="rounded-[2rem] border border-dashed border-[var(--ag-border-strong)] p-10 text-center">
+            <Compass className="mx-auto h-7 w-7 text-[var(--ag-subtle)]" />
+            <p className="mt-2 text-sm text-[var(--ag-muted)]">
               {t('Aún no hay apps publicadas en el marketplace.', 'No apps published in the marketplace yet.')}
             </p>
           </div>
@@ -231,8 +231,8 @@ export function ConsumerHomePage() {
 
       {/* How it works + builders */}
       <section className="mt-14 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
-          <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+        <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+          <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
             {t('CÓMO FUNCIONA', 'HOW IT WORKS')}
           </p>
           <div className="mt-5 space-y-5">
@@ -241,13 +241,13 @@ export function ConsumerHomePage() {
             <Step n="3" title={t('PARTICIPA', 'PARTICIPATE')} text={t('Solicita información, reclama PBOX y participa en la gobernanza.', 'Request information, claim PBOX and take part in governance.')} />
           </div>
         </div>
-        <div className="flex flex-col justify-between gap-4 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+        <div className="flex flex-col justify-between gap-4 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
           <div className="space-y-2">
             <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#06B6D4]">{t('PARA BUILDERS', 'FOR BUILDERS')}</p>
             <h3 className="text-2xl font-black italic uppercase leading-none tracking-tighter">
               {t('¿TIENES UNA APP O UN PROYECTO?', 'HAVE AN APP OR A PROJECT?')}
             </h3>
-            <p className="text-xs leading-relaxed text-[#71717A]">
+            <p className="text-xs leading-relaxed text-[var(--ag-muted)]">
               {t(
                 'Publica tu ficha en Agora o aplica al proceso de due diligence. La curación es humana antes de publicar.',
                 'Publish your listing on Agora or apply to the due diligence process. Curation is human before publishing.',
@@ -263,11 +263,11 @@ export function ConsumerHomePage() {
             </a>
             <a
               href={rwaApplicationUrl({ content: 'home_rwa_cta' })}
-              className="inline-flex items-center justify-center rounded-2xl border border-[#E4E4E7] bg-[#F7F7F8] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#18181B] transition hover:border-[#18181B]"
+              className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#18181B]"
             >
               {t('ACTIVOS RWA: DUE DILIGENCE', 'RWA ASSETS: DUE DILIGENCE')}
             </a>
-            <p className="pt-1 text-center text-[10px] text-[#A1A1AA]">
+            <p className="pt-1 text-center text-[10px] text-[var(--ag-subtle)]">
               <ShieldCheck className="mr-1 inline h-3 w-3" />
               {t('Evidencia antes que promesa.', 'Evidence before promise.')}
             </p>
@@ -292,14 +292,14 @@ function QuickCard({
   return (
     <Link
       href={href}
-      className="flex flex-col gap-3 rounded-[1.75rem] border border-[#F1F1F3] bg-white p-5 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 hover:border-[#E4E4E7]"
+      className="flex flex-col gap-3 rounded-[1.75rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 hover:border-[var(--ag-border-strong)]"
     >
-      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] text-[#18181B]">
+      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] text-[var(--ag-text)]">
         {icon}
       </span>
       <span>
         <span className="block text-sm font-black italic uppercase tracking-tight">{title}</span>
-        <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wide text-[#A1A1AA]">{sub}</span>
+        <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wide text-[var(--ag-subtle)]">{sub}</span>
       </span>
     </Link>
   );
@@ -311,7 +311,7 @@ function Step({ n, title, text }: { n: string; title: string; text: string }) {
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-xs font-black italic text-white">{n}</span>
       <div>
         <p className="text-xs font-black italic uppercase tracking-wide">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-[#71717A]">{text}</p>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--ag-muted)]">{text}</p>
       </div>
     </div>
   );

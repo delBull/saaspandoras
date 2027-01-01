@@ -56,14 +56,14 @@ export function AgoraContactsClient() {
     setNote('');
   }
 
-  const input = 'w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 text-sm outline-none focus:border-[#18181B]';
+  const input = 'w-full rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 text-sm outline-none focus:border-[#18181B]';
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
-        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">{t('AGENDA LOCAL', 'LOCAL ADDRESS BOOK')}</p>
+        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">{t('AGENDA LOCAL', 'LOCAL ADDRESS BOOK')}</p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">{t('CONTACTOS', 'CONTACTS')}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+        <p className="max-w-2xl text-sm leading-relaxed text-[var(--ag-muted)]">
           {t(
             'Guarda personas de confianza con su correo o wallet. Los contactos se guardan sólo en este dispositivo; no se sincronizan ni se envían a ningún servidor.',
             'Save trusted people with their email or wallet. Contacts are stored only on this device; they are never synced or sent to any server.',
@@ -71,8 +71,8 @@ export function AgoraContactsClient() {
         </p>
       </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
-        <div className="space-y-3 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-sm">
-          <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#A1A1AA]">{t('NUEVO CONTACTO', 'NEW CONTACT')}</p>
+        <div className="space-y-3 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-sm">
+          <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('NUEVO CONTACTO', 'NEW CONTACT')}</p>
           <input className={input} placeholder={t('Nombre', 'Name')} value={name} onChange={(e) => setName(e.target.value)} />
           <input className={input} placeholder={t('Correo (opcional)', 'Email (optional)')} value={email} onChange={(e) => setEmail(e.target.value)} />
           <input className={input} placeholder={t('Wallet 0x… (opcional)', 'Wallet 0x… (optional)')} value={wallet} onChange={(e) => setWallet(e.target.value)} />
@@ -82,9 +82,9 @@ export function AgoraContactsClient() {
             {t('GUARDAR CONTACTO', 'SAVE CONTACT')}
           </button>
         </div>
-        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-6">
+        <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-6">
           {contacts.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#71717A]">{t('Aún no tienes contactos guardados.', 'You have no saved contacts yet.')}</p>
+            <p className="py-6 text-center text-xs text-[var(--ag-muted)]">{t('Aún no tienes contactos guardados.', 'You have no saved contacts yet.')}</p>
           ) : (
             <div className="divide-y divide-[#F1F1F3]">
               {contacts.map((c) => (
@@ -94,11 +94,11 @@ export function AgoraContactsClient() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{c.name}</p>
-                    {c.email ? <p className="text-[11px] text-[#71717A]">{c.email}</p> : null}
-                    {c.wallet ? <p className="truncate font-mono text-[10px] text-[#A1A1AA]">{c.wallet}</p> : null}
-                    {c.note ? <p className="text-[11px] text-[#71717A]">{c.note}</p> : null}
+                    {c.email ? <p className="text-[11px] text-[var(--ag-muted)]">{c.email}</p> : null}
+                    {c.wallet ? <p className="truncate font-mono text-[10px] text-[var(--ag-subtle)]">{c.wallet}</p> : null}
+                    {c.note ? <p className="text-[11px] text-[var(--ag-muted)]">{c.note}</p> : null}
                   </div>
-                  <button type="button" onClick={() => persist(contacts.filter((x) => x.id !== c.id))} className="px-2 text-xl text-[#A1A1AA] hover:text-red-600" aria-label={t('Eliminar contacto', 'Delete contact')}>×</button>
+                  <button type="button" onClick={() => persist(contacts.filter((x) => x.id !== c.id))} className="px-2 text-xl text-[var(--ag-subtle)] hover:text-red-600" aria-label={t('Eliminar contacto', 'Delete contact')}>×</button>
                 </div>
               ))}
             </div>

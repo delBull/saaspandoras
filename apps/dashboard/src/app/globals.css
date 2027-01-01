@@ -137,3 +137,37 @@
     display: none !important;
   }
 }
+
+
+/* Agora web — light/dark theme tokens (sincronizado con app nativa) */
+.agora-theme {
+  --ag-bg: #FDFDFD;
+  --ag-surface: #FFFFFF;
+  --ag-surface-alt: #F7F7F8;
+  --ag-border: #F1F1F3;
+  --ag-border-strong: #E4E4E7;
+  --ag-text: #18181B;
+  --ag-muted: #71717A;
+  --ag-subtle: #A1A1AA;
+  --ag-cyan-soft: #ECFEFF;
+  --ag-cyan-border: #CFFAFE;
+  --ag-cyan-text: #0E7490;
+  color-scheme: light;
+}
+.agora-dark {
+  --ag-bg: #0B0B0F;
+  --ag-surface: #15151A;
+  --ag-surface-alt: #1E1E25;
+  --ag-border: #27272F;
+  --ag-border-strong: #34343F;
+  --ag-text: #F4F4F5;
+  --ag-muted: #A1A1AA;
+  --ag-subtle: #8A8A94;
+  --ag-cyan-soft: #0E2A33;
+  --ag-cyan-border: #155E75;
+  --ag-cyan-text: #67E8F9;
+  color-scheme: dark;
+}
+.agora-dark .bg-\[\#18181B\] {
+  background-color: #26262E;
+}

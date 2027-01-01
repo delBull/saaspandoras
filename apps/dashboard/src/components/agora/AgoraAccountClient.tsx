@@ -25,8 +25,8 @@ function Toggle({
   return (
     <label className={`flex items-start justify-between gap-4 py-4 ${disabled ? 'opacity-50' : ''}`}>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-[#18181B]">{label}</span>
-        {hint ? <span className="mt-1 block text-[11px] leading-relaxed text-[#A1A1AA]">{hint}</span> : null}
+        <span className="block text-sm font-semibold text-[var(--ag-text)]">{label}</span>
+        {hint ? <span className="mt-1 block text-[11px] leading-relaxed text-[var(--ag-subtle)]">{hint}</span> : null}
       </span>
       <input
         type="checkbox"
@@ -125,12 +125,12 @@ export function AgoraAccountClient() {
   if (!authenticated) {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
-        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-8 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-12">
+        <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-8 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-12">
           <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#18181B] text-3xl font-black italic text-[#36E55C]">A</span>
           <h1 className="mt-5 text-3xl font-black italic uppercase leading-none tracking-tighter">
             {t('TU PERFIL EN AGORA.', 'YOUR PROFILE ON AGORA.')}
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#71717A]">
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--ag-muted)]">
             {t(
               'Inicia sesión para personalizar tu avatar, ver tu wallet, referidos, historial y preferencias.',
               'Sign in to customize your avatar and see your wallet, referrals, history and preferences.',
@@ -155,12 +155,12 @@ export function AgoraAccountClient() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
-        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">{t('TU CUENTA', 'YOUR ACCOUNT')}</p>
+        <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">{t('TU CUENTA', 'YOUR ACCOUNT')}</p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">PERFIL</h1>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.25fr]">
-        <section className="relative overflow-hidden rounded-[2.5rem] border border-[#F1F1F3] bg-white p-7 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
+        <section className="relative overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-7 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
           <div className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-[#06B6D4]/10 blur-2xl" />
           <button
             type="button"
@@ -193,8 +193,8 @@ export function AgoraAccountClient() {
               @{username}{preferences.usernamePrivate ? ` · ${t('Privado', 'Private')}` : ''}
             </p>
           ) : null}
-          {profile?.email ? <p className="mt-1 text-xs text-[#71717A]">{profile.email}</p> : null}
-          <p className="mt-1 font-mono text-[10px] text-[#A1A1AA]">{short(profile?.walletAddress, 6)}</p>
+          {profile?.email ? <p className="mt-1 text-xs text-[var(--ag-muted)]">{profile.email}</p> : null}
+          <p className="mt-1 font-mono text-[10px] text-[var(--ag-subtle)]">{short(profile?.walletAddress, 6)}</p>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -204,41 +204,41 @@ export function AgoraAccountClient() {
             {uploading ? t('SUBIENDO FOTO…', 'UPLOADING PHOTO…') : t('CAMBIAR FOTO DE PERFIL', 'CHANGE PROFILE PHOTO')}
           </button>
           {photoError ? <p className="mt-2 text-[11px] text-red-600">{photoError}</p> : null}
-          <p className="mt-3 text-[10px] leading-relaxed text-[#A1A1AA]">
+          <p className="mt-3 text-[10px] leading-relaxed text-[var(--ag-subtle)]">
             {t('Tu foto reemplaza la letra A en Agora. Sin foto se muestra la A.', 'Your photo replaces the A on Agora. Without a photo, the A is shown.')}
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-2 text-left">
-            <Link href="/marketplace/wallet" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Wallet y PBOX', 'Wallet & PBOX')}</Link>
-            <Link href="/marketplace/referrals" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Referir amigos', 'Refer friends')}</Link>
-            <Link href="/marketplace/transactions" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Historial', 'History')}</Link>
-            <Link href="/marketplace/favorites" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Favoritos', 'Favorites')}</Link>
-            <Link href="/marketplace/contacts" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Contactos', 'Contacts')}</Link>
-            <Link href="/support" className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Ayuda', 'Help')}</Link>
+            <Link href="/marketplace/wallet" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Wallet y PBOX', 'Wallet & PBOX')}</Link>
+            <Link href="/marketplace/referrals" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Referir amigos', 'Refer friends')}</Link>
+            <Link href="/marketplace/transactions" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Historial', 'History')}</Link>
+            <Link href="/marketplace/favorites" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Favoritos', 'Favorites')}</Link>
+            <Link href="/marketplace/contacts" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Contactos', 'Contacts')}</Link>
+            <Link href="/support" className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-3 text-[11px] font-semibold hover:border-[#18181B]">{t('Ayuda', 'Help')}</Link>
           </div>
         </section>
 
         <div className="space-y-5">
-          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
-            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#A1A1AA]">{t('PREFERENCIAS', 'PREFERENCES')}</p>
+          <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('PREFERENCIAS', 'PREFERENCES')}</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#71717A]">{t('Idioma', 'Language')}</span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--ag-muted)]">{t('Idioma', 'Language')}</span>
                 <select
                   value={preferences.language}
                   onChange={(e) => void updatePreferences({ language: e.target.value === 'en' ? 'en' : 'es' })}
-                  className="mt-1.5 w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-3 py-3 text-sm outline-none focus:border-[#18181B]"
+                  className="mt-1.5 w-full rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-3 py-3 text-sm outline-none focus:border-[#18181B]"
                 >
                   <option value="es">Español</option>
                   <option value="en">English</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#71717A]">{t('Moneda predeterminada', 'Default currency')}</span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-[var(--ag-muted)]">{t('Moneda predeterminada', 'Default currency')}</span>
                 <select
                   value={preferences.defaultCurrency}
                   onChange={(e) => void updatePreferences({ defaultCurrency: e.target.value })}
-                  className="mt-1.5 w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-3 py-3 text-sm outline-none focus:border-[#18181B]"
+                  className="mt-1.5 w-full rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-3 py-3 text-sm outline-none focus:border-[#18181B]"
                 >
                   {currencyOptions.map((opt) => (
                     <option key={opt.code} value={opt.code}>{opt.label}</option>
@@ -274,18 +274,18 @@ export function AgoraAccountClient() {
                 onChange={(v) => void updatePreferences({ analyticsConsent: v })}
               />
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-[#A1A1AA]">{syncNote}</p>
+            <p className="mt-2 text-[10px] leading-relaxed text-[var(--ag-subtle)]">{syncNote}</p>
           </section>
 
-          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
-            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#A1A1AA]">{t('RECUPERACIÓN Y SEGURIDAD', 'RECOVERY & SECURITY')}</p>
-            <div className="mt-4 space-y-3 text-xs leading-relaxed text-[#71717A]">
+          <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('RECUPERACIÓN Y SEGURIDAD', 'RECOVERY & SECURITY')}</p>
+            <div className="mt-4 space-y-3 text-xs leading-relaxed text-[var(--ag-muted)]">
               <p>
-                <span className="font-bold text-[#18181B]">{t('Frase de recuperación:', 'Recovery phrase:')}</span>{' '}
+                <span className="font-bold text-[var(--ag-text)]">{t('Frase de recuperación:', 'Recovery phrase:')}</span>{' '}
                 {t('Agora usa wallet embebida de thirdweb; se recupera con tu método de acceso. No hay frase semilla en la app.', 'Agora uses a thirdweb embedded wallet; it is recovered with your sign-in method. There is no seed phrase in the app.')}
               </p>
               <p>
-                <span className="font-bold text-[#18181B]">{t('Passkey:', 'Passkey:')}</span>{' '}
+                <span className="font-bold text-[var(--ag-text)]">{t('Passkey:', 'Passkey:')}</span>{' '}
                 {passkey === 'loading'
                   ? t('Consultando…', 'Checking…')
                   : passkey === 'yes'
@@ -296,16 +296,16 @@ export function AgoraAccountClient() {
                 <Link href="/auth" className="font-semibold text-[#06B6D4] underline">{t('Gestionar acceso', 'Manage access')}</Link>
               </p>
               <p>
-                <span className="font-bold text-[#18181B]">{t('Legal:', 'Legal:')}</span>{' '}
+                <span className="font-bold text-[var(--ag-text)]">{t('Legal:', 'Legal:')}</span>{' '}
                 <Link href="/privacy" className="text-[#06B6D4] underline">{t('Privacidad', 'Privacy')}</Link> ·{' '}
                 <Link href="/support" className="text-[#06B6D4] underline">{t('Soporte', 'Support')}</Link>
               </p>
             </div>
           </section>
 
-          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
-            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#A1A1AA]">{t('SESIÓN', 'SESSION')}</p>
-            <p className="mt-2 text-xs leading-relaxed text-[#71717A]">
+          <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('SESIÓN', 'SESSION')}</p>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--ag-muted)]">
               {t('Cierra sesión en este dispositivo o elimina tu cuenta de Agora. La eliminación borra tus datos personales y conserva el ledger PBOX anonimizado.', 'Sign out on this device or delete your Agora account. Deletion erases your personal data and keeps the anonymized PBOX ledger.')}
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">

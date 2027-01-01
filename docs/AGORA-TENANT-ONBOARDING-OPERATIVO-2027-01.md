@@ -67,12 +67,16 @@ Script idempotente: `scripts/onboard-agora-tenants.mjs`.
 Ejecución de producción:
 `node --env-file=apps/dashboard/.env.production scripts/onboard-agora-tenants.mjs`
 
-| Tenant | Slug | Categoría | Website | Tipo real | RWA |
-|---|---|---|---|---|---|
-| Forge OS | `forge-os` | `FITNESS` | `https://forgeos.fitness` | SaaS fitness + marketplace de coaches | No |
-| Rabbitty | `rabbitty` | `SAAS_SOFTWARE` | `https://rabbitty.me` | SaaS B2B restaurantes | No |
-| Ark | `ark` | `ANIMAL_RESCUE_FAUNA` | `https://harmonyearth.me` | Plataforma rescate/bienestar animal | No |
-| S'Narai (existente) | `snarai` | `RWA_REAL_ESTATE` | `https://snarai.aztecaz.xyz` | RWA inmobiliario real | Sí |
+| Tenant | Slug | Categoría | Website | Tipo real | Estado actual | RWA |
+|---|---|---|---|---|---|---|
+| Forge OS | `forge-os` | `FITNESS` | `https://forgeos.fitness` | SaaS fitness + marketplace de coaches | **Próximamente** (teaser, sin links ni oferta) | No |
+| Rabbitty | `rabbitty` | `SAAS_SOFTWARE` | `https://rabbitty.me` | SaaS B2B restaurantes | **Próximamente** (teaser, sin links ni oferta) | No |
+| Ark | `ark` | `ANIMAL_RESCUE_FAUNA` | `https://harmonyearth.me` | Plataforma rescate/bienestar animal | **Próximamente** (teaser, sin links ni oferta) | No |
+| S'Narai (existente) | `snarai` | `RWA_REAL_ESTATE` | `https://snarai.aztecaz.xyz` | RWA inmobiliario real | **Disponible** (featured, media HTTPS, en `/catalog`) | Sí |
+
+- Los 3 nuevos usan `cta { label: 'Próximamente', mode: 'REQUEST_ACCESS' }`, `links: {}` y badge `Próximamente`. `/api/v1/catalog` los excluye de Ofertas hasta liberar acceso/membresía; el marketplace los muestra como teaser.
+- Para liberar un tenant: definir membresía/acceso/credencial, actualizar `links` y `cta`, revisar precios/legal y volver a correr el onboarding. Sólo entonces aparece en Ofertas y contenido/promo.
+- S'Narai queda `featured=true`, `icon_url=https://app.pandoras.finance/brands/snarai/logo-gold-transparent.png`, `cover_url=https://app.pandoras.finance/images/snarai_cov.png`; el DTO resuelve también `ipfs://` como fallback.
 
 - Cada uno tiene `projects` (`status='live'`, `is_simulation_mode=false`, `allowed_domains`) y `marketplace_listings` `PUBLISHED`.
 - No se crearon contratos, tokens, precios ni flags de verificación legal.

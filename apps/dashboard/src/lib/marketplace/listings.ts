@@ -1,3 +1,4 @@
+import { resolveIpfsUrl } from '@saasfly/shared';
 import type {
   CatalogVertical,
   MarketplaceCategory,
@@ -162,9 +163,11 @@ export function toMarketplaceListingDto(row: MarketplaceListingRow): Marketplace
     tagline: row.tagline,
     description: row.description,
     category,
-    iconUrl: row.iconUrl,
-    coverUrl: row.coverUrl,
-    screenshots: icons,
+    iconUrl: resolveIpfsUrl(row.iconUrl),
+    coverUrl: resolveIpfsUrl(row.coverUrl),
+    screenshots: icons
+      .map((s) => resolveIpfsUrl(s))
+      .filter((s): s is string => Boolean(s)),
     platforms: normalizePlatforms(row.platforms),
     links: normalizeLinks(row.links),
     cta: normalizeCta(row.cta),

@@ -68,12 +68,12 @@ export function AgoraHermesClient() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
-        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
           {t('GUÍA DE SÓLO LECTURA', 'READ-ONLY GUIDE')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">HERMES</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+        <p className="max-w-2xl text-sm leading-relaxed text-[var(--ag-muted)]">
           {t(
             'Pregúntale sobre tenants, ofertas, DAOs y PBOX. Hermes sólo lee información pública curada y nunca ejecuta pagos ni acciones sin tu confirmación.',
             'Ask about tenants, offers, DAOs and PBOX. Hermes only reads curated public information and never executes payments or actions without your confirmation.',
@@ -95,13 +95,13 @@ export function AgoraHermesClient() {
           </p>
           <Link
             href="/auth?project=pandoras&origin=/marketplace/hermes"
-            className="mt-6 inline-flex rounded-2xl bg-white px-5 py-3 text-[10px] font-black uppercase tracking-wider text-[#18181B]"
+            className="mt-6 inline-flex rounded-2xl bg-[var(--ag-surface)] px-5 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)]"
           >
             {t('INICIAR SESIÓN', 'SIGN IN')}
           </Link>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[2.5rem] border border-[#F1F1F3] bg-white shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
+        <div className="overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
           <div className="max-h-[560px] space-y-4 overflow-y-auto p-5 sm:p-7">
             {messages.length === 0 ? (
               <div className="rounded-[2rem] bg-[#18181B] p-6 text-white">
@@ -122,7 +122,7 @@ export function AgoraHermesClient() {
                     key={s.es}
                     onClick={() => void ask(t(s.es, s.en))}
                     disabled={sending}
-                    className="rounded-xl border border-[#F1F1F3] bg-white px-3 py-2 text-[11px] font-medium text-[#71717A] transition hover:border-[#18181B] hover:text-[#18181B]"
+                    className="rounded-xl border border-[var(--ag-border)] bg-[var(--ag-surface)] px-3 py-2 text-[11px] font-medium text-[var(--ag-muted)] transition hover:border-[#18181B] hover:text-[var(--ag-text)]"
                   >
                     {t(s.es, s.en)}
                   </button>
@@ -137,20 +137,20 @@ export function AgoraHermesClient() {
                     ? 'ml-auto bg-[#18181B] text-white'
                     : m.error
                       ? 'border border-red-200 bg-red-50 text-red-700'
-                      : 'border border-[#F1F1F3] bg-[#FDFDFD] text-[#18181B]'
+                      : 'border border-[var(--ag-border)] bg-[var(--ag-bg)] text-[var(--ag-text)]'
                 }`}
               >
                 {m.text}
               </div>
             ))}
             {sending ? (
-              <div className="flex items-center gap-2 text-xs text-[#71717A]">
+              <div className="flex items-center gap-2 text-xs text-[var(--ag-muted)]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Hermes está pensando…', 'Hermes is thinking…')}
               </div>
             ) : null}
             <div ref={endRef} />
           </div>
-          <div className="border-t border-[#F1F1F3] p-4 sm:p-5">
+          <div className="border-t border-[var(--ag-border)] p-4 sm:p-5">
             {error ? <p className="mb-2 text-[11px] text-red-600">{error}</p> : null}
             <form
               onSubmit={(e) => {
@@ -165,7 +165,7 @@ export function AgoraHermesClient() {
                 placeholder={t('Pregúntale a Hermes...', 'Ask Hermes...')}
                 rows={1}
                 maxLength={1500}
-                className="min-h-[48px] flex-1 resize-none rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 text-sm text-[#18181B] outline-none focus:border-[#18181B]"
+                className="min-h-[48px] flex-1 resize-none rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-4 py-3 text-sm text-[var(--ag-text)] outline-none focus:border-[#18181B]"
               />
               <button
                 type="submit"
@@ -176,7 +176,7 @@ export function AgoraHermesClient() {
                 {t('ENVIAR', 'SEND')}
               </button>
             </form>
-            <p className="mt-2 text-[10px] text-[#A1A1AA]">
+            <p className="mt-2 text-[10px] text-[var(--ag-subtle)]">
               {t(
                 'Hermes es un asistente de IA y puede equivocarse. No es asesoría financiera ni legal.',
                 'Hermes is an AI assistant and may make mistakes. It is not financial or legal advice.',

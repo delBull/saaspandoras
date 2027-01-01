@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 import { tenantAcquisitionUrl, rwaApplicationUrl } from '@/lib/marketplace/funnel-links';
+import { Moon, Sun } from 'lucide-react';
 
 const NAV = [
   { href: '/marketplace', es: 'Inicio', en: 'Home' },
@@ -23,27 +24,27 @@ function shortAddr(value: string | null | undefined): string {
 
 export function AgoraWebShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { t, avatarUrl, profile, authenticated } = useAgoraWeb();
+  const { t, avatarUrl, profile, authenticated, theme, toggleTheme } = useAgoraWeb();
   const wallet = profile?.walletAddress || null;
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] text-[#18181B] antialiased">
-      <header className="sticky top-0 z-40 border-b border-[#F1F1F3] bg-[#FDFDFD]/95 backdrop-blur-xl">
+    <div className={`agora-theme ${theme === 'dark' ? 'agora-dark' : ''} min-h-screen bg-[var(--ag-bg)] text-[var(--ag-text)] antialiased`}>
+      <header className="sticky top-0 z-40 border-b border-[var(--ag-border)] bg-[var(--ag-bg)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link href="/marketplace" className="flex items-center gap-3 active:scale-95 transition-transform">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover bg-[#F7F7F8]" />
+              <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover bg-[var(--ag-surface-alt)]" />
             ) : (
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#18181B] text-[#36E55C] text-lg font-black italic">A</span>
             )}
             <span className="leading-none">
               <span className="block text-lg font-black italic tracking-tighter">AGORA</span>
-              <span className="block text-[7px] font-black italic tracking-[0.18em] text-[#A1A1AA]">BY PANDORA&apos;S</span>
+              <span className="block text-[7px] font-black italic tracking-[0.18em] text-[var(--ag-subtle)]">BY PANDORA&apos;S</span>
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 rounded-full border border-[#F1F1F3] bg-white p-1 shadow-sm" aria-label={t('Navegación Agora', 'Agora navigation')}>
+          <nav className="hidden md:flex items-center gap-1 rounded-full border border-[var(--ag-border)] bg-[var(--ag-surface)] p-1 shadow-sm" aria-label={t('Navegación Agora', 'Agora navigation')}>
             {NAV.map((item) => {
               const active = item.href === '/marketplace'
                 ? pathname === '/marketplace' || pathname === '/marketplace/'
@@ -53,7 +54,7 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className={`rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition ${
-                    active ? 'bg-[#18181B] text-white' : 'text-[#71717A] hover:text-[#18181B]'
+                    active ? 'bg-[#18181B] text-white' : 'text-[var(--ag-muted)] hover:text-[var(--ag-text)]'
                   }`}
                 >
                   {t(item.es, item.en)}
@@ -63,6 +64,15 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? t('Cambiar a modo claro', 'Switch to light mode') : t('Cambiar a modo oscuro', 'Switch to dark mode')}
+              title={theme === 'dark' ? t('Modo claro', 'Light mode') : t('Modo oscuro', 'Dark mode')}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] text-[var(--ag-text)] transition hover:border-[var(--ag-border-strong)]"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <Link
               href="/marketplace/account"
               className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#18181B] px-3.5 text-[11px] font-bold text-white transition hover:bg-[#27272A]"
@@ -88,7 +98,7 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase tracking-wide transition ${
                   active
                     ? 'border-[#18181B] bg-[#18181B] text-white'
-                    : 'border-[#F1F1F3] bg-white text-[#71717A]'
+                    : 'border-[var(--ag-border)] bg-[var(--ag-surface)] text-[var(--ag-muted)]'
                 }`}
               >
                 {t(item.es, item.en)}
@@ -100,12 +110,12 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
 
       <main>{children}</main>
 
-      <footer className="mt-16 border-t border-[#F1F1F3] bg-white">
+      <footer className="mt-16 border-t border-[var(--ag-border)] bg-[var(--ag-surface)]">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-4">
             <div className="space-y-2">
               <p className="text-xl font-black italic tracking-tighter">AGORA</p>
-              <p className="text-xs leading-relaxed text-[#71717A]">
+              <p className="text-xs leading-relaxed text-[var(--ag-muted)]">
                 {t(
                   'Marketplace curado de apps, activos reales y servicios verificados del ecosistema Pandora’s.',
                   'Curated marketplace for apps, real-world assets and verified services from the Pandora’s ecosystem.',
@@ -113,34 +123,34 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#A1A1AA]">{t('Explora', 'Explore')}</p>
-              <div className="flex flex-col gap-1.5 text-xs text-[#71717A]">
-                <Link href="/marketplace/catalog" className="hover:text-[#18181B]">{t('Catálogo', 'Catalog')}</Link>
-                <Link href="/marketplace/offers" className="hover:text-[#18181B]">{t('Ofertas', 'Offers')}</Link>
-                <Link href="/marketplace/daos" className="hover:text-[#18181B]">DAOs</Link>
-                <Link href="/marketplace/hermes" className="hover:text-[#18181B]">Hermes</Link>
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('Explora', 'Explore')}</p>
+              <div className="flex flex-col gap-1.5 text-xs text-[var(--ag-muted)]">
+                <Link href="/marketplace/catalog" className="hover:text-[var(--ag-text)]">{t('Catálogo', 'Catalog')}</Link>
+                <Link href="/marketplace/offers" className="hover:text-[var(--ag-text)]">{t('Ofertas', 'Offers')}</Link>
+                <Link href="/marketplace/daos" className="hover:text-[var(--ag-text)]">DAOs</Link>
+                <Link href="/marketplace/hermes" className="hover:text-[var(--ag-text)]">Hermes</Link>
               </div>
             </div>
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#A1A1AA]">{t('Tu cuenta', 'Your account')}</p>
-              <div className="flex flex-col gap-1.5 text-xs text-[#71717A]">
-                <Link href="/marketplace/wallet" className="hover:text-[#18181B]">{t('Wallet y PBOX', 'Wallet & PBOX')}</Link>
-                <Link href="/marketplace/account" className="hover:text-[#18181B]">{t('Perfil y preferencias', 'Profile & preferences')}</Link>
-                <Link href="/marketplace/referrals" className="hover:text-[#18181B]">{t('Referir amigos', 'Refer friends')}</Link>
-                <Link href="/marketplace/favorites" className="hover:text-[#18181B]">{t('Favoritos', 'Favorites')}</Link>
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('Tu cuenta', 'Your account')}</p>
+              <div className="flex flex-col gap-1.5 text-xs text-[var(--ag-muted)]">
+                <Link href="/marketplace/wallet" className="hover:text-[var(--ag-text)]">{t('Wallet y PBOX', 'Wallet & PBOX')}</Link>
+                <Link href="/marketplace/account" className="hover:text-[var(--ag-text)]">{t('Perfil y preferencias', 'Profile & preferences')}</Link>
+                <Link href="/marketplace/referrals" className="hover:text-[var(--ag-text)]">{t('Referir amigos', 'Refer friends')}</Link>
+                <Link href="/marketplace/favorites" className="hover:text-[var(--ag-text)]">{t('Favoritos', 'Favorites')}</Link>
               </div>
             </div>
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#A1A1AA]">{t('Ayuda y legal', 'Help & legal')}</p>
-              <div className="flex flex-col gap-1.5 text-xs text-[#71717A]">
-                <Link href="/support" className="hover:text-[#18181B]">{t('Soporte', 'Support')}</Link>
-                <Link href="/privacy" className="hover:text-[#18181B]">{t('Aviso de privacidad', 'Privacy notice')}</Link>
-                <a href={tenantAcquisitionUrl({ content: 'web_footer_tenant' })} className="hover:text-[#18181B]">{t('Publicar proyecto', 'Publish project')}</a>
-                <a href={rwaApplicationUrl({ content: 'web_footer_rwa' })} className="hover:text-[#18181B]">{t('Activos RWA', 'RWA assets')}</a>
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('Ayuda y legal', 'Help & legal')}</p>
+              <div className="flex flex-col gap-1.5 text-xs text-[var(--ag-muted)]">
+                <Link href="/support" className="hover:text-[var(--ag-text)]">{t('Soporte', 'Support')}</Link>
+                <Link href="/privacy" className="hover:text-[var(--ag-text)]">{t('Aviso de privacidad', 'Privacy notice')}</Link>
+                <a href={tenantAcquisitionUrl({ content: 'web_footer_tenant' })} className="hover:text-[var(--ag-text)]">{t('Publicar proyecto', 'Publish project')}</a>
+                <a href={rwaApplicationUrl({ content: 'web_footer_rwa' })} className="hover:text-[var(--ag-text)]">{t('Activos RWA', 'RWA assets')}</a>
               </div>
             </div>
           </div>
-          <p className="mt-8 border-t border-[#F1F1F3] pt-5 text-[10px] text-[#A1A1AA]">
+          <p className="mt-8 border-t border-[var(--ag-border)] pt-5 text-[10px] text-[var(--ag-subtle)]">
             Agora — By Pandora&apos;s · {t('Curaduría humana antes de publicar. PBOX es un token de utilidad, no una inversión.', 'Human curation before publishing. PBOX is a utility token, not an investment.')}
           </p>
         </div>

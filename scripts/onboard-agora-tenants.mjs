@@ -31,7 +31,7 @@ const TENANTS = [
     title: 'Forge OS',
     tagline: 'Sistema operativo de entrenamiento híbrido para atletas, coaches y boxes',
     description:
-      'Forge OS combina programación de entrenamiento híbrido, ejecución con timer y registro, memoria de PRs y benchmarks, CORTEX (IA de coaching) y Forge Coach con supervisión humana. Incluye un explorador de coaches donde publicar el perfil es gratis y Forge cobra 10 % sólo cuando el coach recibe un pago. También ofrece herramientas gratuitas como la calculadora de nivel y Forja Técnica.',
+      'Próximamente en Agora — aún no disponible para adquisición o acceso. Forge OS combina programación de entrenamiento híbrido, ejecución con timer y registro, memoria de PRs y benchmarks, CORTEX (IA de coaching) y Forge Coach con supervisión humana. Cómo funcionará: acceso por plan/licencia para atletas, coaches y boxes; el explorador de coaches será gratuito y Forge cobrará 10 % sólo cuando el coach reciba un pago; calculadora de nivel y Forja Técnica como herramientas gratuitas.',
     category: 'FITNESS',
     businessCategory: 'tech_startup',
     pageLayoutType: 'access',
@@ -40,15 +40,15 @@ const TENANTS = [
     iconUrl: 'https://forgeos.fitness/icon.png',
     coverUrl: 'https://forgeos.fitness/assets/updates/home.jpg',
     platforms: ['ios', 'android', 'web'],
-    cta: { label: 'Explorar Forge', mode: 'VIEW_PROJECT' },
-    badges: ['Coaches', 'Entrenamiento híbrido', 'CORTEX'],
+    cta: { label: 'Próximamente', mode: 'REQUEST_ACCESS' },
+    badges: ['Próximamente', 'Coaches', 'Entrenamiento híbrido', 'CORTEX'],
   },
   {
     slug: 'rabbitty',
     title: 'Rabbitty',
     tagline: 'Sistema operativo para restaurantes: operación, inventario, lealtad y cobros',
     description:
-      'Rabbitty ordena la operación del restaurante en un solo sistema: POS con cajas y turnos, catálogo, recetas e inventario, compras y proveedores, reservaciones, lealtad y membresías, reportes financieros y admin web, iPad y móvil. Incluye menú digital TV, kiosko QR y la economía Bunz de canje de recompensas en negocios afiliados. La app de consumidor y el panel de negocio comparten el mismo ecosistema.',
+      'Próximamente en Agora — aún no disponible para adquisición o acceso. Rabbitty ordena la operación del restaurante en un solo sistema: POS con cajas y turnos, catálogo, recetas e inventario, compras y proveedores, reservaciones, lealtad y membresías, reportes financieros y admin web, iPad y móvil. Cómo funcionará: licencia SaaS/implementación para negocios; incluirá menú digital TV, kiosko QR y la economía Bunz de canje de recompensas en negocios afiliados. La app de consumidor y el panel de negocio comparten el mismo ecosistema.',
     category: 'SAAS_SOFTWARE',
     businessCategory: 'tech_startup',
     pageLayoutType: 'access',
@@ -57,15 +57,15 @@ const TENANTS = [
     iconUrl: 'https://www.rabbitty.me/icon.png',
     coverUrl: 'https://www.rabbitty.me/hero-bg.png',
     platforms: ['web', 'android'],
-    cta: { label: 'Conocer Rabbitty', mode: 'CONTACT' },
-    badges: ['Restaurantes', 'POS + operación', 'Admin web/iPad/móvil'],
+    cta: { label: 'Próximamente', mode: 'REQUEST_ACCESS' },
+    badges: ['Próximamente', 'Restaurantes', 'POS + operación', 'Admin web/iPad/móvil'],
   },
   {
     slug: 'ark',
     title: 'Ark',
     tagline: 'Plataforma de rescate y bienestar animal para Arkers, organizaciones y comunidad',
     description:
-      'Ark es la plataforma multi-tenant de rescate y bienestar animal: conecta reportes ciudadanos, Arkers (notificadores, conductores, veterinarios, Ark Bird), refugios, clínicas y municipios en un expediente único por animal. Incluye roles y aislamiento por organización, adopción, apadrinamiento, Ark Shop con pago y entrega por QR, y una tesorería transparente (1 HP = 1 MXN; no es inversión ni promesa de pago). Piloto en Bahía de Banderas.',
+      'Próximamente en Agora — aún no disponible para adquisición o acceso. Ark es la plataforma multi-tenant de rescate y bienestar animal: conecta reportes ciudadanos, Arkers (notificadores, conductores, veterinarios, Ark Bird), refugios, clínicas y municipios en un expediente único por animal. Cómo funcionará: acceso SaaS para organizaciones y participación ciudadana (reportar, ser Arker, apadrinar, Ark Shop con pago y QR); tesorería transparente (1 HP = 1 MXN; no es inversión ni promesa de pago). Piloto en Bahía de Banderas.',
     category: 'ANIMAL_RESCUE_FAUNA',
     businessCategory: 'other',
     pageLayoutType: 'membership',
@@ -74,8 +74,8 @@ const TENANTS = [
     iconUrl: 'https://harmonyearth.me/icon.png',
     coverUrl: 'https://harmonyearth.me/images/cover.png',
     platforms: ['ios', 'android', 'web'],
-    cta: { label: 'Conocer Ark', mode: 'VIEW_PROJECT' },
-    badges: ['Bienestar animal', 'Arkers', 'Piloto Bahía de Banderas'],
+    cta: { label: 'Próximamente', mode: 'REQUEST_ACCESS' },
+    badges: ['Próximamente', 'Bienestar animal', 'Arkers', 'Piloto Bahía de Banderas'],
   },
 ];
 
@@ -146,7 +146,7 @@ try {
       [
         project.id, String(project.organization_id), t.slug, t.slug, t.title, t.tagline, t.description,
         t.category, t.iconUrl, t.coverUrl, JSON.stringify(t.platforms),
-        JSON.stringify({ web: t.website }), JSON.stringify(t.cta), JSON.stringify(t.badges),
+        JSON.stringify({}), JSON.stringify(t.cta), JSON.stringify(t.badges),
       ],
     );
     console.log('tenant', t.slug, 'projectId=', project.id, 'listing=', listingRes.rows[0]);

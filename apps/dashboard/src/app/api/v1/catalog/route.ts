@@ -276,6 +276,12 @@ export async function GET() {
       const links = normalizeLinks((listing as any).links);
       const cta = normalizeCta((listing as any).cta, productNature === 'FRACTIONAL_RIGHT' ? 'Ver Oportunidad' : 'Abrir app');
 
+      // Fichas "Próximamente" se muestran como teaser en el marketplace, pero
+      // NO se listan como ofertas disponibles hasta liberar acceso/membresía.
+      if (cta.mode === 'REQUEST_ACCESS' && /pr[oó]ximamente|coming soon/i.test(cta.label)) {
+        continue;
+      }
+
       const allowed = Array.isArray(p.allowedDomains) ? p.allowedDomains : [];
       const safeWeb = links.web
         ? resolveSafeTargetUrl(links.web, [...allowed, 'apps.apple.com', 'play.google.com'])

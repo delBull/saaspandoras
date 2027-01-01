@@ -92,14 +92,14 @@ export function AgoraOffersClient() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-8">
-        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
           {t('OFERTAS CURADAS', 'CURATED OFFERS')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
           {t('OPORTUNIDADES', 'OPPORTUNITIES')}
         </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+        <p className="max-w-2xl text-sm leading-relaxed text-[var(--ag-muted)]">
           {t(
             'Ofertas y participaciones publicadas por tenants verificados. Revisa la ficha y su evidencia antes de decidir.',
             'Offers and participations published by verified tenants. Review each listing and its evidence before deciding.',
@@ -110,7 +110,7 @@ export function AgoraOffersClient() {
       {loading ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {[0, 1].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[#F1F1F3] bg-white" />
+            <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)]" />
           ))}
         </div>
       ) : error ? (
@@ -121,7 +121,7 @@ export function AgoraOffersClient() {
           </button>
         </div>
       ) : opportunities.length === 0 ? (
-        <div className="rounded-[2rem] border border-dashed border-[#E4E4E7] p-10 text-center text-sm text-[#71717A]">
+        <div className="rounded-[2rem] border border-dashed border-[var(--ag-border-strong)] p-10 text-center text-sm text-[var(--ag-muted)]">
           {t('Aún no hay oportunidades publicadas.', 'No published opportunities yet.')}
         </div>
       ) : (
@@ -130,23 +130,23 @@ export function AgoraOffersClient() {
             const chainBase = item.evidence.chainId ? CHAIN_EXPLORER[item.evidence.chainId] : undefined;
             const contractUrl = chainBase && item.evidence.contractAddress ? `${chainBase}/address/${item.evidence.contractAddress}` : null;
             return (
-              <article key={item.id} className="flex flex-col gap-4 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
+              <article key={item.id} className="flex flex-col gap-4 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#06B6D4]">{item.tenantName}</p>
                     <h2 className="mt-1 text-2xl font-black italic uppercase leading-tight tracking-tighter">{item.title}</h2>
                   </div>
-                  <span className="shrink-0 rounded-xl border border-[#F1F1F3] bg-[#F7F7F8] px-3 py-1.5 text-xs font-black italic">
+                  <span className="shrink-0 rounded-xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-3 py-1.5 text-xs font-black italic">
                     {formatPrice(item.pricing)}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#71717A]">{item.tagline || item.description}</p>
+                <p className="text-xs leading-relaxed text-[var(--ag-muted)]">{item.tagline || item.description}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="rounded-lg border border-[#F1F1F3] bg-[#F7F7F8] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[#71717A]">
+                  <span className="rounded-lg border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[var(--ag-muted)]">
                     {language === 'en' ? NATURE_EN[item.productNature] ?? item.productNature : NATURE_ES[item.productNature] ?? item.productNature}
                   </span>
                   {item.verificationFlags.map((flag) => (
-                    <span key={flag} className="rounded-lg border border-[#F1F1F3] bg-[#F7F7F8] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[#71717A]">
+                    <span key={flag} className="rounded-lg border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[var(--ag-muted)]">
                       {language === 'en' ? VERIFY_EN[flag] ?? flag : VERIFY_ES[flag] ?? flag}
                     </span>
                   ))}
@@ -176,7 +176,7 @@ export function AgoraOffersClient() {
                       href={item.integration.targetUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center rounded-2xl border border-[#E4E4E7] bg-[#F7F7F8] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#18181B]"
+                      className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)]"
                     >
                       {item.integration.ctaLabel}
                     </a>

@@ -62,14 +62,14 @@ export function AgoraCatalogClient() {
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+          <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
             {t('CATÁLOGO CURADO', 'CURATED CATALOG')}
           </p>
           <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
             {t('EXPLORA EL ECOSISTEMA.', 'EXPLORE THE ECOSYSTEM.')}
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--ag-muted)]">
             {t(
               'Marketplace de aplicaciones, activos reales y servicios verificados. Fichas curadas con aprobación humana.',
               'Marketplace of apps, real-world assets and verified services. Listings curated with human approval.',
@@ -78,7 +78,7 @@ export function AgoraCatalogClient() {
         </div>
         <Link
           href="/marketplace/favorites"
-          className="self-start rounded-2xl border border-[#E4E4E7] bg-white px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#18181B] transition hover:border-[#18181B]"
+          className="self-start rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#18181B]"
         >
           ★ {t('MIS FAVORITOS', 'MY FAVORITES')}
         </Link>
@@ -86,13 +86,13 @@ export function AgoraCatalogClient() {
 
       <div className="mb-6 flex flex-col gap-3">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ag-subtle)]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('Buscar app, activo o categoría...', 'Search app, asset or category...')}
-            className="w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] py-3.5 pl-11 pr-4 text-sm text-[#18181B] placeholder-[#A1A1AA] outline-none focus:border-[#18181B]"
+            className="w-full rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] py-3.5 pl-11 pr-4 text-sm text-[var(--ag-text)] placeholder-[#A1A1AA] outline-none focus:border-[#18181B]"
           />
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -101,7 +101,7 @@ export function AgoraCatalogClient() {
             className={`shrink-0 rounded-xl border px-3.5 py-2 text-[10px] font-black uppercase tracking-wide transition ${
               category === 'ALL'
                 ? 'border-[#18181B] bg-[#18181B] text-white'
-                : 'border-[#F1F1F3] bg-white text-[#71717A]'
+                : 'border-[var(--ag-border)] bg-[var(--ag-surface)] text-[var(--ag-muted)]'
             }`}
           >
             {t('Todas', 'All')}
@@ -113,7 +113,7 @@ export function AgoraCatalogClient() {
               className={`shrink-0 rounded-xl border px-3.5 py-2 text-[10px] font-black uppercase tracking-wide transition ${
                 category === cat
                   ? 'border-[#18181B] bg-[#18181B] text-white'
-                  : 'border-[#F1F1F3] bg-white text-[#71717A]'
+                  : 'border-[var(--ag-border)] bg-[var(--ag-surface)] text-[var(--ag-muted)]'
               }`}
             >
               {MARKETPLACE_CATEGORY_LABELS[cat]?.[language] ?? cat}
@@ -125,7 +125,7 @@ export function AgoraCatalogClient() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[#F1F1F3] bg-white" />
+            <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)]" />
           ))}
         </div>
       ) : error ? (
@@ -140,9 +140,9 @@ export function AgoraCatalogClient() {
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-[2rem] border border-dashed border-[#E4E4E7] p-10 text-center">
-          <Compass className="mx-auto h-7 w-7 text-[#A1A1AA]" />
-          <p className="mt-2 text-sm text-[#71717A]">
+        <div className="rounded-[2rem] border border-dashed border-[var(--ag-border-strong)] p-10 text-center">
+          <Compass className="mx-auto h-7 w-7 text-[var(--ag-subtle)]" />
+          <p className="mt-2 text-sm text-[var(--ag-muted)]">
             {listings.length === 0
               ? t('Aún no hay apps publicadas en el marketplace.', 'No apps published in the marketplace yet.')
               : t('No hay apps que coincidan con tu búsqueda.', 'No apps match your search.')}
