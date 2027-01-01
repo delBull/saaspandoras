@@ -16,7 +16,7 @@ S'Narai es un desarrollo residencial boutique en la Zona Dorada de Bucerías, Ri
 ## 2. Modelo de Participación
 - **Producto:** Título de Propiedad emitido bajo Aztecas Hub S.A.P.I. de C.V.
 - **Niveles:** Explorador, Residente, Embajador y Riviera Owner; cada uno define estancias y participación según contrato.
-- **Condiciones:** los precios, montos y disponibilidad no son datos públicos y se confirman en sesión con el equipo.
+- **Condiciones:** las fases, precios y disponibilidad vigentes se muestran en la ficha/checkout oficial de Pandora's; pueden cambiar y las condiciones finales se confirman en el contrato y en sesión con el equipo.
 - **Operación:** renta vacacional administrada profesionalmente; las utilidades se distribuyen pro-rata cuando existen y conforme al contrato.
 
 ## 3. Marco Legal

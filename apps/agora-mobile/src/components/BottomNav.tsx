@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { useI18n } from '@/src/i18n';
-import { colors, shadow } from '@/src/theme';
+import { colors, shadow, createThemedStyles, useTheme } from '@/src/theme';
 
 const ITEMS = [
   { path: '/', labelEs: 'Inicio', labelEn: 'Home', icon: 'house.fill', fallback: '⌂' },
@@ -15,6 +15,7 @@ const ITEMS = [
 ] as const;
 
 export function BottomNav(_props: { variant?: 'dark' | 'light' }) {
+  useTheme();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -62,7 +63,7 @@ export function BottomNav(_props: { variant?: 'dark' | 'light' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   wrap: {
     position: 'absolute',
     left: 0,
@@ -112,4 +113,4 @@ const styles = StyleSheet.create({
   },
   labelActive: { color: colors.onDark },
   labelIdle: { color: 'transparent' },
-});
+}));

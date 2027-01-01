@@ -24,7 +24,7 @@ import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
 import { useCurrency } from '@/src/currency/useCurrency';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 const CHAIN_EXPLORER: Record<number, string> = {
   8453: 'https://basescan.org',
@@ -33,6 +33,7 @@ const CHAIN_EXPLORER: Record<number, string> = {
 };
 
 export default function OpportunitiesScreen() {
+  useTheme();
   const router = useRouter();
   const { t, isEnglish } = useI18n();
   const { formatPrice } = useCurrency();
@@ -231,7 +232,7 @@ function HowStep({ n, text }: { n: string; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140, gap: 14 },
   header: { paddingTop: 4, paddingBottom: 4, gap: 8 },
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
   },
   actionsRow: { gap: 8, marginTop: 2 },
   primaryButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -366,11 +367,11 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 9,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   howNumberText: { color: colors.onDark, fontSize: 11, fontWeight: '900', fontStyle: 'italic' },
   howText: { flex: 1, color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   disclaimer: { color: colors.textSubtle, fontSize: 10, lineHeight: 15, textAlign: 'center', marginTop: 4 },
-});
+}));

@@ -32,7 +32,7 @@ export function CreateProposalModal({ projectId, isOpen, onClose, onCreated, vot
     // Default to Off-Chain (Free) if no contract, OR if user prefers.
     // We initiate based on contract existence, but allow toggle.
     const hasVotingContract = !!votingContractAddress;
-    const [submissionMode, setSubmissionMode] = useState<'onchain' | 'offchain'>(hasVotingContract ? 'onchain' : 'offchain');
+    const [submissionMode, setSubmissionMode] = useState<'onchain' | 'offchain'>('offchain');
 
     const isOffChain = submissionMode === 'offchain';
     const [isLoading, setIsLoading] = useState(false);
@@ -155,24 +155,12 @@ export function CreateProposalModal({ projectId, isOpen, onClose, onCreated, vot
                     {isOffChain ? "Nueva Propuesta (Gratis)" : "Nueva Propuesta On-Chain"}
                 </h3>
 
-                {/* Sub-Header / Mode Selection for Text Proposals */}
-                {hasVotingContract && actionType === 'text' && (
-                    <div className="flex items-center gap-2 mb-4 bg-zinc-950 p-1 rounded-lg border border-zinc-800">
-                        <button
-                            type="button"
-                            onClick={() => setSubmissionMode('offchain')}
-                            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${submissionMode === 'offchain' ? 'bg-zinc-800 text-lime-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                        >
-                            Off-Chain (Gratis)
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSubmissionMode('onchain')}
-                            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${submissionMode === 'onchain' ? 'bg-zinc-800 text-purple-400' : 'text-zinc-500 hover:text-zinc-300'}`}
-                        >
-                            On-Chain (Gas)
-                        </button>
-                    </div>
+                {/* W2EGovernor.propose exige targets.length > 0: las propuestas de texto
+                    (señal) van off-chain; sólo las transferencias se envían on-chain. */}
+                {actionType === 'text' && (
+                    <p className="mb-4 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 text-[11px] leading-relaxed text-zinc-400">
+                        Las propuestas de texto son <strong>señal off-chain</strong>. Para crear una propuesta on-chain usa el modo <strong>Transferencia</strong>, porque el gobernador requiere al menos un target.
+                    </p>
                 )}
 
 
@@ -181,7 +169,7 @@ export function CreateProposalModal({ projectId, isOpen, onClose, onCreated, vot
                         type="button"
                         onClick={() => {
                             setActionType('text');
-                            // If switching to text, default to offchain if intended for free, but let's keep current mode unless forced
+                            setSubmissionMode('offchain');
                         }}
                         className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-2 ${actionType === 'text' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-500 hover:text-zinc-300'}`}
                     >
@@ -229,7 +217,10 @@ export function CreateProposalModal({ projectId, isOpen, onClose, onCreated, vot
                     {/* Only show Transfer Details if Transfer Mode AND OnChain */}
                     {actionType === 'transfer' && !isOffChain && (
                         <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 space-y-3">
-                            <p className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Detalles de Transferencia</p>
+                            <p className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Detalles de Transferencia / Llamada a contrato</p>
+                            <p className="text-[10px] leading-relaxed text-amber-400/90">
+                                W2EGovernor exige que el destino on-chain tenga código de contrato. Para transferencias a wallets usa la acción directa del owner; una propuesta on-chain a una EOA revertirá al ejecutar.
+                            </p>
 
                             <div>
                                 <label htmlFor="transfer-recipient" className="block text-xs text-zinc-400 mb-1">Destinatario (Wallet)</label>

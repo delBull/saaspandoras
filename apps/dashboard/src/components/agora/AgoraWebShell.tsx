@@ -26,6 +26,7 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t, avatarUrl, profile, authenticated, theme, toggleTheme } = useAgoraWeb();
   const wallet = profile?.walletAddress || null;
+  const logoSrc = theme === 'dark' ? '/brands/agora/agora-wordmark-dark.svg' : '/brands/agora/agora-wordmark-light.svg';
 
   return (
     <div className={`agora-theme ${theme === 'dark' ? 'agora-dark' : ''} min-h-screen bg-[var(--ag-bg)] text-[var(--ag-text)] antialiased`}>
@@ -36,12 +37,10 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover bg-[var(--ag-surface-alt)]" />
             ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#18181B] text-[#36E55C] text-lg font-black italic">A</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#18181B] text-[#20F2D5] text-lg font-black italic">A</span>
             )}
-            <span className="leading-none">
-              <span className="block text-lg font-black italic tracking-tighter">AGORA</span>
-              <span className="block text-[7px] font-black italic tracking-[0.18em] text-[var(--ag-subtle)]">BY PANDORA&apos;S</span>
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoSrc} alt="Agora — By Pandora's" className="h-9 w-auto sm:h-10" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1 rounded-full border border-[var(--ag-border)] bg-[var(--ag-surface)] p-1 shadow-sm" aria-label={t('Navegación Agora', 'Agora navigation')}>
@@ -114,7 +113,8 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-4">
             <div className="space-y-2">
-              <p className="text-xl font-black italic tracking-tighter">AGORA</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoSrc} alt="Agora — By Pandora's" className="h-7 w-auto" />
               <p className="text-xs leading-relaxed text-[var(--ag-muted)]">
                 {t(
                   'Marketplace curado de apps, activos reales y servicios verificados del ecosistema Pandora’s.',

@@ -18,7 +18,7 @@ dimension: projects
 ## Modelo de participación
 - El producto es el **Título de Propiedad** emitido bajo Aztecas Hub S.A.P.I. de C.V. mediante contrato de participación.
 - Los niveles son cuatro: **Explorador, Residente, Embajador y Riviera Owner**; cada uno define estancias anuales y participación según el contrato.
-- Las condiciones, disponibilidad y alcance de cada nivel se revisan en sesión con el equipo. No se publican precios, montos ni número de títulos por nivel.
+- Las fases, precios, disponibilidad y alcance de cada nivel se muestran en la ficha/checkout oficial de Pandora's; pueden cambiar y las condiciones finales se confirman en el contrato y en sesión con el equipo.
 - El derecho de uso se expresa en **estancias anuales**, no en noches de hotel.
 - La unidad completa con escrituración directa es un producto secundario, no el producto principal.
 

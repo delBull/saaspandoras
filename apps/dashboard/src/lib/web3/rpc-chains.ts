@@ -31,6 +31,7 @@ export const BASE_MAINNET_RPC = pick(
   process.env.NEXT_PUBLIC_BASE_RPC_URL,
   process.env.BASE_RPC_URL,
   ALCHEMY_KEY ? `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}` : '',
+  'https://base-rpc.publicnode.com',
   'https://mainnet.base.org',
 );
 
@@ -39,6 +40,7 @@ export const BASE_SEPOLIA_RPC = pick(
   process.env.BASE_SEPOLIA_RPC_URL,
   process.env.SEPOLIA_RPC_URL,
   ALCHEMY_KEY ? `https://base-sepolia.g.alchemy.com/v2/${ALCHEMY_KEY}` : '',
+  'https://base-sepolia-rpc.publicnode.com',
   'https://sepolia.base.org',
 );
 

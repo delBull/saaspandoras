@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useI18n } from '@/src/i18n';
-import { colors, radius } from '@/src/theme';
+import { colors, radius, createThemedStyles, useTheme } from '@/src/theme';
 
 const SECTIONS = [
   {
@@ -40,6 +40,7 @@ const SECTIONS = [
 ];
 
 export default function AboutScreen() {
+  useTheme();
   const { t } = useI18n();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -54,7 +55,7 @@ export default function AboutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   card: {
@@ -65,6 +66,6 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  title: { color: colors.white, fontSize: 15, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
   body: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
-});
+}));

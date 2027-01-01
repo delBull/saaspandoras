@@ -3,8 +3,10 @@ import useSWR from 'swr';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Coins, CheckCircle, Loader2, HelpCircle, Copy, ExternalLink, AlertCircle, TrendingUp, ArrowRight, Gift, Sparkles, PlusCircle, CreditCard } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
-import { useActiveAccount, TransactionButton, useWalletBalance } from "thirdweb/react";
+import { useActiveAccount, TransactionButton, useWalletBalance, ConnectButton } from "thirdweb/react";
+import { wallets } from "@/lib/wallets";
 import { prepareContractCall, defineChain, getContract } from "thirdweb";
+import { chainWithOwnRpc } from "@/lib/web3/rpc-chains";
 import { client } from "@saasfly/shared/thirdweb-client";
 import { toast } from "sonner";
 import Link from 'next/link';
@@ -101,10 +103,15 @@ export default function ArtifactPurchaseModal({
         }
     }, [isOpen, initialAmount, initialDelta]);
 
-    const IS_PROD = process.env.NEXT_PUBLIC_VERCEL_ENV === 'production';
+    // Estrategia de red:
+    // - Producción (Vercel / build de producción): cadena real del proyecto (S'Narai = Base 8453).
+    // - Local dev: Sepolia intencionalmente para pruebas de testnet.
+    const IS_PROD = process.env.NEXT_PUBLIC_VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
     const rawChainId = Number((project as any).chainId);
-    const safeChainId = IS_PROD ? (rawChainId || 8453) : 11155111;
-    const chain = useMemo(() => defineChain(safeChainId), [safeChainId]);
+    const safeChainId = IS_PROD
+      ? (Number.isFinite(rawChainId) && rawChainId > 0 ? rawChainId : 8453)
+      : 11155111;
+    const chain = useMemo(() => (safeChainId === 8453 ? chainWithOwnRpc(8453) : defineChain(safeChainId)), [safeChainId]);
     const isTestnet = safeChainId === 11155111 || safeChainId === 84532;
 
     // Balance check
@@ -603,9 +610,16 @@ export default function ArtifactPurchaseModal({
                                         )
                                     )
                                 ) : (
-                                    <button disabled className="w-full bg-zinc-700 text-gray-400 font-bold py-4 rounded-xl">
-                                        Conecta tu Wallet para Comprar con Cripto
-                                    </button>
+                                    <ConnectButton
+                                        client={client}
+                                        wallets={wallets}
+                                        theme="dark"
+                                        connectModal={{ showThirdwebBranding: false }}
+                                        connectButton={{
+                                            label: "Conectar wallet para comprar",
+                                            style: { width: "100%", borderRadius: 16, fontWeight: 800, background: "#5B5BFF", color: "#FFFFFF" },
+                                        }}
+                                    />
                                 )}
 
                                 {/* Traditional Payment Bridge (Wire Transfer) */}
@@ -713,7 +727,7 @@ export default function ArtifactPurchaseModal({
                                     <button 
                                         onClick={() => {
                                             onClose();
-                                            router.push(`/projects/${project.slug}/dao`);
+                                            router.push(`/marketplace/daos/${encodeURIComponent(project.slug)}`);
                                         }}
                                         className="p-4 bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col items-center gap-2 hover:border-emerald-500/50 transition-colors group w-full"
                                     >

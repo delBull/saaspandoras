@@ -7,18 +7,19 @@ import { AgoraAuthProvider } from '@/src/auth/AuthContext';
 import { ProfileProvider } from '@/src/profile/ProfileContext';
 import { configureNotificationHandler } from '@/src/notifications/push';
 import { BiometricGate } from '@/src/security/BiometricGate';
-import { colors } from '@/src/theme';
+import { colors, ThemeProvider, useTheme } from '@/src/theme';
 
 configureNotificationHandler();
 
-export default function RootLayout() {
+function RootLayoutInner() {
+  const { scheme } = useTheme();
   return (
     <ThirdwebProvider>
       <SafeAreaProvider>
           <AgoraAuthProvider>
             <ProfileProvider>
             <BiometricGate>
-            <StatusBar style="dark" />
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <Stack
               screenOptions={{
                 headerStyle: { backgroundColor: colors.bg },
@@ -57,5 +58,13 @@ export default function RootLayout() {
           </AgoraAuthProvider>
       </SafeAreaProvider>
     </ThirdwebProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootLayoutInner />
+    </ThemeProvider>
   );
 }

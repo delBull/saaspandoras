@@ -33,12 +33,12 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#18181B] px-6 text-center text-2xl font-black italic uppercase tracking-tighter text-[#36E55C]">
+          <div className="flex h-full w-full items-center justify-center bg-[#18181B] px-6 text-center text-2xl font-black italic uppercase tracking-tighter text-[#20F2D5]">
             {listing.title}
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-        <span className="absolute left-3.5 top-3.5 rounded-lg bg-[#18181B] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-[#36E55C]">
+        <span className="absolute left-3.5 top-3.5 rounded-lg bg-[#18181B] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-[#20F2D5]">
           {category}
         </span>
         <AgoraFavoriteButton slug={listing.slug} compact />
@@ -55,7 +55,7 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
             />
           ) : null}
           <div className="min-w-0">
-            <h3 className="truncate text-base font-black italic tracking-tight text-[var(--ag-text)] group-hover:text-[#06B6D4]">
+            <h3 className="truncate text-base font-black italic tracking-tight text-[var(--ag-text)] group-hover:text-[var(--ag-action)]">
               {listing.title}
             </h3>
             <p className="truncate font-mono text-[10px] uppercase tracking-wide text-[var(--ag-subtle)]">/{listing.tenantSlug}</p>
@@ -74,7 +74,7 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
             {listing.platforms.includes('telegram') && <Send className="h-3 w-3" aria-label="Telegram" />}
             <span>{listing.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(' · ') || 'Web'}</span>
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-black italic uppercase tracking-wide text-[#06B6D4]">
+          <span className="inline-flex items-center gap-1 text-[10px] font-black italic uppercase tracking-wide text-[var(--ag-action)]">
             <ShieldCheck className="h-3.5 w-3.5" />
             {listing.cta.label}
             <ArrowUpRight className="h-3.5 w-3.5" />

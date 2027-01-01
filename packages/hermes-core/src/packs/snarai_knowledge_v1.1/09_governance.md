@@ -33,7 +33,7 @@ las condiciones, disponibilidad y alcance de cada uno se revisan en sesión con 
 
 - La **estancia** es un derecho de uso anual; su cantidad depende del nivel y de la disponibilidad.
 - El acceso a las estancias se reserva con prioridad según el nivel.
-- No se publican precios, montos ni número de títulos por nivel.
+- Las fases, precios y disponibilidad vigentes se publican en la ficha/checkout oficial de Pandora's y pueden actualizarse; las condiciones finales se confirman en el contrato y en sesión.
 
 ## 04 / Qué no se afirma
 

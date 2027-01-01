@@ -93,7 +93,7 @@ export function AgoraOffersClient() {
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-8">
         <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
           {t('OFERTAS CURADAS', 'CURATED OFFERS')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
@@ -133,7 +133,7 @@ export function AgoraOffersClient() {
               <article key={item.id} className="flex flex-col gap-4 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-7">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#06B6D4]">{item.tenantName}</p>
+                    <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-action)]">{item.tenantName}</p>
                     <h2 className="mt-1 text-2xl font-black italic uppercase leading-tight tracking-tighter">{item.title}</h2>
                   </div>
                   <span className="shrink-0 rounded-xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-3 py-1.5 text-xs font-black italic">
@@ -151,7 +151,7 @@ export function AgoraOffersClient() {
                     </span>
                   ))}
                 </div>
-                <div className="flex flex-wrap gap-4 text-[10px] font-black uppercase tracking-wide text-[#06B6D4]">
+                <div className="flex flex-wrap gap-4 text-[10px] font-black uppercase tracking-wide text-[var(--ag-action)]">
                   {contractUrl ? (
                     <a href={contractUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
                       {t('CONTRATO ON-CHAIN ↗', 'ON-CHAIN CONTRACT ↗')}

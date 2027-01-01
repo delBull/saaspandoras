@@ -39,7 +39,7 @@ import {
 } from '@/src/security/biometrics';
 import { useI18n } from '@/src/i18n';
 import { useCurrency } from '@/src/currency/useCurrency';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 function shortAddress(addr: string | null | undefined, size = 5): string {
   if (!addr) return '—';
@@ -52,6 +52,7 @@ const PRIVACY_URL = 'https://app.pandoras.finance/privacy';
 const SUPPORT_EMAIL = 'soporte@pandoras.finance';
 
 export function ProfileScreen() {
+  const { scheme, setScheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const auth = useAgoraAuth();
@@ -304,6 +305,17 @@ export function ProfileScreen() {
             </Pressable>
           </View>
 
+          <Section title={t('APARIENCIA', 'APPEARANCE')}>
+            <ToggleRow
+              icon="moon.fill"
+              label={t('Tema oscuro', 'Dark theme')}
+              hint={t('Cambia la apariencia de Agora en este dispositivo.', 'Change how Agora looks on this device.')}
+              value={scheme === 'dark'}
+              onValueChange={(v) => setScheme(v ? 'dark' : 'light')}
+              last
+            />
+          </Section>
+
           <Section title={t('AYUDA Y LEGAL', 'HELP & LEGAL')}>
             <Row
               icon="questionmark.circle.fill"
@@ -512,6 +524,14 @@ export function ProfileScreen() {
         </Section>
 
         <Section title={t('PREFERENCIAS', 'PREFERENCES')}>
+          <ToggleRow
+            icon="moon.fill"
+            label={t('Tema oscuro', 'Dark theme')}
+            hint={t('Cambia la apariencia de Agora en este dispositivo.', 'Change how Agora looks on this device.')}
+            value={scheme === 'dark'}
+            onValueChange={(v) => setScheme(v ? 'dark' : 'light')}
+            last={false}
+          />
           <Row
             icon="dollarsign.circle.fill"
             label={t('Moneda predeterminada', 'Default currency')}
@@ -813,7 +833,7 @@ function ToggleRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   topBar: {
     flexDirection: 'row',
@@ -895,7 +915,7 @@ const styles = StyleSheet.create({
     width: 92,
     height: 92,
     borderRadius: 46,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -914,7 +934,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderWidth: 2,
     borderColor: colors.surface,
     alignItems: 'center',
@@ -944,7 +964,7 @@ const styles = StyleSheet.create({
   },
   photoBtn: {
     marginTop: 12,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingHorizontal: 22,
     paddingVertical: 13,
@@ -1032,7 +1052,7 @@ const styles = StyleSheet.create({
   sessionText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   signOutBtn: {
     borderRadius: radius.lg,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     paddingVertical: 15,
     alignItems: 'center',
   },
@@ -1053,11 +1073,11 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     borderRadius: radius.lg,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     paddingVertical: 15,
     paddingHorizontal: 34,
     alignItems: 'center',
     marginTop: 6,
   },
   primaryBtnText: { ...typography.pillButton, fontSize: 9.5 },
-});
+}));

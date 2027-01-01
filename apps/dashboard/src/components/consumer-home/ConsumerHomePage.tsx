@@ -64,7 +64,7 @@ export function ConsumerHomePage() {
       <section className="flex flex-col gap-6 pb-10 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl space-y-4">
           <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
             {t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}
           </p>
           <h1 className="text-4xl font-black italic uppercase leading-[0.95] tracking-tighter sm:text-5xl lg:text-6xl">
@@ -123,13 +123,13 @@ export function ConsumerHomePage() {
             <img src={featured.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-700 group-hover:scale-105" />
           ) : (
             <>
-              <span className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#36E55C]/20 blur-2xl" />
-              <span className="absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-[#06B6D4]/20 blur-2xl" />
+              <span className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#20F2D5]/20 blur-2xl" />
+              <span className="absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-[#5B5BFF]/20 blur-2xl" />
             </>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent" />
           <div className="relative z-10 flex items-start justify-between gap-3">
-            <span className="rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#052E16]">
+            <span className="rounded-xl bg-[#20F2D5] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#04302E]">
               {featured
                 ? MARKETPLACE_CATEGORY_LABELS[featured.category]?.[language] ?? featured.category
                 : t('DESTACADO', 'FEATURED')}
@@ -150,7 +150,7 @@ export function ConsumerHomePage() {
                     'Explore the Agora catalog and find your next opportunity.',
                   )}
             </p>
-            <p className="pt-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#06B6D4]">
+            <p className="pt-2 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--ag-action)]">
               {(featured ? featured.cta.label : t('Explorar catálogo', 'Explore catalog')).toUpperCase()}
             </p>
           </div>
@@ -172,11 +172,10 @@ export function ConsumerHomePage() {
           href="/marketplace/hermes"
           className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[2.5rem] bg-[#18181B] p-6 text-white transition hover:bg-[#202024] sm:flex-row sm:items-center sm:p-7"
         >
-          <span className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#06B6D4]/20 blur-2xl" />
+          <span className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#5B5BFF]/20 blur-2xl" />
           <div className="relative flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.08]">
-              <Sparkles className="h-5 w-5 text-[#06B6D4]" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brands/agora/agora-mascot.png" alt="" className="h-14 w-14 shrink-0 object-contain" />
             <div>
               <p className="text-xl font-black italic tracking-tight">HERMES</p>
               <p className="text-xs text-zinc-400">
@@ -187,7 +186,7 @@ export function ConsumerHomePage() {
               </p>
             </div>
           </div>
-          <span className="relative inline-flex items-center gap-1.5 self-start text-[10px] font-black uppercase tracking-[0.16em] text-[#06B6D4] sm:self-auto">
+          <span className="relative inline-flex items-center gap-1.5 self-start text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ag-action)] sm:self-auto">
             {t('PREGUNTAR A HERMES', 'ASK HERMES')}
             <ArrowUpRight className="h-3.5 w-3.5" />
           </span>
@@ -205,7 +204,7 @@ export function ConsumerHomePage() {
               {t('EL ECOSISTEMA', 'THE ECOSYSTEM')}
             </h2>
           </div>
-          <Link href="/marketplace/catalog" className="text-[10px] font-black italic uppercase tracking-wider text-[#06B6D4]">
+          <Link href="/marketplace/catalog" className="text-[10px] font-black italic uppercase tracking-wider text-[var(--ag-action)]">
             {t('VER TODO', 'VIEW ALL')}
           </Link>
         </div>
@@ -239,7 +238,7 @@ export function ConsumerHomePage() {
             {upcomingListings.length > 0 ? (
               <div className="mt-10">
                 <div className="mb-4 px-1">
-                  <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#06B6D4]">
+                  <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-action)]">
                     {t('PRÓXIMOS LANZAMIENTOS', 'UPCOMING LAUNCHES')}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ag-muted)]">
@@ -274,7 +273,7 @@ export function ConsumerHomePage() {
         </div>
         <div className="flex flex-col justify-between gap-4 rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
           <div className="space-y-2">
-            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#06B6D4]">{t('PARA BUILDERS', 'FOR BUILDERS')}</p>
+            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-action)]">{t('PARA BUILDERS', 'FOR BUILDERS')}</p>
             <h3 className="text-2xl font-black italic uppercase leading-none tracking-tighter">
               {t('¿TIENES UNA APP O UN PROYECTO?', 'HAVE AN APP OR A PROJECT?')}
             </h3>

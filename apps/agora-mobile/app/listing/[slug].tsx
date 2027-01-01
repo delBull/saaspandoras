@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
   fetchMarketplaceListing,
   MARKETPLACE_CATEGORY_LABELS,
@@ -33,7 +34,7 @@ import {
 import { isFavoriteListing, toggleFavoriteListing } from '@/src/storage/favorites';
 import { useI18n } from '@/src/i18n';
 import { useCurrency } from '@/src/currency/useCurrency';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 const UTM_KEYS = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 
@@ -46,6 +47,7 @@ function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | 
 }
 
 export default function ListingDetail() {
+  useTheme();
   const { t, language, isEnglish } = useI18n();
   const { formatPrice } = useCurrency();
   const params = useLocalSearchParams<{ slug?: string | string[] }>();
@@ -299,32 +301,32 @@ export default function ListingDetail() {
             <Text style={styles.sectionTitle}>{t('ACCESO, TICKETS Y GOBERNANZA', 'ACCESS, TICKETS & GOVERNANCE')}</Text>
             <Text style={styles.mutedText}>
               {t(
-                'Funciones del protocolo legacy: acceso/membresía primero, fases de adquisición de artefactos y DAO con tu wallet conectada.',
-                'Legacy protocol functions: access/membership first, artifact acquisition phases and DAO with your wallet connected.',
+                'Acceso/membresía primero, fases de adquisición de artefactos y DAO con tu wallet conectada. Todo desde Agora.',
+                'Access/membership first, artifact acquisition phases and DAO with your wallet connected. All from Agora.',
               )}
             </Text>
             <Pressable
               style={styles.primaryButton}
-              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}`)}
+              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/${encodeURIComponent(listing.tenantSlug)}?action=access`)}
             >
               <Text style={styles.primaryButtonText}>{t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}</Text>
             </Pressable>
             <Pressable
               style={styles.secondaryButton}
-              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}#phases-section-anchor`)}
+              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/${encodeURIComponent(listing.tenantSlug)}?action=artifacts`)}
             >
               <Text style={styles.secondaryButtonText}>{t('2 · ADQUIRIR TICKETS / ARTEFACTOS', '2 · BUY TICKETS / ARTIFACTS')}</Text>
             </Pressable>
             <Pressable
               style={styles.secondaryButton}
-              onPress={() => void Linking.openURL(`${AGORA_API_BASE_URL}/projects/${encodeURIComponent(listing.tenantSlug)}/dao`)}
+              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(listing.tenantSlug)}`)}
             >
               <Text style={styles.secondaryButtonText}>{t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}</Text>
             </Pressable>
             <Text style={styles.mutedText}>
               {t(
-                "El acceso y las transacciones se ejecutan en el protocolo on-chain de S'Narai; Agora sólo enlaza y muestra la evidencia.",
-                "Access and transactions run on S'Narai on-chain protocol; Agora only links and shows evidence.",
+                "El acceso, los artefactos y el DAO se ejecutan on-chain en el protocolo de S'Narai; Agora presenta la interfaz y muestra evidencia.",
+                "Access, artifacts and DAO execute on-chain on S'Narai protocol; Agora presents the interface and shows evidence.",
               )}
             </Text>
           </View>
@@ -473,7 +475,7 @@ export default function ListingDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 48, gap: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, padding: 20 },
@@ -481,7 +483,7 @@ const styles = StyleSheet.create({
     height: 210,
     borderRadius: radius.card,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderWidth: 1,
     borderColor: colors.inkSoft,
     ...shadow.card,
@@ -531,12 +533,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   comingSoonTitle: {
-    color: '#0E7490',
+    color: colors.cyan,
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 1.3,
   },
-  comingSoonText: { color: '#155E75', fontSize: 12, lineHeight: 17 },
+  comingSoonText: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
   rwaEyebrow: {
     color: colors.cyan,
     fontSize: 9,
@@ -563,7 +565,7 @@ const styles = StyleSheet.create({
   description: { color: colors.text, fontSize: 13.5, lineHeight: 21 },
   links: { gap: 8, marginTop: 4 },
   primaryButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -667,4 +669,4 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   successText: { color: colors.emerald, fontSize: 13, fontWeight: '700' },
-});
+}));

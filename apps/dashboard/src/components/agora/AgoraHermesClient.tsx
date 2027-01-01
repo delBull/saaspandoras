@@ -69,7 +69,7 @@ export function AgoraHermesClient() {
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
         <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
           {t('GUÍA DE SÓLO LECTURA', 'READ-ONLY GUIDE')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">HERMES</h1>
@@ -83,7 +83,7 @@ export function AgoraHermesClient() {
 
       {!authenticated ? (
         <div className="rounded-[2.5rem] bg-[#18181B] p-8 text-white sm:p-10">
-          <Sparkles className="h-8 w-8 text-[#06B6D4]" />
+          <Sparkles className="h-8 w-8 text-[var(--ag-action)]" />
           <h2 className="mt-5 text-3xl font-black italic uppercase leading-none tracking-tighter">
             {t('HABLA CON HERMES', 'TALK TO HERMES')}
           </h2>
@@ -105,7 +105,7 @@ export function AgoraHermesClient() {
           <div className="max-h-[560px] space-y-4 overflow-y-auto p-5 sm:p-7">
             {messages.length === 0 ? (
               <div className="rounded-[2rem] bg-[#18181B] p-6 text-white">
-                <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#36E55C]">AGORA</p>
+                <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#20F2D5]">AGORA</p>
                 <h2 className="mt-1 text-2xl font-black italic uppercase tracking-tight">HERMES</h2>
                 <p className="mt-2 text-xs leading-relaxed text-zinc-400">
                   {t(

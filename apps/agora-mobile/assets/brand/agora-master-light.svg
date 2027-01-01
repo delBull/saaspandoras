@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 280" width="860" height="280" role="img" aria-label="agora by PANDORAS master light logo">
+  <defs>
+    <linearGradient id="mlL" x1="18%" y1="100%" x2="72%" y2="0%">
+      <stop offset="0%" stop-color="#0FBFA5"/>
+      <stop offset="48%" stop-color="#14D7BC"/>
+      <stop offset="100%" stop-color="#20F2D5"/>
+    </linearGradient>
+    <linearGradient id="mlR" x1="25%" y1="12%" x2="90%" y2="95%">
+      <stop offset="0%" stop-color="#07384B"/>
+      <stop offset="42%" stop-color="#0E72B8"/>
+      <stop offset="100%" stop-color="#107CF4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="860" height="280" fill="#FFFFFF"/>
+
+  <g transform="translate(52, 34) scale(1.06)">
+    <path d="M119 54 C134 49, 152 55, 165 73 L210 139 C218 152, 211 164, 196 164 C176 164, 156 149, 129 144 L123 143 C139 138, 152 132, 156 122 C160 112, 155 100, 146 86 L124 58 C121 55, 120 54, 119 54 Z" fill="url(#mlR)"/>
+    <path d="M120 28 C98 28, 82 39, 71 58 L31 132 C23 147, 30 162, 46 162 C66 162, 82 150, 99 139 L106 134 C94 134, 86 128, 84 119 C82 108, 90 95, 100 79 C109 64, 120 53, 134 51 C148 49, 160 56, 171 72 L176 79 C162 49, 143 28, 120 28 Z" fill="url(#mlL)"/>
+    <circle cx="107" cy="109" r="5.6" fill="#0B0E14"/>
+    <circle cx="122.5" cy="109" r="5.6" fill="#0B0E14"/>
+    <circle cx="138" cy="109" r="5.6" fill="#0B0E14"/>
+  </g>
+
+  <g transform="translate(320, 62)" fill="#0B0E14">
+    <path fill-rule="evenodd" d="M48,18 C75,18 96,38 96,65 L96,108 C96,113 92,117 87,117 L83,117 C78,117 75,113 75,108 L75,102 C67,112 56,118 42,118 C17,118 0,98 0,68 C0,38 19,18 48,18 Z M48,38 C32,38 22,50 22,68 C22,86 32,98 48,98 C64,98 75,86 75,68 C75,50 64,38 48,38 Z"/>
+    <path fill-rule="evenodd" transform="translate(6,0)" d="M152,18 C179,18 199,38 199,65 L199,106 C199,134 179,152 150,152 C127,152 110,141 104,124 C102,119 106,114 111,114 L117,114 C121,114 125,117 127,121 C131,129 139,133 150,133 C167,133 177,122 177,106 L177,98 C169,108 158,114 145,114 C120,114 102,94 102,66 C102,38 122,18 152,18 Z M151,38 C135,38 124,49 124,66 C124,83 135,95 151,95 C167,95 178,83 178,66 C178,49 167,38 151,38 Z"/>
+    <path fill-rule="evenodd" transform="translate(10,0)" d="M258,18 C287,18 308,39 308,68 C308,97 287,118 258,118 C229,118 208,97 208,68 C208,39 229,18 258,18 Z M258,38 C241,38 230,50 230,68 C230,86 241,98 258,98 C275,98 286,86 286,68 C286,50 275,38 258,38 Z"/>
+    <path transform="translate(14,0)" d="M318,27 C318,22 322,18 327,18 L331,18 C336,18 339,22 339,27 L339,34 C345,24 355,18 367,18 L370,18 C375,18 379,22 379,27 L379,32 C379,37 375,40 370,40 L365,40 C349,40 340,51 340,68 L340,108 C340,113 336,117 331,117 L327,117 C322,117 318,113 318,108 Z"/>
+    <path fill-rule="evenodd" transform="translate(398,0)" d="M48,18 C75,18 96,38 96,65 L96,108 C96,113 92,117 87,117 L83,117 C78,117 75,113 75,108 L75,102 C67,112 56,118 42,118 C17,118 0,98 0,68 C0,38 19,18 48,18 Z M48,38 C32,38 22,50 22,68 C22,86 32,98 48,98 C64,98 75,86 75,68 C75,50 64,38 48,38 Z"/>
+    <text x="492" y="152" text-anchor="end" fill="#3E4451"
+          font-family="'Inter', 'Outfit', 'Helvetica Neue', Arial, sans-serif"
+          font-size="22" font-weight="600" letter-spacing="5.5">by PANDORAS</text>
+  </g>
+</svg>

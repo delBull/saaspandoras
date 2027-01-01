@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, typography } from '@/src/theme';
+import { colors, radius, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 export interface OptionSheetOption<T extends string> {
   value: T;
@@ -25,6 +25,7 @@ export function OptionSheet<T extends string>({
   onSelect: (value: T) => void;
   onClose: () => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   return (
@@ -65,7 +66,7 @@ export function OptionSheet<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(9,9,11,0.45)',
@@ -107,8 +108,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionActive: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
+    backgroundColor: colors.inkBg,
+    borderColor: colors.inkBg,
   },
   optionLabel: {
     color: colors.text,
@@ -128,4 +129,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 1.4,
   },
-});
+}));

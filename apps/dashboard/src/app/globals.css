@@ -139,35 +139,294 @@
 }
 
 
-/* Agora web — light/dark theme tokens (sincronizado con app nativa) */
+/* Agora web — light/dark theme tokens (identidad Agora 2027, sincronizado con app nativa) */
 .agora-theme {
-  --ag-bg: #FDFDFD;
+  --ag-brand-mint: #20F2D5;
+  --ag-brand-blue: #107CF4;
+  --ag-brand-slate: #3E4451;
+  --ag-brand-light: #E8E8E8;
+  --ag-bg: #F6F7F9;
   --ag-surface: #FFFFFF;
-  --ag-surface-alt: #F7F7F8;
-  --ag-border: #F1F1F3;
-  --ag-border-strong: #E4E4E7;
-  --ag-text: #18181B;
-  --ag-muted: #71717A;
-  --ag-subtle: #A1A1AA;
-  --ag-cyan-soft: #ECFEFF;
-  --ag-cyan-border: #CFFAFE;
-  --ag-cyan-text: #0E7490;
+  --ag-surface-alt: #EEF0F3;
+  --ag-border: #E8E8E8;
+  --ag-border-strong: #D3D7DE;
+  --ag-text: #090B10;
+  --ag-muted: #4A5160;
+  --ag-subtle: #7A8494;
+  /* Cyan/mint = acento de identidad */
+  --ag-cyan-soft: #E6FAF7;
+  --ag-cyan-border: #9FF3E6;
+  --ag-cyan-text: #0B7F73;
+  /* Acción = tinta índigo, separada del cyan de identidad */
+  --ag-action: #4F46E5;
+  --ag-action-solid: #5B5BFF;
+  --ag-action-soft: #EEF0FF;
+  --ag-action-border: #C7CBFF;
+  --ag-accent: #5B5BFF;
+  --ag-on-accent: #FFFFFF;
+  --ag-cta-bg: #090B10;
+  --ag-cta-text: #FFFFFF;
+  --ag-success: #15803D;
+  --ag-success-soft: #ECFDF3;
+  --ag-danger: #B91C1C;
+  --ag-danger-soft: #FEE2E2;
+  --ag-warn: #B45309;
+  --ag-warn-soft: #FEF3C7;
   color-scheme: light;
 }
 .agora-dark {
-  --ag-bg: #0B0B0F;
-  --ag-surface: #15151A;
-  --ag-surface-alt: #1E1E25;
-  --ag-border: #27272F;
-  --ag-border-strong: #34343F;
-  --ag-text: #F4F4F5;
-  --ag-muted: #A1A1AA;
-  --ag-subtle: #8A8A94;
-  --ag-cyan-soft: #0E2A33;
-  --ag-cyan-border: #155E75;
-  --ag-cyan-text: #67E8F9;
+  --ag-bg: #05070A;
+  --ag-surface: #0B0E14;
+  --ag-surface-alt: #121722;
+  --ag-border: #1E2530;
+  --ag-border-strong: #2A3340;
+  --ag-text: #F4F6F8;
+  --ag-muted: #A9B2BF;
+  --ag-subtle: #7C8796;
+  --ag-cyan-soft: rgba(32, 242, 213, 0.10);
+  --ag-cyan-border: rgba(32, 242, 213, 0.30);
+  --ag-cyan-text: #20F2D5;
+  --ag-action: #A5A7FF;
+  --ag-action-solid: #5B5BFF;
+  --ag-action-soft: rgba(91, 91, 255, 0.14);
+  --ag-action-border: rgba(124, 125, 255, 0.35);
+  --ag-accent: #5B5BFF;
+  --ag-on-accent: #FFFFFF;
+  --ag-cta-bg: #20F2D5;
+  --ag-cta-text: #042F2E;
+  --ag-success: #4ADE80;
+  --ag-success-soft: #0E2A1A;
+  --ag-danger: #FCA5A5;
+  --ag-danger-soft: #3B1219;
+  --ag-warn: #FCD34D;
+  --ag-warn-soft: #3A2A0A;
   color-scheme: dark;
 }
 .agora-dark .bg-\[\#18181B\] {
-  background-color: #26262E;
+  background-color: #232C3B;
+}
+
+
+/* Agora — capa visual para componentes legacy (DAO, modales de acceso/artefactos)
+   montados dentro del shell Agora. No cambia lógica ni contratos: sólo remapea
+   las utilidades Tailwind oscuras del legacy a los tokens --ag-* del tema activo. */
+.agora-legacy-scope {
+  color: var(--ag-text);
+}
+.agora-legacy-scope [class~="min-h-screen"] { min-height: 0 !important; }
+.agora-legacy-scope [class*="bg-black/20"],
+.agora-legacy-scope [class*="bg-black/40"],
+.agora-legacy-scope [class*="bg-black/60"],
+.agora-legacy-scope [class~="bg-black"] {
+  background-color: transparent !important;
+}
+.agora-legacy-scope [class~="bg-zinc-900"],
+.agora-legacy-scope [class~="bg-zinc-950"],
+.agora-legacy-scope [class~="bg-zinc-800"],
+.agora-legacy-scope [class~="bg-zinc-700"],
+.agora-legacy-scope [class*="bg-zinc-900/"],
+.agora-legacy-scope [class*="bg-zinc-800/"],
+.agora-legacy-scope [class*="bg-zinc-950/"],
+.agora-legacy-scope [class*="bg-zinc-700/"],
+.agora-legacy-scope [class~="bg-black/40"] {
+  background-color: var(--ag-surface-alt) !important;
+}
+.agora-legacy-scope [class~="bg-zinc-900"],
+.agora-legacy-scope [class~="bg-zinc-950"] {
+  background-color: var(--ag-surface) !important;
+}
+.agora-legacy-scope [class*="bg-gradient-"] {
+  background-image: none !important;
+}
+.agora-legacy-scope [class~="bg-lime-400"],
+.agora-legacy-scope [class~="bg-lime-500"],
+.agora-legacy-scope [class~="bg-lime-600"] {
+  background-color: var(--ag-accent) !important;
+  color: var(--ag-on-accent) !important;
+}
+.agora-legacy-scope [class*="bg-lime-500/"],
+.agora-legacy-scope [class*="bg-lime-900/"],
+.agora-legacy-scope [class*="bg-lime-400/"] {
+  background-color: var(--ag-cyan-soft) !important;
+  color: var(--ag-cyan-text) !important;
+}
+.agora-legacy-scope [class*="bg-purple-"],
+.agora-legacy-scope [class*="bg-indigo-"] {
+  background-color: var(--ag-action-soft) !important;
+  color: var(--ag-action) !important;
+}
+.agora-legacy-scope [class*="bg-blue-"] {
+  background-color: var(--ag-action-soft) !important;
+  color: var(--ag-action) !important;
+}
+.agora-legacy-scope [class*="bg-green-"],
+.agora-legacy-scope [class*="bg-emerald-"] {
+  background-color: var(--ag-success-soft) !important;
+  color: var(--ag-success) !important;
+}
+.agora-legacy-scope [class*="bg-red-"] {
+  background-color: var(--ag-danger-soft) !important;
+  color: var(--ag-danger) !important;
+}
+.agora-legacy-scope [class*="bg-yellow-"] {
+  background-color: var(--ag-warn-soft) !important;
+  color: var(--ag-warn) !important;
+}
+.agora-legacy-scope [class*="text-white"],
+.agora-legacy-scope [class~="text-zinc-100"],
+.agora-legacy-scope [class~="text-zinc-200"],
+.agora-legacy-scope [class~="text-zinc-300"] {
+  color: var(--ag-text) !important;
+}
+.agora-legacy-scope [class*="text-zinc-400"],
+.agora-legacy-scope [class*="text-zinc-500"],
+.agora-legacy-scope [class*="text-zinc-600"],
+.agora-legacy-scope [class*="text-zinc-700"],
+.agora-legacy-scope [class*="text-gray-"],
+.agora-legacy-scope [class*="text-slate-"] {
+  color: var(--ag-muted) !important;
+}
+.agora-legacy-scope [class*="text-lime-"],
+.agora-legacy-scope [class*="text-purple-"],
+.agora-legacy-scope [class*="text-indigo-"],
+.agora-legacy-scope [class*="text-blue-"] {
+  color: var(--ag-action) !important;
+}
+.agora-legacy-scope [class*="text-green-"],
+.agora-legacy-scope [class*="text-emerald-"] {
+  color: var(--ag-success) !important;
+}
+.agora-legacy-scope [class*="text-red-"] { color: var(--ag-danger) !important; }
+.agora-legacy-scope [class*="text-yellow-"],
+.agora-legacy-scope [class*="text-orange-"] { color: var(--ag-warn) !important; }
+.agora-legacy-scope [class*="text-black"] { color: var(--ag-on-accent) !important; }
+.agora-legacy-scope [class*="border-zinc-"],
+.agora-legacy-scope [class*="border-white/"],
+.agora-legacy-scope [class*="border-gray-"] {
+  border-color: var(--ag-border) !important;
+}
+.agora-legacy-scope [class*="border-lime-"],
+.agora-legacy-scope [class*="border-purple-"],
+.agora-legacy-scope [class*="border-blue-"],
+.agora-legacy-scope [class*="border-indigo-"] {
+  border-color: var(--ag-cyan-border) !important;
+}
+.agora-legacy-scope [class*="border-green-"],
+.agora-legacy-scope [class*="border-emerald-"] { border-color: var(--ag-success) !important; }
+.agora-legacy-scope [class*="border-red-"] { border-color: var(--ag-danger) !important; }
+.agora-legacy-scope [class*="border-yellow-"] { border-color: var(--ag-warn) !important; }
+.agora-legacy-scope [class~="bg-white"] {
+  background-color: var(--ag-cta-bg) !important;
+  color: var(--ag-cta-text) !important;
+}
+.agora-legacy-scope [class*="hover:bg-"]:hover { opacity: 0.9; }
+.agora-legacy-scope input,
+.agora-legacy-scope textarea,
+.agora-legacy-scope select {
+  background-color: var(--ag-surface) !important;
+  color: var(--ag-text) !important;
+  border-color: var(--ag-border-strong) !important;
+}
+.agora-legacy-scope .agora-dao-sidebar {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  position: static !important;
+  overflow-y: visible !important;
+  background: var(--ag-surface) !important;
+  border: 1px solid var(--ag-border) !important;
+  border-radius: 2rem !important;
+  box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.02) !important;
+  padding-bottom: 6px;
+}
+@media (min-width: 1024px) {
+  .agora-legacy-scope .agora-dao-sidebar {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+  }
+}
+.agora-dark .agora-legacy-scope .agora-dao-sidebar {
+  background: linear-gradient(180deg, #101620 0%, #07090D 100%) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 28px 70px -22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(32, 242, 213, 0.08), 0 0 80px -30px rgba(32, 242, 213, 0.30) !important;
+}
+.agora-legacy-scope .agora-dao-sidebar > div {
+  width: 100% !important;
+}
+.agora-legacy-scope .agora-dao-sidebar [class*="h-[calc"] { height: auto !important; }
+
+/* Modales premium (Access Card / Artefactos): se adaptan al tema activo */
+.agora-modal-premium .fixed { z-index: 60 !important; }
+.agora-modal-premium [class*="bg-black/60"] { background-color: rgba(0,0,0,0.55) !important; }
+.agora-modal-premium .fixed > div:nth-child(2) {
+  border-radius: 2rem !important;
+  border: 1px solid var(--ag-border-strong) !important;
+  background: linear-gradient(180deg, var(--ag-surface) 0%, var(--ag-surface-alt) 100%) !important;
+  box-shadow: 0 34px 90px -24px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.03) !important;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.agora-dark .agora-modal-premium .fixed > div:nth-child(2) {
+  border-color: rgba(255,255,255,0.12) !important;
+  background: linear-gradient(180deg, #101620 0%, #07090D 100%) !important;
+  box-shadow: 0 40px 100px -20px rgba(0,0,0,0.85), 0 0 0 1px rgba(32,242,213,0.06), 0 0 80px -24px rgba(32,242,213,0.28) !important;
+}
+/* La cabecera con imagen (Access Card) mantiene overlay oscuro y texto blanco en ambos temas */
+.agora-modal-premium [class~="h-32"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5,7,10,0.12) 0%, rgba(5,7,10,0.90) 100%);
+  z-index: 5;
+}
+.agora-modal-premium [class~="h-32"] [class*="text-white"],
+.agora-modal-premium [class~="h-32"] [class~="text-white"] { color: #FFFFFF !important; }
+.agora-modal-premium [class~="h-32"] [class*="text-lime-"] { color: #20F2D5 !important; }
+.agora-modal-premium [class~="h-32"] [class*="text-black"] { color: #042F2E !important; }
+/* En dark mode los botones azules usan el azul oficial de la identidad (#107CF4). */
+.agora-dark .agora-legacy-scope [class*="bg-blue-"] {
+  background-color: var(--ag-action-solid) !important;
+  color: #FFFFFF !important;
+}
+.agora-dark .agora-legacy-scope [class*="border-blue-"] {
+  border-color: var(--ag-action-border) !important;
+}
+.agora-legacy-scope .fixed.z-50 > div > div {
+  border-radius: 2rem !important;
+  border-color: var(--ag-border-strong) !important;
+  background-color: var(--ag-surface) !important;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.35) !important;
+}
+
+
+/* Pestaña y drawer RWA — tema adaptativo con acento de acción */
+.agora-rwa-tab {
+  background: linear-gradient(135deg, #111722 0%, #05070A 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(32, 242, 213, 0.06);
+  transition: box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.agora-rwa-tab:hover {
+  box-shadow: 0 24px 70px -14px rgba(32, 242, 213, 0.28), 0 0 0 1px rgba(32, 242, 213, 0.16);
+}
+.agora-dark .agora-rwa-tab {
+  background: linear-gradient(135deg, #151D29 0%, #0B0E14 100%);
+  border-color: rgba(32, 242, 213, 0.18);
+}
+
+/* Evita que badges largos (p. ej. "Riesgo: Centralizado") se corten en iPad vertical */
+.agora-legacy-scope [class*="rounded-full"][class*="tracking-widest"] {
+  max-width: 56%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.2;
+  text-align: center;
+  font-size: 8px !important;
+  letter-spacing: 0.04em !important;
+  padding-left: 8px;
+  padding-right: 8px;
 }

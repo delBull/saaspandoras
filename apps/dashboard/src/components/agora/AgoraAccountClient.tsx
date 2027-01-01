@@ -143,7 +143,7 @@ export function AgoraAccountClient() {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-14 sm:px-6 lg:px-8">
         <div className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-8 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-12">
-          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#18181B] text-3xl font-black italic text-[#36E55C]">A</span>
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#18181B] text-3xl font-black italic text-[#20F2D5]">A</span>
           <h1 className="mt-5 text-3xl font-black italic uppercase leading-none tracking-tighter">
             {t('TU PERFIL EN AGORA.', 'YOUR PROFILE ON AGORA.')}
           </h1>
@@ -178,7 +178,7 @@ export function AgoraAccountClient() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.25fr]">
         <section className="relative overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-7 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
-          <div className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-[#06B6D4]/10 blur-2xl" />
+          <div className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-[#5B5BFF]/10 blur-2xl" />
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -189,7 +189,7 @@ export function AgoraAccountClient() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center rounded-full bg-[#18181B] text-4xl font-black italic text-[#36E55C]">A</span>
+              <span className="flex h-full w-full items-center justify-center rounded-full bg-[#18181B] text-4xl font-black italic text-[#20F2D5]">A</span>
             )}
             <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#18181B] text-xs text-white">+</span>
           </button>
@@ -206,7 +206,7 @@ export function AgoraAccountClient() {
           />
           <p className="mt-4 text-xl font-black italic uppercase tracking-tight">{displayName}</p>
           {username ? (
-            <p className="text-xs font-semibold text-[#06B6D4]">
+            <p className="text-xs font-semibold text-[var(--ag-action)]">
               @{username}{preferences.usernamePrivate ? ` · ${t('Privado', 'Private')}` : ''}
             </p>
           ) : null}
@@ -310,12 +310,12 @@ export function AgoraAccountClient() {
                     : passkey === 'error'
                       ? t('No disponible.', 'Unavailable.')
                       : t('No vinculada. Puedes vincularla desde la página de acceso.', 'Not linked. You can link one from the sign-in page.')}{' '}
-                <Link href="/auth" className="font-semibold text-[#06B6D4] underline">{t('Gestionar acceso', 'Manage access')}</Link>
+                <Link href="/auth" className="font-semibold text-[var(--ag-action)] underline">{t('Gestionar acceso', 'Manage access')}</Link>
               </p>
               <p>
                 <span className="font-bold text-[var(--ag-text)]">{t('Legal:', 'Legal:')}</span>{' '}
-                <Link href="/privacy" className="text-[#06B6D4] underline">{t('Privacidad', 'Privacy')}</Link> ·{' '}
-                <Link href="/support" className="text-[#06B6D4] underline">{t('Soporte', 'Support')}</Link>
+                <Link href="/privacy" className="text-[var(--ag-action)] underline">{t('Privacidad', 'Privacy')}</Link> ·{' '}
+                <Link href="/support" className="text-[var(--ag-action)] underline">{t('Soporte', 'Support')}</Link>
               </p>
             </div>
           </section>

@@ -89,7 +89,7 @@ export function AgoraContactsClient() {
             <div className="divide-y divide-[#F1F1F3]">
               {contacts.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 py-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-sm font-black italic text-[#36E55C]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-sm font-black italic text-[#20F2D5]">
                     {c.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">

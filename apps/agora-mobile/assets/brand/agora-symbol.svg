@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 190" width="240" height="190" role="img" aria-label="Agora symbol">
+  <defs>
+    <!-- Continuous outer mint-to-cyan-to-blue ribbon gradient matching exact crop -->
+    <linearGradient id="agoraArchGrad" x1="8%" y1="92%" x2="92%" y2="85%">
+      <stop offset="0%" stop-color="#19F4CC"/>
+      <stop offset="28%" stop-color="#12FBE0"/>
+      <stop offset="56%" stop-color="#12EBD9"/>
+      <stop offset="78%" stop-color="#10C6EC"/>
+      <stop offset="100%" stop-color="#0EA8FF"/>
+    </linearGradient>
+
+    <!-- Back folded ribbon shading: deep navy under arch fading smoothly to bright cyan-blue -->
+    <linearGradient id="agoraInnerFold" x1="18%" y1="8%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#041A2C"/>
+      <stop offset="20%" stop-color="#073D66"/>
+      <stop offset="50%" stop-color="#0C82C9"/>
+      <stop offset="78%" stop-color="#12BCEF"/>
+      <stop offset="100%" stop-color="#109EFF"/>
+    </linearGradient>
+
+    <!-- Subtle top crest soft mint glow -->
+    <linearGradient id="agoraLeftLeg" x1="18%" y1="100%" x2="65%" y2="10%">
+      <stop offset="0%" stop-color="#14EFC6"/>
+      <stop offset="52%" stop-color="#15FAD6"/>
+      <stop offset="100%" stop-color="#1BFCE2"/>
+    </linearGradient>
+  </defs>
+
+  <g>
+    <!-- 1. Back / Right Wing emerging from underneath the arch fold down to bottom-right foot -->
+    <path
+      d="M119 54
+         C134 49, 152 55, 165 73
+         L210 139
+         C218 152, 211 164, 196 164
+         C176 164, 156 149, 129 144
+         L123 143
+         C139 138, 152 132, 156 122
+         C160 112, 155 100, 146 86
+         L124 58
+         C121 55, 120 54, 119 54 Z"
+      fill="url(#agoraInnerFold)"
+    />
+
+    <!-- 2. Continuous Front Ribbon: swoops from sharp left leaf tip -> left foot -> smooth arch crest -> outer right edge -->
+    <path
+      d="M120 28
+         C98 28, 82 39, 71 58
+         L31 132
+         C23 147, 30 162, 46 162
+         C66 162, 82 150, 99 139
+         L106 134
+         C94 134, 86 128, 84 119
+         C82 108, 90 95, 100 79
+         C109 64, 120 53, 134 51
+         C148 49, 160 56, 171 72
+         L176 79
+         C162 49, 143 28, 120 28 Z"
+      fill="url(#agoraLeftLeg)"
+    />
+
+    <!-- 4. Exact 3 white conversation dots centered inside the negative space cavity -->
+    <circle cx="107" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="122.5" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="138" cy="109" r="5.6" fill="#FFFFFF"/>
+  </g>
+</svg>

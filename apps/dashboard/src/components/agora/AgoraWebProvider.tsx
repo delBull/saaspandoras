@@ -160,8 +160,14 @@ export function AgoraWebProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
       if (raw) setPreferences(sanitizePrefs(JSON.parse(raw)));
-      const savedTheme = localStorage.getItem('agora.web.theme');
-      if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
+      const urlTheme = new URLSearchParams(window.location.search).get('theme');
+      if (urlTheme === 'dark' || urlTheme === 'light') {
+        setTheme(urlTheme);
+        localStorage.setItem('agora.web.theme', urlTheme);
+      } else {
+        const savedTheme = localStorage.getItem('agora.web.theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') setTheme(savedTheme);
+      }
     } catch {
       // localStorage no disponible
     }

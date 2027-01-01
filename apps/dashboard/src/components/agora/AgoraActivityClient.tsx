@@ -57,7 +57,7 @@ export function AgoraActivityClient() {
           {items.map((item, index) => (
             <div key={`${item.createdAt}-${index}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs">
               <div className="min-w-0">
-                <Link href={`/marketplace/${item.listingSlug}`} className="font-black italic uppercase tracking-tight hover:text-[#06B6D4]">
+                <Link href={`/marketplace/${item.listingSlug}`} className="font-black italic uppercase tracking-tight hover:text-[var(--ag-action)]">
                   {item.title}
                 </Link>
                 <p className="mt-0.5 text-[10px] uppercase tracking-wide text-[var(--ag-subtle)]">

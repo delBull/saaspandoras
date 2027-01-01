@@ -109,7 +109,7 @@ export function AgoraPboxClient() {
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-6">
         <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
           {t('TOKEN DE UTILIDAD', 'UTILITY TOKEN')}
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
@@ -153,7 +153,7 @@ export function AgoraPboxClient() {
           ) : null}
 
           <section className="relative overflow-hidden rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
-            <span className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-[#06B6D4]/10 blur-2xl" />
+            <span className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-[#5B5BFF]/10 blur-2xl" />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-muted)]">
                 <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#18181B] text-white"><Wallet className="h-3.5 w-3.5" /></span>
@@ -165,7 +165,7 @@ export function AgoraPboxClient() {
             </div>
             <div className="relative mt-5 flex items-baseline gap-2">
               <span className="text-6xl font-black italic leading-none tracking-tighter">{summary.balance.available}</span>
-              <span className="text-xs font-black italic uppercase tracking-widest text-[#06B6D4]">PBOX</span>
+              <span className="text-xs font-black italic uppercase tracking-widest text-[var(--ag-action)]">PBOX</span>
             </div>
             <p className="relative mt-1 text-[11px] text-[var(--ag-subtle)]">
               {t('Token de utilidad · sin valor monetario garantizado', 'Utility token · no guaranteed monetary value')}
@@ -218,7 +218,7 @@ export function AgoraPboxClient() {
           <section className="rounded-[2.5rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-black italic uppercase tracking-[0.16em] text-[var(--ag-muted)]">{t('RECLAMOS RECIENTES', 'RECENT CLAIMS')}</h2>
-              <Link href="/marketplace/transactions" className="text-[10px] font-black uppercase tracking-wider text-[#06B6D4]">{t('VER HISTORIAL', 'VIEW HISTORY')}</Link>
+              <Link href="/marketplace/transactions" className="text-[10px] font-black uppercase tracking-wider text-[var(--ag-action)]">{t('VER HISTORIAL', 'VIEW HISTORY')}</Link>
             </div>
             {summary.claims.length === 0 ? (
               <p className="mt-3 text-xs text-[var(--ag-muted)]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>

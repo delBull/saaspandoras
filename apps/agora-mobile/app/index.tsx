@@ -37,7 +37,7 @@ import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
 import { useCurrency } from '@/src/currency/useCurrency';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 function shortAddr(value: string | null): string {
   if (!value) return '';
@@ -49,6 +49,7 @@ function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | 
 }
 
 export default function HomeScreen() {
+  useTheme();
   const router = useRouter();
   const auth = useAgoraAuth();
   const { t, language, isEnglish } = useI18n();
@@ -129,13 +130,18 @@ export default function HomeScreen() {
         />
 
         <View style={styles.hero}>
-          <View style={styles.eyebrowRow}>
-            <View style={styles.cyanDot} />
-            <Text style={typography.eyebrow}>{t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}</Text>
+          <View style={styles.heroRow}>
+            <View style={{ flex: 1 }}>
+              <View style={styles.eyebrowRow}>
+                <View style={styles.cyanDot} />
+                <Text style={typography.eyebrow}>{t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}</Text>
+              </View>
+              <Text style={styles.heroTitle}>
+                {t('DESCUBRE,\nPARTICIPA\nY CRECE.', 'DISCOVER,\nJOIN IN\nAND GROW.')}
+              </Text>
+            </View>
+            <Image source={require('../assets/mascot.png')} style={styles.heroMascot} resizeMode="contain" />
           </View>
-          <Text style={styles.heroTitle}>
-            {t('DESCUBRE,\nPARTICIPA\nY CRECE.', 'DISCOVER,\nJOIN IN\nAND GROW.')}
-          </Text>
           <Text style={styles.heroSubtitle}>
             {t(
               'Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.',
@@ -475,7 +481,7 @@ function Step({ number, title, text }: { number: string; title: string; text: st
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140, gap: 18 },
   center: {
@@ -486,6 +492,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   hero: { gap: 10, paddingTop: 4 },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  heroMascot: { width: 88, height: 88, marginTop: 8 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.cyan },
   heroTitle: {
@@ -513,7 +521,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 12 },
   retryButton: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.full,
     paddingHorizontal: 16,
     paddingVertical: 9,
@@ -523,7 +531,7 @@ const styles = StyleSheet.create({
   featuredCard: {
     height: 232,
     borderRadius: radius.card,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.inkSoft,
@@ -666,7 +674,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.card,
     padding: 18,
     overflow: 'hidden',
@@ -805,7 +813,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 18,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -820,7 +828,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  upcomingBadgeText: { color: '#0E7490', fontSize: 7.5, fontWeight: '900', letterSpacing: 0.7 },
+  upcomingBadgeText: { color: colors.cyan, fontSize: 7.5, fontWeight: '900', letterSpacing: 0.7 },
   upcomingTagline: { color: colors.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 3 },
 
   stepsCard: {
@@ -837,7 +845,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 11,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -882,7 +890,7 @@ const styles = StyleSheet.create({
   },
   footerBody: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
   primaryButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 16,
     alignItems: 'center',
@@ -915,4 +923,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 1.1,
   },
-});
+}));

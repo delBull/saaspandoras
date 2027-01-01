@@ -156,7 +156,9 @@ export async function POST(req: Request) {
         // ── 2. PROTOCOL ACCESS: ACCESS CARD (LICENSE) ───────────────────────────
         
         let hasProtocolAccess = false;
-        const licenseAddress = project?.licenseContractAddress;
+        let parsedW2e: any = project?.w2eConfig || {};
+        if (typeof parsedW2e === 'string') { try { parsedW2e = JSON.parse(parsedW2e); } catch { parsedW2e = {}; } }
+        const licenseAddress = parsedW2e?.accessCardAddress || project?.licenseContractAddress;
 
         if (licenseAddress && licenseAddress !== "0x0000000000000000000000000000000000000000") {
             const licenseContract = getContract({

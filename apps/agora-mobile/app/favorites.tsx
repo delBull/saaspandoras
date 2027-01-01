@@ -22,9 +22,10 @@ import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { getFavoriteSlugs } from '@/src/storage/favorites';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 export default function FavoritesScreen() {
+  useTheme();
   const router = useRouter();
   const { t, language } = useI18n();
   const [items, setItems] = useState<MarketplaceListingDto[]>([]);
@@ -133,7 +134,7 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140, gap: 14 },
   header: { paddingTop: 4, paddingBottom: 4, gap: 8 },
@@ -205,4 +206,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   secondaryButtonText: { color: colors.text, fontSize: 12, fontWeight: '600' },
-});
+}));

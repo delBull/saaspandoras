@@ -1,0 +1,72 @@
+{
+  "brand": "agora",
+  "parent": "PANDORAS",
+  "tagline": "CONECTA • DESCUBRE • COLABORA",
+  "description": "Marketplace y ecosistema de comunidad y oportunidades de Pandora's.",
+  "colors": {
+    "comunidad": "#20F2D5",
+    "comunidadHighlight": "#20F5D2",
+    "comunidadDeep": "#1CE5C6",
+    "oportunidades": "#107CF4",
+    "oportunidadesMid": "#1BCDE7",
+    "oportunidadesDeep": "#16AFED",
+    "foldShadow": "#07384B",
+    "foldDeep": "#09476E",
+    "marketplace": "#E8E8E8",
+    "ecosistema": "#3E4451",
+    "white": "#FFFFFF",
+    "black": "#000000",
+    "surfaceDark": "#0B0E14",
+    "appIconDarkBg": "#0D1117",
+    "mascotBody": "#F1F4F8",
+    "mascotShade": "#CBD3DF",
+    "mascotVisor": "#090B10"
+  },
+  "gradients": {
+    "ribbonLeft": {
+      "type": "linear",
+      "angle": "135deg",
+      "stops": [
+        { "offset": "0%", "color": "#20F5D2" },
+        { "offset": "55%", "color": "#1DECCB" },
+        { "offset": "100%", "color": "#1CE5C6" }
+      ]
+    },
+    "ribbonRight": {
+      "type": "linear",
+      "angle": "160deg",
+      "stops": [
+        { "offset": "0%", "color": "#07384B" },
+        { "offset": "38%", "color": "#1292CB" },
+        { "offset": "72%", "color": "#1BCDE7" },
+        { "offset": "100%", "color": "#107CF4" }
+      ]
+    },
+    "appIconDark": {
+      "type": "linear",
+      "angle": "180deg",
+      "stops": [
+        { "offset": "0%", "color": "#141A24" },
+        { "offset": "100%", "color": "#06080C" }
+      ]
+    }
+  },
+  "typography": {
+    "wordmark": "Custom geometric rounded lowercase SVG paths ('agora')",
+    "endorsement": "by PANDORAS — uppercase geometric sans, wide tracking (0.24em)",
+    "tagline": "CONECTA • DESCUBRE • COLABORA — uppercase geometric sans, tracking (0.22em)"
+  },
+  "assets": {
+    "agora-master-dark.svg": "Logo principal horizontal sobre fondo oscuro",
+    "agora-master-light.svg": "Logo principal horizontal sobre fondo claro",
+    "agora-stacked-dark.svg": "Composición vertical sobre fondo oscuro",
+    "agora-symbol.svg": "Símbolo independiente con degradado y pliegue 3D",
+    "agora-wordmark.svg": "Nombre de marca 'agora by PANDORAS' en paths",
+    "agora-app-icon.svg": "Icono de aplicación squircle oscuro con borde mint sutil",
+    "agora-social-avatar.svg": "Avatar circular para redes sociales",
+    "agora-monochrome-black.svg": "Versión monocromática negra",
+    "agora-monochrome-white.svg": "Versión monocromática blanca",
+    "agora-mascot.svg": "Personaje complementario (robot con burbuja mint)",
+    "agora-brand-lockup-tagline.svg": "Logo principal con slogan CONECTA • DESCUBRE • COLABORA"
+  }
+}

@@ -54,7 +54,7 @@ export function AgoraTenantClient({ tenantSlug }: { tenantSlug: string }) {
                     <img src={primary.iconUrl} alt="" className="h-16 w-16 rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] object-cover" />
                   ) : null}
                   <div>
-                    <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[#06B6D4]">
+                    <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-action)]">
                       {MARKETPLACE_CATEGORY_LABELS[primary.category]?.[language] ?? primary.category} · /{primary.tenantSlug}
                     </p>
                     <h1 className="mt-1 text-4xl font-black italic uppercase leading-none tracking-tighter">{primary.title}</h1>

@@ -1,13 +1,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@/src/theme';
+import { colors, createThemedStyles, useTheme } from '@/src/theme';
 
 /**
  * Franja superior del color de fondo para que el contenido scrolleado no choque
  * con la barra de estado (reloj/batería) cuando el header sale de pantalla.
  */
 export function StatusBarScrim() {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -17,7 +18,7 @@ export function StatusBarScrim() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   scrim: {
     position: 'absolute',
     top: 0,
@@ -26,4 +27,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     zIndex: 20,
   },
-});
+}));

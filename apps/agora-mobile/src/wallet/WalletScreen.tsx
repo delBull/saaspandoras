@@ -20,6 +20,7 @@ import { BottomNav } from '@/src/components/BottomNav';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
+import { colors, createThemedStyles, useTheme } from '@/src/theme';
 import {
   authenticateBiometric,
   getBiometricEnabled,
@@ -35,26 +36,6 @@ import {
   type PboxSummary,
 } from '@/src/wallet/pboxApi';
 
-const W = {
-  bg: '#FDFDFD',
-  card: '#FFFFFF',
-  cardAlt: '#F7F7F8',
-  text: '#18181B',
-  muted: '#71717A',
-  subtle: '#A1A1AA',
-  border: '#F1F1F3',
-  black: '#18181B',
-  green: '#16A34A',
-  greenDark: '#052E16',
-  lime: '#36E55C',
-  violet: '#18181B',
-  violetSoft: '#ECFEFF',
-  amber: '#B45309',
-  amberSoft: '#FEF3C7',
-  red: '#B91C1C',
-  redSoft: '#FEE2E2',
-  white: '#FFFFFF',
-} as const;
 
 type EmailStep = 'choose' | 'email' | 'code';
 
@@ -74,6 +55,7 @@ function translateAuthError(message: string): string {
 }
 
 export function WalletScreen() {
+  useTheme();
   const router = useRouter();
   const auth = useAgoraAuth();
   const { t, isEnglish } = useI18n();
@@ -303,7 +285,7 @@ export function WalletScreen() {
                   <SymbolView
                     name="apple.logo"
                     size={16}
-                    tintColor={W.text}
+                    tintColor={colors.text}
                     fallback={<Text style={styles.socialBtnGlyph}></Text>}
                   />
                   <Text style={styles.socialBtnText}>{t('Continuar con Apple', 'Continue with Apple')}</Text>
@@ -326,7 +308,7 @@ export function WalletScreen() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder={t('tu@correo.com', 'you@email.com')}
-                placeholderTextColor={W.subtle}
+                placeholderTextColor={colors.textSubtle}
                 style={styles.input}
                 autoCapitalize="none"
                 autoComplete="email"
@@ -356,7 +338,7 @@ export function WalletScreen() {
                 value={code}
                 onChangeText={setCode}
                 placeholder={t('Código de 6 dígitos', '6-digit code')}
-                placeholderTextColor={W.subtle}
+                placeholderTextColor={colors.textSubtle}
                 style={styles.input}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
@@ -412,7 +394,7 @@ export function WalletScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void loadPbox(true)}
-          tintColor={W.green}
+          tintColor={colors.emerald}
         />
       }
     >
@@ -436,7 +418,7 @@ export function WalletScreen() {
 
       {loadingPbox && !summary ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator color={W.green} />
+          <ActivityIndicator color={colors.emerald} />
           <Text style={styles.mutedText}>{t('Cargando tu PBOX…', 'Loading your PBOX…')}</Text>
         </View>
       ) : summary ? (
@@ -449,8 +431,8 @@ export function WalletScreen() {
                   <SymbolView
                     name="wallet.pass.fill"
                     size={12}
-                    tintColor={W.white}
-                    fallback={<Text style={{ color: W.white, fontSize: 10 }}>P</Text>}
+                    tintColor={colors.onDark}
+                    fallback={<Text style={{ color: colors.onDark, fontSize: 10 }}>P</Text>}
                   />
                 </View>
                 <Text style={styles.balanceLabel}>{t('BÓVEDA PBOX', 'PBOX VAULT')}</Text>
@@ -600,12 +582,12 @@ function ActionCircle({
         ]}
       >
         {loading ? (
-          <ActivityIndicator size="small" color={W.white} />
+          <ActivityIndicator size="small" color={colors.onDark} />
         ) : (
           <SymbolView
             name={icon as any}
             size={21}
-            tintColor={primary ? W.lime : W.text}
+            tintColor={primary ? colors.accent : colors.text}
             fallback={<Text style={styles.actionGlyph}>◆</Text>}
           />
         )}
@@ -624,18 +606,18 @@ function StatCell({ label, value }: { label: string; value: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((W) => ({
   screen: { flex: 1, backgroundColor: W.bg },
   content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 140, gap: 16 },
   settingsPill: {
-    backgroundColor: W.black,
+    backgroundColor: W.inkBg,
     borderRadius: 14,
     paddingHorizontal: 14,
     height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  settingsPillText: { color: W.white, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
+  settingsPillText: { color: colors.onDark, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
   signOut: { color: W.muted, fontSize: 12, fontWeight: '600' },
 
   onboarding: { paddingHorizontal: 24, paddingTop: 0, paddingBottom: 48, gap: 22 },
@@ -660,13 +642,13 @@ const styles = StyleSheet.create({
   onboardingSubtitle: { color: W.muted, fontSize: 14.5, lineHeight: 21, maxWidth: 340 },
   authActions: { gap: 14, marginTop: 12 },
   primaryBtn: {
-    backgroundColor: W.black,
+    backgroundColor: W.inkBg,
     borderRadius: 24,
     paddingVertical: 17,
     alignItems: 'center',
   },
   primaryBtnText: {
-    color: W.white,
+    color: colors.onDark,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1.8,
@@ -752,7 +734,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 9,
-    backgroundColor: W.black,
+    backgroundColor: W.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -817,7 +799,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 2,
   },
-  actionCirclePrimary: { backgroundColor: W.black, borderColor: W.black },
+  actionCirclePrimary: { backgroundColor: W.inkBg, borderColor: W.inkBg },
   actionGlyph: { color: W.text, fontSize: 18, fontWeight: '800' },
   actionLabel: {
     color: W.muted,
@@ -836,12 +818,12 @@ const styles = StyleSheet.create({
   noticeWarnText: { color: W.amber, fontSize: 12, lineHeight: 17 },
   smallPrimaryBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: W.black,
+    backgroundColor: W.inkBg,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
-  smallPrimaryBtnText: { color: W.white, fontSize: 12, fontWeight: '700' },
+  smallPrimaryBtnText: { color: colors.onDark, fontSize: 12, fontWeight: '700' },
 
   bannerViolet: {
     backgroundColor: W.violet,
@@ -849,7 +831,7 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 6,
   },
-  bannerTitle: { color: W.white, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
+  bannerTitle: { color: colors.onDark, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
   bannerBody: { color: 'rgba(255,255,255,0.75)', fontSize: 12, lineHeight: 17 },
   bannerGreen: {
     backgroundColor: W.lime,
@@ -867,7 +849,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginTop: 4,
   },
-  bannerBtnText: { color: W.white, fontSize: 9, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase' },
+  bannerBtnText: { color: colors.onDark, fontSize: 9, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase' },
   bannerNeutral: {
     backgroundColor: W.cardAlt,
     borderWidth: 1,
@@ -877,11 +859,11 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   successBox: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: W.emeraldDark,
     borderRadius: 16,
     padding: 12,
   },
-  successText: { color: '#166534', fontSize: 12, fontWeight: '600' },
+  successText: { color: W.emerald, fontSize: 12, fontWeight: '600' },
   errorBox: {
     backgroundColor: W.redSoft,
     borderRadius: 16,
@@ -947,4 +929,4 @@ const styles = StyleSheet.create({
   statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
   statusPillText: { fontSize: 10, fontWeight: '700' },
   mutedText: { color: W.muted, fontSize: 13 },
-});
+}));

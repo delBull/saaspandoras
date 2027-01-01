@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
-import { colors } from '@/src/theme';
+import { colors, createThemedStyles, useTheme } from '@/src/theme';
 
 /** Wordmark AGORA en tipografía gruesa de marca para secciones y tarjetas. */
 export function AgoraWordmark({
@@ -12,6 +12,7 @@ export function AgoraWordmark({
   color?: string;
   style?: StyleProp<TextStyle>;
 }) {
+  useTheme();
   return (
     <Text
       style={[
@@ -30,10 +31,10 @@ export function AgoraWordmark({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   wordmark: {
     fontWeight: '900',
     fontStyle: 'italic',
     textTransform: 'uppercase',
   },
-});
+}));

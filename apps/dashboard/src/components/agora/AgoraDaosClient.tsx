@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { RefreshCw, Vote, ArrowUpRight } from 'lucide-react';
 import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 
 interface GovernanceSpace {
   projectSlug: string;
   title: string;
+  logoUrl?: string | null;
   chainName: string;
   governorAddress: string;
   explorerUrl: string | null;
@@ -62,7 +64,7 @@ export function AgoraDaosClient() {
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="space-y-2 pb-8">
         <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
           ON-CHAIN
         </p>
         <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
@@ -101,23 +103,47 @@ export function AgoraDaosClient() {
               </div>
             ) : (
               spaces.map((space) => (
-                <div key={space.projectSlug} className="flex items-center justify-between gap-3 rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-sm">
-                  <div className="min-w-0">
-                    <p className="text-lg font-black italic uppercase tracking-tight">{space.title}</p>
-                    <p className="mt-1 font-mono text-[10px] text-[var(--ag-muted)]">
-                      {space.chainName} · {short(space.governorAddress)}
-                    </p>
+                <div key={space.projectSlug} className="rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-sm transition hover:border-[var(--ag-border-strong)]">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/marketplace/daos/${encodeURIComponent(space.projectSlug)}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                      {space.logoUrl && /^https?:\/\//.test(space.logoUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={space.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] object-cover" />
+                      ) : (
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#090B10] text-[#20F2D5]">
+                          <Vote className="h-5 w-5" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-lg font-black italic uppercase tracking-tight group-hover:text-[var(--ag-action)]">{space.title}</p>
+                        <p className="mt-1 font-mono text-[10px] text-[var(--ag-muted)]">
+                          {space.chainName} · {short(space.governorAddress)}
+                        </p>
+                      </div>
+                    </Link>
+                    <span className="shrink-0 rounded-lg border border-[var(--ag-cyan-border)] bg-[var(--ag-cyan-soft)] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[var(--ag-cyan-text)]">
+                      DAO
+                    </span>
                   </div>
-                  {space.explorerUrl ? (
-                    <a
-                      href={space.explorerUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0 rounded-xl bg-[#18181B] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-white"
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/marketplace/daos/${encodeURIComponent(space.projectSlug)}`}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#090B10] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#1A2230]"
                     >
-                      {t('VER CONTRATO ↗', 'VIEW CONTRACT ↗')}
-                    </a>
-                  ) : null}
+                      {t('ENTRAR AL DAO', 'ENTER DAO')}
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {space.explorerUrl ? (
+                      <a
+                        href={space.explorerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#090B10]"
+                      >
+                        {t('CONTRATO ↗', 'CONTRACT ↗')}
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
               ))
             )}
@@ -140,13 +166,24 @@ export function AgoraDaosClient() {
               proposals.map((p) => (
                 <div key={`${p.proposalId}-${p.projectSlug}`} className="rounded-[2rem] border border-[var(--ag-border)] bg-[var(--ag-surface)] p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-lg font-black italic uppercase tracking-tight">{p.projectTitle || p.projectSlug || 'Proyecto'}</p>
+                    {p.projectSlug ? (
+                      <Link href={`/marketplace/daos/${encodeURIComponent(p.projectSlug)}?tab=proposals`} className="text-lg font-black italic uppercase tracking-tight hover:text-[var(--ag-action)]">
+                        {p.projectTitle || p.projectSlug}
+                      </Link>
+                    ) : (
+                      <p className="text-lg font-black italic uppercase tracking-tight">{p.projectTitle || p.projectSlug || 'Proyecto'}</p>
+                    )}
                     <span className="rounded-lg border border-[var(--ag-cyan-border)] bg-[var(--ag-cyan-soft)] px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-[var(--ag-cyan-text)]">{p.statusName}</span>
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--ag-muted)]">{p.description}</p>
                   <p className="mt-2 text-[10px] text-[var(--ag-subtle)]">
                     {t('A favor', 'For')}: {p.forVotes} · {t('En contra', 'Against')}: {p.againstVotes} · {t('Abstención', 'Abstain')}: {p.abstainVotes}
                   </p>
+                  {p.projectSlug ? (
+                    <Link href={`/marketplace/daos/${encodeURIComponent(p.projectSlug)}?tab=proposals`} className="mt-3 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[var(--ag-cyan-text)]">
+                      {t('VER EN EL DAO', 'VIEW IN DAO')} <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  ) : null}
                 </div>
               ))
             )}

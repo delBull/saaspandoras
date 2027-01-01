@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { OnChainProposalsList } from "./OnChainProposalsList";
 import { DAOMembersList } from "./DAOMembersList";
+import { OffChainSignalsList } from "./OffChainSignalsList";
 
 interface DAODashboardProps {
     project: any;
@@ -246,6 +247,9 @@ export function DAODashboard({ project, activeView, isOwner = false }: DAODashbo
                         </button>
                     )}
                 </div>
+
+                {/* 0. Off-chain text signals (free, no gas) */}
+                <OffChainSignalsList projectId={Number(project.id)} />
 
                 {/* 1. On-Chain Proposals (Formal) */}
                 {govAddress ? (

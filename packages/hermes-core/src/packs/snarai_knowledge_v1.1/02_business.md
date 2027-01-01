@@ -18,7 +18,7 @@ S'Narai es un proyecto de bienes raíces estructurado con **Títulos de Propieda
 - **Tipo de activo:** Real Estate (inmuebles) en la Zona Dorada de Bucerías, Riviera Nayarit.
 - **Distribución de utilidades:** proporcional a la participación, proveniente de la operación de renta vacacional; no garantizada y sujeta al desempeño real.
 - **Mecanismo:** cada Título de Propiedad documenta derechos económicos y de uso según el contrato.
-- **Condiciones de participación:** se revisan en sesión con el equipo; no se publican precios, montos ni número de títulos por nivel.
+- **Condiciones de participación:** las fases, precios y disponibilidad vigentes se muestran en la ficha del proyecto en Agora y en el checkout oficial de Pandora's; pueden cambiar y las condiciones finales se confirman en el contrato y en sesión con el equipo.
 - **Liquidez:** sujeta al mercado secundario interno (AGORA) o a recompras de tesorería cuando estén disponibles; no es liquidez inmediata ni garantizada.
 
 ### Por qué funciona

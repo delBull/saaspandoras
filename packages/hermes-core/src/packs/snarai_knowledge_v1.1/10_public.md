@@ -16,7 +16,7 @@ S'Narai es un desarrollo residencial boutique en Bucerías, Riviera Nayarit, con
 Recibes un contrato de participación y tu Título de Propiedad documentado, disponible en tu portal. Los derechos incluyen estancias anuales según tu nivel, participación pro-rata en utilidades de la renta vacacional y exposición al valor del inmueble, conforme al contrato.
 
 ## ¿Cuánto cuesta?
-Los precios, montos y condiciones de cada nivel no son datos públicos: cambian y se revisan en sesión con el equipo. No se cotizan por chat ni se publican paquetes.
+Los precios, fases y disponibilidad vigentes se muestran en la ficha del proyecto en Agora y en el checkout oficial de Pandora's; pueden cambiar. Las condiciones finales se confirman en el contrato y en sesión con el equipo. No se cotiza por chat y no hay rendimientos garantizados.
 
 ## ¿Se garantizan rendimientos fijos?
 No. S'Narai no ofrece rendimientos fijos ni garantizados. Las utilidades provienen del desempeño real de la operación de renta vacacional y pueden variar.

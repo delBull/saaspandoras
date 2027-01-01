@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 import {
   getSavedContacts,
   saveSavedContacts,
@@ -18,6 +18,7 @@ import {
 } from '@/src/profile/storage';
 
 export default function ContactsScreen() {
+  useTheme();
   const { t } = useI18n();
   const [contacts, setContacts] = useState<SavedContact[]>([]);
   const [loading, setLoading] = useState(true);
@@ -193,7 +194,7 @@ export default function ContactsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, gap: 15 },
   hero: { gap: 8, paddingTop: 6 },
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
   },
   errorInline: { color: colors.danger, fontSize: 11 },
   primaryBtn: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -265,4 +266,4 @@ const styles = StyleSheet.create({
   rowMeta: { color: colors.textMuted, fontSize: 11, marginTop: 2 },
   rowWallet: { color: colors.textSubtle, fontSize: 10, fontFamily: 'Menlo', marginTop: 2 },
   remove: { color: colors.textSubtle, fontSize: 24, fontWeight: '300', paddingHorizontal: 4 },
-});
+}));

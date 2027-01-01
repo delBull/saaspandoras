@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" role="img" aria-label="Agora symbol monochrome white">
+  <g>
+    <path d="M119 54 C134 49, 152 55, 165 73 L210 139 C218 152, 211 164, 196 164 C176 164, 156 149, 129 144 L123 143 C139 138, 152 132, 156 122 C160 112, 155 100, 146 86 L124 58 C121 55, 120 54, 119 54 Z" fill="#FFFFFF" fill-opacity="0.78"/>
+    <path d="M120 28 C98 28, 82 39, 71 58 L31 132 C23 147, 30 162, 46 162 C66 162, 82 150, 99 139 L106 134 C94 134, 86 128, 84 119 C82 108, 90 95, 100 79 C109 64, 120 53, 134 51 C148 49, 160 56, 171 72 L176 79 C162 49, 143 28, 120 28 Z" fill="#FFFFFF"/>
+    <circle cx="107" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="122.5" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="138" cy="109" r="5.6" fill="#FFFFFF"/>
+  </g>
+</svg>

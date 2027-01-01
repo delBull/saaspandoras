@@ -21,6 +21,7 @@
 - `GET /api/v1/marketplace/activity` — actividad pública anónima (view/click/lead) sin PII.
 - `GET /api/v1/catalog` — ofertas disponibles (excluye Próximamente); precios sin rendimientos inventados.
 - `GET /api/v1/agora/governance` — espacios DAO y propuestas on-chain públicas.
+- DAO de un tenant en Agora: `https://app.pandoras.finance/marketplace/daos/<tenantSlug>` (ej. `/marketplace/daos/snarai`).
 - `GET /api/v1/fx/rates` — tipos de cambio base USD (proxy con caché; si falla no se inventa conversión).
 - `POST /api/v1/marketplace/leads` — solicitud de información consentida a un tenant.
 
@@ -35,4 +36,4 @@
 - No hay promesas de rendimiento, precio ni redención fiat. PBOX es token de utilidad, no inversión.
 - No se venden tokens financieros ni participaciones fraccionadas sin evidencia y gate legal.
 - Hermes es de sólo lectura y puede equivocarse; no ejecuta pagos ni acciones.
-- Funciones legacy RWA de S'Narai: acceso/membresía en `/projects/snarai`, fases/tickets en `/projects/snarai#phases-section-anchor`, DAO en `/projects/snarai/dao`.
+- Funciones RWA de S'Narai dentro de Agora: acceso/membresía y artefactos en modales de `/marketplace/snarai`; DAO en `/marketplace/daos/snarai`. `/projects/snarai/dao` redirige a la ruta Agora; `/projects/snarai` queda como fallback legacy.

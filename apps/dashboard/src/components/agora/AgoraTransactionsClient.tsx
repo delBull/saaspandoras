@@ -92,7 +92,7 @@ export function AgoraTransactionsClient() {
                       </div>
                       <div className="flex items-center gap-3">
                         {claim.txHash ? (
-                          <a href={`https://basescan.org/tx/${claim.txHash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] text-[#06B6D4] hover:underline">
+                          <a href={`https://basescan.org/tx/${claim.txHash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] text-[var(--ag-action)] hover:underline">
                             tx {claim.txHash.slice(0, 10)}…{claim.txHash.slice(-6)}
                           </a>
                         ) : null}

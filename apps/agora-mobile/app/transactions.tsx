@@ -13,7 +13,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { fetchPboxSummary, type PboxClaimRow, type PboxSummary } from '@/src/wallet/pboxApi';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; labelEs: string; labelEn: string }> = {
   PENDING: { bg: '#FEF3C7', text: '#92400E', labelEs: 'En cola', labelEn: 'Queued' },
@@ -31,6 +31,7 @@ function fmtDate(value: string | null, locale: string): string {
 }
 
 export default function TransactionsScreen() {
+  useTheme();
   const router = useRouter();
   const auth = useAgoraAuth();
   const { t, language } = useI18n();
@@ -178,7 +179,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, gap: 15 },
   center: {
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 12 },
   secondaryBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 13,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -280,10 +281,10 @@ const styles = StyleSheet.create({
   statusPill: { borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 },
   statusText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.8, textTransform: 'uppercase' },
   primaryBtn: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingHorizontal: 26,
     paddingVertical: 14,
   },
   primaryBtnText: { ...typography.pillButton, fontSize: 9.5 },
-});
+}));

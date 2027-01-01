@@ -32,7 +32,7 @@ export async function resolveArtifactPrice({
     }
   }
 
-  // 2. Try licensePrice() - Legacy V1
+  // 2. Try licensePrice() - Legacy V1 (solo si tiene precio; 0 = sin precio configurado)
   try {
     const price = await readContract({
       contract,

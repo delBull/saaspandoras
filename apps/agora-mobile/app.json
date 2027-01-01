@@ -6,12 +6,12 @@
     "icon": "./assets/icon.png",
     "version": "1.0",
     "orientation": "default",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "finance.pandoras.agora",
-      "buildNumber": "5",
+      "buildNumber": "8",
       "associatedDomains": [
         "applinks:app.pandoras.finance"
       ],
@@ -59,7 +59,7 @@
           "image": "./assets/logo-mark.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FDFDFD"
+          "backgroundColor": "#F6F7F9"
         }
       ],
       [

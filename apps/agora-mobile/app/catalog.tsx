@@ -27,7 +27,7 @@ import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 type CategoryFilter = 'ALL' | MarketplaceCategory;
 
@@ -36,6 +36,7 @@ function isComingSoonCta(cta: { label?: string | null; mode?: string | null } | 
 }
 
 export default function CatalogScreen() {
+  useTheme();
   const router = useRouter();
   const { t, language } = useI18n();
   const [listings, setListings] = useState<MarketplaceListingDto[]>([]);
@@ -272,7 +273,7 @@ export default function CatalogScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140 },
   center: {
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipActive: { backgroundColor: colors.inkBg, borderColor: colors.ink },
   chipText: {
     color: colors.textMuted,
     fontSize: 9.5,
@@ -343,7 +344,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
   },
   cardMediaFallbackText: {
     color: colors.accent,
@@ -359,7 +360,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     left: 14,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
   },
   footerBody: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
   primaryButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -488,4 +489,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   mutedText: { color: colors.textMuted, fontSize: 13 },
-});
+}));

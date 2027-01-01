@@ -38,3 +38,17 @@
 - Las páginas legacy son el protocolo existente; el rediseño light/dark aplica a Agora, no se reescribió el protocolo RWA en esta iteración.
 - **Otros tenants (Forge/Rabbitty/Ark):** no son RWA; su acceso/membresía/credenciales se diseñará distinto cuando se liberen. No se reutiliza el flujo RWA de S'Narai.
 - Pendiente de verificación con wallet real en dispositivo: ejecutar mint de Access Card y compra de artefactos desde el enlace Agora (la ruta y los contratos responden; la firma requiere wallet del usuario).
+
+
+## 5. Actualización 2027-01-01 — acciones dentro de Agora
+
+- **Header/footer:** logo solo wordmark (`agora by PANDORAS`), sin símbolo, con versiones light/dark.
+- **`/marketplace/snarai`:** las acciones RWA ya no salen a `/projects/...`:
+  - **Acceso / membresía:** modal `AccessCardPurchaseModal` dentro de Agora (misma llamada `mintWithPayment(1)` al contrato de licencia).
+  - **Tickets / artefactos:** fases activas y `ArtifactPurchaseModal` dentro de Agora (mismo motor de ejecución legacy).
+  - **DAO:** link a `/marketplace/daos/snarai`.
+- **`/marketplace/daos`:** tarjetas clickeables y botón `ENTRAR AL DAO`.
+- **`/marketplace/daos/[tenantSlug]`:** vista canónica Agora del DAO (shell light/dark, tokens `--ag-*`, `ConnectButton`, `DAODashboard` + `DAOSidebar` reutilizados con capa visual Agora). Incluye resumen, propuestas/votación, miembros, foro, beneficios, docs y ayuda.
+- **`/projects/snarai/dao`:** redirige a `/marketplace/daos/snarai` como alias de compatibilidad.
+- **App nativa:** `governance` y ficha RWA abren las rutas Agora en navegador in-app (`expo-web-browser`): acceso → `?action=access`, artefactos → `?action=artifacts`, DAO → `/marketplace/daos/<slug>`.
+- **Verificación:** pendiente firma real con wallet en dispositivo; lecturas on-chain y rutas validadas en local. Producción requiere deploy web.

@@ -18,7 +18,7 @@ dimension: patrimonial
 
 ## Pendientes declarados
 - Material real: fotos del lugar, tomas de dron, distancias medidas y audio/música confirmados por pieza.
-- Actualización de conocimiento canónico a la versión alineada con el soul vigente (sin precios, fases, fideicomiso, CPs ni noches).
+- Actualización de conocimiento canónico a la versión alineada con la ficha/checkout vigente de Pandora's (fases y precios públicos de referencia, sin garantías de rendimiento, sin fideicomiso/NOM-151, CPs ni noches).
 - Conservar la captura de correo del bot de Telegram junto con la atención conversacional de Hermes.
 - Completar documentación de aviso de privacidad y condiciones del proyecto cuando corresponda.
 

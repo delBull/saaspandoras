@@ -13,13 +13,14 @@ import { Stack, useRouter } from 'expo-router';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { fetchReferrals, type ReferralStats } from '@/src/profile/api';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 function short(addr: string): string {
   return addr.length > 12 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
 }
 
 export default function ReferralsScreen() {
+  useTheme();
   const router = useRouter();
   const auth = useAgoraAuth();
   const { t, language } = useI18n();
@@ -169,7 +170,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, gap: 15 },
   center: {
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 12 },
   secondaryBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -286,11 +287,11 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '900', fontStyle: 'italic' },
   mutedText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   primaryBtn: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingHorizontal: 22,
     paddingVertical: 14,
     alignItems: 'center',
   },
   primaryBtnText: { ...typography.pillButton, fontSize: 9.5 },
-});
+}));

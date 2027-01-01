@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Ticket, ShieldCheck, ArrowRight } from 'lucide-react';
-import { useActiveAccount, useSendTransaction, useReadContract } from "thirdweb/react";
+import { useActiveAccount, useSendTransaction, useReadContract, ConnectButton } from "thirdweb/react";
+import { wallets } from "@/lib/wallets";
 import { prepareContractCall, ContractOptions, getContract, defineChain, waitForReceipt } from "thirdweb";
 import { client } from "@saasfly/shared/thirdweb-client";
 import { toast } from "sonner";
@@ -33,6 +34,22 @@ export default function AccessCardPurchaseModal({ isOpen, onClose, project, lice
         queryOptions: { enabled: !!licenseContract }
     });
 
+    const { data: hasCardData } = useReadContract({
+        contract: licenseContract || dummyContract,
+        method: "function hasCard(address) view returns (bool)",
+        params: [account?.address || "0x0000000000000000000000000000000000000000"],
+        queryOptions: { enabled: !!licenseContract && !!account?.address }
+    });
+    const { data: publicClaimOpenData } = useReadContract({
+        contract: licenseContract || dummyContract,
+        method: "function publicClaimOpen() view returns (bool)",
+        params: [],
+        queryOptions: { enabled: !!licenseContract }
+    });
+    const isNewAccessCard = hasCardData !== undefined || publicClaimOpenData !== undefined;
+    const hasCard = Boolean(hasCardData);
+    const publicClaimOpen = Boolean(publicClaimOpenData);
+
     const { mutate: sendTransaction } = useSendTransaction();
 
     const handleSuccess = () => {
@@ -54,6 +71,40 @@ export default function AccessCardPurchaseModal({ isOpen, onClose, project, lice
                 value: mintPrice ? BigInt(mintPrice) : BigInt(0),
             });
 
+            sendTransaction(transaction, {
+                onSuccess: async (txResult) => {
+                    try {
+                        await waitForReceipt({
+                            client,
+                            chain: licenseContract.chain,
+                            transactionHash: txResult.transactionHash
+                        });
+                        handleSuccess();
+                    } catch (err: any) {
+                        toast.error(`Error de confirmación: ${err.message}`);
+                        setStep('review');
+                    }
+                },
+                onError: (error) => {
+                    toast.error(`Error: ${error.message}`);
+                    setStep('review');
+                }
+            });
+        } catch (error: any) {
+            toast.error(`Error preparando transacción: ${error.message}`);
+            setStep('review');
+        }
+    };
+
+    const handleClaim = () => {
+        if (!licenseContract || !account) return;
+        setStep('processing');
+        try {
+            const transaction = prepareContractCall({
+                contract: licenseContract as any,
+                method: "function claim()",
+                params: [],
+            });
             sendTransaction(transaction, {
                 onSuccess: async (txResult) => {
                     try {
@@ -151,6 +202,27 @@ export default function AccessCardPurchaseModal({ isOpen, onClose, project, lice
 
                                     {/* Action Button */}
                                     {licenseContract && account ? (
+                                        isNewAccessCard ? (
+                                            hasCard ? (
+                                                <div className="w-full rounded-xl border border-lime-500/30 bg-lime-500/10 px-4 py-4 text-center text-sm font-bold text-lime-300">
+                                                    Ya tienes tu Access Card (máximo 1 por wallet)
+                                                </div>
+                                            ) : publicClaimOpen ? (
+                                                <button
+                                                    onClick={handleClaim}
+                                                    className="w-full flex justify-center items-center bg-lime-400 hover:bg-lime-500 text-black font-bold py-4 rounded-xl shadow-lg shadow-lime-500/20 transition-colors"
+                                                >
+                                                    <span className="flex items-center gap-2 text-base">
+                                                        Obtener Access Card
+                                                        <ArrowRight className="w-4 h-4" />
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <div className="w-full rounded-xl border border-lime-500/30 bg-lime-500/10 px-4 py-4 text-center text-xs leading-relaxed text-lime-200">
+                                                    Tu Access Card se emite desde Pandora&apos;s al completar tu proceso de acceso. Conecta tu wallet y el equipo la activará para tu cuenta.
+                                                </div>
+                                            )
+                                        ) : (
                                         <button
                                             onClick={handlePurchase}
                                             className="w-full flex justify-center items-center bg-lime-400 hover:bg-lime-500 text-black font-bold py-4 rounded-xl shadow-lg shadow-lime-500/20 transition-colors"
@@ -162,9 +234,21 @@ export default function AccessCardPurchaseModal({ isOpen, onClose, project, lice
                                                 <ArrowRight className="w-4 h-4" />
                                             </span>
                                         </button>
+                                        )
+                                    ) : licenseContract ? (
+                                        <ConnectButton
+                                            client={client}
+                                            wallets={wallets}
+                                            theme="dark"
+                                            connectModal={{ showThirdwebBranding: false }}
+                                            connectButton={{
+                                                label: "Conectar wallet",
+                                                style: { width: "100%", borderRadius: 16, fontWeight: 800, background: "#5B5BFF", color: "#FFFFFF" },
+                                            }}
+                                        />
                                     ) : (
                                         <button disabled className="w-full bg-zinc-700 text-gray-400 font-bold py-4 rounded-xl cursor-not-allowed">
-                                            {licenseContract ? "Conecta tu Wallet" : "Contrato No Disponible"}
+                                            Contrato No Disponible
                                         </button>
                                     )}
                                 </div>

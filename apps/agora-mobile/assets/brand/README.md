@@ -1,15 +1,21 @@
-# Brand source — Agora
+# Brand source — Agora 2027
 
-Coloca aquí el logo final (lo está creando Marco). Formatos aceptados por `scripts/prepare-brand-assets.mjs`:
+Kit oficial de identidad visual de Agora (copiado desde `ReelsStudio/assets/agora`).
 
-- `agora-logo.svg` (recomendado, vectorial, transparente)
-- `agora-logo.png` (transparente, >= 1024 px)
+## Archivos fuente
+- `agora-app-icon.svg` — icono de app (squircle oscuro, mint→azul). **Es el que va en el build** como `assets/icon.png`.
+- `agora-symbol.svg` — símbolo para splash (`assets/logo-mark.png`) y favicon.
+- `agora-mascot.svg` — mascota complementaria (`assets/mascot.png`).
+- `agora-master-light.svg` / `agora-master-dark.svg` — lockup horizontal para BrandHeader (`assets/brand/agora-master-*.png`).
+- `agora-stacked-dark.svg`, `agora-brand-lockup-tagline.svg`, `agora-wordmark.svg`, `agora-social-avatar.svg`, `agora-monochrome-*.svg`.
+- `brand-tokens.json`, `USAGE.md` — paleta (`#20F2D5` mint, `#107CF4` azul, `#090B10`/`#0B0E14` tinta) y reglas de uso.
 
-Con el archivo aquí:
-
+## Regenerar
 ```bash
 cd apps/agora-mobile
 node scripts/prepare-brand-assets.mjs
 ```
-
-El SVG puede referenciar recursos hermanos (por ejemplo `logo-1.png`); mantenlos en `assets/brand/`. Genera `assets/icon.png` (1024×1024 opaco con fondo `#53e567`) y `assets/logo-mark.png` (transparente, para splash y marca).
+Para web/favicon/PWA desde la raíz:
+```bash
+node scripts/refresh-agora-brand-assets.mjs
+```

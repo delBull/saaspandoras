@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
 import {
   ActivityIndicator,
   Linking,
@@ -18,14 +19,16 @@ import { BottomNav } from '@/src/components/BottomNav';
 import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
+import { AGORA_API_BASE_URL } from '@/src/config';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 function short(addr: string): string {
   return addr.length > 12 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
 }
 
 export default function GovernanceScreen() {
+  useTheme();
   const { t } = useI18n();
   const [spaces, setSpaces] = useState<GovernanceSpace[]>([]);
   const [proposals, setProposals] = useState<GovernanceProposal[]>([]);
@@ -108,22 +111,21 @@ export default function GovernanceScreen() {
               </View>
             ) : (
               spaces.map((space) => (
-                <View key={space.projectSlug} style={styles.spaceCard}>
+                <Pressable
+                  key={space.projectSlug}
+                  style={styles.spaceCard}
+                  onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(space.projectSlug)}`)}
+                >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.spaceTitle}>{space.title}</Text>
                     <Text style={styles.spaceMeta}>
                       {space.chainName} · {short(space.governorAddress)}
                     </Text>
                   </View>
-                  {space.explorerUrl ? (
-                    <Pressable
-                      style={styles.smallButton}
-                      onPress={() => void Linking.openURL(space.explorerUrl!)}
-                    >
-                      <Text style={styles.smallButtonText}>{t('Ver contrato ↗', 'View contract ↗')}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
+                  <View style={styles.smallButton}>
+                    <Text style={styles.smallButtonText}>{t('Entrar al DAO ↗', 'Enter DAO ↗')}</Text>
+                  </View>
+                </Pressable>
               ))
             )}
 
@@ -140,7 +142,15 @@ export default function GovernanceScreen() {
               </View>
             ) : (
               proposals.map((p) => (
-                <View key={`${p.proposalId}-${p.projectSlug}`} style={styles.card}>
+                <Pressable
+                  key={`${p.proposalId}-${p.projectSlug}`}
+                  style={styles.card}
+                  onPress={() => {
+                    if (p.projectSlug) {
+                      void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(p.projectSlug)}?tab=proposals`);
+                    }
+                  }}
+                >
                   <View style={styles.cardTop}>
                     <Text style={styles.spaceTitle}>{p.projectTitle || p.projectSlug || 'Proyecto'}</Text>
                     <View style={styles.statusPill}>
@@ -152,7 +162,7 @@ export default function GovernanceScreen() {
                     {t('A favor', 'For')}: {p.forVotes} · {t('En contra', 'Against')}: {p.againstVotes} · {t('Abstención', 'Abstain')}: {p.abstainVotes}
                   </Text>
                   {p.isExecuted ? <Text style={styles.meta}>{t('Ejecutada on-chain', 'Executed on-chain')}</Text> : null}
-                </View>
+                </Pressable>
               ))
             )}
 
@@ -175,7 +185,7 @@ export default function GovernanceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140, gap: 13 },
   header: { paddingTop: 4, paddingBottom: 4, gap: 8 },
@@ -207,7 +217,7 @@ const styles = StyleSheet.create({
   spaceMeta: { color: colors.textMuted, fontSize: 10.5, marginTop: 3, fontFamily: 'monospace' },
   smallButton: {
     borderRadius: 12,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
@@ -230,7 +240,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
-  statusText: { color: '#0E7490', fontSize: 8, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase' },
+  statusText: { color: colors.cyan, fontSize: 8, fontWeight: '900', letterSpacing: 0.9, textTransform: 'uppercase' },
   cardDesc: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
   meta: { color: colors.textSubtle, fontSize: 10.5 },
   errorBox: {
@@ -274,4 +284,4 @@ const styles = StyleSheet.create({
   },
   infoTitle: { ...typography.sectionTitle, fontSize: 12 },
   infoText: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
-});
+}));

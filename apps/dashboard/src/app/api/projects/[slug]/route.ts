@@ -177,12 +177,39 @@ export async function GET(
           }
         }
 
+        // Sanitizar w2e_config público: solo campos públicos/operativos; nunca
+        // botConfig, aiBotUrl, telegram, tokens, webhooks, metadata PII ni utilityToken.
+        const PUBLIC_W2E_KEYS = [
+          'tiers', 'phases', 'artifacts', 'accessCardImage', 'protocolName', 'maxLicenses',
+          'targetAmount', 'quorumPercentage', 'votingPeriodHours', 'executionDelayHours',
+          'votingDelaySeconds', 'payoutWindowSeconds', 'emergencyQuorumPct', 'emergencyPeriodHours',
+          'phiFundSplitPct', 'creatorPayoutPct', 'stakingRewardRate', 'platformFeePercentage',
+          'inactivityThresholdSeconds', 'targetNetwork', 'protocolCategory', 'mintMethod',
+          'accessCardAddress', 'artifactAddress',
+        ];
+        const publicW2e: Record<string, unknown> = {};
+        if (parsedW2eConfig && typeof parsedW2eConfig === 'object') {
+          for (const key of PUBLIC_W2E_KEYS) {
+            if ((parsedW2eConfig as any)[key] !== undefined) publicW2e[key] = (parsedW2eConfig as any)[key];
+          }
+          const lt = (parsedW2eConfig as any).licenseToken;
+          if (lt && typeof lt === 'object') {
+            publicW2e.licenseToken = {
+              name: lt.name ?? null,
+              symbol: lt.symbol ?? null,
+              address: lt.address ?? null,
+              maxSupply: lt.maxSupply ?? null,
+              price: lt.price ?? null,
+            };
+          }
+        }
+
         // Map Drizzle ORM's camelCase to the snake_case expected by frontend ProjectData interface
         // but now enriched by the harmonizer's logic (chain_id, treasury_address, etc.)
         const mappedProject = {
           ...harmonizedProject,
-          w2eConfig: parsedW2eConfig,
-          w2e_config: parsedW2eConfig,
+          w2eConfig: publicW2e,
+          w2e_config: publicW2e,
           logo_url: resolveIpfs(harmonizedProject.logoUrl || (projectResult as any).logo_url) || null,
           logoUrl: resolveIpfs(harmonizedProject.logoUrl || (projectResult as any).logo_url) || null,
           cover_photo_url: resolveIpfs(harmonizedProject.coverPhotoUrl || (projectResult as any).cover_photo_url) || null,
@@ -253,6 +280,19 @@ export async function GET(
           chain_id: harmonizedProject.chain_id,
           pageLayoutType: harmonizedProject.pageLayoutType
         };
+
+        // Nunca exponer secretos/PII operativa del proyecto en la API pública.
+        const sensitiveKeys = [
+          'tenantRuntimeConfig', 'tenant_runtime_config', 'extraConfig', 'extra_config',
+          'legalConfig', 'legal_config', 'identityPack', 'identity_pack', 'policyPack', 'policy_pack',
+          'discordWebhookUrl', 'discord_webhook_url', 'whatsappPhone', 'whatsapp_phone',
+          'applicantEmail', 'applicant_email', 'applicantPhone', 'applicant_phone',
+          'applicantWalletAddress', 'applicant_wallet_address', 'verificationAgreement', 'verification_agreement',
+          'w2eConfig', 'w2e_config',
+        ];
+        for (const key of sensitiveKeys) delete (mappedProject as any)[key];
+        (mappedProject as any).w2eConfig = publicW2e;
+        (mappedProject as any).w2e_config = publicW2e;
 
         // Serialize manually to handle potential BigInts from database numeric fields
         const safeJson = JSON.stringify(mappedProject, (key, value) =>

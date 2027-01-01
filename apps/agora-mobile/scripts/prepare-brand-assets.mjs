@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 /**
- * Genera assets de la app a partir del logo final de Agora:
- *   - assets/icon.png       1024x1024 opaco (fondo #09090B, logo centrado con margen seguro)
- *   - assets/logo-mark.png  transparente 1024x1024 (para splash / marca)
+ * Genera los assets raster de la app Agora a partir del kit oficial en
+ * `apps/agora-mobile/assets/brand/*.svg`:
+ *   - assets/icon.png       1024x1024 opaco (agora-app-icon.svg, fondo #0D1117)
+ *   - assets/logo-mark.png  1024x1024 transparente (símbolo para splash)
+ *   - assets/mascot.png     1024x1024 transparente (mascota para in-app)
+ *   - assets/brand/agora-master-light.png | agora-master-dark.png (wordmark)
  *
- * Uso:
- *   1) Coloca tu logo en apps/agora-mobile/assets/brand/agora-logo.svg (preferido)
- *      o agora-logo.png (PNG transparente de alta resolución, >=1024px).
- *   2) Desde apps/agora-mobile:  node scripts/prepare-brand-assets.mjs
+ * Uso (desde apps/agora-mobile):
+ *   node scripts/prepare-brand-assets.mjs
  *
- * Requiere `sharp` (ya disponible en node_modules del monorepo).
+ * Para refrescar también favicon/PWA/web usa el script raíz:
+ *   node scripts/refresh-agora-brand-assets.mjs
  */
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -20,60 +21,30 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(scriptDir, '..');
 const brandDir = path.join(appDir, 'assets', 'brand');
 const assetsDir = path.join(appDir, 'assets');
+const APP_ICON_BG = '#0D1117';
 
-const candidates = ['agora-logo.svg', 'agora-logo.png', 'logo.svg', 'logo.png']
-  .map((name) => path.join(brandDir, name))
-  .filter((file) => fs.existsSync(file));
-
-if (candidates.length === 0) {
-  console.error(
-    'No encontré el logo en apps/agora-mobile/assets/brand/. ' +
-      'Coloca agora-logo.svg (preferido) o agora-logo.png transparente >=1024px y vuelve a correr el script.',
-  );
-  process.exit(1);
+async function render(svgName, width, height, { transparent = true } = {}) {
+  let pipeline = sharp(path.join(brandDir, svgName), { density: 384 }).resize(width, height, {
+    fit: 'contain',
+    background: transparent ? { r: 0, g: 0, b: 0, alpha: 0 } : APP_ICON_BG,
+  });
+  if (!transparent) pipeline = pipeline.flatten({ background: APP_ICON_BG }).removeAlpha();
+  return pipeline.png().toBuffer();
 }
 
-const source = candidates[0];
-const density = source.endsWith('.svg') ? 384 : undefined;
+const { writeFileSync } = await import('node:fs');
 
-async function renderContain(size) {
-  return sharp(source, density ? { density } : undefined)
-    .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer();
-}
+writeFileSync(path.join(assetsDir, 'icon.png'), await render('agora-app-icon.svg', 1024, 1024, { transparent: false }));
+writeFileSync(path.join(assetsDir, 'logo-mark.png'), await render('agora-symbol.svg', 1024, 1024));
+writeFileSync(path.join(assetsDir, 'mascot.png'), await render('agora-mascot.svg', 1024, 1024));
+writeFileSync(path.join(brandDir, 'agora-master-light.png'), await render('agora-master-light.svg', 600, 195));
+writeFileSync(path.join(brandDir, 'agora-master-dark.png'), await render('agora-master-dark.svg', 600, 195));
+writeFileSync(path.join(brandDir, 'agora-wordmark-light.png'), await render('agora-wordmark-light.svg', 600, 198));
+writeFileSync(path.join(brandDir, 'agora-wordmark-dark.png'), await render('agora-wordmark-dark.svg', 600, 198));
 
-// Fondo del icono: por defecto el verde de marca de Agora (#36e55c) para
-// full-bleed; configurable con ICON_BG=#RRGGBB si el logo cambia de paleta.
-const iconBg = process.env.ICON_BG || '#53e567';
-const iconLogo = await renderContain(1024);
-await sharp({
-  create: {
-    width: 1024,
-    height: 1024,
-    channels: 3,
-    background: iconBg,
-  },
-})
-  .composite([{ input: iconLogo, gravity: 'center' }])
-  .flatten({ background: iconBg })
-  .removeAlpha()
-  .png()
-  .toFile(path.join(assetsDir, 'icon.png'));
-
-const mark = await renderContain(960);
-await sharp({
-  create: {
-    width: 1024,
-    height: 1024,
-    channels: 4,
-    background: { r: 0, g: 0, b: 0, alpha: 0 },
-  },
-})
-  .composite([{ input: mark, gravity: 'center' }])
-  .png()
-  .toFile(path.join(assetsDir, 'logo-mark.png'));
-
-console.log(`Assets generados desde ${path.relative(appDir, source)}:`);
-console.log(' - assets/icon.png (1024x1024 opaco)');
-console.log(' - assets/logo-mark.png (1024x1024 transparente)');
+console.log('Assets Agora generados:');
+console.log(' - assets/icon.png');
+console.log(' - assets/logo-mark.png');
+console.log(' - assets/mascot.png');
+console.log(' - assets/brand/agora-master-light.png');
+console.log(' - assets/brand/agora-master-dark.png');

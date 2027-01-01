@@ -68,7 +68,7 @@ export function AgoraCatalogClient() {
       <div className="flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
           <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[var(--ag-subtle)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ag-action-solid)]" />
             {t('CATÁLOGO CURADO', 'CURATED CATALOG')}
           </p>
           <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
@@ -111,7 +111,7 @@ export function AgoraCatalogClient() {
               onClick={() => setAvailability(key)}
               className={`shrink-0 rounded-xl border px-3.5 py-2 text-[10px] font-black uppercase tracking-wide transition ${
                 availability === key
-                  ? 'border-[#06B6D4] bg-[#06B6D4] text-white'
+                  ? 'border-[var(--ag-action-solid)] bg-[var(--ag-action-solid)] text-white'
                   : 'border-[var(--ag-border)] bg-[var(--ag-surface)] text-[var(--ag-muted)]'
               }`}
             >

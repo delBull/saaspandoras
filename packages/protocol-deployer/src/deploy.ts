@@ -276,13 +276,17 @@ export async function deployW2EProtocol(
 
     // --- Post-Deploy Allocation (Minting) ---
     const utilityContract = new eth.Contract(finalUtility, W2EUtilityArtifact.abi, wallet);
-    
+    let switchedLoomForMint = false;
+
     try {
         console.log(`🪙 Starting Post-Deploy Allocation for ${finalUtility}...`);
-        
-        // 1. Enter Initializing Mode (Skipped for V2)
-        // const initTx = await utilityContract.setInitializing(true);
-        // await initTx.wait();
+
+        // W2EUtility.mint() es onlyW2ELoom. El deployer aún es owner del contrato
+        // en este punto: se usa temporalmente como minter y se restaura el Loom
+        // real antes de transferir ownership al Governor.
+        const setMinterTx = await utilityContract.setW2ELoomAddress(wallet.address, { gasLimit: 120000 });
+        await setMinterTx.wait();
+        switchedLoomForMint = true;
 
         const totalCap = eth.BigNumber.from(config.utilityToken.initialSupply || "1000000");
 
@@ -317,6 +321,16 @@ export async function deployW2EProtocol(
     } catch (mintError) {
         console.error("⚠️ Post-Deploy Minting encountered an error:", mintError);
     } finally {
+        // Restaurar el Loom real como único minter antes de ceder ownership.
+        if (switchedLoomForMint) {
+            try {
+                const restoreTx = await utilityContract.setW2ELoomAddress(finalLoom, { gasLimit: 120000 });
+                await restoreTx.wait();
+            } catch (restoreError) {
+                console.error("❌ CRITICAL: Failed to restore W2ELoomAddress!", restoreError);
+            }
+        }
+
         // 5. Mandatory Ownership Transfer to Governor
         console.log(`🔐 Transferring Utility Ownership to Governor: ${finalGovernor}`);
         try {

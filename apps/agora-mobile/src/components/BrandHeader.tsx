@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { useProfile } from '@/src/profile/ProfileContext';
-import { colors, radius, shadow } from '@/src/theme';
+import { colors, radius, shadow, createThemedStyles, useTheme } from '@/src/theme';
 
 /**
  * Header limpio: avatar circular del usuario (o "A" de Agora por defecto)
@@ -22,6 +22,7 @@ export function BrandHeader({
   right?: ReactElement | null;
   showWordmark?: boolean;
 }) {
+  const { scheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { avatarUrl } = useProfile();
@@ -45,10 +46,15 @@ export function BrandHeader({
           )}
         </Pressable>
         {showWordmark ? (
-          <View>
-            <Text style={styles.wordmark}>AGORA</Text>
-            <Text style={styles.sub}>BY PANDORA&apos;S</Text>
-          </View>
+          <Image
+            source={
+              scheme === 'dark'
+                ? require('../../assets/brand/agora-wordmark-dark.png')
+                : require('../../assets/brand/agora-wordmark-light.png')
+            }
+            style={styles.wordmarkImage}
+            resizeMode="contain"
+          />
         ) : null}
       </View>
 
@@ -68,7 +74,7 @@ export function BrandHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -81,9 +87,9 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderWidth: 1,
-    borderColor: colors.ink,
+    borderColor: colors.inkBg,
     ...shadow.soft,
   },
   avatarImage: { width: '100%', height: '100%' },
@@ -91,7 +97,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
   },
   avatarLetter: {
     color: colors.accent,
@@ -101,27 +107,12 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     letterSpacing: -0.6,
   },
-  wordmark: {
-    color: colors.text,
-    fontSize: 21,
-    lineHeight: 22,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    letterSpacing: -1,
-  },
-  sub: {
-    color: colors.textSubtle,
-    fontSize: 7.5,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    letterSpacing: 1.6,
-    marginTop: 1,
-  },
+  wordmarkImage: { width: 102, height: 34 },
   walletPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     height: 42,
@@ -133,4 +124,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.4,
   },
-});
+}));

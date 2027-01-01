@@ -39,8 +39,6 @@ export function DAOSidebar({
     tokenBalance = 0,
     className
 }: DAOSidebarProps) {
-    console.log("DEBUG: DAO Sidebar Props", { votingPower, tokenBalance, needsDelegation: tokenBalance > 0 && votingPower === 0 });
-
     // ... (navItems remian same)
     const account = useActiveAccount();
     const navItems = [
@@ -82,7 +80,7 @@ export function DAOSidebar({
             <div className="p-6 pb-4 shrink-0">
                 <h3 className="text-lime-400 font-bold uppercase tracking-wider text-xs mb-2">Protocolo DAO</h3>
                 <Link 
-                    href={`/projects/${project.slug}`}
+                    href={`/marketplace/${project.slug}`}
                     className="group flex items-center gap-2"
                 >
                     <h2 className="text-xl font-bold text-white leading-tight group-hover:text-lime-400 transition-colors">

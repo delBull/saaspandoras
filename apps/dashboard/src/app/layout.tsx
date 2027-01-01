@@ -14,7 +14,7 @@ import { organizationSchema, websiteSchema } from "@/lib/seo/structured-data";
 
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#05070A",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -68,10 +68,19 @@ export const metadata: Metadata = {
     creator: "@pandoras_w2e",
     images: [absoluteUrl(SITE_SOCIAL_IMAGE.path)],
   },
+  manifest: "/site.webmanifest",
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-48x48.png", type: "image/png", sizes: "48x48" },
+      { url: "/brands/agora/app-icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/brands/agora/app-icon-512.png", type: "image/png", sizes: "512x512" },
+    ],
     shortcut: "/favicon-16x16.png",
-    apple: "/apple-touch-icon.png",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
   robots: {
     index: true,

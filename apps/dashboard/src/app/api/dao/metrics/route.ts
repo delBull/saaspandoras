@@ -6,6 +6,7 @@ import { defineChain, getContract, readContract } from "thirdweb";
 import { client } from "@saasfly/shared/thirdweb-client";
 import { getWalletBalance } from "thirdweb/wallets";
 import { harmonizeProject } from "@/lib/projects/harmonizer";
+import { readOnChainLicense } from "@/lib/dao/onchainLicense";
 
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
@@ -135,6 +136,27 @@ export async function GET(req: Request) {
         let totalMembersNum = Number(firstStat?.totalMembers || 0);
         let totalArtifactsNum = Number(firstStat?.totalArtifacts || 0);
 
+        // On-chain truth for W2ELicense (ERC-721A, 1 licencia = 1 voto):
+        // evita mostrar métricas obsoletas de dao_members cuando el contrato ya tiene supply.
+        let onChainHolders: Array<{ wallet: string; balance: number }> | null = null;
+        const w2eCfg = project?.w2eConfig || (typeof (rawProject as any)?.w2eConfig === 'string' ? (() => { try { return JSON.parse((rawProject as any).w2eConfig); } catch { return {}; } })() : (rawProject as any)?.w2eConfig) || {};
+        const licenseAddr = w2eCfg?.artifactAddress || w2eCfg?.artifact_address || project?.licenseContractAddress || project?.license_contract_address || rawProject.licenseContractAddress || (rawProject as any).license_contract_address;
+        const licenseChainId = Number(project?.chainId || project?.chain_id || rawProject.chainId || (rawProject as any).chain_id || 0);
+        if (licenseAddr && licenseChainId > 0) {
+            const chainState = await readOnChainLicense(
+                String(licenseAddr),
+                licenseChainId,
+            );
+            if (chainState && chainState.totalSupply > 0) {
+                totalArtifactsNum = chainState.totalSupply;
+                totalPowerNum = chainState.totalSupply; // 1 licencia = 1 voto (getVotes = balanceOf)
+                if (chainState.holders && chainState.holders.length > 0) {
+                    onChainHolders = chainState.holders;
+                    totalMembersNum = chainState.holders.length;
+                }
+            }
+        }
+
         // 🟢 SELF-HEALING FALLBACK: If dao_members is empty, perform ON-CHAIN lookup
         // This ensures the Source of Truth is always visible if the project is live.
         if (totalMembersNum === 0 && project.licenseContractAddress) {
@@ -215,16 +237,20 @@ export async function GET(req: Request) {
 
         // b) Power Concentration (Top 10)
         let topWallets: { votingPower: string | number | null }[] = [];
-        try {
-            topWallets = await db.select({
-                votingPower: daoMembers.votingPower
-            })
-                .from(daoMembers)
-                .where(eq(daoMembers.projectId, projectId))
-                .orderBy(desc(daoMembers.votingPower))
-                .limit(10);
-        } catch (subError) {
-            console.warn('⚠️ [Metrics API] Error fetching top wallets:', subError);
+        if (onChainHolders) {
+            topWallets = onChainHolders.slice(0, 10).map((h) => ({ votingPower: h.balance }));
+        } else {
+            try {
+                topWallets = await db.select({
+                    votingPower: daoMembers.votingPower
+                })
+                    .from(daoMembers)
+                    .where(eq(daoMembers.projectId, projectId))
+                    .orderBy(desc(daoMembers.votingPower))
+                    .limit(10);
+            } catch (subError) {
+                console.warn('⚠️ [Metrics API] Error fetching top wallets:', subError);
+            }
         }
 
         let top10Power = topWallets.reduce((acc, w) => acc + Number(w?.votingPower || 0), 0);

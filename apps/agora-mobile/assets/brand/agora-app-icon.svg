@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Agora app icon">
+  <defs>
+    <!-- Dark slate diagonal background matching reference crop -->
+    <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171C26"/>
+      <stop offset="48%" stop-color="#0A0D13"/>
+      <stop offset="100%" stop-color="#05070A"/>
+    </linearGradient>
+
+    <!-- Delicate border: muted slate on top/sides, glowing mint-cyan along bottom -->
+    <linearGradient id="iconBorder" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#4A505E" stop-opacity="0.72"/>
+      <stop offset="58%" stop-color="#2D3340" stop-opacity="0.55"/>
+      <stop offset="86%" stop-color="#16B8A6" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#20F2D5" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <!-- Bottom ambient mint glow -->
+    <radialGradient id="bottomMintGlow" cx="50%" cy="98%" r="55%">
+      <stop offset="0%" stop-color="#20F2D5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#20F2D5" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="symL" x1="18%" y1="100%" x2="65%" y2="10%">
+      <stop offset="0%" stop-color="#14EFC6"/>
+      <stop offset="52%" stop-color="#15FAD6"/>
+      <stop offset="100%" stop-color="#1BFCE2"/>
+    </linearGradient>
+    <linearGradient id="symR" x1="18%" y1="8%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#041A2C"/>
+      <stop offset="22%" stop-color="#073D66"/>
+      <stop offset="52%" stop-color="#0C82C9"/>
+      <stop offset="80%" stop-color="#12BCEF"/>
+      <stop offset="100%" stop-color="#109EFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#iconBg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bottomMintGlow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="url(#iconBorder)" stroke-width="3.5"/>
+
+  <!-- Centered exact Agora symbol -->
+  <g transform="translate(52, 92) scale(1.70)">
+    <path d="M119 54 C134 49, 152 55, 165 73 L210 139 C218 152, 211 164, 196 164 C176 164, 156 149, 129 144 L123 143 C139 138, 152 132, 156 122 C160 112, 155 100, 146 86 L124 58 C121 55, 120 54, 119 54 Z" fill="url(#symR)"/>
+    <path d="M120 28 C98 28, 82 39, 71 58 L31 132 C23 147, 30 162, 46 162 C66 162, 82 150, 99 139 L106 134 C94 134, 86 128, 84 119 C82 108, 90 95, 100 79 C109 64, 120 53, 134 51 C148 49, 160 56, 171 72 L176 79 C162 49, 143 28, 120 28 Z" fill="url(#symL)"/>
+    <circle cx="107" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="122.5" cy="109" r="5.6" fill="#FFFFFF"/>
+    <circle cx="138" cy="109" r="5.6" fill="#FFFFFF"/>
+  </g>
+</svg>

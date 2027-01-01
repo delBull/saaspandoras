@@ -16,7 +16,7 @@ import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { sendHermesMessage } from '@/src/api/hermes';
 import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { useI18n } from '@/src/i18n';
-import { colors, radius, shadow, typography } from '@/src/theme';
+import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
 interface ChatMessage {
   id: string;
@@ -34,6 +34,7 @@ const SUGGESTIONS = [
 ];
 
 export default function HermesScreen() {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const auth = useAgoraAuth();
@@ -227,7 +228,7 @@ export default function HermesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bg },
   topBar: {
     flexDirection: 'row',
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   },
   gateText: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   primaryButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
   chatContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 11 },
   welcomeCard: {
     borderRadius: radius.card,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     padding: 22,
     gap: 8,
     ...shadow.card,
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '88%', borderRadius: 22, padding: 14 },
   bubbleUser: {
     alignSelf: 'flex-end',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
   },
   bubbleAssistant: {
     alignSelf: 'flex-start',
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   sendButton: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.inkBg,
     borderRadius: radius.md,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -352,4 +353,4 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 24,
   },
-});
+}));

@@ -4,6 +4,7 @@ import { db } from '@saasfly/db'; // Adjust path if needed
 import { governanceEvents } from '@saasfly/db/schema';
 import { eq, desc, inArray } from "@saasfly/db-core";
 import { z } from 'zod';
+import { validateAdminSession } from '@/lib/admin-auth';
 
 const createEventSchema = z.object({
     projectId: z.number(),
@@ -52,6 +53,9 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
     try {
+        const auth = await validateAdminSession(req.headers);
+        if (auth.errorResponse) return auth.errorResponse;
+
         const json = await req.json();
         const body = createEventSchema.parse(json);
 
