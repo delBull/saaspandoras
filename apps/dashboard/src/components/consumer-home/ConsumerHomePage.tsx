@@ -1,27 +1,36 @@
 'use client';
 
 /**
- * Agora — By Pandora's · Marketplace mobile-first.
+ * Agora — By Pandora's · Marketplace web/iPad (light premium, sincronizado con app nativa).
  * Fuente única: GET /api/v1/marketplace/listings (DTO v1 curado, sólo PUBLISHED).
  * Sin fallback sintético: si la API falla se muestra error honesto.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Compass, RefreshCw, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Compass,
+  LayoutGrid,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Vote,
+  Wallet,
+  User,
+} from 'lucide-react';
 import type { MarketplaceCategory, MarketplaceListingDto } from '@saasfly/shared';
 import { fetchMarketplaceListings, MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared';
 import { MarketplaceListingCard } from '@/components/agora/MarketplaceListingCard';
+import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 import { rwaApplicationUrl, tenantAcquisitionUrl } from '@/lib/marketplace/funnel-links';
 
-type CategoryFilter = 'ALL' | MarketplaceCategory;
-
 export function ConsumerHomePage() {
+  const { t, language, formatPrice } = useAgoraWeb();
   const [listings, setListings] = useState<MarketplaceListingDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [category, setCategory] = useState<CategoryFilter>('ALL');
-  const [query, setQuery] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -35,214 +44,275 @@ export function ConsumerHomePage() {
       } catch (err: any) {
         if (err?.name === 'AbortError') return;
         setListings([]);
-        setError('No fue posible cargar el marketplace en este momento.');
+        setError(t('No fue posible cargar el marketplace en este momento.', 'Could not load the marketplace right now.'));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
     void load();
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, t]);
 
-  const availableCategories = useMemo(() => {
-    const set = new Set<MarketplaceCategory>();
-    for (const item of listings) set.add(item.category);
-    return Array.from(set);
-  }, [listings]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return listings.filter((item) => {
-      if (category !== 'ALL' && item.category !== category) return false;
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        (item.tagline || '').toLowerCase().includes(q) ||
-        item.tenantSlug.toLowerCase().includes(q)
-      );
-    });
-  }, [listings, category, query]);
-
-  const featured = filtered.find((item) => item.featured) ?? filtered[0] ?? null;
-  const rest = featured ? filtered.filter((item) => item.id !== featured.id) : filtered;
+  const featured = useMemo(() => listings.find((item) => item.featured) ?? listings[0] ?? null, [listings]);
 
   return (
-    <div className="min-h-screen bg-[#050508] text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-900/80 bg-[#050508]/90 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-black text-xs">
-              A
-            </span>
-            <span className="text-sm font-bold tracking-tight">
-              Agora <span className="text-zinc-500 font-normal">— By Pandora&apos;s</span>
-            </span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/pbox"
-              className="text-[11px] font-semibold text-zinc-300 hover:text-emerald-300"
-            >
-              Mi PBOX
-            </Link>
-            <a
-              href={tenantAcquisitionUrl({ content: 'header_cta' })}
-              className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 hover:text-emerald-200"
-            >
-              Publica tu proyecto
-            </a>
-            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Apps y activos curados
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20">
-        <section className="mb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Descubre el ecosistema
-          </h1>
-          <p className="text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-            Marketplace de aplicaciones, activos reales y servicios verificados de Pandora&apos;s. Fichas curadas
-            con aprobación humana.
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      {/* Hero */}
+      <section className="flex flex-col gap-6 pb-10 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-3xl space-y-4">
+          <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+            {t('MARKETPLACE CURADO', 'CURATED MARKETPLACE')}
           </p>
-        </section>
+          <h1 className="text-4xl font-black italic uppercase leading-[0.95] tracking-tighter sm:text-5xl lg:text-6xl">
+            {t('DESCUBRE,', 'DISCOVER,')}
+            <br />
+            {t('PARTICIPA', 'JOIN IN')}
+            <br />
+            {t('Y CRECE.', 'AND GROW.')}
+          </h1>
+          <p className="max-w-xl text-sm leading-relaxed text-[#71717A]">
+            {t(
+              'Apps, activos reales y servicios verificados. Todo desde tu cuenta Agora.',
+              'Curated apps, real-world assets and verified services. All from your Agora account.',
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/marketplace/catalog"
+            className="inline-flex items-center gap-2 rounded-2xl bg-[#18181B] px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.16em] text-white transition hover:bg-[#27272A]"
+          >
+            {t('EXPLORAR CATÁLOGO', 'EXPLORE CATALOG')}
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href="/marketplace/wallet"
+            className="inline-flex items-center gap-2 rounded-2xl border border-[#E4E4E7] bg-white px-5 py-3.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#18181B] transition hover:border-[#18181B]"
+          >
+            <Wallet className="h-3.5 w-3.5" />
+            {t('MI WALLET / PBOX', 'MY WALLET / PBOX')}
+          </Link>
+        </div>
+      </section>
 
-        <section className="flex flex-col gap-3 mb-6">
-          <div className="relative">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar app, activo o categoría..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
+      {error ? (
+        <div className="mb-8 flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+          <span>{error}</span>
+          <button
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#18181B] px-3 py-1.5 text-[10px] font-bold text-white"
+          >
+            <RefreshCw className="h-3 w-3" />
+            {t('Reintentar', 'Retry')}
+          </button>
+        </div>
+      ) : null}
+
+      {/* Featured + quick access */}
+      <section className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+        <Link
+          href={featured ? `/marketplace/${featured.slug}` : '/marketplace/catalog'}
+          className="group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-[2.5rem] bg-[#18181B] p-6 text-white shadow-[0_24px_48px_-12px_rgba(0,0,0,0.18)] sm:min-h-[340px] sm:p-8"
+        >
+          {featured?.coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={featured.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-700 group-hover:scale-105" />
+          ) : (
+            <>
+              <span className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#36E55C]/20 blur-2xl" />
+              <span className="absolute -bottom-20 -right-10 h-60 w-60 rounded-full bg-[#06B6D4]/20 blur-2xl" />
+            </>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/40 to-transparent" />
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <span className="rounded-xl bg-[#36E55C] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#18181B]">
+              {featured
+                ? MARKETPLACE_CATEGORY_LABELS[featured.category]?.[language] ?? featured.category
+                : t('DESTACADO', 'FEATURED')}
+            </span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/20 bg-white/10">
+              <ArrowUpRight className="h-4 w-4" />
+            </span>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              onClick={() => setCategory('ALL')}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
-                category === 'ALL'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                  : 'bg-zinc-900/60 text-zinc-400 border-zinc-800 hover:text-zinc-200'
-              }`}
-            >
-              Todas
-            </button>
-            {availableCategories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border transition ${
-                  category === cat
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                    : 'bg-zinc-900/60 text-zinc-400 border-zinc-800 hover:text-zinc-200'
-                }`}
-              >
-                {MARKETPLACE_CATEGORY_LABELS[cat]?.es ?? cat}
-              </button>
-            ))}
+          <div className="relative z-10 space-y-2">
+            <h2 className="text-3xl font-black italic uppercase leading-none tracking-tighter sm:text-4xl">
+              {featured ? featured.title : t('APPS Y PROYECTOS CURADOS', 'CURATED APPS & PROJECTS')}
+            </h2>
+            <p className="max-w-lg text-xs leading-relaxed text-white/75 sm:text-sm">
+              {featured
+                ? featured.tagline || featured.description
+                : t(
+                    'Explora el catálogo de Agora y encuentra tu próxima oportunidad.',
+                    'Explore the Agora catalog and find your next opportunity.',
+                  )}
+            </p>
+            <p className="pt-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#06B6D4]">
+              {(featured ? featured.cta.label : t('Explorar catálogo', 'Explore catalog')).toUpperCase()}
+            </p>
           </div>
-        </section>
+        </Link>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+          <QuickCard href="/marketplace/catalog" icon={<LayoutGrid className="h-5 w-5" />} title={t('Catálogo', 'Catalog')} sub={t(`${listings.length} ${listings.length === 1 ? 'ficha' : 'fichas'}`, `${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`)} />
+          <QuickCard href="/marketplace/offers" icon={<Tag className="h-5 w-5" />} title={t('Ofertas', 'Offers')} sub={t('RWA, SaaS y servicios', 'RWA, SaaS & services')} />
+          <QuickCard href="/marketplace/daos" icon={<Vote className="h-5 w-5" />} title="DAOs" sub={t('Gobernanza on-chain', 'On-chain governance')} />
+          <QuickCard href="/marketplace/wallet" icon={<Wallet className="h-5 w-5" />} title="Wallet / PBOX" sub={t('Tu saldo y reclamos', 'Your balance & claims')} />
+          <QuickCard href="/marketplace/hermes" icon={<Sparkles className="h-5 w-5" />} title="Hermes" sub={t('Guía de sólo lectura', 'Read-only guide')} />
+          <QuickCard href="/marketplace/account" icon={<User className="h-5 w-5" />} title={t('Perfil', 'Profile')} sub={t('Avatar, idioma y moneda', 'Avatar, language & currency')} />
+        </div>
+      </section>
+
+      {/* Hermes banner */}
+      <section className="mt-6">
+        <Link
+          href="/marketplace/hermes"
+          className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[2.5rem] bg-[#18181B] p-6 text-white transition hover:bg-[#202024] sm:flex-row sm:items-center sm:p-7"
+        >
+          <span className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[#06B6D4]/20 blur-2xl" />
+          <div className="relative flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.08]">
+              <Sparkles className="h-5 w-5 text-[#06B6D4]" />
+            </span>
+            <div>
+              <p className="text-xl font-black italic tracking-tight">HERMES</p>
+              <p className="text-xs text-zinc-400">
+                {t(
+                  'Tu guía sobre tenants, ofertas, DAOs y PBOX. Sólo lectura.',
+                  'Your guide to tenants, offers, DAOs and PBOX. Read-only.',
+                )}
+              </p>
+            </div>
+          </div>
+          <span className="relative inline-flex items-center gap-1.5 self-start text-[10px] font-black uppercase tracking-[0.16em] text-[#06B6D4] sm:self-auto">
+            {t('PREGUNTAR A HERMES', 'ASK HERMES')}
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      </section>
+
+      {/* Listings */}
+      <section className="mt-12">
+        <div className="mb-4 flex items-end justify-between gap-3 px-1">
+          <div>
+            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+              {t('TENANTS Y OFERTAS', 'TENANTS & OFFERS')}
+            </p>
+            <h2 className="mt-1 text-2xl font-black italic uppercase tracking-tighter">
+              {t('EL ECOSISTEMA', 'THE ECOSYSTEM')}
+            </h2>
+          </div>
+          <Link href="/marketplace/catalog" className="text-[10px] font-black italic uppercase tracking-wider text-[#06B6D4]">
+            {t('VER TODO', 'VIEW ALL')}
+          </Link>
+        </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Cargando">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t('Cargando', 'Loading')}>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-64 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 animate-pulse" />
+              <div key={i} className="h-72 animate-pulse rounded-[2rem] border border-[#F1F1F3] bg-white" />
             ))}
           </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-red-900/40 bg-red-950/20 p-6 text-center">
-            <p className="text-sm font-semibold text-red-300">{error}</p>
-            <button
-              onClick={() => setReloadKey((k) => k + 1)}
-              className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Reintentar
-            </button>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-800 p-10 text-center">
-            <Compass className="w-7 h-7 text-zinc-600 mx-auto" />
-            <p className="text-sm text-zinc-300 mt-2">
-              {listings.length === 0
-                ? 'Aún no hay apps publicadas en el marketplace.'
-                : 'No hay apps que coincidan con tu búsqueda.'}
+        ) : listings.length === 0 ? (
+          <div className="rounded-[2rem] border border-dashed border-[#E4E4E7] p-10 text-center">
+            <Compass className="mx-auto h-7 w-7 text-[#A1A1AA]" />
+            <p className="mt-2 text-sm text-[#71717A]">
+              {t('Aún no hay apps publicadas en el marketplace.', 'No apps published in the marketplace yet.')}
             </p>
           </div>
         ) : (
-          <>
-            {featured && (
-              <section className="mb-6">
-                <Link
-                  href={`/marketplace/${featured.slug}`}
-                  className="relative block rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 group"
-                >
-                  <div className="relative h-48 sm:h-64 w-full bg-zinc-900">
-                    {(featured.coverUrl || featured.iconUrl) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={featured.coverUrl || featured.iconUrl || ''}
-                        alt={featured.title}
-                        className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-emerald-950/40 to-zinc-950" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
-                    <div className="absolute bottom-0 inset-x-0 p-4 sm:p-6">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        <Sparkles className="w-3 h-3" />
-                        Destacado
-                      </span>
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-2">{featured.title}</h2>
-                      <p className="text-xs sm:text-sm text-zinc-300 mt-1 max-w-xl line-clamp-2">
-                        {featured.tagline || featured.description}
-                      </p>
-                      <span className="inline-flex items-center gap-1.5 mt-3 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-zinc-950">
-                        {featured.cta.label}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </section>
-            )}
-
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {rest.map((listing) => (
-                <MarketplaceListingCard key={listing.id} listing={listing} />
-              ))}
-            </section>
-          </>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {listings.map((listing) => (
+              <MarketplaceListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
         )}
+      </section>
 
-        <section className="mt-12 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5 sm:p-6">
-          <h2 className="text-base sm:text-lg font-bold text-white">¿Tienes una app o un proyecto?</h2>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
-            Publica tu ficha en Agora o aplica al proceso de due diligence. Los proyectos seleccionados se
-            integran con Hermes y Growth OS y pasan por curación humana antes de publicarse.
+      {/* How it works + builders */}
+      <section className="mt-14 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+          <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+            {t('CÓMO FUNCIONA', 'HOW IT WORKS')}
           </p>
-          <div className="mt-4 flex flex-col sm:flex-row gap-2.5">
+          <div className="mt-5 space-y-5">
+            <Step n="1" title={t('EXPLORA', 'EXPLORE')} text={t('Revisa tenants, ofertas y evidencia verificada.', 'Browse tenants, offers and verified evidence.')} />
+            <Step n="2" title={t('CONECTA', 'CONNECT')} text={t('Entra con correo, Apple o Google; tu wallet se crea sin frases semilla.', 'Sign in with email, Apple or Google; your wallet is created without seed phrases.')} />
+            <Step n="3" title={t('PARTICIPA', 'PARTICIPATE')} text={t('Solicita información, reclama PBOX y participa en la gobernanza.', 'Request information, claim PBOX and take part in governance.')} />
+          </div>
+        </div>
+        <div className="flex flex-col justify-between gap-4 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+          <div className="space-y-2">
+            <p className="text-[10px] font-black italic uppercase tracking-[0.18em] text-[#06B6D4]">{t('PARA BUILDERS', 'FOR BUILDERS')}</p>
+            <h3 className="text-2xl font-black italic uppercase leading-none tracking-tighter">
+              {t('¿TIENES UNA APP O UN PROYECTO?', 'HAVE AN APP OR A PROJECT?')}
+            </h3>
+            <p className="text-xs leading-relaxed text-[#71717A]">
+              {t(
+                'Publica tu ficha en Agora o aplica al proceso de due diligence. La curación es humana antes de publicar.',
+                'Publish your listing on Agora or apply to the due diligence process. Curation is human before publishing.',
+              )}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
             <a
               href={tenantAcquisitionUrl({ content: 'home_tenant_cta' })}
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition"
+              className="inline-flex items-center justify-center rounded-2xl bg-[#18181B] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A]"
             >
-              Publicar mi proyecto o app
+              {t('PUBLICAR MI PROYECTO O APP', 'PUBLISH MY PROJECT OR APP')}
             </a>
             <a
               href={rwaApplicationUrl({ content: 'home_rwa_cta' })}
-              className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-200 hover:border-emerald-500/40 transition"
+              className="inline-flex items-center justify-center rounded-2xl border border-[#E4E4E7] bg-[#F7F7F8] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[#18181B] transition hover:border-[#18181B]"
             >
-              Activos RWA: aplicar a due diligence
+              {t('ACTIVOS RWA: DUE DILIGENCE', 'RWA ASSETS: DUE DILIGENCE')}
             </a>
+            <p className="pt-1 text-center text-[10px] text-[#A1A1AA]">
+              <ShieldCheck className="mr-1 inline h-3 w-3" />
+              {t('Evidencia antes que promesa.', 'Evidence before promise.')}
+            </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function QuickCard({
+  href,
+  icon,
+  title,
+  sub,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex flex-col gap-3 rounded-[1.75rem] border border-[#F1F1F3] bg-white p-5 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.12)] transition hover:-translate-y-0.5 hover:border-[#E4E4E7]"
+    >
+      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] text-[#18181B]">
+        {icon}
+      </span>
+      <span>
+        <span className="block text-sm font-black italic uppercase tracking-tight">{title}</span>
+        <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wide text-[#A1A1AA]">{sub}</span>
+      </span>
+    </Link>
+  );
+}
+
+function Step({ n, title, text }: { n: string; title: string; text: string }) {
+  return (
+    <div className="flex items-start gap-4">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-xs font-black italic text-white">{n}</span>
+      <div>
+        <p className="text-xs font-black italic uppercase tracking-wide">{title}</p>
+        <p className="mt-1 text-xs leading-relaxed text-[#71717A]">{text}</p>
+      </div>
     </div>
   );
 }

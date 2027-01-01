@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { AgoraPboxClient } from '@/components/agora/AgoraPboxClient';
+import { AgoraWebProvider } from '@/components/agora/AgoraWebProvider';
+import { AgoraWebShell } from '@/components/agora/AgoraWebShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,5 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default function PboxPage() {
-  return <AgoraPboxClient />;
+  return (
+    <AgoraWebProvider>
+      <AgoraWebShell>
+        <AgoraPboxClient />
+      </AgoraWebShell>
+    </AgoraWebProvider>
+  );
 }

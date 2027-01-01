@@ -37,7 +37,8 @@ import {
   MessageCircle,
   Send,
   Bot,
-  BarChart3
+  BarChart3,
+  Store
 } from 'lucide-react';
 
 interface NavItem {
@@ -177,6 +178,15 @@ const NAV_ITEMS: NavItem[] = [
     icon: Activity,
     requiredPermission: 'activity.read',
     section: 'primary',
+  },
+  {
+    label: 'Agora',
+    labelEn: 'Agora',
+    href: '/marketplace',
+    icon: Store,
+    requiredPermission: 'organization.read',
+    section: 'primary',
+    externalUrl: () => '/marketplace',
   }
 ];
 

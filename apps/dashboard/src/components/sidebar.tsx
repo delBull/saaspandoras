@@ -399,8 +399,8 @@ interface SidebarUserProfile {
           disabled: false,
         },
         {
-          label: "Agora Market",
-          href: "/agora",
+          label: "Agora",
+          href: "/marketplace",
           icon: (
             <BanknotesIcon className="h-5 w-5 shrink-0 text-gray-400" />
           ),

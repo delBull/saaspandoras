@@ -1,8 +1,12 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Globe, Smartphone, Send, ShieldCheck } from 'lucide-react';
 import type { MarketplaceListingDto } from '@saasfly/shared';
 import { MARKETPLACE_CATEGORY_LABELS } from '@saasfly/shared';
+import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
+import { AgoraFavoriteButton } from '@/components/agora/AgoraFavoriteButton';
 
 const PLATFORM_LABEL: Record<string, string> = {
   ios: 'iOS',
@@ -12,14 +16,15 @@ const PLATFORM_LABEL: Record<string, string> = {
 };
 
 export function MarketplaceListingCard({ listing }: { listing: MarketplaceListingDto }) {
-  const category = MARKETPLACE_CATEGORY_LABELS[listing.category]?.es ?? listing.category;
+  const { t, language } = useAgoraWeb();
+  const category = MARKETPLACE_CATEGORY_LABELS[listing.category]?.[language] ?? listing.category;
   const cover = listing.coverUrl || listing.iconUrl;
   return (
     <Link
       href={`/marketplace/${listing.slug}`}
-      className="group flex flex-col rounded-2xl border border-zinc-800/80 bg-zinc-950/80 overflow-hidden hover:border-emerald-500/40 transition-colors"
+      className="group flex flex-col overflow-hidden rounded-[2rem] border border-[#F1F1F3] bg-white shadow-[0_18px_36px_-18px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:border-[#E4E4E7]"
     >
-      <div className="relative h-36 sm:h-40 w-full bg-zinc-900 overflow-hidden">
+      <div className="relative h-40 w-full overflow-hidden bg-[#F7F7F8] sm:h-44">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -28,50 +33,51 @@ export function MarketplaceListingCard({ listing }: { listing: MarketplaceListin
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-zinc-900 to-zinc-950 text-zinc-600 text-xs font-mono uppercase tracking-widest">
+          <div className="flex h-full w-full items-center justify-center bg-[#18181B] px-6 text-center text-2xl font-black italic uppercase tracking-tighter text-[#36E55C]">
             {listing.title}
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
-        <span className="absolute top-2.5 left-2.5 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-zinc-950/80 text-emerald-300 border border-emerald-500/30 backdrop-blur">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+        <span className="absolute left-3.5 top-3.5 rounded-lg bg-[#18181B] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-[#36E55C]">
           {category}
         </span>
+        <AgoraFavoriteButton slug={listing.slug} compact />
       </div>
 
-      <div className="p-4 flex flex-col flex-1 gap-2">
-        <div className="flex items-start gap-2.5">
-          {listing.iconUrl && (
+      <div className="flex flex-1 flex-col gap-2.5 p-5">
+        <div className="flex items-start gap-3">
+          {listing.iconUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={listing.iconUrl}
               alt=""
-              className="w-9 h-9 rounded-xl object-cover border border-zinc-800 bg-zinc-900 shrink-0"
+              className="h-10 w-10 shrink-0 rounded-xl border border-[#F1F1F3] bg-[#F7F7F8] object-cover"
             />
-          )}
+          ) : null}
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-zinc-100 group-hover:text-emerald-400 transition-colors truncate">
+            <h3 className="truncate text-base font-black italic tracking-tight text-[#18181B] group-hover:text-[#06B6D4]">
               {listing.title}
             </h3>
-            <p className="text-[11px] text-zinc-500 font-mono truncate">/{listing.tenantSlug}</p>
+            <p className="truncate font-mono text-[10px] uppercase tracking-wide text-[#A1A1AA]">/{listing.tenantSlug}</p>
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+        <p className="line-clamp-2 text-xs leading-relaxed text-[#71717A]">
           {listing.tagline || listing.description}
         </p>
 
-        <div className="mt-auto pt-3 border-t border-zinc-900 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
-            {listing.platforms.includes('ios') && <Smartphone className="w-3 h-3" aria-label="iOS" />}
-            {listing.platforms.includes('android') && <Smartphone className="w-3 h-3" aria-label="Android" />}
-            {listing.platforms.includes('web') && <Globe className="w-3 h-3" aria-label="Web" />}
-            {listing.platforms.includes('telegram') && <Send className="w-3 h-3" aria-label="Telegram" />}
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#F1F1F3] pt-3">
+          <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-[#A1A1AA]">
+            {listing.platforms.includes('ios') && <Smartphone className="h-3 w-3" aria-label="iOS" />}
+            {listing.platforms.includes('android') && <Smartphone className="h-3 w-3" aria-label="Android" />}
+            {listing.platforms.includes('web') && <Globe className="h-3 w-3" aria-label="Web" />}
+            {listing.platforms.includes('telegram') && <Send className="h-3 w-3" aria-label="Telegram" />}
             <span>{listing.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(' · ') || 'Web'}</span>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 group-hover:text-emerald-300">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1 text-[10px] font-black italic uppercase tracking-wide text-[#06B6D4]">
+            <ShieldCheck className="h-3.5 w-3.5" />
             {listing.cta.label}
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5" />
           </span>
         </div>
       </div>

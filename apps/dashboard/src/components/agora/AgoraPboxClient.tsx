@@ -2,16 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Coins,
-  Loader2,
-  RefreshCw,
-  Wallet,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Coins, Loader2, RefreshCw, Wallet } from 'lucide-react';
+import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 
 interface PboxClaimRow {
   id: string;
@@ -20,43 +12,31 @@ interface PboxClaimRow {
   txHash: string | null;
   error: string | null;
   createdAt: string;
-  updatedAt: string;
-  confirmedAt: string | null;
 }
-
 interface PboxSummary {
   ok: boolean;
   walletAddress: string;
   configured: boolean;
-  balance: {
-    totalEarned: number;
-    reserved: number;
-    claimed: number;
-    available: number;
-  };
+  balance: { totalEarned: number; reserved: number; claimed: number; available: number };
   claims: PboxClaimRow[];
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
-  SUBMITTING: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
-  CONFIRMED: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
-  FAILED: 'bg-red-500/10 text-red-300 border-red-500/30',
+  PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  SUBMITTING: 'bg-sky-50 text-sky-700 border-sky-200',
+  CONFIRMED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  FAILED: 'bg-red-50 text-red-700 border-red-200',
 };
+const STATUS_ES: Record<string, string> = { PENDING: 'En cola', SUBMITTING: 'Confirmando', CONFIRMED: 'Confirmado', FAILED: 'Falló' };
+const STATUS_EN: Record<string, string> = { PENDING: 'Queued', SUBMITTING: 'Confirming', CONFIRMED: 'Confirmed', FAILED: 'Failed' };
 
 function short(addr: string | null | undefined, size = 6): string {
   if (!addr) return '—';
-  if (addr.length <= size * 2 + 2) return addr;
-  return `${addr.slice(0, size + 2)}…${addr.slice(-size)}`;
-}
-
-function fmtDate(value: string | null): string {
-  if (!value) return '—';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+  return addr.length <= size * 2 + 2 ? addr : `${addr.slice(0, size + 2)}…${addr.slice(-size)}`;
 }
 
 export function AgoraPboxClient() {
+  const { t, language, authenticated } = useAgoraWeb();
   const [summary, setSummary] = useState<PboxSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [unauthorized, setUnauthorized] = useState(false);
@@ -68,7 +48,7 @@ export function AgoraPboxClient() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await fetch('/api/v1/me/pbox/summary', { cache: 'no-store' });
+      const res = await fetch('/api/v1/me/pbox/summary', { cache: 'no-store', credentials: 'include' });
       if (res.status === 401) {
         setUnauthorized(true);
         setSummary(null);
@@ -76,27 +56,22 @@ export function AgoraPboxClient() {
         return;
       }
       const body = await res.json().catch(() => ({}));
-      if (!res.ok || !body.ok) {
-        throw new Error(body.message || body.error || `HTTP ${res.status}`);
-      }
+      if (!res.ok || !body.ok) throw new Error(body.message || body.error || `HTTP ${res.status}`);
       setUnauthorized(false);
       setSummary(body as PboxSummary);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar tu PBOX.');
+      setError(err instanceof Error ? err.message : t('No se pudo cargar tu PBOX.', 'Could not load your PBOX.'));
     } finally {
       if (!silent) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // Mientras haya un claim activo, refrescar para reflejar la confirmación on-chain.
-  const hasActiveClaim = Boolean(
-    summary?.claims?.some((c) => c.status === 'PENDING' || c.status === 'SUBMITTING'),
-  );
+  const hasActiveClaim = Boolean(summary?.claims?.some((c) => c.status === 'PENDING' || c.status === 'SUBMITTING'));
   useEffect(() => {
     if (!hasActiveClaim) return;
     const timer = setInterval(() => void load(true), 15_000);
@@ -109,7 +84,7 @@ export function AgoraPboxClient() {
     setClaimError(null);
     setClaimMessage(null);
     try {
-      const res = await fetch('/api/v1/me/pbox/claim', { method: 'POST' });
+      const res = await fetch('/api/v1/me/pbox/claim', { method: 'POST', credentials: 'include' });
       const body = await res.json().catch(() => ({}));
       if (res.status === 401) {
         setUnauthorized(true);
@@ -119,202 +94,153 @@ export function AgoraPboxClient() {
         setClaimError(body.message || body.error || `Error ${res.status}`);
         return;
       }
-      setClaimMessage(body.message || 'Reclamo en cola; se confirma en background.');
+      setClaimMessage(body.message || t('Reclamo en cola; se confirma en segundo plano.', 'Claim queued; it will be confirmed in the background.'));
       await load(true);
     } catch {
-      setClaimError('Error de red al solicitar el reclamo.');
+      setClaimError(t('Error de red al solicitar el reclamo.', 'Network error requesting the claim.'));
     } finally {
       setClaiming(false);
     }
   }
 
+  const isLoggedOut = unauthorized || (!authenticated && !loading && !summary);
+
   return (
-    <div className="min-h-screen bg-[#050508] text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-zinc-900/80 bg-[#050508]/90 backdrop-blur">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link href="/marketplace" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white">
-            <ArrowLeft className="w-4 h-4" />
-            Volver al marketplace
-          </Link>
-          <span className="text-xs font-bold tracking-tight">
-            Agora <span className="text-zinc-500 font-normal">— By Pandora&apos;s</span>
-          </span>
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <div className="space-y-2 pb-6">
+        <p className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.18em] text-[#A1A1AA]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4]" />
+          {t('TOKEN DE UTILIDAD', 'UTILITY TOKEN')}
+        </p>
+        <h1 className="text-4xl font-black italic uppercase leading-none tracking-tighter sm:text-5xl">
+          {t('MI PBOX', 'MY PBOX')}
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-[#71717A]">
+          {t(
+            'Saldo de participación y reclamos de tu cuenta. PBOX es un token de utilidad: sirve para beneficios internos del ecosistema; no es una inversión, no promete rendimiento y no se redime por dinero fiat.',
+            'Participation balance and claims for your account. PBOX is a utility token for internal ecosystem benefits; it is not an investment, does not promise returns and cannot be redeemed for fiat money.',
+          )}
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 rounded-[2.5rem] border border-[#F1F1F3] bg-white p-10 text-sm text-[#71717A]">
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('Cargando tu PBOX…', 'Loading your PBOX…')}
         </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <section>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2">
-            <Coins className="w-6 h-6 text-emerald-400" />
-            Mi PBOX
-          </h1>
-          <p className="text-sm text-zinc-400 mt-2 max-w-2xl leading-relaxed">
-            Saldo de participación y reclamos de tu cuenta. PBOX es un token de utilidad: sirve para
-            beneficios internos del ecosistema; no es una inversión, no promete rendimiento y no se
-            redime por dinero fiat.
-          </p>
-        </section>
-
-        {loading ? (
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 flex items-center justify-center gap-2 text-zinc-400">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Cargando tu PBOX…
-          </div>
-        ) : unauthorized ? (
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-center space-y-4">
-            <Wallet className="w-8 h-8 text-zinc-500 mx-auto" />
-            <div>
-              <h2 className="text-sm font-bold text-white">Inicia sesión para ver tu PBOX</h2>
-              <p className="text-xs text-zinc-400 mt-1">
-                Tu saldo y reclamos se leen de tu sesión verificada de Agora.
-              </p>
+      ) : isLoggedOut ? (
+        <div className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-10 text-center shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)]">
+          <Wallet className="mx-auto h-8 w-8 text-[#A1A1AA]" />
+          <h2 className="mt-3 text-xl font-black italic uppercase">{t('INICIA SESIÓN PARA VER TU PBOX', 'SIGN IN TO SEE YOUR PBOX')}</h2>
+          <p className="mt-1 text-xs text-[#71717A]">{t('Tu saldo y reclamos se leen de tu sesión verificada de Agora.', 'Your balance and claims are read from your verified Agora session.')}</p>
+          <Link href="/auth?project=pandoras&origin=/marketplace/wallet" className="mt-5 inline-flex rounded-2xl bg-[#18181B] px-5 py-3 text-[10px] font-black uppercase tracking-wider text-white">
+            {t('INICIAR SESIÓN', 'SIGN IN')}
+          </Link>
+        </div>
+      ) : error ? (
+        <div className="rounded-[2rem] border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+          <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> {error}</div>
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#18181B] px-4 py-2 text-[10px] font-bold text-white">
+            <RefreshCw className="h-3.5 w-3.5" /> {t('REINTENTAR', 'RETRY')}
+          </button>
+        </div>
+      ) : summary ? (
+        <div className="space-y-5">
+          {!summary.configured ? (
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              {t('El minteo PBOX no está configurado en este entorno; puedes ver tu saldo, pero el reclamo no estará disponible.', 'PBOX minting is not configured in this environment; you can see your balance, but claiming is unavailable.')}
             </div>
-            <Link
-              href="/auth?project=pandoras&origin=/pbox"
-              className="inline-flex items-center justify-center px-5 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition"
-            >
-              Iniciar sesión
-            </Link>
-          </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-300 space-y-3">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" />
-              {error}
+          ) : null}
+
+          <section className="relative overflow-hidden rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8">
+            <span className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full bg-[#06B6D4]/10 blur-2xl" />
+            <div className="relative flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[10px] font-black italic uppercase tracking-[0.16em] text-[#71717A]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#18181B] text-white"><Wallet className="h-3.5 w-3.5" /></span>
+                {t('BÓVEDA PBOX', 'PBOX VAULT')}
+              </div>
+              <button onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-[10px] font-semibold text-[#71717A] hover:border-[#18181B]">
+                <RefreshCw className="h-3.5 w-3.5" /> {t('Refrescar', 'Refresh')}
+              </button>
             </div>
+            <div className="relative mt-5 flex items-baseline gap-2">
+              <span className="text-6xl font-black italic leading-none tracking-tighter">{summary.balance.available}</span>
+              <span className="text-xs font-black italic uppercase tracking-widest text-[#06B6D4]">PBOX</span>
+            </div>
+            <p className="relative mt-1 text-[11px] text-[#A1A1AA]">
+              {t('Token de utilidad · sin valor monetario garantizado', 'Utility token · no guaranteed monetary value')}
+            </p>
+            <p className="relative mt-2 font-mono text-[10px] text-[#71717A]">{short(summary.walletAddress, 8)}</p>
+
+            <div className="relative mt-6 grid grid-cols-3 gap-3">
+              {[
+                [t('Ganado', 'Earned'), summary.balance.totalEarned],
+                [t('En proceso', 'Pending'), summary.balance.reserved],
+                [t('Reclamado', 'Claimed'), summary.balance.claimed],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] p-4 text-center">
+                  <p className="text-xl font-black italic tracking-tight">{String(value)}</p>
+                  <p className="text-[8px] font-black uppercase tracking-wide text-[#A1A1AA]">{String(label)}</p>
+                </div>
+              ))}
+            </div>
+
             <button
-              onClick={() => void load()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+              onClick={() => void handleClaim()}
+              disabled={claiming || !summary.configured || summary.balance.available <= 0 || hasActiveClaim}
+              className="relative mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#18181B] px-5 py-4 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A] disabled:opacity-40"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Reintentar
+              {claiming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
+              {hasActiveClaim
+                ? t('RECLAMO EN CURSO…', 'CLAIM IN PROGRESS…')
+                : summary.balance.available > 0
+                  ? t(`RECLAMAR ${summary.balance.available} PBOX`, `CLAIM ${summary.balance.available} PBOX`)
+                  : t('SIN PBOX DISPONIBLE', 'NO PBOX AVAILABLE')}
             </button>
-          </div>
-        ) : summary ? (
-          <>
-            {!summary.configured ? (
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-                El minteo PBOX no está configurado en este entorno; puedes ver tu saldo, pero el
-                reclamo no estará disponible hasta configurarlo.
+            <p className="relative mt-2 text-[10px] leading-relaxed text-[#A1A1AA]">
+              {t(
+                'El reclamo reserva tu saldo y se procesa en segundo plano; se confirma sólo cuando la transacción on-chain es exitosa. Aplican topes diarios por wallet.',
+                'The claim reserves your balance and is processed in the background; it is confirmed only when the on-chain transaction succeeds. Daily caps per wallet apply.',
+              )}
+            </p>
+            {claimMessage ? (
+              <div className="relative mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
+                <CheckCircle2 className="h-4 w-4 shrink-0" /> {claimMessage}
               </div>
             ) : null}
-
-            <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono">
-                  <Wallet className="w-4 h-4 text-emerald-400" />
-                  {short(summary.walletAddress, 8)}
-                </div>
-                <button
-                  onClick={() => void load()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Refrescar
-                </button>
+            {claimError ? (
+              <div className="relative mt-3 flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <AlertTriangle className="h-4 w-4 shrink-0" /> {claimError}
               </div>
+            ) : null}
+          </section>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Disponible</div>
-                  <div className="text-2xl font-extrabold text-emerald-300 mt-1">{summary.balance.available}</div>
-                  <div className="text-[10px] text-zinc-500">PBOX para reclamar</div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Ganado</div>
-                  <div className="text-2xl font-extrabold text-white mt-1">{summary.balance.totalEarned}</div>
-                  <div className="text-[10px] text-zinc-500">total histórico</div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Reservado</div>
-                  <div className="text-2xl font-extrabold text-amber-300 mt-1">{summary.balance.reserved}</div>
-                  <div className="text-[10px] text-zinc-500">claim en curso</div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Reclamado</div>
-                  <div className="text-2xl font-extrabold text-zinc-200 mt-1">{summary.balance.claimed}</div>
-                  <div className="text-[10px] text-zinc-500">confirmado on-chain</div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={() => void handleClaim()}
-                  disabled={
-                    claiming ||
-                    !summary.configured ||
-                    summary.balance.available <= 0 ||
-                    hasActiveClaim
-                  }
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {claiming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4" />}
-                  {hasActiveClaim
-                    ? 'Reclamo en curso…'
-                    : summary.balance.available > 0
-                      ? `Reclamar ${summary.balance.available} PBOX`
-                      : 'Sin PBOX disponible'}
-                </button>
-                <p className="text-[11px] text-zinc-500">
-                  El reclamo reserva tu saldo y se procesa en segundo plano; se confirma sólo cuando
-                  la transacción on-chain es exitosa. Aplican topes diarios por wallet.
-                </p>
-                {claimMessage ? (
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    {claimMessage}
-                  </div>
-                ) : null}
-                {claimError ? (
-                  <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    {claimError}
-                  </div>
-                ) : null}
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
-              <h2 className="text-sm font-bold text-white mb-3">Reclamos recientes</h2>
-              {summary.claims.length === 0 ? (
-                <p className="text-xs text-zinc-500">Aún no tienes reclamos registrados.</p>
-              ) : (
-                <div className="divide-y divide-zinc-900">
-                  {summary.claims.map((claim) => (
-                    <div key={claim.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-zinc-100">{claim.amount} PBOX</span>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
-                            STATUS_STYLE[claim.status] ?? 'border-zinc-700 text-zinc-300'
-                          }`}
-                        >
-                          {claim.status === 'PENDING' || claim.status === 'SUBMITTING' ? (
-                            <Clock className="w-3 h-3" />
-                          ) : claim.status === 'CONFIRMED' ? (
-                            <CheckCircle2 className="w-3 h-3" />
-                          ) : (
-                            <AlertTriangle className="w-3 h-3" />
-                          )}
-                          {claim.status}
-                        </span>
-                      </div>
-                      <div className="text-zinc-500 text-[11px] flex flex-col sm:items-end">
-                        <span>{fmtDate(claim.createdAt)}</span>
-                        {claim.txHash ? (
-                          <span className="font-mono text-zinc-400">tx {short(claim.txHash, 6)}</span>
-                        ) : null}
-                        {claim.error ? <span className="text-red-300">{claim.error}</span> : null}
-                      </div>
+          <section className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-black italic uppercase tracking-[0.16em] text-[#71717A]">{t('RECLAMOS RECIENTES', 'RECENT CLAIMS')}</h2>
+              <Link href="/marketplace/transactions" className="text-[10px] font-black uppercase tracking-wider text-[#06B6D4]">{t('VER HISTORIAL', 'VIEW HISTORY')}</Link>
+            </div>
+            {summary.claims.length === 0 ? (
+              <p className="mt-3 text-xs text-[#71717A]">{t('Aún no tienes reclamos registrados.', 'You have no claims recorded yet.')}</p>
+            ) : (
+              <div className="mt-3 divide-y divide-[#F1F1F3]">
+                {summary.claims.slice(0, 5).map((claim) => (
+                  <div key={claim.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-black italic">{claim.amount} PBOX</span>
+                      <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${STATUS_STYLE[claim.status] ?? 'border-[#F1F1F3] text-[#71717A]'}`}>
+                        {claim.status === 'PENDING' || claim.status === 'SUBMITTING' ? <Clock className="h-3 w-3" /> : claim.status === 'CONFIRMED' ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+                        {language === 'en' ? STATUS_EN[claim.status] ?? claim.status : STATUS_ES[claim.status] ?? claim.status}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
-        ) : null}
-      </main>
+                    <span className="text-[10px] text-[#A1A1AA]">{new Date(claim.createdAt).toLocaleDateString(language === 'en' ? 'en-US' : 'es-MX')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

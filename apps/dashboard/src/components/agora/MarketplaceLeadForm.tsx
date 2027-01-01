@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { MarketplaceApiError, submitMarketplaceLead, trackMarketplaceEvent } from '@saasfly/shared';
+import { useAgoraWeb } from '@/components/agora/AgoraWebProvider';
 
 interface MarketplaceLeadFormProps {
   listingSlug: string;
@@ -13,14 +14,8 @@ interface MarketplaceLeadFormProps {
 const UTM_KEYS = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 
 export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: MarketplaceLeadFormProps) {
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    message: '',
-    consent: false,
-    website_url: '',
-  });
+  const { t } = useAgoraWeb();
+  const [form, setForm] = useState({ name: '', email: '', phone: '', message: '', consent: false, website_url: '' });
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -28,19 +23,17 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
     e.preventDefault();
     if (state === 'loading') return;
     if (!form.name.trim() || !form.email.trim() || !form.consent) {
-      setError('Completa tu nombre, correo y acepta el contacto.');
+      setError(t('Completa tu nombre, correo y acepta el contacto.', 'Enter your name, email and accept contact.'));
       return;
     }
     setState('loading');
     setError(null);
-
     const params = new URLSearchParams(window.location.search);
     const utm: Record<string, string> = {};
     for (const key of UTM_KEYS) {
       const value = params.get(key);
       if (value) utm[key] = value;
     }
-
     try {
       await submitMarketplaceLead({
         listingSlug,
@@ -68,22 +61,24 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
       setState('error');
       setError(
         err instanceof MarketplaceApiError && err.code === 'RATE_LIMITED'
-          ? 'Demasiados intentos. Espera un minuto y vuelve a intentar.'
-          : 'No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos.',
+          ? t('Demasiados intentos. Espera un minuto y vuelve a intentar.', 'Too many attempts. Wait a minute and try again.')
+          : t('No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos.', 'We could not register your request. Try again or contact us.'),
       );
     }
   }
 
   if (state === 'success') {
     return (
-      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-5">
+      <div className="rounded-[2.5rem] border border-emerald-200 bg-emerald-50 p-6">
         <div className="flex items-start gap-2.5">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
           <div>
-            <h3 className="text-sm font-semibold text-emerald-200">Solicitud recibida</h3>
-            <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-              Tu mensaje entró al CRM de {listingTitle} con su origen. Te responden por correo.
-              Puedes darte de baja en un clic desde cualquier correo.
+            <h3 className="text-sm font-black italic uppercase">{t('SOLICITUD RECIBIDA', 'REQUEST RECEIVED')}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+              {t(
+                `Tu mensaje entró al CRM de ${listingTitle} con su origen. Te responden por correo. Puedes darte de baja en un clic desde cualquier correo.`,
+                `Your message entered the ${listingTitle} CRM with its source. They will reply by email. You can opt out in one click from any email.`,
+              )}
             </p>
           </div>
         </div>
@@ -91,83 +86,37 @@ export function MarketplaceLeadForm({ listingSlug, listingTitle, tenantSlug }: M
     );
   }
 
-  const inputClass =
-    'w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  const inputClass = 'w-full rounded-2xl border border-[#F1F1F3] bg-[#F7F7F8] px-4 py-3 text-sm text-[#18181B] placeholder-[#A1A1AA] outline-none focus:border-[#18181B]';
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-5"
-      aria-label={`Solicitar información sobre ${listingTitle}`}
-    >
-      <h2 className="text-sm font-semibold text-zinc-100">Solicitar información</h2>
-      <p className="text-xs text-zinc-400 mt-1 mb-4 leading-relaxed">
-        Déjanos tus datos y el equipo de {listingTitle} te contacta por correo. Sin compromiso.
+    <form onSubmit={handleSubmit} className="rounded-[2.5rem] border border-[#F1F1F3] bg-white p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.06)] sm:p-8" aria-label={`${t('Solicitar información sobre', 'Request information about')} ${listingTitle}`}>
+      <h2 className="text-sm font-black italic uppercase tracking-tight">{t('SOLICITAR INFORMACIÓN', 'REQUEST INFORMATION')}</h2>
+      <p className="mb-4 mt-1 text-xs leading-relaxed text-[#71717A]">
+        {t(
+          `Déjanos tus datos y el equipo de ${listingTitle} te contacta por correo. Sin compromiso.`,
+          `Leave your details and the ${listingTitle} team will contact you by email. No commitment.`,
+        )}
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input
-          required
-          placeholder="Nombre"
-          autoComplete="name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className={inputClass}
-        />
-        <input
-          required
-          type="email"
-          placeholder="Correo"
-          autoComplete="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className={inputClass}
-        />
-        <input
-          type="tel"
-          placeholder="WhatsApp (opcional)"
-          autoComplete="tel"
-          value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          className={`${inputClass} sm:col-span-2`}
-        />
-        <textarea
-          rows={3}
-          placeholder="¿Qué te gustaría saber? (opcional)"
-          value={form.message}
-          onChange={(e) => setForm({ ...form, message: e.target.value })}
-          className={`${inputClass} sm:col-span-2`}
-        />
-        {/* honeypot */}
-        <input
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          value={form.website_url}
-          onChange={(e) => setForm({ ...form, website_url: e.target.value })}
-          className="hidden"
-        />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <input required placeholder={t('Nombre', 'Name')} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
+        <input required type="email" placeholder={t('Correo', 'Email')} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputClass} />
+        <input type="tel" placeholder={t('WhatsApp (opcional)', 'WhatsApp (optional)')} autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={`${inputClass} sm:col-span-2`} />
+        <textarea rows={3} placeholder={t('¿Qué te gustaría saber? (opcional)', 'What would you like to know? (optional)')} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={`${inputClass} sm:col-span-2`} />
+        <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website_url} onChange={(e) => setForm({ ...form, website_url: e.target.value })} className="hidden" />
       </div>
-      <label className="mt-3 flex items-start gap-2 text-[11px] text-zinc-400 leading-relaxed cursor-pointer">
-        <input
-          type="checkbox"
-          checked={form.consent}
-          onChange={(e) => setForm({ ...form, consent: e.target.checked })}
-          className="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500"
-        />
+      <label className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-[#71717A]">
+        <input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} className="mt-0.5 accent-[#16A34A]" />
         <span>
-          Acepto que {listingTitle} ({tenantSlug}) me contacte por correo sobre esta solicitud. Puedo darme de
-          baja cuando quiera.
+          {t(
+            `Acepto que ${listingTitle} (${tenantSlug}) me contacte por correo sobre esta solicitud. Puedo darme de baja cuando quiera.`,
+            `I agree that ${listingTitle} (${tenantSlug}) may contact me by email about this request. I can opt out anytime.`,
+          )}
         </span>
       </label>
-      {error && <p className="text-xs text-red-300 mt-3">{error}</p>}
-      <button
-        type="submit"
-        disabled={state === 'loading'}
-        className="mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-100 hover:border-emerald-500/40 disabled:opacity-50"
-      >
-        {state === 'loading' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-        Enviar solicitud
+      {error ? <p className="mt-3 text-xs text-red-600">{error}</p> : null}
+      <button type="submit" disabled={state === 'loading'} className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#18181B] px-5 py-3.5 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-[#27272A] disabled:opacity-50">
+        {state === 'loading' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+        {t('ENVIAR SOLICITUD', 'SEND REQUEST')}
       </button>
     </form>
   );
