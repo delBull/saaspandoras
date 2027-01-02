@@ -71,3 +71,11 @@ No se ejecutó ninguna acción de Railway en este corte. Se respeta el harness a
 - Vitest: 6 archivos / 24 tests passed (agora, notifications, listings, push).
 - `vercel build --prod`: OK; deploy controlado de este corte documentado en el reporte de cierre.
 - Magic link selector: `POST /api/v1/portal/magic-link` con `marco.munoz9@gmail.com` devuelve `requiresOrganizationSelection` con `delBull` y los 4 tenants.
+
+
+## 5. Beta testers TestFlight (guardado 2027-01-02)
+
+- Link TestFlight público: https://testflight.apple.com/join/juyDQ2Eg (verificado HTTP 200).
+- Build iOS 11: `7c042dcd-f850-42a0-9e13-967314ab16ba` · submission `eae77f38-3b53-48f8-98a7-d906ccf7c455`.
+- Estrategia, canales (comunidad propia, IG, X, Farcaster, Discord, quests con cautela), viabilidad y guardrails en `docs/AGORA-TESTFLIGHT-BETA-TESTERS-2027-01.md`.
+- Arrancar mañana junto con los 5 puntos de §2.
