@@ -49,6 +49,10 @@ export type PortalPermission =
   | 'settings.read'
   | 'settings.write'
 
+  // Agora profile (tenant self-service on dash)
+  | 'agora.profile.read'
+  | 'agora.profile.write'
+
   // Growth OS
   | 'growth.market_attack'
   | 'growth.content'
@@ -75,6 +79,7 @@ export const PORTAL_ROLE_PERMISSIONS: Record<PortalRole, PortalPermission[]> = {
     'settings.read', 'settings.write',
     'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
     'developer.api',
+    'agora.profile.read', 'agora.profile.write',
   ],
   admin: [
     'organization.read', 'organization.update',
@@ -88,6 +93,7 @@ export const PORTAL_ROLE_PERMISSIONS: Record<PortalRole, PortalPermission[]> = {
     'settings.read',
     'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
     'developer.api',
+    'agora.profile.read', 'agora.profile.write',
   ],
   operator: [
     'organization.read',
@@ -100,6 +106,7 @@ export const PORTAL_ROLE_PERMISSIONS: Record<PortalRole, PortalPermission[]> = {
     'journeys.read',
     'settings.read',
     'growth.market_attack', 'growth.content', 'growth.analytics', 'growth.strategy',
+    'agora.profile.read', 'agora.profile.write',
   ],
   viewer: [
     'organization.read',
@@ -111,6 +118,7 @@ export const PORTAL_ROLE_PERMISSIONS: Record<PortalRole, PortalPermission[]> = {
     'policies.read',
     'journeys.read',
     'growth.analytics',
+    'agora.profile.read',
   ],
 };
 

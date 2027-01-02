@@ -10,6 +10,7 @@ import {
   mintSnaraiArtifacts,
   resolveArtifactPriceUsd,
 } from '@/lib/dao/snaraiArtifactMinter';
+import { notifyArtifactMinted } from '@/lib/agora-notifications';
 
 const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
@@ -176,6 +177,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
       }).where(eq(purchases.id, txHash));
     } catch (metaErr) {
       console.warn('[confirm-artifact-payment] metadata update failed:', metaErr);
+    }
+
+    if (artifactMint.status === 'minted') {
+      try {
+        await notifyArtifactMinted({
+          wallet,
+          projectTitle: project.title || 'Agora',
+          tenantSlug: project.slug || '',
+          quantity: artifactMint.quantity || quantity,
+          txHash: artifactMint.txHash,
+          tier: tier || null,
+          projectId: projectIdNum,
+        });
+      } catch (notifyErr) {
+        console.warn('[confirm-artifact-payment] notification failed:', notifyErr);
+      }
     }
 
     return NextResponse.json({ success: true, artifactMint, paidUsdc: Number(paid) / 1e6 });

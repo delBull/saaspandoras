@@ -15,11 +15,11 @@ import {
   type GovernanceProposal,
   type GovernanceSpace,
 } from '@/src/api/agora';
-import { BottomNav } from '@/src/components/BottomNav';
 import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
-import { AGORA_API_BASE_URL } from '@/src/config';
+import { SheetModal } from '@/src/components/SheetModal';
+import { AGORA_API_BASE_URL, PANDORAS_DISCORD_URL } from '@/src/config';
 import { useI18n } from '@/src/i18n';
 import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
@@ -32,6 +32,8 @@ export default function GovernanceScreen() {
   const { t } = useI18n();
   const [spaces, setSpaces] = useState<GovernanceSpace[]>([]);
   const [proposals, setProposals] = useState<GovernanceProposal[]>([]);
+  const [selectedSpace, setSelectedSpace] = useState<GovernanceSpace | null>(null);
+  const [selectedProposal, setSelectedProposal] = useState<GovernanceProposal | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export default function GovernanceScreen() {
                 <Pressable
                   key={space.projectSlug}
                   style={styles.spaceCard}
-                  onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(space.projectSlug)}`)}
+                  onPress={() => setSelectedSpace(space)}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.spaceTitle}>{space.title}</Text>
@@ -145,11 +147,7 @@ export default function GovernanceScreen() {
                 <Pressable
                   key={`${p.proposalId}-${p.projectSlug}`}
                   style={styles.card}
-                  onPress={() => {
-                    if (p.projectSlug) {
-                      void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(p.projectSlug)}?tab=proposals`);
-                    }
-                  }}
+                  onPress={() => setSelectedProposal(p)}
                 >
                   <View style={styles.cardTop}>
                     <Text style={styles.spaceTitle}>{p.projectTitle || p.projectSlug || 'Proyecto'}</Text>
@@ -175,12 +173,105 @@ export default function GovernanceScreen() {
                   'Review the tenant listing and its governance contract. Proposals and votes are recorded on-chain on the indicated network; Agora only shows verifiable public information.',
                 )}
               </Text>
+              <Pressable style={styles.discordButton} onPress={() => void Linking.openURL(PANDORAS_DISCORD_URL)}>
+                <Text style={styles.discordButtonText}>{t('DISCUSIONES EN DISCORD', 'DISCUSSIONS ON DISCORD')}</Text>
+              </Pressable>
             </View>
           </>
         )}
       </ScrollView>
+
+      <SheetModal
+        visible={Boolean(selectedSpace)}
+        onClose={() => setSelectedSpace(null)}
+        eyebrow={t('ESPACIO DE GOBERNANZA', 'GOVERNANCE SPACE')}
+        title={selectedSpace?.title || ''}
+      >
+        {selectedSpace ? (
+          <>
+            <Text style={styles.meta}>
+              {selectedSpace.chainName} · {selectedSpace.governorAddress}
+            </Text>
+            <Text style={styles.cardDesc}>
+              {t(
+                'Revisa las propuestas on-chain y participa con tu wallet conectada desde el DAO del tenant en Agora.',
+                'Review the on-chain proposals and participate with your wallet connected from the tenant DAO on Agora.',
+              )}
+            </Text>
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => {
+                const slug = selectedSpace.projectSlug;
+                setSelectedSpace(null);
+                void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(slug)}`);
+              }}
+            >
+              <Text style={styles.primaryButtonText}>{t('ENTRAR AL DAO ↗', 'ENTER DAO ↗')}</Text>
+            </Pressable>
+            {selectedSpace.explorerUrl ? (
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={() => void Linking.openURL(selectedSpace.explorerUrl!)}
+              >
+                <Text style={styles.secondaryButtonText}>{t('VER CONTRATO EN EXPLORER', 'VIEW CONTRACT ON EXPLORER')}</Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
+      </SheetModal>
+
+      <SheetModal
+        visible={Boolean(selectedProposal)}
+        onClose={() => setSelectedProposal(null)}
+        eyebrow={t('PROPUESTA ON-CHAIN', 'ON-CHAIN PROPOSAL')}
+        title={selectedProposal?.projectTitle || selectedProposal?.projectSlug || t('Propuesta', 'Proposal')}
+      >
+        {selectedProposal ? (
+          <>
+            <View style={styles.cardTop}>
+              <Text style={styles.meta}>
+                #{selectedProposal.proposalId} · {selectedProposal.chainId}
+              </Text>
+              <View style={styles.statusPill}>
+                <Text style={styles.statusText}>{selectedProposal.statusName}</Text>
+              </View>
+            </View>
+            <Text style={styles.cardDesc}>{selectedProposal.description}</Text>
+            <View style={styles.votesBox}>
+              <Text style={styles.meta}>
+                {t('A favor', 'For')}: {selectedProposal.forVotes}
+              </Text>
+              <Text style={styles.meta}>
+                {t('En contra', 'Against')}: {selectedProposal.againstVotes}
+              </Text>
+              <Text style={styles.meta}>
+                {t('Abstención', 'Abstain')}: {selectedProposal.abstainVotes}
+              </Text>
+              <Text style={styles.meta}>
+                {t('Quórum', 'Quorum')}: {selectedProposal.quorumReached ? t('Alcanzado', 'Reached') : t('No alcanzado', 'Not reached')}
+              </Text>
+            </View>
+            {selectedProposal.isExecuted ? (
+              <Text style={styles.meta}>{t('Ejecutada on-chain', 'Executed on-chain')}</Text>
+            ) : null}
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => {
+                const slug = selectedProposal.projectSlug;
+                setSelectedProposal(null);
+                if (slug) {
+                  void WebBrowser.openBrowserAsync(
+                    `${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(slug)}?tab=proposals`,
+                  );
+                }
+              }}
+            >
+              <Text style={styles.primaryButtonText}>{t('VER Y PARTICIPAR ↗', 'VIEW & PARTICIPATE ↗')}</Text>
+            </Pressable>
+          </>
+        ) : null}
+      </SheetModal>
       <StatusBarScrim />
-      <BottomNav variant="light" />
     </View>
   );
 }
@@ -284,4 +375,35 @@ const styles = createThemedStyles((colors) => ({
   },
   infoTitle: { ...typography.sectionTitle, fontSize: 12 },
   infoText: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19 },
+  discordButton: {
+    marginTop: 4,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceAlt,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  discordButtonText: {
+    color: colors.text,
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  primaryButton: {
+    backgroundColor: colors.inkBg,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  primaryButtonText: { ...typography.pillButton, fontSize: 10 },
+  votesBox: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    padding: 12,
+    gap: 4,
+  },
 }));

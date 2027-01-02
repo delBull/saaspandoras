@@ -18,6 +18,13 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
   if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore, target: 'iosAppStore' });
   if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay, target: 'googlePlay' });
   if (links.deepLink) externalLinks.push({ label: t('Abrir en app', 'Open in app'), url: links.deepLink, target: 'deepLink' });
+  const socialLinks: Array<{ label: string; url: string }> = [];
+  if (links.discord) socialLinks.push({ label: t('Discord · Discusiones', 'Discord · Discussions'), url: links.discord });
+  if (links.x) socialLinks.push({ label: 'X', url: links.x });
+  if (links.telegram) socialLinks.push({ label: 'Telegram', url: links.telegram });
+  if (links.instagram) socialLinks.push({ label: 'Instagram', url: links.instagram });
+  if (links.youtube) socialLinks.push({ label: 'YouTube', url: links.youtube });
+  if (links.linkedin) socialLinks.push({ label: 'LinkedIn', url: links.linkedin });
   const category = MARKETPLACE_CATEGORY_LABELS[listing.category]?.[language] ?? listing.category;
   const cover = listing.coverUrl || listing.iconUrl;
   const comingSoon =
@@ -104,6 +111,27 @@ export function AgoraListingDetailClient({ listing }: { listing: MarketplaceList
                 <span className="text-xs text-[var(--ag-muted)]">{t('Esta ficha aún no tiene enlace de acceso verificado.', 'This listing has no verified access link yet.')}</span>
               )}
             </div>
+
+            {socialLinks.length > 0 ? (
+              <div className="mt-5 border-t border-[var(--ag-border)] pt-5">
+                <p className="text-[10px] font-black italic uppercase tracking-[0.16em] text-[var(--ag-subtle)]">
+                  {t('Comunidad y redes', 'Community & social')}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {socialLinks.map((social) => (
+                    <a
+                      key={social.url}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center rounded-xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] px-3.5 py-2 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#18181B]"
+                    >
+                      {social.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ag-border)] pt-5">
               <AgoraFavoriteButton slug={listing.slug} />

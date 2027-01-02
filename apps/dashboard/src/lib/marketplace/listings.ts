@@ -106,6 +106,29 @@ function safeHttpsUrl(value: unknown, allowArbitraryHost: boolean): string | nul
 
 const DEEP_LINK_RE = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
 
+const SOCIAL_HOSTS = {
+  discord: ['discord.gg', 'discord.com'],
+  x: ['x.com', 'twitter.com'],
+  telegram: ['t.me', 'telegram.me', 'telegram.dog'],
+  instagram: ['instagram.com'],
+  youtube: ['youtube.com', 'youtu.be'],
+  linkedin: ['linkedin.com'],
+} as const;
+
+function safeSocialUrl(value: unknown, hosts: readonly string[]): string | null {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    const allowed = hosts.some((domain) => host === domain || host.endsWith(`.${domain}`));
+    return allowed ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeLinks(value: unknown): MarketplaceListingLinks {
   const raw = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const deep = typeof raw.deepLink === 'string' ? raw.deepLink.trim() : '';
@@ -115,6 +138,12 @@ export function normalizeLinks(value: unknown): MarketplaceListingLinks {
     // `web` se valida además contra allowedDomains del proyecto en el catálogo.
     web: safeHttpsUrl(raw.web, true),
     deepLink: DEEP_LINK_RE.test(deep) ? deep : null,
+    discord: safeSocialUrl(raw.discord, SOCIAL_HOSTS.discord),
+    x: safeSocialUrl(raw.x, SOCIAL_HOSTS.x),
+    telegram: safeSocialUrl(raw.telegram, SOCIAL_HOSTS.telegram),
+    instagram: safeSocialUrl(raw.instagram, SOCIAL_HOSTS.instagram),
+    youtube: safeSocialUrl(raw.youtube, SOCIAL_HOSTS.youtube),
+    linkedin: safeSocialUrl(raw.linkedin, SOCIAL_HOSTS.linkedin),
   };
 }
 

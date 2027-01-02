@@ -15,7 +15,7 @@ import {
   useConnect,
   useDisconnect,
 } from 'thirdweb/react-native';
-import { inAppWallet, preAuthenticate } from 'thirdweb/wallets';
+import { createWallet, inAppWallet, preAuthenticate, walletConnect } from 'thirdweb/wallets';
 import type { Account } from 'thirdweb/wallets';
 import {
   AGORA_API_BASE_URL,
@@ -33,6 +33,14 @@ function createAuthWallet() {
   return inAppWallet({ auth: { options: [...AUTH_OPTIONS] } });
 }
 
+export type ExternalWalletProvider = 'metamask' | 'walletconnect' | 'coinbase';
+
+function createExternalWallet(provider: ExternalWalletProvider) {
+  if (provider === 'metamask') return createWallet('io.metamask');
+  if (provider === 'coinbase') return createWallet('com.coinbase.wallet');
+  return walletConnect();
+}
+
 export type AuthStatus =
   | 'unauthenticated'
   | 'connecting'
@@ -46,6 +54,8 @@ interface AuthContextValue {
   error: string | null;
   clientConfigured: boolean;
   signInSocial: (strategy: 'google' | 'apple') => Promise<void>;
+  signInExternal: (provider: ExternalWalletProvider) => Promise<void>;
+  externalWalletsEnabled: boolean;
   sendEmailCode: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   retryLogin: () => Promise<void>;
@@ -200,6 +210,35 @@ export function AgoraAuthProvider({ children }: { children: React.ReactNode }) {
     [connectAndLogin],
   );
 
+  const signInExternal = useCallback(
+    async (provider: ExternalWalletProvider) => {
+      if (!thirdwebClient) {
+        setError('Falta configurar EXPO_PUBLIC_THIRDWEB_CLIENT_ID.');
+        setStatus('error');
+        return;
+      }
+      setStatus('connecting');
+      setError(null);
+      try {
+        const wallet = await connect(async () => {
+          const w = createExternalWallet(provider);
+          await w.connect({ client: thirdwebClient });
+          return w;
+        });
+        if (!wallet) throw new Error('Inicio de sesión cancelado.');
+        const account = wallet.getAccount();
+        if (!account) throw new Error('No se pudo inicializar la wallet.');
+        attemptedRef.current = account.address.toLowerCase();
+        await runCoreLogin(account);
+      } catch (err) {
+        const msg = errorMessage(err);
+        setError(msg);
+        setStatus(/cancel/i.test(msg) ? 'unauthenticated' : 'error');
+      }
+    },
+    [connect, runCoreLogin],
+  );
+
   const sendEmailCode = useCallback(async (email: string) => {
     if (!thirdwebClient) {
       throw new Error('Falta configurar EXPO_PUBLIC_THIRDWEB_CLIENT_ID.');
@@ -261,6 +300,8 @@ export function AgoraAuthProvider({ children }: { children: React.ReactNode }) {
       error,
       clientConfigured: Boolean(thirdwebClient),
       signInSocial,
+      signInExternal,
+      externalWalletsEnabled: Boolean(thirdwebClient),
       sendEmailCode,
       verifyEmailCode,
       retryLogin,
@@ -272,6 +313,7 @@ export function AgoraAuthProvider({ children }: { children: React.ReactNode }) {
       address,
       error,
       signInSocial,
+      signInExternal,
       sendEmailCode,
       verifyEmailCode,
       retryLogin,
@@ -282,7 +324,17 @@ export function AgoraAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {thirdwebClient ? <AutoConnect client={thirdwebClient} wallets={[createAuthWallet()]} /> : null}
+      {thirdwebClient ? (
+        <AutoConnect
+          client={thirdwebClient}
+          wallets={[
+            createAuthWallet(),
+            createExternalWallet('metamask'),
+            createExternalWallet('coinbase'),
+            createExternalWallet('walletconnect'),
+          ]}
+        />
+      ) : null}
       {children}
     </AuthContext.Provider>
   );

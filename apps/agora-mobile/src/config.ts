@@ -10,3 +10,7 @@ export const THIRDWEB_CLIENT_ID = process.env.EXPO_PUBLIC_THIRDWEB_CLIENT_ID || 
 
 /** Red de la sesión Core (Base mainnet). */
 export const AGORA_CHAIN_ID = 8453;
+
+/** Comunidad de Pandora's (discusiones de DAOs/tenants). */
+export const PANDORAS_DISCORD_URL =
+  process.env.EXPO_PUBLIC_PANDORAS_DISCORD_URL || 'https://discord.gg/mAhnd7pXZW';

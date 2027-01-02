@@ -16,7 +16,6 @@ import {
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
-import { BottomNav } from '@/src/components/BottomNav';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
@@ -299,6 +298,28 @@ export function WalletScreen() {
                   <Text style={styles.socialBtnText}>{t('Continuar con Google', 'Continue with Google')}</Text>
                 </Pressable>
               </View>
+
+              <Text style={styles.externalLabel}>{t('O con tu wallet externa', 'Or with your external wallet')}</Text>
+              <View style={styles.externalRow}>
+                {([
+                  ['metamask', 'MetaMask'],
+                  ['walletconnect', 'WalletConnect'],
+                  ['coinbase', 'Coinbase'],
+                ] as const).map(([provider, label]) => (
+                  <Pressable
+                    key={provider}
+                    disabled={busy || !auth.clientConfigured}
+                    style={[styles.externalBtn, (busy || !auth.clientConfigured) && styles.disabled]}
+                    onPress={() => {
+                      setLocalError(null);
+                      auth.clearError();
+                      void auth.signInExternal(provider);
+                    }}
+                  >
+                    <Text style={styles.externalBtnText}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           ) : step === 'email' ? (
             <View style={styles.formCard}>
@@ -552,7 +573,6 @@ export function WalletScreen() {
       )}
       </ScrollView>
       <StatusBarScrim />
-      <BottomNav variant="light" />
     </View>
   );
 }
@@ -620,7 +640,7 @@ const styles = createThemedStyles((W) => ({
   settingsPillText: { color: colors.onDark, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
   signOut: { color: W.muted, fontSize: 12, fontWeight: '600' },
 
-  onboarding: { paddingHorizontal: 24, paddingTop: 0, paddingBottom: 48, gap: 22 },
+  onboarding: { paddingHorizontal: 24, paddingTop: 0, paddingBottom: 140, gap: 22 },
   onboardingHero: { marginTop: 28, gap: 11 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   cyanDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#06B6D4' },
@@ -671,6 +691,26 @@ const styles = createThemedStyles((W) => ({
     paddingVertical: 15,
   },
   socialBtnGlyph: { color: W.text, fontSize: 15, fontWeight: '900' },
+  externalLabel: {
+    color: W.subtle,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  externalRow: { flexDirection: 'row', gap: 8 },
+  externalBtn: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: W.border,
+    backgroundColor: W.card,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  externalBtnText: { color: W.text, fontSize: 10.5, fontWeight: '800' },
   socialBtnText: { color: W.text, fontSize: 11, fontWeight: '800' },
   legalLinksRow: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
   legalLink: { color: W.muted, fontSize: 11, fontWeight: '600', textDecorationLine: 'underline' },

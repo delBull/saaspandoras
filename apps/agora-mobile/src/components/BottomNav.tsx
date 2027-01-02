@@ -70,6 +70,7 @@ const styles = createThemedStyles((colors) => ({
     right: 0,
     bottom: 0,
     paddingHorizontal: 16,
+    zIndex: 30,
   },
   nav: {
     flexDirection: 'row',

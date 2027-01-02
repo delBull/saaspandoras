@@ -146,7 +146,8 @@ try {
       [
         project.id, String(project.organization_id), t.slug, t.slug, t.title, t.tagline, t.description,
         t.category, t.iconUrl, t.coverUrl, JSON.stringify(t.platforms),
-        JSON.stringify({}), JSON.stringify(t.cta), JSON.stringify(t.badges),
+        JSON.stringify({ web: t.website, discord: process.env.NEXT_PUBLIC_PANDORAS_DISCORD_URL || 'https://discord.gg/mAhnd7pXZW' }),
+        JSON.stringify(t.cta), JSON.stringify(t.badges),
       ],
     );
     console.log('tenant', t.slug, 'projectId=', project.id, 'listing=', listingRes.rows[0]);

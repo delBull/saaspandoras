@@ -163,6 +163,17 @@ export function AgoraDaoClient({ tenantSlug, initialTab }: { tenantSlug: string;
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {typeof project.discordUrl === 'string' && /^https:\/\/(discord\.gg|discord\.com)\//i.test(project.discordUrl) ? (
+              <a
+                href={project.discordUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#5865F2]"
+              >
+                {t('DISCUSIONES EN DISCORD', 'DISCUSSIONS ON DISCORD')}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : null}
             <Link
               href={`/marketplace/${encodeURIComponent(slug)}`}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--ag-border-strong)] bg-[var(--ag-surface-alt)] px-4 py-3 text-[10px] font-black uppercase tracking-wider text-[var(--ag-text)] transition hover:border-[#090B10]"
@@ -188,6 +199,12 @@ export function AgoraDaoClient({ tenantSlug, initialTab }: { tenantSlug: string;
           </div>
         </div>
 
+        <p className="mt-4 rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-4 text-[11px] leading-relaxed text-[var(--ag-muted)]">
+          {t(
+            "1 artefacto = 1 voto. Los artefactos son transferibles: quien los tenga en su wallet al votar tiene el poder de voto. La Access Card es soulbound (1 por wallet) y no otorga votos.",
+            "1 artifact = 1 vote. Artifacts are transferable: whoever holds them in their wallet when voting has the voting power. The Access Card is soulbound (1 per wallet) and grants no votes.",
+          )}
+        </p>
         {account?.address ? (
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-2xl border border-[var(--ag-border)] bg-[var(--ag-surface-alt)] p-4">

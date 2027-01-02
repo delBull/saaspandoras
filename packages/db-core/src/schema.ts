@@ -233,6 +233,32 @@ export const pushDevices = pgTable("push_devices", {
 
 export type PushDevice = typeof pushDevices.$inferSelect;
 
+/**
+ * user_notifications — bandeja in-app por usuario Core (Agora/Pandora's).
+ * Cada fila es la fuente de verdad de la notificación; el push se deriva de
+ * la misma fila respetando preferencias. `dedupe_key` es idempotente por usuario.
+ */
+export const userNotifications = pgTable("user_notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  walletAddress: varchar("wallet_address", { length: 42 }).notNull(),
+  category: varchar("category", { length: 32 }).notNull(),
+  type: varchar("type", { length: 64 }).notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: text("body").notNull(),
+  deepLink: varchar("deep_link", { length: 500 }),
+  data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  dedupeKey: varchar("dedupe_key", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  userCreatedIdx: index("user_notifications_user_created_idx").on(t.userId, t.createdAt),
+  userUnreadIdx: index("user_notifications_user_unread_idx").on(t.userId, t.readAt),
+  userDedupeIdx: uniqueIndex("user_notifications_user_dedupe_idx").on(t.userId, t.dedupeKey),
+}));
+
+export type UserNotification = typeof userNotifications.$inferSelect;
+
 export const verifiedIdentities = pgTable("verified_identities", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),

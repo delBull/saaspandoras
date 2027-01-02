@@ -32,6 +32,7 @@ import {
   type CatalogItem,
 } from '@/src/api/agora';
 import { isFavoriteListing, toggleFavoriteListing } from '@/src/storage/favorites';
+import { SheetModal } from '@/src/components/SheetModal';
 import { useI18n } from '@/src/i18n';
 import { useCurrency } from '@/src/currency/useCurrency';
 import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
@@ -61,6 +62,9 @@ export default function ListingDetail() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '', consent: false });
   const [leadState, setLeadState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [leadError, setLeadError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'lead' | 'rwa' | null>(null);
+  const [w2eConfig, setW2eConfig] = useState<any>(null);
+  const [loadingConfig, setLoadingConfig] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +101,28 @@ export default function ListingDetail() {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    if (!listing || listing.category !== 'RWA_REAL_ESTATE') return;
+    let active = true;
+    setLoadingConfig(true);
+    fetch(`${AGORA_API_BASE_URL}/api/projects/${encodeURIComponent(listing.tenantSlug)}`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active) setW2eConfig(data?.w2eConfig || null);
+      })
+      .catch(() => {
+        // La ficha sigue disponible aunque el config público falle.
+      })
+      .finally(() => {
+        if (active) setLoadingConfig(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [listing]);
 
   async function handleToggleFavorite() {
     if (!slug) return;
@@ -198,6 +224,13 @@ export default function ListingDetail() {
   if (links.iosAppStore) externalLinks.push({ label: 'App Store', url: links.iosAppStore, target: 'iosAppStore' });
   if (links.googlePlay) externalLinks.push({ label: 'Google Play', url: links.googlePlay, target: 'googlePlay' });
   if (links.deepLink) externalLinks.push({ label: 'Abrir en app', url: links.deepLink, target: 'deepLink' });
+  const socialLinks: Array<{ label: string; url: string }> = [];
+  if (links.discord) socialLinks.push({ label: t('Discord · Discusiones', 'Discord · Discussions'), url: links.discord });
+  if (links.x) socialLinks.push({ label: 'X', url: links.x });
+  if (links.telegram) socialLinks.push({ label: 'Telegram', url: links.telegram });
+  if (links.instagram) socialLinks.push({ label: 'Instagram', url: links.instagram });
+  if (links.youtube) socialLinks.push({ label: 'YouTube', url: links.youtube });
+  if (links.linkedin) socialLinks.push({ label: 'LinkedIn', url: links.linkedin });
 
   return (
     <KeyboardAvoidingView
@@ -280,6 +313,22 @@ export default function ListingDetail() {
             <Pressable style={styles.secondaryButton} onPress={() => void shareListing()}>
               <Text style={styles.secondaryButtonText}>{t('Compartir ficha', 'Share listing')}</Text>
             </Pressable>
+            {socialLinks.length > 0 ? (
+              <View style={styles.socialBlock}>
+                <Text style={styles.offerLabel}>{t('COMUNIDAD Y REDES', 'COMMUNITY & SOCIAL')}</Text>
+                <View style={styles.socialRow}>
+                  {socialLinks.map((social) => (
+                    <Pressable
+                      key={social.url}
+                      style={styles.socialChip}
+                      onPress={() => void Linking.openURL(social.url)}
+                    >
+                      <Text style={styles.socialChipText}>{social.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
 
           <Text style={styles.meta}>
@@ -305,23 +354,8 @@ export default function ListingDetail() {
                 'Access/membership first, artifact acquisition phases and DAO with your wallet connected. All from Agora.',
               )}
             </Text>
-            <Pressable
-              style={styles.primaryButton}
-              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/${encodeURIComponent(listing.tenantSlug)}?action=access`)}
-            >
-              <Text style={styles.primaryButtonText}>{t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}</Text>
-            </Pressable>
-            <Pressable
-              style={styles.secondaryButton}
-              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/${encodeURIComponent(listing.tenantSlug)}?action=artifacts`)}
-            >
-              <Text style={styles.secondaryButtonText}>{t('2 · ADQUIRIR TICKETS / ARTEFACTOS', '2 · BUY TICKETS / ARTIFACTS')}</Text>
-            </Pressable>
-            <Pressable
-              style={styles.secondaryButton}
-              onPress={() => void WebBrowser.openBrowserAsync(`${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(listing.tenantSlug)}`)}
-            >
-              <Text style={styles.secondaryButtonText}>{t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}</Text>
+            <Pressable style={styles.primaryButton} onPress={() => setSheet('rwa')}>
+              <Text style={styles.primaryButtonText}>{t('ABRIR PANEL RWA', 'OPEN RWA PANEL')}</Text>
             </Pressable>
             <Text style={styles.mutedText}>
               {t(
@@ -398,79 +432,202 @@ export default function ListingDetail() {
               `Leave your details and the ${listing.title} team will contact you by email. No commitment.`,
             )}
           </Text>
-
           {leadState === 'success' ? (
             <View style={styles.successBox}>
               <Text style={styles.successText}>{t('Solicitud recibida. Te responden por correo.', 'Request received. They will reply by email.')}</Text>
             </View>
           ) : (
-            <>
-              <TextInput
-                value={form.name}
-                onChangeText={(name) => setForm({ ...form, name })}
-                placeholder={t('Nombre', 'Name')}
-                placeholderTextColor={colors.textSubtle}
-                style={styles.input}
-                autoComplete="name"
-              />
-              <TextInput
-                value={form.email}
-                onChangeText={(email) => setForm({ ...form, email })}
-                placeholder={t('Correo', 'Email')}
-                placeholderTextColor={colors.textSubtle}
-                style={styles.input}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                autoComplete="email"
-              />
-              <TextInput
-                value={form.phone}
-                onChangeText={(phone) => setForm({ ...form, phone })}
-                placeholder={t('WhatsApp (opcional)', 'WhatsApp (optional)')}
-                placeholderTextColor={colors.textSubtle}
-                style={styles.input}
-                keyboardType="phone-pad"
-              />
-              <TextInput
-                value={form.message}
-                onChangeText={(message) => setForm({ ...form, message })}
-                placeholder={t('¿Qué te gustaría saber? (opcional)', 'What would you like to know? (optional)')}
-                placeholderTextColor={colors.textSubtle}
-                style={[styles.input, styles.textarea]}
-                multiline
-              />
-
-              <Pressable
-                style={styles.consentRow}
-                onPress={() => setForm({ ...form, consent: !form.consent })}
-              >
-                <View style={[styles.checkbox, form.consent && styles.checkboxChecked]}>
-                  {form.consent ? <Text style={styles.checkboxMark}>✓</Text> : null}
-                </View>
-                <Text style={styles.consentText}>
-                  {t(
-                    `Acepto que ${listing.title} (${listing.tenantSlug}) me contacte por correo sobre esta solicitud. Puedo darme de baja cuando quiera.`,
-                    `I agree that ${listing.title} (${listing.tenantSlug}) may contact me by email about this request. I can opt out anytime.`,
-                  )}
-                </Text>
-              </Pressable>
-
-              {leadError ? <Text style={styles.errorInline}>{leadError}</Text> : null}
-
-              <Pressable
-                style={[styles.secondaryButton, leadState === 'loading' && { opacity: 0.6 }]}
-                onPress={() => void submitLead()}
-                disabled={leadState === 'loading'}
-              >
-                <Text style={styles.secondaryButtonText}>
-                  {leadState === 'loading' ? t('Enviando...', 'Sending...') : t('ENVIAR SOLICITUD', 'SEND REQUEST')}
-                </Text>
-              </Pressable>
-            </>
+            <Pressable style={styles.primaryButton} onPress={() => setSheet('lead')}>
+              <Text style={styles.primaryButtonText}>{t('SOLICITAR INFORMACIÓN', 'REQUEST INFORMATION')}</Text>
+            </Pressable>
           )}
         </View>
         )}
       </ScrollView>
+
+      <SheetModal
+        visible={sheet === 'lead'}
+        onClose={() => setSheet(null)}
+        eyebrow={listing.title}
+        title={t('Solicitar información', 'Request information')}
+      >
+        {leadState === 'success' ? (
+          <View style={styles.successBox}>
+            <Text style={styles.successText}>{t('Solicitud recibida. Te responden por correo.', 'Request received. They will reply by email.')}</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.mutedText}>
+              {t(
+                `Déjanos tus datos y el equipo de ${listing.title} te contacta por correo. Sin compromiso.`,
+                `Leave your details and the ${listing.title} team will contact you by email. No commitment.`,
+              )}
+            </Text>
+            <TextInput
+              value={form.name}
+              onChangeText={(name) => setForm({ ...form, name })}
+              placeholder={t('Nombre', 'Name')}
+              placeholderTextColor={colors.textSubtle}
+              style={styles.input}
+              autoComplete="name"
+            />
+            <TextInput
+              value={form.email}
+              onChangeText={(email) => setForm({ ...form, email })}
+              placeholder={t('Correo', 'Email')}
+              placeholderTextColor={colors.textSubtle}
+              style={styles.input}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
+            <TextInput
+              value={form.phone}
+              onChangeText={(phone) => setForm({ ...form, phone })}
+              placeholder={t('WhatsApp (opcional)', 'WhatsApp (optional)')}
+              placeholderTextColor={colors.textSubtle}
+              style={styles.input}
+              keyboardType="phone-pad"
+            />
+            <TextInput
+              value={form.message}
+              onChangeText={(message) => setForm({ ...form, message })}
+              placeholder={t('¿Qué te gustaría saber? (opcional)', 'What would you like to know? (optional)')}
+              placeholderTextColor={colors.textSubtle}
+              style={[styles.input, styles.textarea]}
+              multiline
+            />
+            <Pressable
+              style={styles.consentRow}
+              onPress={() => setForm({ ...form, consent: !form.consent })}
+            >
+              <View style={[styles.checkbox, form.consent && styles.checkboxChecked]}>
+                {form.consent ? <Text style={styles.checkboxMark}>✓</Text> : null}
+              </View>
+              <Text style={styles.consentText}>
+                {t(
+                  `Acepto que ${listing.title} (${listing.tenantSlug}) me contacte por correo sobre esta solicitud. Puedo darme de baja cuando quiera.`,
+                  `I agree that ${listing.title} (${listing.tenantSlug}) may contact me by email about this request. I can opt out anytime.`,
+                )}
+              </Text>
+            </Pressable>
+            {leadError ? <Text style={styles.errorInline}>{leadError}</Text> : null}
+            <Pressable
+              style={[styles.primaryButton, leadState === 'loading' && { opacity: 0.6 }]}
+              onPress={() => void submitLead()}
+              disabled={leadState === 'loading'}
+            >
+              <Text style={styles.primaryButtonText}>
+                {leadState === 'loading' ? t('Enviando...', 'Sending...') : t('ENVIAR SOLICITUD', 'SEND REQUEST')}
+              </Text>
+            </Pressable>
+          </>
+        )}
+      </SheetModal>
+
+      <SheetModal
+        visible={sheet === 'rwa'}
+        onClose={() => setSheet(null)}
+        eyebrow={`${listing.title} · BASE`}
+        title={t('Acceso, tickets y gobernanza', 'Access, tickets & governance')}
+      >
+        <Text style={styles.rwaEyebrow}>{t('ACTIVO REAL · RWA VERIFICADO', 'REAL-WORLD ASSET · VERIFIED RWA')}</Text>
+        <Text style={styles.mutedText}>
+          {t(
+            'Obtén primero tu acceso/membresía, adquiere artefactos en las fases activas y entra al DAO con tu wallet conectada. El checkout se completa en la web de Agora.',
+            'First get your access/membership, acquire artifacts in active phases and enter the DAO with your wallet connected. Checkout completes on Agora web.',
+          )}
+        </Text>
+
+        <Pressable
+          style={styles.primaryButton}
+          onPress={() => {
+            setSheet(null);
+            void WebBrowser.openBrowserAsync(
+              `${AGORA_API_BASE_URL}/marketplace/${encodeURIComponent(listing.tenantSlug)}?action=access`,
+            );
+          }}
+        >
+          <Text style={styles.primaryButtonText}>{t('1 · OBTENER ACCESO / MEMBRESÍA', '1 · GET ACCESS / MEMBERSHIP')}</Text>
+        </Pressable>
+
+        <Text style={styles.sectionTitle}>{t('FASES DE ARTEFACTOS', 'ARTIFACT PHASES')}</Text>
+        {loadingConfig ? (
+          <View style={styles.inlineCenter}>
+            <ActivityIndicator color={colors.cyan} />
+            <Text style={styles.mutedText}>{t('Cargando fases…', 'Loading phases…')}</Text>
+          </View>
+        ) : Array.isArray(w2eConfig?.phases) && w2eConfig.phases.length > 0 ? (
+          w2eConfig.phases.map((phase: any) => {
+            const active = phase?.isActive === true;
+            const phaseId = String(phase?.id || phase?.name || 'default');
+            const price = Number(phase?.tokenPrice || phase?.price || 0);
+            return (
+              <View key={phaseId} style={styles.phaseCard}>
+                <View style={styles.phaseTop}>
+                  <Text style={styles.phaseName}>{phase?.name || phaseId}</Text>
+                  <View style={[styles.phasePill, active ? styles.phasePillActive : styles.phasePillIdle]}>
+                    <Text style={[styles.phasePillText, active ? styles.phasePillTextActive : styles.phasePillTextIdle]}>
+                      {active ? t('ACTIVA', 'ACTIVE') : t('PRÓXIMAMENTE', 'COMING SOON')}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.phasePrice}>
+                  {price > 0 ? `${price.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC` : t('Gratis', 'Free')}
+                </Text>
+                {phase?.description ? <Text style={styles.phaseDesc}>{phase.description}</Text> : null}
+                <Pressable
+                  disabled={!active}
+                  style={[styles.secondaryButton, !active && styles.phaseButtonDisabled]}
+                  onPress={() => {
+                    setSheet(null);
+                    void WebBrowser.openBrowserAsync(
+                      `${AGORA_API_BASE_URL}/pay/${encodeURIComponent(listing.tenantSlug)}/${encodeURIComponent(phaseId)}`,
+                    );
+                  }}
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {active ? t('ADQUIRIR EN CHECKOUT', 'BUY IN CHECKOUT') : t('PRÓXIMAMENTE', 'COMING SOON')}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })
+        ) : (
+          <Text style={styles.mutedText}>
+            {t('Sin fases publicadas para este tenant.', 'No published phases for this tenant.')}
+          </Text>
+        )}
+
+        <Pressable
+          style={styles.secondaryButton}
+          onPress={() => {
+            setSheet(null);
+            void WebBrowser.openBrowserAsync(
+              `${AGORA_API_BASE_URL}/marketplace/daos/${encodeURIComponent(listing.tenantSlug)}`,
+            );
+          }}
+        >
+          <Text style={styles.secondaryButtonText}>{t('3 · ENTRAR AL DAO', '3 · ENTER THE DAO')}</Text>
+        </Pressable>
+        {links.discord ? (
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() => {
+              setSheet(null);
+              void Linking.openURL(links.discord!);
+            }}
+          >
+            <Text style={styles.secondaryButtonText}>{t('DISCUSIONES EN DISCORD', 'DISCUSSIONS ON DISCORD')}</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.mutedText}>
+          {t(
+            "El acceso, los artefactos y el DAO se ejecutan on-chain en el protocolo de S'Narai; Agora presenta la interfaz y muestra evidencia.",
+            "Access, artifacts and DAO execute on-chain on S'Narai protocol; Agora presents the interface and shows evidence.",
+          )}
+        </Text>
+      </SheetModal>
     </KeyboardAvoidingView>
   );
 }
@@ -630,6 +787,23 @@ const styles = createThemedStyles((colors) => ({
     textTransform: 'uppercase',
   },
   favoriteTextActive: { color: '#0E7490' },
+  socialBlock: { gap: 8, marginTop: 6 },
+  socialRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  socialChip: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  socialChipText: {
+    color: colors.text,
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
   offerLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   offerLink: { color: colors.cyan, fontSize: 10, fontWeight: '900', letterSpacing: 0.8, textTransform: 'uppercase' },
   sectionTitle: { ...typography.sectionTitle, fontSize: 12 },
@@ -669,4 +843,43 @@ const styles = createThemedStyles((colors) => ({
     padding: 14,
   },
   successText: { color: colors.emerald, fontSize: 13, fontWeight: '700' },
+  inlineCenter: { alignItems: 'center', gap: 8, paddingVertical: 16 },
+  phaseCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    padding: 15,
+    gap: 8,
+  },
+  phaseTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  phaseName: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.3,
+    textTransform: 'uppercase',
+  },
+  phasePill: {
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  phasePillActive: { backgroundColor: colors.emeraldDark, borderColor: colors.emeraldBorder },
+  phasePillIdle: { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+  phasePillText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.9 },
+  phasePillTextActive: { color: colors.emerald },
+  phasePillTextIdle: { color: colors.textSubtle },
+  phasePrice: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    letterSpacing: -0.5,
+  },
+  phaseDesc: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
+  phaseButtonDisabled: { opacity: 0.45 },
 }));

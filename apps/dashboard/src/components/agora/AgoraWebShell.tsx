@@ -14,6 +14,7 @@ const NAV = [
   { href: '/marketplace/daos', es: 'DAOs', en: 'DAOs' },
   { href: '/marketplace/wallet', es: 'Wallet', en: 'Wallet' },
   { href: '/marketplace/hermes', es: 'Hermes', en: 'Hermes' },
+  { href: '/marketplace/notifications', es: 'Avisos', en: 'Alerts' },
   { href: '/marketplace/account', es: 'Perfil', en: 'Profile' },
 ];
 
@@ -144,6 +145,7 @@ export function AgoraWebShell({ children }: { children: React.ReactNode }) {
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--ag-subtle)]">{t('Ayuda y legal', 'Help & legal')}</p>
               <div className="flex flex-col gap-1.5 text-xs text-[var(--ag-muted)]">
                 <Link href="/support" className="hover:text-[var(--ag-text)]">{t('Soporte', 'Support')}</Link>
+                <a href={process.env.NEXT_PUBLIC_PANDORAS_DISCORD_URL || 'https://discord.gg/mAhnd7pXZW'} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--ag-text)]">{t('Comunidad en Discord', 'Discord community')}</a>
                 <Link href="/privacy" className="hover:text-[var(--ag-text)]">{t('Aviso de privacidad', 'Privacy notice')}</Link>
                 <a href={tenantAcquisitionUrl({ content: 'web_footer_tenant' })} className="hover:text-[var(--ag-text)]">{t('Publicar proyecto', 'Publish project')}</a>
                 <a href={rwaApplicationUrl({ content: 'web_footer_rwa' })} className="hover:text-[var(--ag-text)]">{t('Activos RWA', 'RWA assets')}</a>

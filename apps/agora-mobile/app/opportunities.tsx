@@ -18,7 +18,6 @@ import {
   VERIFICATION_LABELS_EN,
   type CatalogItem,
 } from '@/src/api/agora';
-import { BottomNav } from '@/src/components/BottomNav';
 import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
@@ -216,7 +215,6 @@ export default function OpportunitiesScreen() {
         </Text>
       </ScrollView>
       <StatusBarScrim />
-      <BottomNav variant="light" />
     </View>
   );
 }

@@ -30,6 +30,14 @@ export interface MarketplaceListingLinks {
   googlePlay?: string | null;
   web?: string | null;
   deepLink?: string | null;
+  /** Comunidad y discusiones (Discord del tenant/Pandora's). */
+  discord?: string | null;
+  /** Redes sociales verificadas por el tenant. */
+  x?: string | null;
+  telegram?: string | null;
+  instagram?: string | null;
+  youtube?: string | null;
+  linkedin?: string | null;
 }
 
 export interface MarketplaceListingCta {

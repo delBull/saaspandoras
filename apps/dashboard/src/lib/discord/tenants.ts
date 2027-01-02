@@ -28,7 +28,31 @@ export const DISCORD_TENANTS: Record<string, DiscordTenantConfig> = {
     projectId: 17,
     organizationId: 'snarai',
   },
+  'forge-os': {
+    slug: 'forge-os',
+    label: 'Forge OS',
+    projectId: null,
+    organizationId: 'forge-os',
+  },
+  rabbitty: {
+    slug: 'rabbitty',
+    label: 'Rabbitty',
+    projectId: null,
+    organizationId: 'rabbitty',
+  },
+  ark: {
+    slug: 'ark',
+    label: 'Ark',
+    projectId: null,
+    organizationId: 'ark',
+  },
 };
+
+/** Invitación pública a la comunidad de Pandora's (discusiones de DAOs/tenants). */
+export function getPandorasDiscordInvite(): string {
+  const configured = (process.env.NEXT_PUBLIC_PANDORAS_DISCORD_URL || '').trim();
+  return configured || 'https://discord.gg/mAhnd7pXZW';
+}
 
 export const DEFAULT_DISCORD_TENANT = 'snarai';
 

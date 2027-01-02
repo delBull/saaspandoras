@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAuth } from '@saasfly/auth-sdk';
 import { normalizePboxWallet } from '@/lib/pbox/config';
 import { PboxError, requestPboxClaim, resolveCoreUser } from '@/lib/pbox/ledger';
+import { notifyPboxClaimQueued } from '@/lib/agora-notifications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,17 @@ export async function POST(request: Request) {
       walletAddress: wallet,
       source: 'agora_web',
     });
+
+    try {
+      await notifyPboxClaimQueued({
+        userId: String(user.id),
+        wallet,
+        amount: Number(result.claim.amount),
+        claimId: result.claim.id,
+      });
+    } catch (notifyError) {
+      console.warn('[me/pbox/claim] notification failed:', notifyError);
+    }
 
     return NextResponse.json(
       {

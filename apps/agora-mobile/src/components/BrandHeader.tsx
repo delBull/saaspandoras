@@ -1,9 +1,11 @@
-import React, { type ReactElement } from 'react';
+import React, { type ReactElement, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { useProfile } from '@/src/profile/ProfileContext';
+import { useAgoraAuth } from '@/src/auth/AuthContext';
+import { fetchNotifications } from '@/src/notifications/api';
 import { colors, radius, shadow, createThemedStyles, useTheme } from '@/src/theme';
 
 /**
@@ -26,6 +28,29 @@ export function BrandHeader({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { avatarUrl } = useProfile();
+  const auth = useAgoraAuth();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (auth.status !== 'authenticated') {
+      setUnread(0);
+      return;
+    }
+    let active = true;
+    const load = () => {
+      fetchNotifications({ limit: 1 })
+        .then((data) => {
+          if (active) setUnread(data.unreadCount);
+        })
+        .catch(() => undefined);
+    };
+    void load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [auth.status, auth.address]);
 
   return (
     <View style={[styles.wrap, { paddingTop: Math.max(insets.top, 16) + 8 }]}>
@@ -56,6 +81,25 @@ export function BrandHeader({
             resizeMode="contain"
           />
         ) : null}
+        <Pressable
+          style={styles.bellButton}
+          onPress={() => router.push('/notifications')}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Notificaciones"
+        >
+          <SymbolView
+            name="bell.fill"
+            size={16}
+            tintColor={colors.text}
+            fallback={<Text style={styles.bellGlyph}>!</Text>}
+          />
+          {unread > 0 ? (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>{unread > 99 ? '99+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
 
       {right ??
@@ -82,6 +126,32 @@ const styles = createThemedStyles((colors) => ({
     paddingBottom: 14,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  bellButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellGlyph: { color: colors.text, fontSize: 13, fontWeight: '900' },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: colors.bg,
+  },
+  bellBadgeText: { color: colors.ink, fontSize: 8, fontWeight: '900' },
   avatarButton: {
     width: 44,
     height: 44,

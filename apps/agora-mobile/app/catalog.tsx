@@ -22,7 +22,6 @@ import {
   type MarketplaceListingDto,
 } from '@saasfly/shared/marketplace';
 import { AGORA_API_BASE_URL } from '@/src/config';
-import { BottomNav } from '@/src/components/BottomNav';
 import { AgoraWordmark } from '@/src/components/AgoraWordmark';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
@@ -268,7 +267,6 @@ export default function CatalogScreen() {
       )}
       />
       <StatusBarScrim />
-      <BottomNav variant="light" />
     </View>
   );
 }

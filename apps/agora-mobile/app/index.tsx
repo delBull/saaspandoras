@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -32,10 +32,10 @@ import {
 } from '@/src/api/agora';
 import { useAgoraAuth } from '@/src/auth/AuthContext';
 import { AGORA_API_BASE_URL } from '@/src/config';
-import { BottomNav } from '@/src/components/BottomNav';
 import { BrandHeader } from '@/src/components/BrandHeader';
 import { StatusBarScrim } from '@/src/components/StatusBarScrim';
 import { useI18n } from '@/src/i18n';
+import { hasSeenOnboarding } from '@/src/onboarding/storage';
 import { useCurrency } from '@/src/currency/useCurrency';
 import { colors, radius, shadow, typography, createThemedStyles, useTheme } from '@/src/theme';
 
@@ -60,6 +60,23 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    hasSeenOnboarding()
+      .then((seen) => {
+        if (!active) return;
+        setShowOnboarding(!seen);
+      })
+      .finally(() => {
+        if (active) setOnboardingChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -101,6 +118,18 @@ export default function HomeScreen() {
       ),
     [catalog],
   );
+
+  if (!onboardingChecked) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.cyan} />
+      </View>
+    );
+  }
+
+  if (showOnboarding) {
+    return <Redirect href="/onboarding" />;
+  }
 
   if (loading) {
     return (
@@ -435,7 +464,6 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
       <StatusBarScrim />
-      <BottomNav variant="light" />
     </View>
   );
 }

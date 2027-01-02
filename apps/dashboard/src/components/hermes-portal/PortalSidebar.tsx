@@ -180,13 +180,12 @@ const NAV_ITEMS: NavItem[] = [
     section: 'primary',
   },
   {
-    label: 'Agora',
-    labelEn: 'Agora',
-    href: '/marketplace',
+    label: 'Perfil Agora',
+    labelEn: 'Agora Profile',
+    href: '/agora',
     icon: Store,
-    requiredPermission: 'organization.read',
+    requiredPermission: 'agora.profile.read',
     section: 'primary',
-    externalUrl: () => '/marketplace',
   }
 ];
 

@@ -13,6 +13,7 @@ import { SovereignIpfsOrchestrator } from '@saasfly/hermes-core';
 import { SovereignIpfsAlerting } from '@saasfly/hermes-core';
 import { sendPurchaseEmail } from '@/lib/email/purchase-mailer';
 import { getArtifactAddress, mintSnaraiArtifacts } from '@/lib/dao/snaraiArtifactMinter';
+import { notifyArtifactMinted } from '@/lib/agora-notifications';
 
 async function handler(
     req: Request,
@@ -344,6 +345,21 @@ async function handler(
                     }
                     if (artifactMint.status !== 'minted') {
                         console.warn('[PurchasesApprove] Artifact mint warning:', artifactMint);
+                    }
+                }
+                if (artifactMint?.status === 'minted' && targetWallet) {
+                    try {
+                        await notifyArtifactMinted({
+                            wallet: targetWallet,
+                            projectTitle: project.title || 'Agora',
+                            tenantSlug: project.slug || '',
+                            quantity: artifactMint.quantity || units,
+                            txHash: artifactMint.txHash,
+                            tier: purchaseMeta?.tier || null,
+                            projectId: projectIdNum,
+                        });
+                    } catch (notifyErr) {
+                        console.warn('[PurchasesApprove] notification failed:', notifyErr);
                     }
                 }
             }
