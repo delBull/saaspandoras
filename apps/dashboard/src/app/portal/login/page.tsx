@@ -29,6 +29,7 @@ function PortalLoginContent() {
   const [needsWalletAccess, setNeedsWalletAccess] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Array<{ organizationName: string; organizationSlug: string; slug: string; title: string }>>([]);
   const [usedEmails, setUsedEmails] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -138,8 +139,8 @@ function PortalLoginContent() {
     !email || e.toLowerCase().startsWith(email.trim().toLowerCase())
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent, options?: { returnOverride?: string }) => {
+    e?.preventDefault();
     if (!email || !email.includes('@')) {
       setError(tr('Por favor ingresa un correo electrónico válido.', 'Please enter a valid email address.'));
       return;
@@ -149,7 +150,7 @@ function PortalLoginContent() {
     setError(null);
 
     try {
-      const returnTarget = returnPath.startsWith('/') ? returnPath : '';
+      const returnTarget = options?.returnOverride || (returnPath.startsWith('/') ? returnPath : '');
 
       const res = await fetch('/api/v1/portal/magic-link', {
         method: 'POST',
@@ -163,6 +164,23 @@ function PortalLoginContent() {
         throw new Error(data.error || tr('Error al generar el enlace de acceso', 'Failed to generate access link'));
       }
 
+      if (data?.requiresOrganizationSelection && Array.isArray(data.organizations)) {
+        const flattened = data.organizations.flatMap((org: any) =>
+          (Array.isArray(org.projects) ? org.projects : []).map((project: any) => ({
+            organizationName: String(org.organizationName || org.organizationSlug || ''),
+            organizationSlug: String(org.organizationSlug || ''),
+            slug: String(project.slug || ''),
+            title: String(project.title || project.slug || ''),
+          })),
+        );
+        setChoices(flattened);
+        setSentSuccess(false);
+        setGeneratedLink(null);
+        rememberEmail(email);
+        return;
+      }
+
+      setChoices([]);
       setSentSuccess(true);
       rememberEmail(email);
       if (data.magicLink) {
@@ -205,7 +223,44 @@ function PortalLoginContent() {
         </div>
 
         {/* Content Body */}
-        {sentSuccess ? (
+        {choices.length > 0 && !sentSuccess ? (
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-violet-500/30 bg-violet-500/10 p-4 text-center">
+              <p className="text-sm font-bold text-white">
+                {tr('Elige con qué tenant entrar', 'Choose which tenant to enter')}
+              </p>
+              <p className="mt-1 text-xs text-white/60">
+                {tr('Tu correo tiene acceso a varias organizaciones. El enlace mágico se enviará para el tenant que elijas.', 'Your email has access to several organizations. The magic link will be sent for the tenant you choose.')}
+              </p>
+            </div>
+            <div className="space-y-2">
+              {choices.map((choice) => (
+                <button
+                  key={`${choice.organizationSlug}-${choice.slug}`}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleSubmit(undefined, { returnOverride: `/portal/${choice.slug}/agora` })}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-left transition hover:border-violet-400/50 hover:bg-white/[0.08] disabled:opacity-60"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-white">{choice.title}</span>
+                    <span className="block truncate text-[11px] text-white/50">{choice.organizationName}</span>
+                  </span>
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-violet-300">
+                    {loading ? '...' : tr('Entrar →', 'Enter →')}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => { setChoices([]); setError(null); }}
+              className="w-full text-center text-xs text-white/50 underline hover:text-white"
+            >
+              {tr('Usar otro correo', 'Use another email')}
+            </button>
+          </div>
+        ) : sentSuccess ? (
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-5 text-center">
             <div className="text-3xl mb-2">📩</div>
             <div className="text-base font-bold text-emerald-400 mb-1.5">
@@ -327,6 +382,12 @@ function PortalLoginContent() {
               <div className="h-px flex-1 bg-white/10" />
             </div>
             <PortalPasskeyLoginButton />
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-white/50">
+              {tr(
+                'Apple y Google usan el inicio social de la consola (wallet embebida) en /auth. El portal de tenants usa enlace mágico o biometría para mantener la autoridad por organización.',
+                'Apple and Google use the console social login (embedded wallet) at /auth. The tenant portal uses magic link or biometrics to keep per-organization authority.',
+              )}
+            </div>
           </div>
         )}
 

@@ -202,6 +202,48 @@ export const users = pgTable("users", {
   ritualCompletedAt: timestamp("ritual_completed_at"),
 });
 
+/**
+ * organizations — capa de agrupación de tenants (estilo Stripe): una persona
+ * (email) puede pertenecer a una o varias organizaciones y cada organización
+ * agrupa uno o varios `projects` (tenants) sin mezclar sus UUID/slugs.
+ */
+export const organizations = pgTable("organizations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 160 }).notNull(),
+  slug: varchar("slug", { length: 120 }).notNull().unique(),
+  ownerEmail: varchar("owner_email", { length: 255 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type Organization = typeof organizations.$inferSelect;
+
+export const organizationMembers = pgTable("organization_members", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  email: varchar("email", { length: 255 }).notNull(),
+  role: varchar("role", { length: 32 }).notNull().default("owner"),
+  status: varchar("status", { length: 20 }).notNull().default("ACTIVE"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  orgEmailUnique: uniqueIndex("organization_members_org_email_idx").on(t.organizationId, t.email),
+  emailIdx: index("organization_members_email_idx").on(t.email),
+}));
+
+export type OrganizationMember = typeof organizationMembers.$inferSelect;
+
+export const organizationProjects = pgTable("organization_projects", {
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  projectId: integer("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.organizationId, t.projectId] }),
+  projectIdx: index("organization_projects_project_idx").on(t.projectId),
+}));
+
+export type OrganizationProject = typeof organizationProjects.$inferSelect;
+
 export const userIdentities = pgTable("user_identities", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),

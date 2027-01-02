@@ -102,6 +102,49 @@ try {
     ],
   );
   const project = projectRes.rows[0];
+
+  // Organización (estilo Stripe): cada tenant nuevo tiene su propia org y su
+  // owner email; un email puede pertenecer a varias orgs sin chocar.
+  const orgName = String(input.organizationName || title).trim();
+  let orgSlug = String(input.organizationSlug || slug).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || slug;
+  let orgRow = null;
+  for (let i = 1; i <= 20; i++) {
+    const candidate = i === 1 ? orgSlug : `${orgSlug}-${i}`;
+    const found = await client.query(`SELECT id, name, slug FROM organizations WHERE slug = $1 LIMIT 1`, [candidate]);
+    if (found.rows[0]) {
+      if (found.rows[0].name.toLowerCase() === orgName.toLowerCase() || input.organizationSlug) {
+        orgRow = found.rows[0];
+        break;
+      }
+      continue;
+    }
+    const created = await client.query(
+      `INSERT INTO organizations (name, slug, owner_email, updated_at) VALUES ($1, $2, $3, NOW()) RETURNING id, name, slug`,
+      [orgName, candidate, ownerEmail],
+    );
+    orgRow = created.rows[0];
+    orgSlug = orgRow.slug;
+    break;
+  }
+  if (orgRow) {
+    await client.query(
+      `INSERT INTO organization_projects (organization_id, project_id) VALUES ($1, $2)
+       ON CONFLICT (organization_id, project_id) DO NOTHING`,
+      [orgRow.id, project.id],
+    );
+    if (ownerEmail) {
+      await client.query(
+        `INSERT INTO organization_members (organization_id, email, role, status, updated_at)
+         VALUES ($1, $2, 'owner', 'ACTIVE', NOW())
+         ON CONFLICT (organization_id, email) DO UPDATE SET role = 'owner', status = 'ACTIVE', updated_at = NOW()`,
+        [orgRow.id, ownerEmail],
+      );
+    }
+    if (apply) {
+      await client.query(`UPDATE organizations SET owner_email = COALESCE($2, owner_email), updated_at = NOW() WHERE id = $1`, [orgRow.id, ownerEmail]);
+    }
+  }
+
   const listingRes = await client.query(
     `INSERT INTO marketplace_listings (
        project_id, canonical_org_id, tenant_slug, slug, title, tagline, description,
@@ -146,7 +189,9 @@ try {
   console.log(JSON.stringify({
     apply,
     publish,
-    tenant: { slug, projectId: project.id, ownerEmail: ownerEmail ? 'configured' : 'missing', listing: listingRes.rows[0] },
+    tenant: { slug, projectId: project.id, ownerEmail: ownerEmail ? 'configured' : 'missing' },
+    organization: orgRow ? { id: orgRow.id, name: orgName, slug: orgRow.slug } : null,
+    listing: listingRes.rows[0],
     portalUrl: `/portal/${slug}/agora`,
     publicUrl: publish ? `/marketplace/${slug}` : null,
   }, null, 2));

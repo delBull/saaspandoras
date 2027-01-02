@@ -8,6 +8,7 @@ import { normalizeReturnPath, slugFromReturnPath } from '@/lib/portal/safe-retur
 import { sendEmail } from '@/lib/email/client';
 
 import { consumeMagicLinkQuota } from '@/lib/portal/magic-link-limiter';
+import { listOrganizationProjectsForEmail, groupOrganizationCandidates } from '@/lib/portal/organization-access';
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,6 +50,32 @@ export async function POST(req: NextRequest) {
     const PROTECTED_PROJECT_SLUGS = ['snarai', 'snarai-protocol', 'narai', 'pandoras_access'];
     const PROTECTED_PROJECT_OPERATOR_EMAIL = (process.env.ADMIN_EMAIL || process.env.OPERATOR_EMAIL || '').toLowerCase();
 
+    // 0. Organizaciones: un email puede ser miembro de una o varias orgs y
+    //    acceder a todos los tenants vinculados (modelo estilo Stripe).
+    const requestedTenantSlug = slugFromReturnPath(returnPath);
+    const orgCandidates = await listOrganizationProjectsForEmail(cleanEmail);
+    const orgProjectIds = new Set(orgCandidates.map((c) => c.projectId));
+    const isProtectedAllowedForEmail = (projectId: number) =>
+      cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL || orgProjectIds.has(projectId);
+
+    let selectedOrgCandidate = requestedTenantSlug
+      ? orgCandidates.find((c) => c.projectSlug === requestedTenantSlug)
+      : undefined;
+
+    if (!selectedOrgCandidate && orgCandidates.length > 0 && !requestedTenantSlug) {
+      const distinctProjectIds = new Set(orgCandidates.map((c) => c.projectId));
+      if (distinctProjectIds.size > 1) {
+        return NextResponse.json({
+          success: true,
+          requiresOrganizationSelection: true,
+          selectedEmail: cleanEmail,
+          organizations: groupOrganizationCandidates(orgCandidates),
+          message: 'Este correo pertenece a varias organizaciones/tenants. Elige a cuál entrar.',
+        });
+      }
+      selectedOrgCandidate = orgCandidates[0];
+    }
+
     // 1. Find user or approved access request by email
     const [user] = await db.select().from(users).where(eq(users.email, cleanEmail)).limit(1);
     const [approvedRequest] = await db.select().from(accessRequests).where(eq(accessRequests.email, cleanEmail)).limit(1);
@@ -56,6 +83,10 @@ export async function POST(req: NextRequest) {
     // 2. Resolve the tenant's project strictly without cross-tenant leakage.
     let project: typeof projects.$inferSelect | undefined;
     let installedId: string | undefined;
+
+    if (selectedOrgCandidate) {
+      [project] = await db.select().from(projects).where(eq(projects.id, selectedOrgCandidate.projectId)).limit(1);
+    }
 
     // Priority 0: Protected project operator resolution (e.g. Marco requesting S'Narai)
     if (!project && cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL) {
@@ -86,7 +117,7 @@ export async function POST(req: NextRequest) {
         if (!matchesEmail) return false;
         // If matching a protected project (e.g. S'Narai), verify it's the verified admin
         if (PROTECTED_PROJECT_IDS.includes(p.projectId)) {
-          return cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL;
+          return isProtectedAllowedForEmail(p.projectId);
         }
         return true;
       });
@@ -101,7 +132,7 @@ export async function POST(req: NextRequest) {
     if (!project) {
       const [matchedProject] = await db.select().from(projects).where(eq(projects.applicantEmail, cleanEmail)).limit(1);
       if (matchedProject) {
-        if (!PROTECTED_PROJECT_IDS.includes(matchedProject.id) || cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL) {
+        if (!PROTECTED_PROJECT_IDS.includes(matchedProject.id) || isProtectedAllowedForEmail(matchedProject.id)) {
           project = matchedProject;
         }
       }
@@ -110,9 +141,9 @@ export async function POST(req: NextRequest) {
     // Priority 3: accessRequests with explicit approved status
     if (!project && approvedRequest) {
       const meta = (approvedRequest.metadata ?? {}) as { projectId?: number; projectSlug?: string };
-      if (meta.projectId && (!PROTECTED_PROJECT_IDS.includes(Number(meta.projectId)) || cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL)) {
+      if (meta.projectId && (!PROTECTED_PROJECT_IDS.includes(Number(meta.projectId)) || isProtectedAllowedForEmail(Number(meta.projectId)))) {
         [project] = await db.select().from(projects).where(eq(projects.id, Number(meta.projectId))).limit(1);
-      } else if (meta.projectSlug && (!PROTECTED_PROJECT_SLUGS.includes(String(meta.projectSlug).toLowerCase()) || cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL)) {
+      } else if (meta.projectSlug && (!PROTECTED_PROJECT_SLUGS.includes(String(meta.projectSlug).toLowerCase()) || orgCandidates.some((c) => c.projectSlug === String(meta.projectSlug).toLowerCase()) || cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL)) {
         [project] = await db.select().from(projects).where(or(
           eq(projects.slug, String(meta.projectSlug)),
           eq(sql`lower(${projects.slug})`, String(meta.projectSlug).toLowerCase())
@@ -169,13 +200,16 @@ export async function POST(req: NextRequest) {
     let activeProjectId = project?.id;
     let activeProjectSlug = project?.slug;
 
-    if (activeProjectId && project && (!PROTECTED_PROJECT_IDS.includes(activeProjectId) || cleanEmail === PROTECTED_PROJECT_OPERATOR_EMAIL)) {
+    if (activeProjectId && project && (!PROTECTED_PROJECT_IDS.includes(activeProjectId) || isProtectedAllowedForEmail(activeProjectId))) {
       // User has an explicit tenant workspace
       if (!installedId) {
-        const products = await db.select().from(installedProducts).where(eq(installedProducts.projectId, activeProjectId)).limit(1);
-        if (products && products.length > 0) {
-          installedId = products[0]!.id;
-          portalProduct = normalizeProductKey(products[0]!.product) ?? 'HERMES';
+        const products = await db.select().from(installedProducts).where(eq(installedProducts.projectId, activeProjectId));
+        const preferred = products.find((p) => normalizeProductKey(p.product) === 'HERMES')
+          ?? products.find((p) => Boolean(normalizeProductKey(p.product)))
+          ?? products[0];
+        if (preferred) {
+          installedId = preferred.id;
+          portalProduct = normalizeProductKey(preferred.product) ?? 'HERMES';
         } else {
           const [newProduct] = await db.insert(installedProducts).values({
             projectId: activeProjectId,
@@ -212,7 +246,7 @@ export async function POST(req: NextRequest) {
     // Un tenant existente va DIRECTO al Portal (nunca al onboarding, que crearía
     // otra organización y chocaría con el slug). El onboarding queda sólo para
     // el workspace bootstrap recién creado.
-    const destination = safeReturn || `/portal/${activeProjectSlug}/media`;
+    const destination = safeReturn || `/portal/${activeProjectSlug}/agora`;
     const magicLink = `${baseUrl}/portal/login?token=${token}&return=${encodeURIComponent(destination)}`;
 
     // Nunca se loguea el enlace: contiene un token válido de un solo uso.
