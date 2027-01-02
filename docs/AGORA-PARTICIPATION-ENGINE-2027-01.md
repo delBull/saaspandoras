@@ -1,7 +1,9 @@
 # Agora — Participation Engine: cómo atraer inversionistas y participantes a los tenants (2027-01)
 
-**Estado:** `SPECIFICATION / CREATIVE PRODUCT PROPOSAL` (sin contratos nuevos ni implementación en esta iteración).
+**Estado:** `SPECIFICATION / CREATIVE PRODUCT PROPOSAL` — documentado para ejecutarlo cuando sea viable (deferred por indicación de Marco 2027-01-02). Sin contratos nuevos ni implementación en esta iteración.
 **Pregunta:** además de tener acceso/membresías on-chain, ¿qué hace que alguien venga a Agora, vea los tenants y **quiera participar** (sin convertirlo en esquema financiero ni prometer rendimientos)?
+
+> Nota de priorización: este documento es la propuesta global de Agora Passport (para retomar cuando el core de tenants/credenciales esté en producción). El detalle por tenant de valor, membresía y propósito de blockchain está en `docs/AGORA-TENANT-VALUE-MEMBERSHIP-BLOCKCHAIN-2027-01.md`.
 
 ## 0. Tesis
 

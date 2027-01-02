@@ -105,8 +105,8 @@ try {
 
   // Organización (estilo Stripe): cada tenant nuevo tiene su propia org y su
   // owner email; un email puede pertenecer a varias orgs sin chocar.
-  const orgName = String(input.organizationName || title).trim();
-  let orgSlug = String(input.organizationSlug || slug).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || slug;
+  const orgName = String(input.organizationName || 'My Org').trim() || 'My Org';
+  let orgSlug = String(input.organizationSlug || 'my-org').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'my-org';
   let orgRow = null;
   for (let i = 1; i <= 20; i++) {
     const candidate = i === 1 ? orgSlug : `${orgSlug}-${i}`;

@@ -46,3 +46,14 @@ El script de alta de tenants externos `scripts/agora-onboard-tenant.mjs` ahora c
 - Migración `0159` aplicada; tablas `organizations`, `organization_members`, `organization_projects` existen.
 - `delBull` con 4 tenants y miembro owner creado (`ensure-organization.mjs --apply`).
 - Pendiente: deploy web y prueba E2E de magic link/selector con `marco.munoz9@gmail.com`.
+
+
+## 4. Auto "My Org", renombrar y listar proyectos
+
+- Alta self-serve (`TenantProvisioningService`) y `scripts/agora-onboard-tenant.mjs`: si no se da nombre/slug de organización, crean automáticamente **`My Org`** con slug único (`my-org`, `my-org-2`, …) y vinculan el proyecto + owner email.
+- Backfill `scripts/ensure-project-organizations.mjs --apply` ejecutado: proyectos reales sin org quedaron en `My Org` (`eld`, `zunu-20`, `coffree`); se excluyeron reservados/demo/workspace/pandoras. Los 4 tenants actuales siguen bajo `delBull`.
+- Nueva pantalla `/portal/<slug>/organization` (ítem “Organización” en sidebar):
+  - Muestra nombre/slug de la organización (**renombrable/ajustable** por owner/admin con permiso `organization.update`) y lista de miembros.
+  - Lista los proyectos/tenants bajo la org con enlaces a Portal, Perfil Agora y ficha pública.
+  - Muestra “Mis organizaciones” del email para saltar entre tenants de distintas orgs.
+- El slug de la organización es independiente del slug del proyecto/tenant; cambiar el nombre/slug de la org no rompe las URLs `/portal/<tenant>` ni `/marketplace/<tenant>`.

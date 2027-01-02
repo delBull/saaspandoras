@@ -38,7 +38,8 @@ import {
   Send,
   Bot,
   BarChart3,
-  Store
+  Store,
+  Building2
 } from 'lucide-react';
 
 interface NavItem {
@@ -185,6 +186,14 @@ const NAV_ITEMS: NavItem[] = [
     href: '/agora',
     icon: Store,
     requiredPermission: 'agora.profile.read',
+    section: 'primary',
+  },
+  {
+    label: 'Organización',
+    labelEn: 'Organization',
+    href: '/organization',
+    icon: Building2,
+    requiredPermission: 'organization.read',
     section: 'primary',
   }
 ];

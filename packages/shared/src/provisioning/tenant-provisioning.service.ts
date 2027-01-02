@@ -7,7 +7,7 @@
  */
 
 import { db } from '@saasfly/db-core';
-import { projects, installedProducts } from '@saasfly/db-core/schema';
+import { projects, installedProducts, organizations, organizationMembers, organizationProjects } from '@saasfly/db-core/schema';
 import { eq, sql } from "@saasfly/db-core";
 import type {
   ProvisioningRequestDTO,
@@ -208,6 +208,53 @@ export class TenantProvisioningService {
         }
         projectId = insertedProject.id;
         wasCreated = true;
+
+        // Organización por defecto "My Org" (estilo Stripe): agrupa el proyecto
+        // y permite renombrar/ajustar después desde el portal. Un email puede
+        // pertenecer a varias organizaciones sin duplicar el proyecto.
+        try {
+          let orgSlug = 'my-org';
+          let orgRow: { id: string; slug: string } | undefined;
+          for (let i = 1; i <= 30; i++) {
+            const candidate = i === 1 ? 'my-org' : `my-org-${i}`;
+            const [existingOrg] = await db
+              .select({ id: organizations.id, slug: organizations.slug })
+              .from(organizations)
+              .where(eq(organizations.slug, candidate))
+              .limit(1);
+            if (existingOrg) continue;
+            const [createdOrg] = await db
+              .insert(organizations)
+              .values({
+                name: 'My Org',
+                slug: candidate,
+                ownerEmail: req.organization.applicantEmail ? req.organization.applicantEmail.trim().toLowerCase() : null,
+                updatedAt: new Date(),
+              })
+              .returning({ id: organizations.id, slug: organizations.slug });
+            if (createdOrg) {
+              orgSlug = createdOrg.slug;
+              orgRow = createdOrg;
+              break;
+            }
+          }
+          if (orgRow) {
+            await db
+              .insert(organizationProjects)
+              .values({ organizationId: orgRow.id, projectId })
+              .onConflictDoNothing();
+            const ownerEmail = req.organization.applicantEmail ? req.organization.applicantEmail.trim().toLowerCase() : null;
+            if (ownerEmail) {
+              await db
+                .insert(organizationMembers)
+                .values({ organizationId: orgRow.id, email: ownerEmail, role: 'owner', status: 'ACTIVE', updatedAt: new Date() })
+                .onConflictDoNothing();
+            }
+          }
+          void orgSlug;
+        } catch (orgErr) {
+          console.warn('[TenantProvisioning] No se pudo crear la organización My Org (no bloquea el alta):', orgErr instanceof Error ? orgErr.message : orgErr);
+        }
       }
 
       // 4. Modular Product Installation
